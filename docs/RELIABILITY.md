@@ -50,11 +50,28 @@ Deploys still roll back by themselves if the new version fails its health check 
 
 ## 4. What the owner should do
 
-1. **Off-site backups** (one time, ~10 minutes): on the server `curl https://rclone.org/install.sh | sudo bash`, then
-   `rclone config` → a new remote (Google Drive, Backblaze B2, or S3), then add `BACKUP_RCLONE_REMOTE=<name>:nooi-backups` to
-   `/opt/nooi/.env`. The nightly backup copies the data and the media there from then on. `deploy/doctor.sh` confirms it.
-2. **Read the live-watch issues** — GitHub emails them. The first lines say what failed and what to run.
-3. **Branch protection** (optional, GitHub → Settings → Branches → main): require the "Checks" workflow before a merge.
+Nothing, since v291 — what was on this list is done by the workflows themselves:
+
+1. **Off-site backups** — `.github/workflows/backup.yml` every night: data + `.env` straight from the server, encrypted
+   (AES-256, PBKDF2 600 000 rounds, a key made from the deploy secrets — the repository is public, so nothing leaves
+   unencrypted), checked that it opens, kept 30 days; the media every Sunday, kept 15 days (up to 6 GB). Bring one back with
+   **Actions → Restore from off-site backup** (the run's number): it only places the file on the server and prints the one
+   command that restores it. rclone (`BACKUP_RCLONE_REMOTE`) still works for a copy somewhere else as well.
+2. **Watching** — Admin → **Monitor** (v291) shows it all in one page; the live-watch issue still emails from GitHub.
+3. **Branch protection** — the GitHub app this work runs through can't change branch rules (403). Not needed for safety: the
+   Deploy workflow runs the full gate (`scripts/check.mjs`) before anything reaches the server, so a broken change never goes live.
+
+If the deploy secrets (VPS_SSH_KEY / VPS_PASSWORD) are ever changed, off-site copies made before need the old ones to open
+(each copy's name ends in the key's id; the restore workflow says when it doesn't match).
+
+## 4b. Admin → Monitor (v291)
+
+One page: eight lights (server errors · disk · processor & memory · AI services · visitors' screens · jobs · the code · backups),
+then the details. GitHub reports to `POST /v1/monitor/report` with `MONITOR_TOKEN` — made from the deploy secrets in every
+workflow and written into the server's `.env` by the Deploy workflow (on stdin, never printed). Server errors are noted by a
+middleware (every 5xx with its route and the route's own error), the last error handler (a thrown route answers JSON, never an
+HTML stack) and the process's crash / unhandled-promise handlers. Owners are emailed (at most every 6 h per kind) on a new crash,
+30+ errors in an hour, a failed deploy, nightly checks with new failures, or a failed backup. `lib/monitor291.js`, `tests/v291.py`.
 
 ## 5. The first full run (v290)
 
@@ -97,4 +114,5 @@ A failed step is now run once more before it counts; one that passes the second 
 الكاملة كل ليلة على 10 أجزاء متوازية، مراقبة للموقع المباشر كل 15 دقيقة تفتح بلاغاً عند العطل وتغلقه عند العودة، وتسجيل أخطاء
 شاشات الزوار في الإدارة ← الأمان.
 
-**المطلوب منك:** ربط نسخة احتياطية خارج الخادم مرة واحدة (rclone + سطر في ‎.env) — التفاصيل في القسم 4.
+**المطلوب منك:** لا شيء منذ v291 — النسخة خارج الخادم يأخذها GitHub كل ليلة مشفّرة، والإدارة ← **المراقبة** تعرض كل شيء
+(الكود، الخادم، الأخطاء، الأعمال، النسخ الاحتياطية) في صفحة واحدة.

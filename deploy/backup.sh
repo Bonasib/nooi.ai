@@ -32,4 +32,10 @@ fi
 echo "$(date -Is) backup ok → $DEST/nooi-data-$STAMP.tgz + $DEST/media"
 # Optional off-site copy: set BACKUP_RCLONE_REMOTE in .env (e.g. "gdrive:nooi-backups") after installing rclone
 REMOTE="$(grep -E '^BACKUP_RCLONE_REMOTE=' "$APP/.env" 2>/dev/null | cut -d= -f2- || true)"
-if [ -n "$REMOTE" ] && command -v rclone >/dev/null; then rclone copy "$DEST/nooi-data-$STAMP.tgz" "$REMOTE" && rclone copy "$DEST/media" "$REMOTE/media" && echo "off-site copy ok"; fi
+OFF=no; if [ -n "$REMOTE" ] && command -v rclone >/dev/null; then rclone copy "$DEST/nooi-data-$STAMP.tgz" "$REMOTE" && rclone copy "$DEST/media" "$REMOTE/media" && echo "off-site copy ok" && OFF=yes; fi
+# v291: what Admin → Monitor reads (the site can't read $DEST — it is root's only): when, which archive, how big, how many kept
+if [ -d "$APP/data" ]; then
+  B="$(stat -c %s "$DEST/nooi-data-$STAMP.tgz" 2>/dev/null || echo 0)"; K="$(ls -1 "$DEST"/nooi-data-*.tgz 2>/dev/null | wc -l)"
+  printf '{"at":"%s","file":"nooi-data-%s.tgz","bytes":%s,"kept":%s,"media":%s,"rclone":%s}\n' "$(date -u +%FT%TZ)" "$STAMP" "$B" "$K" "$([ -d "$DEST/media" ] && echo true || echo false)" "$([ $OFF = yes ] && echo true || echo false)" > "$APP/data/backup291.json.tmp" \
+    && chmod 644 "$APP/data/backup291.json.tmp" && mv -f "$APP/data/backup291.json.tmp" "$APP/data/backup291.json" || true
+fi

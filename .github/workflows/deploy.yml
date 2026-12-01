@@ -37,6 +37,7 @@ jobs:
       # v289: the gate before going live — every file parses (the page's own script too, which was never checked here), no
       # function declared twice or const written again, translations up to date, and the server really starts and answers
       - name: Check the code
+        id: check
         run: node scripts/check.mjs
       - name: Pack
         run: git archive --format=zip --prefix=nooi-server/ -o nooi-server.zip HEAD && ls -lh nooi-server.zip
@@ -85,11 +86,32 @@ jobs:
         if: steps.ready.outputs.go == 'true'
         run: |
           SUDO=""; [ "$VPS_USER" = root ] || SUDO="sudo"
+          # v291: the token GitHub reports to Admin → Monitor with — made from the deploy secrets (the same in every workflow,
+          # never printed), put in the server's .env before the update restarts the site (sent on stdin, never on a command line)
+          TOK="$(printf 'nooi-monitor-v1|%s|%s' "$VPS_PASSWORD" "$VPS_SSH_KEY" | sha256sum | cut -c1-64)"; echo "::add-mask::$TOK"
+          printf '%s\n' "$TOK" | $SSH_WRAP ssh $SSH_OPTS -o ConnectTimeout=20 "$VPS_USER@$HOST" \
+            "$SUDO sh -c 'read -r t; f=/opt/nooi/.env; [ -f \"\$f\" ] || exit 0; if grep -q \"^MONITOR_TOKEN=\" \"\$f\"; then sed -i \"s|^MONITOR_TOKEN=.*|MONITOR_TOKEN=\$t|\" \"\$f\"; else printf \"\\nMONITOR_TOKEN=%s\\n\" \"\$t\" >> \"\$f\"; fi'" \
+            || echo "::warning::couldn't write MONITOR_TOKEN into the server's .env"
           $SSH_WRAP scp $SSH_OPTS -o ConnectTimeout=20 nooi-server.zip "$VPS_USER@$HOST:/tmp/nooi-server.zip"
           $SSH_WRAP ssh $SSH_OPTS -o ConnectTimeout=20 "$VPS_USER@$HOST" \
             "$SUDO nooi-update /tmp/nooi-server.zip; s=\$?; rm -f /tmp/nooi-server.zip; exit \$s"
       - name: Live check
+        id: live
         if: steps.ready.outputs.go == 'true'
         run: |
           for i in 1 2 3 4 5 6; do curl -fsS --max-time 10 "$SITE/v1/health" && exit 0; sleep 5; done
           echo "::error::$SITE/v1/health did not answer after the update"; exit 1
+      # v291: tell Admin → Monitor how this update went (the code checks, the update, the live check)
+      - name: Report to Admin → Monitor
+        if: always() && steps.ready.outputs.go == 'true'
+        env:
+          JOB: ${{ job.status }}
+          CHECK: ${{ steps.check.outcome }}
+          LIVE: ${{ steps.live.outcome }}
+        run: |
+          TOK="$(printf 'nooi-monitor-v1|%s|%s' "$VPS_PASSWORD" "$VPS_SSH_KEY" | sha256sum | cut -c1-64)"; echo "::add-mask::$TOK"
+          ok=false; [ "$JOB" = success ] && ok=true
+          note=""; [ "$CHECK" = success ] || note="the code checks failed — nothing was sent to the server"; [ "$CHECK" = success ] && [ "$LIVE" != success ] && note="the site didn't answer after the update (nooi-update rolls back by itself)"
+          body="$(jq -nc --arg sha "$GITHUB_SHA" --arg ref "$GITHUB_REF_NAME" --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --arg c "$CHECK" --arg l "$LIVE" --arg n "$note" --argjson ok $ok '{kind:"deploy",ok:$ok,sha:$sha,ref:$ref,run:$run,checks:$c,live:$l,note:$n}')"
+          for i in 1 2 3; do curl -fsS --max-time 15 -X POST "$SITE/v1/monitor/report" -H "Authorization: Bearer $TOK" -H 'content-type: application/json' -d "$body" && exit 0; sleep 10; done
+          echo "::warning::couldn't report to the site (Admin → Monitor)"

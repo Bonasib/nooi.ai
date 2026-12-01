@@ -27241,6 +27241,127 @@ document.addEventListener("click",async e=>{const a=e.target.closest&&e.target.c
 .ce289r summary small{font-size:11.5px;color:var(--mute);overflow-wrap:anywhere}
 .ce289r pre{font:11px/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:rgba(127,127,127,.08);border-radius:8px;padding:8px;margin:6px 0 0;max-height:180px;overflow:auto}
 .ce289 .ok289{display:flex;align-items:center;gap:8px;font-size:13px}.ce289 .ok289 svg{width:16px;height:16px;color:var(--lime-ink)}`;document.head.appendChild(st)})();
+/* ================= v291: ADMIN → MONITOR — is the whole site well, and where it isn't =================
+   One page for the owner: eight lights (server, disk, processor & memory, AI services, visitors' screens, jobs, the code, backups),
+   then the details — what GitHub reports about the code (each update's checks and live check, the nightly suite: new failures,
+   known, flaky; the live check every 15 minutes), errors on the server (crashes and 5xx answers, grouped with route and file:line),
+   errors on visitors' screens, failed jobs of the last 24 h by why and engine, the server's numbers, and the backups (on the
+   server, and the encrypted off-site copy GitHub keeps — with how to bring one back). Refreshes itself every 30 s while open.
+   Server: lib/monitor291.js. */
+Object.assign(ICONS,{pulse:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',cloud:'<path d="M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.6 1.5A3.3 3.3 0 0 0 7 18z"/>',
+  branch:'<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 4-6 3-11.2 7.4"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',srv291:'<rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M8 7.5h.01M8 16.5h.01M12 7.5h4M12 16.5h4"/>',
+  chip291:'<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>',hdd291:'<path d="M4 14l2.5-8h11L20 14v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 14h16M8 16.5h.01M11 16.5h.01"/>',
+  ai291:'<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/>',jobs291:'<rect x="3" y="6" width="14" height="12" rx="2"/><path d="M17 10l4-2v8l-4-2"/>',ext291:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'});
+ATABS.splice(1,0,["monitor291","Monitor","المراقبة","pulse","providers.manage"]);
+ADM_D192.monitor291=["Is everything working? The code, the server, errors, jobs and backups — in one place.","هل كل شيء يعمل؟ الكود والخادم والأخطاء والأعمال والنسخ الاحتياطية — في مكان واحد."];
+const MO291={d:null,busy:false,at:0,open:{}};
+async function moLoad291(){if(MO291.busy)return;MO291.busy=true;try{MO291.d=await API.req("/v1/admin/monitor291");MO291.at=Date.now()}catch(e){MO291.d={error:String(e.message||e)}}finally{MO291.busy=false}
+  if(S.view==="admin"&&S.admTab==="monitor291"){const y=($("#main")||{}).scrollTop;renderView();const m=$("#main");if(m&&y!=null)m.scrollTop=y}moDot291()}
+setInterval(()=>{if(!document.hidden&&S.view==="admin"&&S.admTab==="monitor291"&&Date.now()-MO291.at>29e3)moLoad291()},5e3);
+const ago291=t=>{if(!t)return L("never","لم يحدث");const s=Math.max(0,(Date.now()-t)/1e3),A=S.lang==="ar";
+  return s<60?L("just now","الآن"):s<3600?(A?"قبل "+Math.round(s/60)+" د":Math.round(s/60)+" min ago"):s<864e2?(A?"قبل "+Math.round(s/3600)+" س":Math.round(s/3600)+" h ago"):(A?"قبل "+Math.round(s/864e2)+" يوم":Math.round(s/864e2)+" d ago")};
+const fmt291=t=>new Intl.DateTimeFormat(locale(),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(t));
+const size291=b=>b>=1e9?(b/1e9).toFixed(1)+" GB":b>=1e6?(b/1e6).toFixed(1)+" MB":b>=1e3?Math.round(b/1e3)+" KB":(b||0)+" B";
+const LT291={server:["Server errors","أخطاء الخادم","srv291"],disk:["Disk","القرص","hdd291"],load:["Processor & memory","المعالج والذاكرة","chip291"],engines:["AI services","خدمات الذكاء","ai291"],
+  visitors:["Visitors' screens","شاشات الزوّار","users"],jobs:["Jobs (24 h)","الأعمال (24 ساعة)","jobs291"],code:["The code (GitHub)","الكود (GitHub)","branch"],backup:["Backups","النسخ الاحتياطية","cloud"]};
+const ST291={ok:["Working","يعمل"],warn:["Look at it","يحتاج نظرة"],bad:["Needs you","يحتاجك"]};
+const gh291=(d,path)=>"https://github.com/"+(d.repo||"Bonasib/nooi.ai")+path;
+const a291=(href,txt)=>'<a href="'+esc(href)+'" target="_blank" rel="noopener" class="mo291a">'+txt+ic("ext291")+"</a>";
+function moSec291(id,icon,title,inner,extra){return'<section class="panel set mo291s" id="mo291-'+id+'"><h2>'+ic(icon)+esc(title)+(extra||"")+"</h2>"+inner+"</section>"}
+function moBody291(){const d=MO291.d,head='<div class="mo291">';
+  if(!d)return head+'<p class="small mute">'+L("Checking everything…","جارٍ فحص كل شيء…")+"</p></div>";
+  if(d.error)return head+'<p class="mute">'+esc(d.error)+"</p></div>";
+  const nb=d.lights.filter(l=>l.state==="bad").length,nw=d.lights.filter(l=>l.state==="warn").length;
+  const sum=nb?L(nb===1?"1 thing needs you":nb+" things need you",nb===1?"أمر واحد يحتاجك":nb+" أمور تحتاجك"):nw?L(nw===1?"1 thing to look at — nothing is broken":nw+" things to look at — nothing is broken",nw===1?"أمر واحد يحتاج نظرة — لا شيء معطّل":nw+" أمور تحتاج نظرة — لا شيء معطّل"):L("Everything is working","كل شيء يعمل");
+  let h=head+'<div class="mo291top '+(nb?"bad":nw?"warn":"ok")+'"><b>'+ic(nb?"warn":"check")+esc(sum)+'</b><small>'+esc(L("Checked ","فُحص "))+ago291(MO291.at)+esc(L(" · refreshes every 30 s"," · يتحدّث كل 30 ثانية"))+'</small><button class="btn sm" data-act="mo291-load">'+ic("refresh")+L("Refresh","تحديث")+"</button></div>";
+  h+='<div class="mo291l">'+d.lights.map(l=>{const t=LT291[l.key]||[l.key,l.key,"check"];return'<button class="mo291c '+l.state+'" data-act="mo291-go" data-k="'+l.key+'"><span class="mo291h">'+ic(t[2])+"<b>"+esc(L(t[0],t[1]))+'</b><i>'+esc(L(ST291[l.state][0],ST291[l.state][1]))+'</i></span><small>'+esc(L(l.en,l.ar))+"</small></button>"}).join("")+"</div>";
+  // ---- the code
+  const g=d.github,dep=g.deploy||[],su=(g.suite||[])[0],lv=g.live||[],ob=g.backup||[];
+  let c="";
+  if(!dep.length&&!su&&!lv.length)c+='<p class="small mute">'+esc(L("GitHub reports here after each update, every night (every check of the site) and every 15 minutes (is the live site answering). It starts by itself after the next update goes live — nothing to set up.","يرسل GitHub تقاريره هنا بعد كل تحديث، وكل ليلة (كل الفحوص)، وكل 15 دقيقة (هل يستجيب الموقع). يبدأ تلقائياً بعد نشر التحديث القادم — لا شيء لتجهيزه."))+"</p>";
+  c+='<div class="mo291g">';
+  c+='<div><h3>'+L("Updates","التحديثات")+"</h3>"+(dep.length?dep.slice(0,5).map(r=>'<div class="mo291r '+(r.ok?"ok":"bad")+'"><b dir="ltr">'+esc((r.sha||"").slice(0,7))+"</b><span>"+esc(r.ok?L("Checks passed · live","الفحوص ناجحة · منشور"):r.checks!=="success"?L("Code checks failed — not sent","فشلت فحوص الكود — لم يُنشر"):L("Didn't go live — rolled back","لم يُنشر — أُعيد السابق"))+"</span><small>"+ago291(r.at)+"</small>"+(r.run?a291(r.run,""):"")+"</div>").join(""):'<p class="small mute">'+L("None reported yet.","لا تقارير بعد.")+"</p>")+"</div>";
+  c+='<div><h3>'+L("Nightly checks","الفحص الليلي")+"</h3>";
+  if(su){c+='<div class="mo291n"><b>'+su.pass+" / "+su.total+'</b><span>'+esc(L("passed","نجح"))+" · "+ago291(su.at)+(su.partsIn<su.parts?esc(L(" · "+su.partsIn+" of "+su.parts+" parts in"," · وصل "+su.partsIn+" من "+su.parts)):"")+"</span>"+(su.run?a291(su.run,L("Open","افتح")):"")+"</div>";
+    c+='<p class="small">'+(su.failed.length?'<b class="mo291bad">'+esc(L(su.failed.length+" new failure(s)","فشل جديد: "+su.failed.length))+"</b> · ":esc(L("No new failures","لا فشل جديد"))+" · ")+esc(L("known "+su.known.length+" · flaky "+su.flaky.length+" · fixed "+su.healed.length,"معروف "+su.known.length+" · متقلّب "+su.flaky.length+" · أُصلح "+su.healed.length))+"</p>";
+    c+=su.failed.map(f=>'<details class="mo291e"><summary><b>'+f.s+" · "+esc(f.name)+'</b></summary><pre dir="ltr">'+esc(f.last)+"</pre></details>").join("")}
+  else c+='<p class="small mute">'+L("Runs every night at 04:23 Riyadh time.","يعمل كل ليلة الساعة 04:23 بتوقيت الرياض.")+"</p>";
+  c+="</div>";
+  const l0=lv[0];c+='<div><h3>'+L("Live site","الموقع المباشر")+"</h3>"+(l0?'<div class="mo291n"><b class="'+(l0.ok?"":"mo291bad")+'">'+esc(l0.ok?L("Answering","يستجيب"):L("Failing","يفشل"))+"</b><span>"+(l0.ms?l0.ms+" ms · ":"")+ago291(l0.at)+" · "+esc(L(g.liveDay.ok+" of "+g.liveDay.n+" checks ok in 24 h",g.liveDay.ok+" من "+g.liveDay.n+" فحصاً سليم في 24 ساعة"))+"</span></div>"+(l0.ok?"":'<ul class="small">'+l0.probs.map(p=>"<li>"+esc(p)+"</li>").join("")+"</ul>"):'<p class="small mute">'+L("Checked every 15 minutes from outside the server.","يُفحص كل 15 دقيقة من خارج الخادم.")+"</p>")+"</div>";
+  c+="</div>";
+  h+=moSec291("code","branch",L("The code","الكود"),c,'<span class="mo291x">'+a291(gh291(d,"/actions"),L("All runs on GitHub","كل التشغيلات على GitHub"))+"</span>");
+  // ---- errors on the server
+  const e=d.serverErrors,last=e.last1h,day=e.last24h;
+  let se='<p class="small mute">'+esc(L("Crashes and requests that ended in a server error, one row per kind. Last hour: "+(last.crash+last.rejection)+" crash · "+last["5xx"]+" errors (500) · "+last["5xxOther"]+" other 5xx. Last 24 h: "+(day.crash+day.rejection)+" · "+day["5xx"]+" · "+day["5xxOther"]+".",
+    "الانهيارات والطلبات التي انتهت بخطأ في الخادم، صف لكل نوع. آخر ساعة: "+(last.crash+last.rejection)+" انهيار · "+last["5xx"]+" خطأ (500) · "+last["5xxOther"]+" أخطاء 5xx أخرى. آخر 24 ساعة: "+(day.crash+day.rejection)+" · "+day["5xx"]+" · "+day["5xxOther"]+"."))+"</p>";
+  const KIND={crash:L("crash","انهيار"),rejection:L("crash","انهيار"),"5xx":"5xx"};
+  se+=e.items.length?e.items.map(r=>'<details class="mo291e"'+(MO291.open[r.id]?" open":"")+' data-mo291="'+esc(r.id)+'"><summary><i class="mo291k '+(r.kind==="5xx"&&r.status!==500?"warn":"bad")+'">'+esc(r.kind==="5xx"?String(r.status||500):KIND[r.kind])+'</i><b dir="ltr">'+esc(r.m)+'</b><em>×'+r.n+'</em><small dir="ltr">'+esc([r.method,r.route,r.where].filter(Boolean).join(" · ")||"?")+"</small><small>"+esc(L("last ","آخر مرة "))+ago291(r.last)+"</small></summary>"+
+    '<p class="small">'+L("First seen","أول ظهور")+": "+fmt291(r.first)+"</p>"+(r.st?'<pre dir="ltr">'+esc(r.st.split("\n").slice(0,8).join("\n"))+"</pre>":"")+"</details>").join("")+'<div class="row" style="margin-top:10px"><button class="btn sm" data-act="mo291-clear">'+ic("trash")+L("Clear after a fix","مسح بعد الإصلاح")+"</button></div>"
+    :'<p class="mo291ok">'+ic("check")+L("No errors on the server.","لا أخطاء في الخادم.")+"</p>";
+  h+=moSec291("server","srv291",L("Errors on the server","أخطاء الخادم"),se);
+  // ---- visitors' screens
+  const v=d.visitors;let vs='<p class="small mute">'+esc(L("Last hour: "+v.last1h+" · last 24 h: "+v.last24h+".","آخر ساعة: "+v.last1h+" · آخر 24 ساعة: "+v.last24h+"."))+"</p>";
+  vs+=v.top.length?v.top.map(r=>'<div class="mo291r bad"><b dir="ltr">'+esc(r.m)+"</b><span dir=\"ltr\">"+esc(r.w||"")+"</span><small>×"+r.n+" · "+ago291(r.last)+"</small></div>").join("")+'<div class="row" style="margin-top:8px"><button class="btn sm" data-act="adm-tab" data-v="security200">'+L("The full list","القائمة كاملة")+"</button></div>"
+    :'<p class="mo291ok">'+ic("check")+L("No errors reported from visitors' screens.","لا أخطاء من شاشات الزوّار.")+"</p>";
+  h+=moSec291("visitors","users",L("Errors on visitors' screens","أخطاء على شاشات الزوّار"),vs);
+  // ---- jobs
+  const j=d.jobs;let js='<div class="mo291nums"><span><b>'+j.made+"</b><small>"+L("made","أُنشئ")+"</small></span><span><b>"+j.done+"</b><small>"+L("ready","جاهز")+"</small></span><span><b class=\""+(j.failed?"mo291bad":"")+"\">"+j.failed+"</b><small>"+L("failed","فشل")+"</small></span><span><b>"+j.stuck+"</b><small>"+L("waiting > 1 h","ينتظر > ساعة")+"</small></span></div>";
+  const WHY={quota:L("engine out of credits","نفد رصيد المحرّك"),auth:L("key refused","المفتاح مرفوض"),rate:L("too busy","مزدحم"),provider:L("engine error","خطأ المحرّك"),network:L("network","الشبكة"),input:L("input refused","المُدخل مرفوض"),engine:L("the engine couldn't make it","تعذّر على المحرّك"),timeout:L("took too long","استغرق طويلاً"),stale:L("left waiting","توقّف"),unsent:L("never sent","لم يُرسل"),other:L("other","أخرى")};
+  js+=j.groups.length?'<div class="mo291t">'+j.groups.map(x=>'<div class="mo291r bad"><b>'+esc(WHY[x.why]||x.why)+'</b><span dir="ltr">'+esc(x.model)+"</span><small>×"+x.n+" · "+ago291(x.last)+"</small>"+(x.error?'<p class="small mute">'+esc(x.error)+(x.via?' <span dir="ltr">('+esc(x.via)+")</span>":"")+"</p>":"")+"</div>").join("")+"</div>":'<p class="mo291ok">'+ic("check")+L("No failed jobs in the last 24 hours.","لا أعمال فاشلة في آخر 24 ساعة.")+"</p>";
+  h+=moSec291("jobs","jobs291",L("Jobs in the last 24 hours","الأعمال في آخر 24 ساعة"),js);
+  // ---- the server
+  const s=d.server,dk=s.disk||{};
+  h+=moSec291("load","chip291",L("The server","الخادم"),'<div class="mo291nums">'+[[Math.round(s.load5/s.cpus*100)+"%",L("processor ("+s.cpus+" cores)","المعالج ("+s.cpus+" أنوية)")],[s.memFreePct+"%",L("memory free of "+s.memTotalGb+" GB","ذاكرة متاحة من "+s.memTotalGb+" غ.ب")],[(s.loopMs??"?")+" ms",L("longest wait for a request","أطول انتظار لطلب")],[(dk.pct??"?")+"%",L("disk full · "+(dk.freeGb??"?")+" GB free","القرص ممتلئ · "+(dk.freeGb??"?")+" غ.ب متاحة")],[s.rssMb+" MB",L("used by the site","يستخدمها الموقع")],[s.uptimeH+" h",L("since the last start","منذ آخر تشغيل")]].map(x=>"<span><b>"+esc(x[0])+"</b><small>"+esc(x[1])+"</small></span>").join("")+"</div>"+
+    '<p class="small mute">'+esc("Node "+s.node+(s.version?" · nooi "+s.version:""))+"</p>"+
+    '<h3>'+L("AI services","خدمات الذكاء")+'</h3><div class="mo291eng">'+Object.entries(d.engines||{}).filter(([,st])=>st!=="unconfigured").map(([k,st])=>'<span class="'+(st==="online"?"ok":st==="maintenance"?"warn":"bad")+'"><i></i>'+esc(k)+"</span>").join("")+"</div>");
+  // ---- backups
+  const lb=d.backups.local,b0=ob[0];
+  let bk='<div class="mo291g"><div><h3>'+L("On the server","على الخادم")+"</h3>"+(lb?'<div class="mo291n"><b>'+ago291(Date.parse(lb.at))+"</b><span>"+esc(size291(lb.bytes)+" · "+L(lb.kept+" kept (14 days)",lb.kept+" محفوظة (14 يوماً)")+(lb.media?L(" · media copied"," · الوسائط منسوخة"):""))+"</span></div>":'<p class="small mute">'+L("Recorded after the next nightly backup (03:10).","يُسجَّل بعد النسخة الليلية القادمة (03:10).")+"</p>")+"</div>";
+  bk+='<div><h3>'+L("Off the server (GitHub, encrypted)","خارج الخادم (GitHub، مشفّرة)")+"</h3>"+(b0?'<div class="mo291n"><b class="'+(b0.ok?"":"mo291bad")+'">'+esc(b0.ok?ago291(b0.at):L("Failed","فشلت"))+"</b><span>"+esc(b0.ok?size291(b0.bytes)+(b0.media?L(" + media "+size291(b0.mediaBytes)," + الوسائط "+size291(b0.mediaBytes)):"")+L(" · kept 30 days"," · تُحفظ 30 يوماً"):b0.note)+"</span>"+(b0.run?a291(b0.run,L("Open","افتح")):"")+"</div>":'<p class="small mute">'+L("Every night at 05:47 Riyadh time; the media every Sunday.","كل ليلة الساعة 05:47 بتوقيت الرياض؛ والوسائط كل يوم أحد.")+"</p>")+"</div></div>";
+  bk+='<p class="small mute">'+esc(L("The off-site copy is encrypted with a key made from the server's deploy secrets — anyone without them sees only noise. To bring one back: open “Restore from off-site backup” on GitHub, type the backup run's number and run it; it places the file on the server and gives the one command that restores it — nothing changes until then.",
+    "النسخة خارج الخادم مشفّرة بمفتاح مأخوذ من أسرار النشر الخاصة بالخادم — من لا يملكها لا يرى إلا ضجيجاً. لاستعادتها: افتح «Restore from off-site backup» في GitHub، واكتب رقم تشغيل النسخة وشغّله؛ يضع الملف على الخادم ويعطيك أمراً واحداً للاستعادة — لا شيء يتغير قبل ذلك."))+"</p>"+
+    '<div class="row" style="gap:8px">'+a291(gh291(d,"/actions/workflows/backup.yml"),L("Off-site backups","النسخ خارج الخادم"))+a291(gh291(d,"/actions/workflows/restore.yml"),L("Restore","الاستعادة"))+"</div>";
+  h+=moSec291("backup","cloud",L("Backups","النسخ الاحتياطية"),bk);
+  return h+"</div>"}
+VIEWS.admin=(o=>function(){const h=o.apply(this,arguments);if(S.admTab!=="monitor291"||typeof h!=="string")return h;if(!MO291.d&&!MO291.busy)setTimeout(moLoad291,0);
+  const s=h.indexOf('<div class="admh192">'),e=s<0?-1:h.indexOf("</div>",h.indexOf("</p>",s));
+  return e>=0?h.slice(0,e+6)+moBody291()+h.slice(e+6):h.replace(/(<div class="admtabs">[\s\S]*?<\/div>)/,"$1"+moBody291())})(VIEWS.admin);
+// a red dot on the Monitor tab when something needs the owner
+function moDot291(){const d=MO291.d,n=d&&d.lights?d.lights.filter(l=>l.state==="bad").length:0;document.querySelectorAll('[data-act="adm-tab"][data-v="monitor291"]').forEach(b=>{let i=b.querySelector(".mo291dot");if(!n){if(i)i.remove();return}if(!i){i=document.createElement("i");i.className="mo291dot";b.appendChild(i)}i.textContent=n;i.setAttribute("aria-label",L(n+" need you","يحتاجك "+n))})}
+renderView=(o=>function(){const r=o.apply(this,arguments);try{if(S.view==="admin"){moDot291();if(!MO291.d&&!MO291.busy&&can("providers.manage")&&API.mode==="server")setTimeout(moLoad291,300)}}catch(e){}return r})(renderView);
+document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.dataset&&d.dataset.mo291)MO291.open[d.dataset.mo291]=d.open},true);
+document.addEventListener("click",async e=>{const a=e.target.closest&&e.target.closest("[data-act^='mo291-']");if(!a)return;e.preventDefault();e.stopImmediatePropagation();
+  if(a.dataset.act==="mo291-load"){MO291.at=0;return moLoad291()}
+  if(a.dataset.act==="mo291-go"){const k=a.dataset.k,id={disk:"load",engines:"load"}[k]||k,el=$("#mo291-"+id);if(el)el.scrollIntoView({block:"start",behavior:"smooth"});return}
+  if(a.dataset.act==="mo291-clear"){a.disabled=true;try{MO291.d=await API.req("/v1/admin/monitor291/errors",{method:"DELETE"});MO291.at=Date.now();toast(L("Cleared.","تم المسح."),{type:"ok"})}catch(err){toast(String(err.message||err))}renderView()}},true);
+(()=>{const st=document.createElement("style");st.textContent=`
+.mo291{display:grid;gap:14px}.mo291 h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mo291 h2 svg{width:16px;height:16px}.mo291 h3{font-size:14px;margin:0 0 8px}
+.mo291top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:16px;border:1px solid var(--line)}.mo291top b{display:flex;align-items:center;gap:8px;font-size:16px}.mo291top b svg{width:20px;height:20px}
+.mo291top small{color:var(--mute);flex:1 1 160px}.mo291top.ok{background:rgba(110,192,70,.10);border-color:rgba(110,192,70,.35)}.mo291top.warn{background:rgba(240,170,40,.10);border-color:rgba(240,170,40,.4)}.mo291top.bad{background:rgba(230,70,70,.10);border-color:rgba(230,70,70,.45)}
+.mo291top.ok b svg{color:#4f9a2c}.mo291top.bad b svg{color:#d84a4a}.mo291top.warn b svg{color:#c98a12}
+.mo291l{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}@media (min-width:1100px){.mo291l{grid-template-columns:repeat(4,minmax(0,1fr))}}.mo291s{scroll-margin-top:84px}
+.mo291c{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:6px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel,transparent);border-inline-start:4px solid #6ec046}
+.mo291c:focus-visible{outline:2px solid var(--lime-ink);outline-offset:2px}.mo291c.warn{border-inline-start-color:#e0a11b}.mo291c.bad{border-inline-start-color:#d84a4a;background:rgba(230,70,70,.06)}
+.mo291h{display:flex;align-items:center;gap:8px}.mo291h svg{width:16px;height:16px;flex:none}.mo291h b{font-size:14px;flex:1}.mo291h i{font-style:normal;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(110,192,70,.16);color:#3e7b22;white-space:nowrap}
+.mo291c.warn .mo291h i{background:rgba(224,161,27,.16);color:#9a6a00}.mo291c.bad .mo291h i{background:rgba(216,74,74,.16);color:#b3302f}
+.mo291c small{font-size:12.5px;color:var(--mute);line-height:1.45;overflow-wrap:anywhere}
+.mo291g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+.mo291r{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.mo291r:last-child{border-bottom:0}
+.mo291r b{font-size:13px;overflow-wrap:anywhere}.mo291r span{font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}.mo291r small{font-size:11.5px;color:var(--mute);white-space:nowrap}.mo291r p{grid-column:1/-1;margin:0}
+.mo291r.ok>b::before,.mo291r.bad>b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px;background:#6ec046}.mo291r.bad>b::before{background:#d84a4a}
+.mo291n{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.mo291n b{font-size:20px}.mo291n span{font-size:12.5px;color:var(--mute)}
+.mo291bad{color:#d84a4a}.mo291a{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--lime-ink)}.mo291a svg{width:14px;height:14px}.mo291x{margin-inline-start:auto;font-weight:400}
+.mo291e{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0}.mo291e summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 8px;cursor:pointer;list-style:none;align-items:center}.mo291e summary::-webkit-details-marker{display:none}
+.mo291e summary b{font-size:13px;overflow-wrap:anywhere}.mo291e summary em{font-style:normal;font-weight:700;color:var(--lime-ink)}.mo291e summary small{grid-column:2/-1;font-size:11.5px;color:var(--mute);overflow-wrap:anywhere}
+.mo291k{font-style:normal;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(216,74,74,.14);color:#b3302f}.mo291k.warn{background:rgba(224,161,27,.16);color:#9a6a00}
+.mo291e pre{font:11px/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:rgba(127,127,127,.08);border-radius:8px;padding:8px;margin:6px 0 0;max-height:200px;overflow:auto}
+.mo291ok{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0}.mo291ok svg{width:16px;height:16px;color:#4f9a2c}
+.mo291nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:4px 0 10px}.mo291nums span{display:grid;gap:2px}.mo291nums b{font-size:20px}.mo291nums small{font-size:12px;color:var(--mute)}
+.mo291eng{display:flex;flex-wrap:wrap;gap:6px}.mo291eng span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line)}.mo291eng i{width:8px;height:8px;border-radius:50%;background:#6ec046}.mo291eng .warn i{background:#e0a11b}.mo291eng .bad i{background:#d84a4a}
+.mo291dot{font-style:normal;font-size:10.5px;font-weight:700;min-width:16px;height:16px;line-height:16px;border-radius:999px;background:#d84a4a;color:#fff;margin-inline-start:6px;padding:0 4px;display:inline-block;text-align:center}
+@media (max-width:560px){.mo291l{grid-template-columns:1fr 1fr;gap:8px}.mo291c{padding:10px}.mo291h{flex-wrap:wrap}.mo291h b{font-size:13px;flex:1 1 100%}.mo291c small{font-size:12px}.mo291r{grid-template-columns:minmax(0,1fr) auto}.mo291r span{grid-column:1/-1}}
+`;document.head.appendChild(st)})();
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){

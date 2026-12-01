@@ -22,6 +22,7 @@ pick=()
 if [ -n "${STEPS:-}" ]; then for s in $STEPS; do pick+=("$s"); done
 else for ((i = 1; i <= N; i++)); do (( (i - 1) % PARTS == PART - 1 )) && pick+=("$i"); done; fi
 pass=0; failed=(); known=(); flaky=(); healed=(); t_all=$(date +%s); RETRY=${STEP_RETRY:-1}
+FAILTSV="$(mktemp)"   # (v291: the failed steps' names and last lines, for SUITE_JSON)
 mapfile -t QUAR < <(grep -vE '^\s*(#|$)' tests/quarantine.txt 2>/dev/null)
 quar() { local q; for q in "${QUAR[@]}"; do [[ "$1" == *"${q%% | *}"* ]] && { printf '%s' "${q#* | }"; return 0; }; done; return 1; }
 run1() { out="$(timeout --kill-after=20 "$LIMIT" bash -c "set -o pipefail; $cmd" 2>&1)"; rc=$?
@@ -44,9 +45,18 @@ for s in "${pick[@]}"; do
   elif [ $rc -eq 0 ]; then pass=$((pass + 1)); report "- ✓ $s · $name (${dt}s)"
   elif [ -n "$why" ]; then known+=("$s"); report "- ◐ $s · $name (${dt}s) — known: $why"
   else failed+=("$s"); [ $rc -eq 124 ] && last="timed out after ${LIMIT}s · $last"; report "- ✗ **$s · $name** (${dt}s, rc $rc) — \`$last\`"
+       printf '%s\t%s\t%s\n' "$s" "$name" "$last" >> "$FAILTSV"
        printf '%s\n' "$out" | tail -40 > "/tmp/suite-step-$s.log"
        # on GitHub the step's last lines go in the log itself, folded (the artifact store isn't always reachable)
        [ -n "${GITHUB_ACTIONS:-}" ] && { echo "::group::step $s — last lines"; printf '%s\n' "$out" | tail -40 | cut -c1-400; echo "::endgroup::"; }; fi
 done
 report ""; report "**${pass}/${#pick[@]} passed** in $(( ($(date +%s) - t_all) / 60 )) min${known[*]:+ · known (quarantined): ${known[*]}}${flaky[*]:+ · flaky: ${flaky[*]}}${healed[*]:+ · healed: ${healed[*]}}${failed[*]:+ · **new failures: ${failed[*]}** (re-run alone: STEPS=\"${failed[*]}\" bash scripts/suite.sh)}"
+# v291: the result as JSON for Admin → Monitor (the Full suite workflow sends it to the site)
+if [ -n "${SUITE_JSON:-}" ]; then
+  PASS="$pass" TOTAL="${#pick[@]}" KNOWN="${known[*]}" FLAKY="${flaky[*]}" HEALED="${healed[*]}" TSV="$FAILTSV" node -e '
+    const fs=require("fs"),n=(v)=>String(v||"").split(/\s+/).filter(Boolean).map(Number);
+    const failed=fs.readFileSync(process.env.TSV,"utf8").split("\n").filter(Boolean).map((l)=>{const[s,name,...r]=l.split("\t");return{s:+s,name,last:r.join(" ")}});
+    fs.writeFileSync(process.argv[1],JSON.stringify({pass:+process.env.PASS,total:+process.env.TOTAL,failed,known:n(process.env.KNOWN),flaky:n(process.env.FLAKY),healed:n(process.env.HEALED)}))' "$SUITE_JSON" || true
+fi
+rm -f "$FAILTSV"
 [ ${#failed[@]} -eq 0 ]
