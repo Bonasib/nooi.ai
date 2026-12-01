@@ -28,7 +28,7 @@ async def run(b, w, lang):
     # the timeline has the red and the blue clip, trimmed to 3 s from 2 s in (the green file stays in the library, and is the newest)
     await E("""()=>{const S=window.__studio,A=S.actions,p=S.editor.project;const v1=p.tracks.filter(t=>t.kind==='video').slice(-1)[0].id;
       const as=Object.values(p.assets).sort((x,y)=>x.name<y.name?-1:1);A.addAsset(as[0],0,v1);A.addAsset(as[1],3,v1);
-      A.run('trim',q=>{for(const c of q.tracks.find(t=>t.id===v1).clips){c.in=2;c.dur=3}});S.editor.select([]);S.ui.set({panelOpen:false})}""")
+      A.run('trim',q=>{for(const c of q.tracks.find(t=>t.id===v1).clips){c.in=2;c.dur=3}});A.addText('title','TOP');A.run('white',q=>{for(const t of q.tracks)for(const c of t.clips)if(c.type==='text'){c.start=0;c.dur=6;c.style.color='#ffffff';c.style.size=0.2}});S.editor.select([]);S.ui.set({panelOpen:false})}""")
     await E("()=>window.__studio.actions.format('tiktok')")
     # the agents' box: "make it vertical, split screen"
     await E("()=>document.querySelector('[data-testid=mate-fab]').click()"); await pg.wait_for_selector('.mate textarea', timeout=10000)
@@ -47,6 +47,10 @@ async def run(b, w, lang):
     await E("()=>{window.__studio.editor.select([]);window.__studio.player.seek(1)}"); await pg.wait_for_timeout(1200)
     top = await E(PX, [0.5, 0.2]); bot = await E(PX, [0.5, 0.8]); lt = await E(PX, [0.05, 0.25])
     chk(f"[{lang} {w}] the picture: red fills the top half to its edges, blue the bottom", top[0] > 180 and top[2] < 90 and bot[2] > 180 and bot[0] < 90 and lt[0] > 180, {"top": top, "bot": bot, "edge": lt})
+    tz = await E("()=>{const p=window.__studio.editor.project;const i=p.tracks.findIndex(t=>t.clips.some(c=>c.type==='text'));const v=p.tracks.map((t,k)=>t.clips.some(c=>c.type==='media')?k:-1).filter(k=>k>=0);return {txt:i,vids:v}}")
+    chk(f"[{lang} {w}] (v304) the title stays above the split's cells", tz["txt"] >= 0 and all(v > tz["txt"] for v in tz["vids"]), tz)
+    wt = await E("()=>{const c=document.querySelector('[data-testid=preview]');const g=document.createElement('canvas');g.width=c.width;g.height=c.height;const x=g.getContext('2d');x.drawImage(c,0,0);let n=0;for(let yy=0.42;yy<0.58;yy+=0.02)for(let xx=0.1;xx<0.9;xx+=0.01){const d=x.getImageData(Math.floor(c.width*xx),Math.floor(c.height*yy),1,1).data;if(d[0]>220&&d[1]>220&&d[2]>220)n++}return n}")
+    chk(f"[{lang} {w}] (v304) the title is seen over the split (white letters in the middle)", wt > 15, wt)
     chk(f"[{lang} {w}] no 'black bars' notice for the halves of a split", not await E("()=>!!document.querySelector('[data-testid=bars]')"))
     # a wide frame keeps them side by side
     await E("()=>window.__studio.editor.undo()"); await E("()=>window.__studio.actions.format('youtube')")
