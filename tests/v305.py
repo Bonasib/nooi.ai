@@ -16,7 +16,7 @@ def chk(name, ok, info=None):
     print(("✓ " if ok else "✗ ") + name + ("" if ok or info is None else " · " + json.dumps(info, ensure_ascii=False, default=str)[:500]))
     if not ok: fails.append(name)
 P = "window.__studio.editor.project"
-CL = "()=>{const p=" + P + ";return p.tracks.flatMap(t=>t.clips.map(c=>({k:t.kind,ty:c.type,n:c.type==='media'?p.assets[c.asset].name:c.text,s:+c.start.toFixed(2),d:+c.dur.toFixed(2),fo:c.fadeOut||0})))}"
+CL = "()=>{const p=" + P + ";return p.tracks.flatMap(t=>t.clips.map(c=>({k:t.kind,ty:c.type,n:c.type==='media'?p.assets[c.asset].name:c.text,s:+c.start.toFixed(2),d:+c.dur.toFixed(2),fo:c.fadeOut||0,kf:Object.keys(c.keyframes||{}).join('/'),warm:!!(c.color&&c.color.temperature>0)})))}"
 async def ask(pg, text):
     E = pg.evaluate
     if not await E("()=>!!document.querySelector('.mate textarea')"): await E("()=>document.querySelector('[data-testid=mate-fab]').click()")
@@ -46,6 +46,7 @@ async def run(b, w, lang):
     chk(f"[{lang} {w}] the three clips in the order they were added, 2 s each, one after another", [c["n"] for c in vid] == ["c0", "c1", "c2"] and [c["s"] for c in vid] == [0, 2, 4] and all(c["d"] == 2 for c in vid), vid)
     mus = [c for c in cl if c["k"] == "audio" and c["s"] == 0]
     chk(f"[{lang} {w}] the library's music under the video from 0, ending with the pictures and fading out", len(mus) == 1 and mus[0]["s"] == 0 and mus[0]["d"] == 6 and mus[0]["fo"] > 0, mus)
+    chk(f"[{lang} {w}] (v307) the slow zoom on every clip, not on the music, and the card says so", all("scale" in c["kf"] for c in vid) and not any(c["kf"] for c in cl if c["k"] == "audio") and any(("every clip" in c) or ("كل المقاطع" in c) for c in cards), {"vid": vid, "aud": [c for c in cl if c["k"] == "audio"], "cards": cards})
     wh = sorted([c for c in cl if c["k"] == "audio" and c["s"] > 0], key=lambda c: c["s"])
     chk(f"[{lang} {w}] (v306) a whoosh just before each of the two cuts", len(wh) == 2 and 1.5 <= wh[0]["s"] < 2 and 3.5 <= wh[1]["s"] < 4, [c for c in cl if c["k"] == "audio"])
     tx = [c for c in cl if c["ty"] == "text"]
@@ -58,6 +59,12 @@ async def run(b, w, lang):
     await E("()=>[...document.querySelectorAll('.mate button')].find(x=>/Apply|طبّق/.test(x.textContent))?.click()"); await pg.wait_for_timeout(800)
     vid = sorted([c for c in await E(CL) if c["k"] == "video"], key=lambda c: c["s"]); want = 1.5 if lang == "en" else 3
     chk(f"[{lang} {w}] other wordings of the length ({want} s)", [c["d"] for c in vid] == [want] * 3 and vid[2]["s"] == want * 2 and not missed3, {"vid": vid, "cards": cards3, "missed": missed3})
+    # with the music picked and the playhead on the second clip, "warm look" warms that clip, not the music
+    await E("()=>{const S=window.__studio,p=S.editor.project;const m=p.tracks.find(t=>t.kind==='audio'&&t.clips.length&&t.clips[0].start===0).clips[0];S.editor.select([m.id]);const c1=p.tracks.flatMap(t=>t.clips).find(c=>c.type==='media'&&p.assets[c.asset].name==='c1');S.player.seek(c1.start+c1.dur/2)}")
+    await ask(pg, "warm look" if lang == "en" else "لون دافئ")
+    await E("()=>[...document.querySelectorAll('.mate button')].find(x=>/Apply|طبّق/.test(x.textContent))?.click()"); await pg.wait_for_timeout(800)
+    cl2 = await E(CL); wm = [c["n"] for c in cl2 if c["warm"]]
+    chk(f"[{lang} {w}] (v307) a look with the music picked goes on the picture under the playhead", wm == ["c1"], cl2)
     ov = await E("()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth})")
     chk(f"[{lang} {w}] nothing sticks out of the page", ov["sw"] <= ov["cw"] + 1, ov)
     chk(f"[{lang} {w}] no page errors", not errs, errs)
