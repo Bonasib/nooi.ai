@@ -162,7 +162,7 @@ function understandOne(text: string, t: T): Card[] {
   if (has(s, "warm", "دافئ")) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, "warm") }), run: V(() => A.applyLook("warm")) });
   if (has(s, "black and white", "b&w", "mono", "أبيض وأسود", "ابيض واسود")) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, "mono") }), run: V(() => A.applyEffect("mono")) });
   for (const [k, w] of [["rain", ["rain", "مطر"]], ["snow", ["snow", "ثلج"]], ["fog", ["fog", "ضباب"]], ["leak", ["light leak", "تسرب"]], ["sparkle", ["sparkle", "بريق"]]] as [string, string[]][])
-    if (has(s, ...w)) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, k) }), run: V(() => A.applyEffect(k)) });
+    if (has(s, ...w) && !(k === "fog" && /خلفي[ةه] ضبابي|blurr?(ed|y)? background/.test(s))) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, k) }), run: V(() => A.applyEffect(k)) });
   if (has(s, "zoom in", "تقريب")) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, "zoomIn") }), run: V(() => A.applyMotion("zoomIn")) });
   if (has(s, "zoom out", "إبعاد", "ابعاد")) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, "zoomOut") }), run: V(() => A.applyMotion("zoomOut")) });
   if (has(s, "shake", "اهتزاز")) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, "shake") }), run: V(() => A.applyMotion("shake")) });
@@ -191,6 +191,12 @@ function understandOne(text: string, t: T): Card[] {
   if (has(s, "delete", "remove clip", "احذف", "حذف")) cards.push({ title: t("mate.delete"), run: need(() => A.del(false)) });
   if (has(s, "undo", "تراجع")) cards.push({ title: t("act.undo"), run: A.undo });
   const find = /(?:find|search|ابحث عن|ابحث)\s+(.+)/i.exec(text.trim());
+  // (v309) the black bars of clips of another shape: a blurred copy behind them, or the clip enlarged to fill the frame
+  const fillW = has(s, "fill the frame", "fill frame", "املأ الإطار", "املأ الاطار", "ملء الإطار");
+  if (fillW || has(s, "blurred background", "blur background", "blurry background", "black bars", "no bars", "خلفية ضبابية", "خلفية مموهة", "خلفية مغبشة", "الأشرطة السوداء", "الاشرطة السوداء", "بدون أشرطة", "أزل الأشرطة", "ازل الاشرطة")) {
+    const mode = fillW ? "fill" : "blur";
+    cards.push({ title: t(mode === "fill" ? "mate.barsFill" : "mate.barsBlur"), run: () => { const n = A.barsFix(mode, A.barClips(editor.project, null)); if (!n) toast(t("mate.noBars"), "info"); } });
+  }
   if (find) { const q = find[1].toLowerCase(); const hits = Object.values(editor.project.assets).filter((a) => a.name.toLowerCase().includes(q));
     cards.push({ title: t("mate.found", { n: hits.length, q: find[1] }), run: () => { ui.set({ rail: "media", panelOpen: true }); if (hits[0] && hits[0].kind !== "lut") A.addAsset(hits[0], playerRef.current?.clock.t); } }); }
   if (!cards.length || /look|effect|transition|motion|لون|مؤثر|انتقال|حركة|فلتر|filter/.test(s)) {

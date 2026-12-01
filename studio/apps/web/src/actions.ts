@@ -232,9 +232,12 @@ export function barClips(p = editor.project, t: number | null = null): string[] 
   for (const tr of vis) for (const c of tr.clips) {
     if (c.type !== "media" || c.fillBg || c.adjust) continue; const a = p.assets[c.asset]; if (!a || a.kind === "audio" || !a.w || !a.h) continue;
     if (t != null && (t < c.start || t > c.start + c.dur)) continue;
-    if (c.keyframes.scale?.length || c.keyframes.x?.length || c.keyframes.y?.length || c.pano?.on) continue;
-    const b = pictureBox(p, c, 0), ox = Math.max(0, Math.min(1, b.cx + b.w / 2) - Math.max(0, b.cx - b.w / 2)), oy = Math.max(0, Math.min(1, b.cy + b.h / 2) - Math.max(0, b.cy - b.h / 2));
-    if (ox * oy < 0.93 && ox * oy > 0.2 && covered(p, t ?? c.start + Math.min(0.05, c.dur / 2)) < 0.97) out.push(c.id);   // (v303) not when other clips fill the rest
+    if (c.pano?.on) continue;
+    // (v309) a clip that moves (a slow zoom, a pan) is checked across its length: bars at any moment count — a zoom from 1× leaves them
+    const moving = !!(c.keyframes.scale?.length || c.keyframes.x?.length || c.keyframes.y?.length);
+    const at = moving ? [0, 0.25, 0.5, 0.75, 1].map((k) => k * c.dur) : [0];
+    let cov = 1; for (const l of at) { const b = pictureBox(p, c, l), ox = Math.max(0, Math.min(1, b.cx + b.w / 2) - Math.max(0, b.cx - b.w / 2)), oy = Math.max(0, Math.min(1, b.cy + b.h / 2) - Math.max(0, b.cy - b.h / 2)); cov = Math.min(cov, ox * oy); }
+    if (cov < 0.93 && cov > 0.2 && covered(p, t ?? c.start + Math.min(0.05, c.dur / 2)) < 0.97) out.push(c.id);   // (v303) not when other clips fill the rest
   }
   return out;
 }
@@ -244,6 +247,10 @@ export function barsFix(mode: "blur" | "fill", ids = barClips()) {
   run(mode === "blur" ? "blurred background" : "fill the frame", (q) => { for (const id of ids) { const f = C.findClip(q, id); if (!f || f.clip.type !== "media") continue; const c = f.clip;
     if (mode === "blur") { c.fillBg = "blur"; continue; }
     const a = p.assets[c.asset]; const aw = a?.w || q.width, ah = a?.h || q.height; const cw = aw * (1 - c.transform.crop[0] - c.transform.crop[2]), ch = ah * (1 - c.transform.crop[1] - c.transform.crop[3]);
-    const rw = q.width / cw, rh = q.height / ch; Object.assign(c.transform, { x: 0, y: 0, scale: Math.round(Math.max(rw, rh) / Math.min(rw, rh) * 1000) / 1000 }); } });
+    const rw = q.width / cw, rh = q.height / ch, need = Math.round(Math.max(rw, rh) / Math.min(rw, rh) * 1000) / 1000;
+    const ks = c.keyframes.scale;
+    if (ks?.length) {   // (v309) a moving clip keeps its move: every scale point is raised so its smallest one covers the frame
+      const lo = Math.min(...ks.map((k) => k.v)); if (lo < need) { const f = need / lo; for (const k of ks) k.v = Math.round(k.v * f * 1000) / 1000; c.transform.scale = Math.round(c.transform.scale * f * 1000) / 1000; }
+    } else Object.assign(c.transform, { x: 0, y: 0, scale: need }); } });
   return ids.length;
 }
