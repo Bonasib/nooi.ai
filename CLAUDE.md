@@ -2019,3 +2019,7 @@ The owner sent the target card (two columns; media with play · sound · length;
 - The agents (`mate.ts`): "split screen" with two clips in a tall frame → one above the other (`splitScreen(1, 2)`); in a wide frame side by side as before; 4 → 2×2.
 - `covered(p, t)` (24×24 grid of the visual clips' boxes at t; a blurred background counts as full): `barClips` leaves out a clip when the clips together cover ≥ 97 % of the frame — a split's halves are not "black bars".
 - Test: `tests/v303.py` (port 8803; three VP9 colours, two on the timeline trimmed to 3 s from 2 s, the newest left in the library; EN computer + AR phone through the agents' box; 16:9 side by side kept). v223, v285, v298 still pass.
+
+## v304 The split screen's cells sit under the titles
+- Found making the before/after short on the live /studio/: after "split screen" the title «قبل وبعد» disappeared — `splitScreen` made its cells' track with `C.addTrack(p, "video", 0)`, the top of the stack, above the title track. Now `C.addTrack(p, "video")` (editor-core puts a new video track below the text tracks), so titles stay on top.
+- Test: `tests/v303.py` (the title's track is above every cell's track; white title letters seen over the split in the preview).

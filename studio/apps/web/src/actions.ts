@@ -188,7 +188,7 @@ export function splitScreen(cols: number, rows: number) {
     if (src.length) C.deleteClips(p, src.map((c) => c.id), false);
     const W = p.width, H = p.height, cwF = 1 / cols, chF = 1 / rows, A = (cwF * W) / (chF * H);
     return use.map(({ a, c: from }, i) => {
-      const tr = C.addTrack(p, "video", 0); const c = C.addAssetClip(p, p.assets[a.id] || a, start, tr.id) as MediaClip; c.dur = dur;
+      const tr = C.addTrack(p, "video"); const c = C.addAssetClip(p, p.assets[a.id] || a, start, tr.id) as MediaClip; c.dur = dur;
       if (from) { c.in = from.in; c.speed = from.speed; c.reverse = from.reverse; c.volume = from.volume; c.muted = from.muted; c.color = structuredClone(from.color); c.effects = structuredClone(from.effects); }
       if (i > 0) c.muted = true;
       const w = a.w || 1920, h = a.h || 1080; let l = 0, tp = 0;
