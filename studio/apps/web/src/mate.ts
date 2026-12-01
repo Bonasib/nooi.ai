@@ -104,7 +104,8 @@ function understandOne(text: string, t: T): Card[] {
   if (has(s, "redo", "إعادة", "اعادة")) cards.push({ title: t("act.redo"), run: A.redo });
   if (has(s, "marker", "علامة")) cards.push({ title: t("mate.marker"), run: A.marker });
   if (has(s, "montage", "مونتاج", "جمّع", "اجمع")) cards.push({ title: t("mate.montage"), run: A.instantMontage });
-  if (has(s, "split screen", "شاشة مقسومة", "تقسيم الشاشة")) { const n = num(s, 2) >= 4 ? 2 : 1; cards.push({ title: t("mate.grid", { n: n * 2 }), run: () => A.splitScreen(2, n) }); }
+  if (has(s, "split screen", "شاشة مقسومة", "تقسيم الشاشة")) { const n = num(s, 2) >= 4 ? 2 : 1, pr = editor.project, tall = pr.height > pr.width * 1.05;   // (v303) two in a tall frame: one above the other
+    cards.push({ title: t("mate.grid", { n: n * 2 }), run: () => (n === 1 && tall ? A.splitScreen(1, 2) : A.splitScreen(2, n)) }); }
   if (has(s, "logo", "شعار")) cards.push({ title: t("mate.logo"), run: () => ui.set({ rail: "titles", panelOpen: true }) });
   if (has(s, "caption", "subtitle", "ترجمة", "كابشن", "نص الكلام")) cards.push({ title: t("mate.caps"), run: () => ui.set({ rail: "titles", panelOpen: true }) });
   if (has(s, "music", "موسيقى", "اغنية", "أغنية")) cards.push({ title: t("mate.music"), run: () => ui.set({ rail: "audio", panelOpen: true }) });

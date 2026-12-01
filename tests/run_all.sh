@@ -287,3 +287,4 @@ echo "▶ v296: a fast montage plays without stopping at every cut (next clips p
 echo "▶ v297: AI voice-over in nooi Studio (Audio): typed words, a voice per speaker, the price first, placed at the playhead"; python3 tests/v297.py
 echo "▶ v298: clips of another shape leave black bars — the preview says so, with a blurred background (preview, device and server export) or fill the frame"; python3 tests/v298.py   # v299: + the notice fits a narrow preview
 echo "▶ v300: captions from an AI voice-over's own words — timed to the voice, free, no speech-to-text"; python3 tests/v300.py   # v301: + captions follow the pauses; the voice-over keeps the server's copy
+echo "▶ v303: a split screen of the timeline's clips — stacked in a tall frame, nothing left underneath, the first cell's sound, no false bars notice"; python3 tests/v303.py

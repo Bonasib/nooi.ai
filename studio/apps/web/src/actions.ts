@@ -169,19 +169,28 @@ export function placeCorner(corner: "tl" | "tr" | "bl" | "br") {
   run("corner", (p) => { const f = C.findClip(p, c.id); if (!f || f.clip.type !== "media") return; const a = p.assets[f.clip.asset]; const s = f.clip.transform.scale < 0.6 ? f.clip.transform.scale : 0.18; Object.assign(f.clip.transform, { scale: s }, cornerOf(p, a || {}, corner, s)); });
 }
 
-// a split-screen collage: the picked video / picture clips (or the newest in the library) each fill a cell — cropped to the cell's
-// shape, never stretched — on tracks of their own, from the playhead, as long as the shortest
+// a split-screen collage: the picked video / picture clips — or, with nothing picked, the clips on the main video track (v303:
+// not the newest files of the library) — each fill a cell, cropped to the cell's shape, never stretched, on tracks of their own,
+// from the playhead (or where those clips start), as long as the shortest. The clips used leave the main track, so nothing plays
+// twice underneath; only the first cell keeps its sound (every cell talking at once is noise — unmute another in its settings).
 export function splitScreen(cols: number, rows: number) {
   const n = cols * rows, p0 = editor.project;
-  const picked = selected().filter((c) => c.type === "media" && ["video", "image"].includes(p0.assets[c.asset]?.kind || "")) as MediaClip[];
-  const assets = picked.length ? picked.map((c) => p0.assets[c.asset]) : Object.values(p0.assets).filter((a) => a.kind === "video" || a.kind === "image").sort((a, b) => b.createdAt - a.createdAt);
-  const use = assets.slice(0, n); if (!use.length) { toast(t("tpl.needClips"), "info"); return; }
-  const start = now(), dur = Math.max(1, Math.min(...use.map((a) => (a.kind === "image" ? 5 : a.duration || 5))));
+  const isVis = (c: { type: string; asset?: string }) => c.type === "media" && ["video", "image"].includes(p0.assets[(c as MediaClip).asset]?.kind || "");
+  let src = selected().filter(isVis) as MediaClip[];
+  if (!src.length) { const mt = [...p0.tracks].reverse().find((x) => x.kind === "video" && !x.locked); src = ((mt?.clips || []).filter(isVis) as MediaClip[]).sort((a, b) => a.start - b.start); }
+  src = src.slice(0, n);
+  type One = { a: Asset; c?: MediaClip };
+  const use: One[] = src.length ? src.map((c) => ({ a: p0.assets[c.asset], c })) : Object.values(p0.assets).filter((a) => a.kind === "video" || a.kind === "image").sort((a, b) => b.createdAt - a.createdAt).slice(0, n).map((a) => ({ a }));
+  if (!use.length) { toast(t("tpl.needClips"), "info"); return; }
+  const start = src.length ? Math.min(...src.map((c) => c.start)) : now();
+  const dur = Math.max(1, Math.min(...use.map((u) => (u.c ? u.c.dur : u.a.kind === "image" ? 5 : u.a.duration || 5))));
   const ids = run("split screen", (p) => {
-    if (picked.length) C.deleteClips(p, picked.map((c) => c.id), false);
+    if (src.length) C.deleteClips(p, src.map((c) => c.id), false);
     const W = p.width, H = p.height, cwF = 1 / cols, chF = 1 / rows, A = (cwF * W) / (chF * H);
-    return use.map((a, i) => {
+    return use.map(({ a, c: from }, i) => {
       const tr = C.addTrack(p, "video", 0); const c = C.addAssetClip(p, p.assets[a.id] || a, start, tr.id) as MediaClip; c.dur = dur;
+      if (from) { c.in = from.in; c.speed = from.speed; c.reverse = from.reverse; c.volume = from.volume; c.muted = from.muted; c.color = structuredClone(from.color); c.effects = structuredClone(from.effects); }
+      if (i > 0) c.muted = true;
       const w = a.w || 1920, h = a.h || 1080; let l = 0, tp = 0;
       if (w / h > A) l = (1 - (h * A) / w) / 2; else tp = (1 - w / A / h) / 2;
       const cw = w * (1 - 2 * l), ch = h * (1 - 2 * tp), k = Math.min(W / cw, H / ch);
@@ -192,6 +201,16 @@ export function splitScreen(cols: number, rows: number) {
   });
   editor.select(ids); playerRef.current?.resize();
   if (use.length < n) toast(t("tpl.more", { n: n - use.length }), "info");
+}
+/** (v303) how much of the frame the visual clips together cover at time t (a 24×24 grid) — a split screen's cells cover it all */
+export function covered(p: Project, t: number): number {
+  const G = 24, hit = new Uint8Array(G * G);
+  for (const tr of p.tracks) { if (tr.kind !== "video" || tr.hidden) continue;
+    for (const c of tr.clips) { if (c.type !== "media" || c.adjust || t < c.start || t > c.start + c.dur) continue; const a = p.assets[c.asset]; if (!a || a.kind === "audio") continue;
+      if (c.fillBg) return 1;
+      const b = pictureBox(p, c, Math.max(0, t - c.start)), x0 = Math.max(0, Math.floor((b.cx - b.w / 2) * G + 0.01)), x1 = Math.min(G, Math.ceil((b.cx + b.w / 2) * G - 0.01)), y0 = Math.max(0, Math.floor((b.cy - b.h / 2) * G + 0.01)), y1 = Math.min(G, Math.ceil((b.cy + b.h / 2) * G - 0.01));
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) hit[y * G + x] = 1; } }
+  let n = 0; for (const v of hit) n += v; return n / (G * G);
 }
 // Instant mode: the library's videos and pictures one after another on V1 (3 s each) with cross dissolves
 export function instantMontage() {
@@ -215,7 +234,7 @@ export function barClips(p = editor.project, t: number | null = null): string[] 
     if (t != null && (t < c.start || t > c.start + c.dur)) continue;
     if (c.keyframes.scale?.length || c.keyframes.x?.length || c.keyframes.y?.length || c.pano?.on) continue;
     const b = pictureBox(p, c, 0), ox = Math.max(0, Math.min(1, b.cx + b.w / 2) - Math.max(0, b.cx - b.w / 2)), oy = Math.max(0, Math.min(1, b.cy + b.h / 2) - Math.max(0, b.cy - b.h / 2));
-    if (ox * oy < 0.93 && ox * oy > 0.2) out.push(c.id);
+    if (ox * oy < 0.93 && ox * oy > 0.2 && covered(p, t ?? c.start + Math.min(0.05, c.dur / 2)) < 0.97) out.push(c.id);   // (v303) not when other clips fill the rest
   }
   return out;
 }
