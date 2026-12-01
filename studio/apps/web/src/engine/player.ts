@@ -8,7 +8,7 @@ import { drawMoment, type Frame } from "./render";
 import { fileOf, urlOf } from "../media/library";
 
 type El = HTMLVideoElement | HTMLAudioElement;
-export interface ClockState { t: number; playing: boolean; buffering: boolean }
+export interface ClockState { t: number; playing: boolean; buffering: boolean; waitPic?: boolean }
 
 export class Player {
   comp: Compositor; clock: ClockState = { t: 0, playing: false, buffering: false };
@@ -25,6 +25,8 @@ export class Player {
   constructor(public editor: Editor, canvas: HTMLCanvasElement) {
     this.comp = new Compositor(canvas);
     this.resize(); this.tick = this.tick.bind(this); this.raf = requestAnimationFrame(this.tick);
+    // (v292) a title's font arrived: draw again even when paused
+    if (typeof window !== "undefined") window.addEventListener("nooi-font", () => { this.drawnV = -1; });
   }
   setOverride(f: ((p: Project) => Project) | null) { this.override = f; this.drawnV = -1; }
   onClock(f: () => void) { this.ls.add(f); return () => { this.ls.delete(f); }; }
@@ -68,7 +70,12 @@ export class Player {
       this.drawnV = this.editor.version; this.drawnT = this.clock.t;
       const shown = this.override ? this.override(p) : p;
       this.comp.fps = shown.fps || 30; this.comp.blurN = 5;
+      this.miss = 0;
       try { drawMoment(this.comp, shown, this.clock.t, (c, a, s) => this.frame(c, a, s), (id) => this.lut(id)); } catch (e) { console.warn("draw", e); }
+      // (v292) a picture that hasn't arrived yet left the paused preview black with no word: keep drawing until it comes,
+      // and say it is loading
+      const wp = this.miss > 0; if (wp) this.settle = Math.max(this.settle, now + 250);
+      if (wp !== !!this.clock.waitPic) { this.clock.waitPic = wp; this.emitClock(); }
     }
   }
   // keep each media element at the clock; returns true while one is still loading (the clock waits)
@@ -123,7 +130,11 @@ export class Player {
     }
     return e.el.src ? e : null;
   }
+  private miss = 0;
   private frame(c: MediaClip, a: Asset, _s: number): Frame | null {
+    const r = this.frame0(c, a); if (!r && !(this.els.get(c.id)?.el as HTMLMediaElement | undefined)?.error && !(a.kind === "image" && this.imgs.get(a.id)?.complete && !this.imgs.get(a.id)?.naturalWidth && this.imgs.get(a.id)?.src)) this.miss++; return r;
+  }
+  private frame0(c: MediaClip, a: Asset): Frame | null {
     if (a.kind === "image") {
       let im = this.imgs.get(a.id);
       if (!im) { im = new Image(); im.crossOrigin = "anonymous"; this.imgs.set(a.id, im); const I = im; urlOf(a).then((u) => { if (u) { I.onload = () => { this.drawnV = -1; }; I.src = u; } }); }

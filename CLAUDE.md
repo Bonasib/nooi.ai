@@ -1928,3 +1928,12 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Page block `v291: ADMIN → MONITOR` (before LOOP + BOOT): tab `monitor291` second in `ATABS` (`providers.manage`), `moBody291()` — summary bar, eight light cards (tap → its section), The code (updates, nightly checks with new failures opened, live site), Errors on the server (Clear), Errors on visitors' screens (top 5 → Security for all), Jobs, The server (+ AI services), Backups (with links to the backup / restore workflows). Refreshes every 30 s while open; a red count on the tab when something needs the owner (`moDot291`). New icons srv291 · chip291 · hdd291 · ai291 · jobs291 · pulse · cloud · branch · ext291.
 - Tests: `tests/v291.py` (port 8729; a tiny boot wrapper adds routes that throw). Suite line 263.
 
+
+## v292 What the owner hit making a reel in nooi Studio
+- Results saved as `https://nooi.ai/media/…` didn't play on `https://www.nooi.ai` (the preview stayed black): the server's CORS list now has the www / bare twin of `PUBLIC_BASE_URL` (`twin292`), and the studio turns a same-site address into its path (`sitePath` in `media/library.ts`, used by `urlOf`, `fileOf`, `serverPath`, `assetFromJob`).
+- Titles (`engine/text.ts`): Arabic words in a Latin-only font (Headline = Anton, Short-video caption = Montserrat) are drawn with an Arabic font (`fontFor292`: a display face → Lalezar, bold → Tajawal, else IBM Plex Sans Arabic), loaded on first use; the player redraws when it arrives (`nooi-font` event) and the export waits for every title's font. No letter spacing on Arabic text (it pulls joined letters apart). A title's widest line is shrunk to fit 90 % of the frame's width (sizes are relative to the height, so 9:16 overflowed).
+- Music made in Audio (`ui/Music.tsx`) starts at 0 and ends with the pictures, fading out (the playhead only when there are no pictures).
+- Export dialog: progress / the file / an error sit by the Export button and scroll into view; a note when it is ready or stops.
+- Preview: a paused frame whose video or picture hasn't arrived says "Loading" with a small ring (`clock.waitPic`, `player.miss`).
+- Sign-in (block `v292: SIGN-IN` in index.html): nooi's own showcase film "Desert city flyover" (`desert-rider`, poster from `/v1/poster`) replaces the drawn canvas; the 18+ / terms line is one sentence (`.agree292`, it was a flex row whose words wrapped out of order in Arabic); the repeated "By continuing…" line is gone.
+- Test: `tests/v292.py` (port 8792). `tests/v245.py` follows the music change.

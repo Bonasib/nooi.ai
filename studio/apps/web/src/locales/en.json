@@ -453,7 +453,9 @@
   "browser": "In the app's browser",
   "ffmpegHint": "Made on this computer with FFmpeg — every format at full speed, nothing uploaded, no credits.",
   "save": "Save",
-  "motionFirst": "The motion graphics are drawn on this device first (frame by frame), then sent with the rest."
+  "motionFirst": "The motion graphics are drawn on this device first (frame by frame), then sent with the rest.",
+  "ready": "{{name}} is ready — download it below.",
+  "failed": "The export stopped: {{msg}}"
  },
  "proj": {
   "new": "New project",

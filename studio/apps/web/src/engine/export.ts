@@ -15,6 +15,7 @@ import { barsAt, levelAt } from "../motion/render";
 import { decodeSound, fileOf } from "../media/library";
 import { encodeGif } from "./gif";
 import { encodeWav } from "./wav";
+import { fontFor292, loadFont } from "./text";
 
 export interface ExportOpts extends ExportSettings { range?: [number, number]; onProgress?: (k: number, note: string) => void; signal?: AbortSignal; width?: number; height?: number }
 export interface ExportResult { blob: Blob; name: string; mime: string; width: number; height: number; seconds: number }
@@ -51,7 +52,10 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
   const comp = new Compositor(canvas); comp.resize(w, h); comp.fps = fps; comp.blurN = 10;
   const inputs = new Map<string, Input>(), sinks = new Map<string, CanvasSink>(), cursors = new Map<string, Cursor>(), imgs = new Map<string, ImageBitmap>(), luts = new Map<string, { tex: WebGLTexture; size: number }>();
   const need = new Set<string>(); for (const t of p.tracks) for (const c of t.clips) if (c.type === "media") need.add(c.asset);
-  report(0, "media"); await preparePics(p);   // (v247: the pictures in motion scenes, before the first frame)
+  report(0, "media"); await preparePics(p);
+  // (v292) every title's font before the first frame (a font still downloading drew the first seconds in the device's font)
+  { const fs = new Set<string>(); for (const t of p.tracks) for (const c of t.clips) if (c.type === "text") { fs.add(c.style.font); fs.add(fontFor292(c.style.font, c.text, c.style.weight)); }
+    await Promise.all([...fs].map((f) => loadFont(f))); }   // (v247: the pictures in motion scenes, before the first frame)
   for (const id of need) {
     const a = p.assets[id]; if (!a) continue; const b = await fileOf(a); if (!b) continue;
     if (a.kind === "image") { try { imgs.set(id, await createImageBitmap(b)); } catch { /* unreadable */ } }

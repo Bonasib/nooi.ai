@@ -18,8 +18,19 @@ export function kindOf(f: { type?: string; name?: string }): AssetKind | null {
   return null;
 }
 // a playable address for an asset (a file on this device becomes a blob: URL; the server's files are used as they are)
+// v292: a nooi.ai address saved as https://nooi.ai/media/… (or www.) is the same file as /media/… — use the path, so the
+// browser asks this page's own origin (the other twin answered without CORS and the preview stayed black)
+const bare292 = (h: string) => h.replace(/^www\./, "");
+export function sitePath(src: string): string {
+  if (!src || src.startsWith("local:") || src.startsWith("blob:") || src.startsWith("data:") || SITE) return src;
+  try {
+    const u = new URL(src, location.href);
+    if (u.origin !== location.origin && bare292(u.hostname) === bare292(location.hostname) && /^\/(media|render-api)\//.test(u.pathname)) return u.pathname + u.search;
+  } catch { /* keep */ }
+  return src;
+}
 export async function urlOf(a: Asset, preferProxy = true): Promise<string | null> {
-  const src = preferProxy && a.proxy ? a.proxy : a.src;
+  const src = sitePath(preferProxy && a.proxy ? a.proxy : a.src);
   if (!src.startsWith("local:")) return at(src);
   if (urls.has(src)) return urls.get(src)!;
   const b = await getFile(src.slice(6)); if (!b) return null;
@@ -27,7 +38,7 @@ export async function urlOf(a: Asset, preferProxy = true): Promise<string | null
 }
 export async function fileOf(a: Asset): Promise<Blob | null> {
   if (a.src.startsWith("local:")) return (await getFile(a.src.slice(6))) || null;
-  try { const r = await fetch(at(a.src)); return r.ok ? await r.blob() : null; } catch { return null; }
+  try { const r = await fetch(at(sitePath(a.src))); return r.ok ? await r.blob() : null; } catch { return null; }
 }
 
 function probeVideo(url: string): Promise<{ w: number; h: number; duration: number; thumb: string }> {
@@ -101,7 +112,7 @@ export async function importFiles(files: File[] | FileList, folder: string | nul
 // the file's path on this site when it is already on the server (/media/… from nooi or an upload, or a render-service upload),
 // whether written as a path or as a full address on this same site; null for files only on this device or elsewhere
 export function serverPath(src: string): string | null {
-  let u: URL; try { u = new URL(src, SITE || location.href); } catch { return null; }
+  let u: URL; try { u = new URL(sitePath(src), SITE || location.href); } catch { return null; }
   if (u.origin !== (SITE ? new URL(SITE).origin : location.origin) || u.search || u.hash) return null;
   return /^\/media\/[A-Za-z0-9._-]+$/.test(u.pathname) || /^\/render-api\/uploads\/[A-Za-z0-9_-]+\.[a-z0-9]+$/.test(u.pathname) ? u.pathname : null;
 }
@@ -117,5 +128,5 @@ export function assetFromJob(j: { id: string; kind: string; resultUrl?: string; 
   const kind: AssetKind | null = j.kind === "video" || j.kind === "chapter" || /\.(mp4|webm|mov)(\?|$)/i.test(j.resultUrl) ? "video" : j.kind === "image" || /\.(png|jpe?g|webp)(\?|$)/i.test(j.resultUrl) ? "image" : /\.(mp3|wav|m4a|ogg)(\?|$)/i.test(j.resultUrl) || j.kind === "voice" || j.kind === "music" ? "audio" : null;
   if (!kind) return null;
   const [aw, ah] = (j.aspect || "16:9").split(":").map(Number);
-  return { id: "j_" + j.id, kind, name: String(j.title || j.prompt || j.kind).slice(0, 80), src: j.resultUrl, duration: j.dur, w: aw * 120, h: ah * 120, job: j.id, createdAt: Date.now(), hasAudio: kind !== "image" };
+  return { id: "j_" + j.id, kind, name: String(j.title || j.prompt || j.kind).slice(0, 80), src: sitePath(j.resultUrl), duration: j.dur, w: aw * 120, h: ah * 120, job: j.id, createdAt: Date.now(), hasAudio: kind !== "image" };
 }

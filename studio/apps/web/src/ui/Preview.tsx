@@ -83,7 +83,7 @@ export function Preview() {
             <span className="corner" onPointerDown={drag("scale")} aria-label={t("preview.scale")} role="button" tabIndex={-1} />
           </div>}
           {pv && !pv.startsWith("tr:") && <div className="pvtag" role="status">{t("preview.previewing")}</div>}
-          {clock.buffering && <div className="pvtag buf">{t("preview.loading")}</div>}
+          {(clock.buffering || clock.waitPic) && <div className="pvtag buf" role="status" data-testid="pv-loading"><i className="spin292" aria-hidden="true" />{t("preview.loading")}</div>}
           {lost && <div className="lost" role="status" data-testid="offframe"><span>{t("preview.outside", { name: lost.name || (lost.type === "text" ? lost.text : "") })}</span><Btn icon="fit" primary onClick={() => putBack(lost.id)} testid="put-back">{t("preview.putBack")}</Btn></div>}
         </div>
       </div>
