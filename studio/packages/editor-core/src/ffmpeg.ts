@@ -75,7 +75,7 @@ export function compile(R: RenderInput): Compiled {
         if (m.lut && R.luts?.[m.lut.asset]) colour.push(`lut3d=file='${R.luts[m.lut.asset].replace(/'/g, "")}'`);
         for (const e of m.effects) { if (!e.enabled) continue; const am = +(e.params.amount ?? 0.5);
           if (e.type === "mono") colour.push(`hue=s=${n(1 - am)}`); else if (e.type === "sepia") colour.push("colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131");
-          else if (e.type === "invert") colour.push("negate"); else if (e.type === "blur") colour.push(`gblur=sigma=${n(am * 12)}`); else if (e.type === "vignette") colour.push(`vignette=angle=${n(0.3 + am * 0.6)}`); }
+          else if (e.type === "invert") colour.push("negate"); else if (e.type === "blur") colour.push(`gblur=sigma=${n(am * 0.022 * Math.min(W, H))}`); else if (e.type === "vignette") colour.push(`vignette=angle=${n(0.3 + am * 0.6)}`); }
         // (v234) a see-through part: a cut-out's mask (the bottom half), a colour key, or a picture's own transparency — made on a
         // copy of the picture beside the colour filters (which don't carry transparency), then joined back to it
         const key = keyOf(m), cut = a.alpha === "stacked" && a.kind === "video", own = a.kind === "image" && colour.length > 0;

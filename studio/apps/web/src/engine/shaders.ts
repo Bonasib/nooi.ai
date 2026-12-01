@@ -151,6 +151,14 @@ vec4 tap(vec2 suv){
   if (uStack == 1) { float e = 0.5 / max(uTexH, 2.0); vec2 t = vec2(c.x, clamp(c.y * 0.5, e, 0.5 - e)); return vec4(texture(uSrc, t).rgb, texture(uSrc, t + vec2(0.0, 0.5)).r); }
   return texture(uSrc, c);
 }
+// (v293) the same picture read from a smaller mip level — the compositor makes the mip chain for layers that blur
+vec4 tapL(vec2 suv, float lod){
+  if (uStack == 1) return tap(suv);
+  vec2 q = vec2(suv.x, 1.0 - suv.y);
+  vec2 c = vec2(uCrop.x + q.x * (1.0 - uCrop.x - uCrop.z), uCrop.y + q.y * (1.0 - uCrop.y - uCrop.w));
+  if (uSrcFlipY) c.y = 1.0 - c.y;
+  return textureLod(uSrc, c, lod);
+}
 // (v234) the colour key, measured as FFmpeg's chromakey does (the colour part of YUV), then the screen's colour taken out of the edges
 vec2 uvOf(vec3 c){ return vec2(-0.168736 * c.r - 0.331264 * c.g + 0.5 * c.b, 0.5 * c.r - 0.418688 * c.g - 0.081312 * c.b); }
 vec4 keyed(vec4 c){
@@ -188,9 +196,15 @@ vec4 sampleSrc(vec2 suv){
   vec4 c = tap(suv);
   vec2 px1 = 1.0 / uSrcSize;
   if (fxBlur > 0.0 || uTr == 4 && uTrRole >= 0) {
-    float r = fxBlur * 10.0 + (uTr == 4 && uTrRole >= 0 ? sin(uTrK * 3.14159) * 14.0 : 0.0);
-    vec4 acc = vec4(0.0); float w = 0.0;
-    for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) { vec2 d = vec2(float(i), float(j)) * r / 3.0 * px1; float ww = 1.0 / (1.0 + float(i*i + j*j)); acc += tap(clamp(suv + d, 0.0, 1.0)) * ww; w += ww; }
+    // (v293) the blur is a share of the picture, not a number of source pixels: amount 1 = a Gaussian with sigma 2.2 % of
+    // the shorter side (24 px on 1080p, the server's gblur), so 4K and 720p clips blur alike and it shows on a phone preview.
+    float amt = fxBlur + (uTr == 4 && uTrRole >= 0 ? sin(uTrK * 3.14159) * 1.4 : 0.0);
+    // read from the mip level about sigma/2 wide (the compositor builds the chain): 25 taps give a smooth blur, no copies
+    float sg = amt * 0.022 * min(uSrcSize.x, uSrcSize.y), R = 2.2 * sg, lod = log2(max(sg * 0.5, 1.0));
+    vec4 acc = tapL(suv, lod); float w = 1.0;
+    for (int i = 1; i < 25; i++) { float fi = float(i), rr = sqrt(fi / 25.0) * R, a = fi * 2.3999632;
+      vec2 d = vec2(cos(a), sin(a)) * rr * px1; float ww = exp(-0.5 * rr * rr / max(sg * sg, 1e-4));
+      acc += tapL(clamp(suv + d, 0.0, 1.0), lod) * ww; w += ww; }
     c = acc / w;
   }
   if (n78 || t78) {

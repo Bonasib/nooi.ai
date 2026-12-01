@@ -94,8 +94,12 @@ export function applyTransition(type: string, clipId?: string) {
   const tr = run("transition", (p) => C.addTransition(p, id, type, 0.6));
   if (!tr) { editor.undo(); toast(t("toast.noNext"), "info"); } else toast(t("toast.transition"), "ok");
 }
-export function format(aspect: C.Aspect) {
-  const { w, h } = C.frameSize(aspect, "1080p"); run("format", (p) => { p.width = w; p.height = h; }); playerRef.current?.resize();
+export function format(aspect: C.Aspect | string) {
+  // (v293) an agent or a script may pass a platform ("tiktok") or a wrong value: a platform takes its aspect,
+  // anything else is refused — before, it wrote NaN into the project's height and the picture disappeared
+  const a = (C.ASPECTS as string[]).includes(aspect) ? aspect as C.Aspect : C.PRESETS.find((x) => x.id === aspect)?.aspect;
+  if (!a) { toast(t("toast.badFormat"), "info"); return; }
+  const { w, h } = C.frameSize(a, "1080p"); run("format", (p) => { p.width = w; p.height = h; }); playerRef.current?.resize();
 }
 export function textSet(path: string, value: unknown) { const c = sel1(); if (c?.type === "text") run("text", (p) => C.setPath(p, c.id, path, value)); }
 export const isText = (c: Clip | null): c is TextClip => !!c && c.type === "text";

@@ -399,6 +399,7 @@
   "slide": "Slide"
  },
  "toast": {
+  "badFormat": "That format isn’t one of 9:16, 1:1, 4:5 or 16:9.",
   "copied": "{{n}} copied",
   "detached": "The sound is on its own track now.",
   "noSound": "This clip has no sound to detach.",
