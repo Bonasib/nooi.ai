@@ -138,11 +138,18 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
     let asrc: AudioBufferSource | null = null; const hasSound = p.tracks.some((t) => !t.muted && t.clips.some((c) => c.type === "media" && !c.muted && p.assets[c.asset]?.hasAudio !== false && p.assets[c.asset]?.kind !== "image"));
     if (hasSound) { const acodec = await getFirstEncodableAudioCodec(format.getSupportedAudioCodecs()); if (acodec) { asrc = new AudioBufferSource({ codec: acodec, bitrate: o.quality === "low" ? 128e3 : 192e3 }); out.addAudioTrack(asrc); } }
     await out.start();
+    // (v296) the sound is mixed while the frames are made (an OfflineAudioContext renders off the main thread), and each frame is
+    // drawn while the one before is still being encoded (the canvas is copied into a VideoFrame when it is handed over) — the live
+    // export of a 17 s 1080×1920 reel took 2.09× its length, everything one step after the other
+    const mixing = asrc ? mixSound(p, t0, t1, o.signal) : null; mixing?.catch(() => undefined);
+    let pend: Promise<void> | null = null;
     for (let i = 0; i < frames; i++) {
-      if (o.signal?.aborted) { await out.cancel(); throw new DOMException("Cancelled", "AbortError"); }
-      await frameAt(t0 + i / fps); await vsrc.add(i / fps, 1 / fps); report(((i + 1) / frames) * (asrc ? 0.9 : 1), "frames");
+      if (o.signal?.aborted) { if (pend) await pend.catch(() => undefined); await out.cancel(); throw new DOMException("Cancelled", "AbortError"); }
+      await frameAt(t0 + i / fps); const added = vsrc.add(i / fps, 1 / fps); if (pend) await pend; pend = added;
+      report(((i + 1) / frames) * (asrc ? 0.9 : 1), "frames");
     }
-    if (asrc) { report(0.92, "sound"); const ab = await mixSound(p, t0, t1, o.signal); if (o.loud != null) evenLoud(ab, o.loud); await asrc.add(ab); }
+    if (pend) await pend;
+    if (asrc && mixing) { report(0.92, "sound"); const ab = await mixing; if (o.loud != null) evenLoud(ab, o.loud); await asrc.add(ab); }
     await out.finalize(); report(1, "done");
     const mime = o.format === "webm" ? "video/webm" : o.format === "mov" ? "video/quicktime" : "video/mp4";
     return { blob: new Blob([(out.target as BufferTarget).buffer!], { type: mime }), name: name + "." + (o.format === "mov" ? "mov" : o.format === "webm" ? "webm" : "mp4"), mime, width: w, height: h, seconds: secs };
