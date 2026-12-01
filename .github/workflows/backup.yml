@@ -1,0 +1,100 @@
+# v291: an off-site copy of nooi.ai's data, every night, kept by GitHub — so losing the server never means losing the clients.
+#   · data/ (the database: accounts, credits, jobs, projects…) + .env (the keys) → encrypted → kept 30 days as this run's file
+#   · media/ (pictures, videos, sounds) → encrypted → once a week (Sunday) or when asked, kept 15 days (up to 6 GB)
+# This repository is public, so nothing leaves the server unencrypted: AES-256 (openssl, PBKDF2 600 000 rounds) with a key made
+# from the deploy secrets (VPS_SSH_KEY / VPS_PASSWORD) — anyone without those secrets sees noise. If those secrets change, the
+# older copies need the old ones (the key's id is in each file's name). Bring a copy back: Actions → Restore from off-site
+# backup (it only places the file on the server; nothing is overwritten until you run the command it prints).
+name: Off-site backup
+on:
+  schedule:
+    - cron: "47 2 * * *"   # 02:47 UTC = 05:47 Riyadh
+  workflow_dispatch:
+    inputs:
+      media:
+        description: Copy the media too (pictures, videos, sounds)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: backup-nooi
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER || 'root' }}
+      VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      SITE: https://nooi.ai
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secrets present?
+        id: ready
+        run: |
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_PASSWORD$VPS_SSH_KEY" ]; then echo "::warning::No VPS secrets — nothing to back up"; echo "go=false" >> "$GITHUB_OUTPUT"; else echo "go=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.ready.outputs.go == 'true'
+        uses: ./.github/actions/vps-connect
+        with: { host: "${{ secrets.VPS_HOST }}", password: "${{ secrets.VPS_PASSWORD }}", key: "${{ secrets.VPS_SSH_KEY }}" }
+      - name: Copy, encrypt, check
+        id: b
+        if: steps.ready.outputs.go == 'true'
+        env:
+          WANT_MEDIA: ${{ github.event_name == 'workflow_dispatch' && inputs.media || 'auto' }}
+        run: |
+          set -euo pipefail
+          KEY="$(printf 'nooi-backup-v1|%s|%s' "$VPS_PASSWORD" "$VPS_SSH_KEY" | sha256sum | cut -c1-64)"; echo "::add-mask::$KEY"; export KEY
+          KID="$(printf '%s' "$KEY" | sha256sum | cut -c1-8)"; echo "kid=$KID" >> "$GITHUB_OUTPUT"
+          SUDO=""; [ "$VPS_USER" = root ] || SUDO="sudo"; STAMP="$(date -u +%F-%H%M)"; mkdir -p out
+          enc() { openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:KEY -out "$1"; }
+          dec() { openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:KEY -in "$1"; }
+          # data + .env, straight from the running site (the database is written whole and renamed, so a copy is never half a file)
+          $SSH_WRAP ssh $SSH_OPTS "$VPS_USER@$HOST" "$SUDO tar -czf - -C /opt/nooi data \$( [ -f /opt/nooi/.env ] && echo .env )" | enc "out/nooi-data-$STAMP-k$KID.tgz.enc"
+          B=$(stat -c %s "out/nooi-data-$STAMP-k$KID.tgz.enc"); [ "$B" -gt 2000 ] || { echo "::error::the data copy is only $B bytes"; exit 1; }
+          dec "out/nooi-data-$STAMP-k$KID.tgz.enc" | tar -tzf - > /tmp/list
+          grep -q '^data/db.json$' /tmp/list || { echo "::error::the copy has no data/db.json"; exit 1; }
+          echo "✓ data: $(grep -c . /tmp/list) files, $(numfmt --to=iec "$B") encrypted, opens with the key"
+          echo "bytes=$B" >> "$GITHUB_OUTPUT"; echo "stamp=$STAMP" >> "$GITHUB_OUTPUT"
+          # media: Sundays (or when asked), when it fits on this machine
+          go_media=false; { [ "$WANT_MEDIA" = true ] || { [ "$WANT_MEDIA" = auto ] && [ "$(date -u +%u)" = 7 ]; }; } && go_media=true
+          MB=0
+          if [ "$go_media" = true ]; then
+            SZ=$($SSH_WRAP ssh $SSH_OPTS "$VPS_USER@$HOST" "$SUDO du -sb /opt/nooi/media 2>/dev/null | cut -f1" || echo 0)
+            if [ "${SZ:-0}" -gt 6000000000 ]; then echo "::warning::media is $(numfmt --to=iec "$SZ") — over 6 GB, too big for this copy (the server keeps its own copy in /var/backups/nooi/media)"
+            else
+              mkdir -p out/media; $SSH_WRAP ssh $SSH_OPTS "$VPS_USER@$HOST" "$SUDO tar -cf - -C /opt/nooi media" | enc "out/media/nooi-media-$STAMP-k$KID.tar.enc"
+              MB=$(stat -c %s out/media/*.enc); dec out/media/*.enc | tar -tf - > /dev/null && echo "✓ media: $(numfmt --to=iec "$MB") encrypted, opens with the key"
+            fi
+          fi
+          echo "media=$MB" >> "$GITHUB_OUTPUT"
+          ls -la out out/media 2>/dev/null || true
+      - if: steps.ready.outputs.go == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nooi-data-${{ steps.b.outputs.stamp }}-k${{ steps.b.outputs.kid }}
+          path: out/nooi-data-*.enc
+          retention-days: 30
+          compression-level: 0
+      - if: steps.ready.outputs.go == 'true' && steps.b.outputs.media != '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nooi-media-${{ steps.b.outputs.stamp }}-k${{ steps.b.outputs.kid }}
+          path: out/media/*.enc
+          retention-days: 15
+          compression-level: 0
+      - name: Report to Admin → Monitor
+        if: always() && steps.ready.outputs.go == 'true'
+        env:
+          JOB: ${{ job.status }}
+          BYTES: ${{ steps.b.outputs.bytes }}
+          MEDIA: ${{ steps.b.outputs.media }}
+          KID: ${{ steps.b.outputs.kid }}
+        run: |
+          TOK="$(printf 'nooi-monitor-v1|%s|%s' "$VPS_PASSWORD" "$VPS_SSH_KEY" | sha256sum | cut -c1-64)"; echo "::add-mask::$TOK"
+          ok=false; [ "$JOB" = success ] && ok=true
+          body="$(jq -nc --argjson ok $ok --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --argjson b "${BYTES:-0}" --argjson m "${MEDIA:-0}" --arg k "${KID:-}" \
+            '{kind:"backup",ok:$ok,run:$run,bytes:$b,mediaBytes:$m,media:($m>0),keyId:$k,keep:30,note:(if $ok then "" else "the copy didn'"'"'t finish — see the run" end)}')"
+          curl -fsS --max-time 15 -X POST "$SITE/v1/monitor/report" -H "Authorization: Bearer $TOK" -H 'content-type: application/json' -d "$body" || echo "::warning::couldn't report to the site"

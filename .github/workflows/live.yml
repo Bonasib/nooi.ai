@@ -40,6 +40,18 @@ jobs:
           if [ -n "$end" ]; then days=$(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 )); echo "certificate: $days days left"; [ "$days" -lt 14 ] && note "the HTTPS certificate ends in $days days ($end) — renew: certbot renew"
           else note "couldn't read the HTTPS certificate"; fi
           printf '%s' "$probs" > /tmp/probs; [ -z "$probs" ] && echo "✓ everything answered" || true
+      # v291: every check to Admin → Monitor (a day of them is kept there)
+      - name: Report to Admin → Monitor
+        env:
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          [ -n "$VPS_PASSWORD$VPS_SSH_KEY" ] || exit 0
+          TOK="$(printf 'nooi-monitor-v1|%s|%s' "$VPS_PASSWORD" "$VPS_SSH_KEY" | sha256sum | cut -c1-64)"; echo "::add-mask::$TOK"
+          ms=$(curl -s -o /dev/null -w '%{time_total}' --max-time 20 "$SITE/v1/health" | awk '{printf "%d", $1*1000}')
+          body="$(jq -nc --rawfile p /tmp/probs --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --argjson ms "${ms:-0}" \
+            '{kind:"live",ok:($p|length==0),probs:($p|split("\n")|map(sub("^- ";""))|map(select(length>0))),ms:$ms,run:$run}')"
+          curl -fsS --max-time 15 -X POST "$SITE/v1/monitor/report" -H "Authorization: Bearer $TOK" -H 'content-type: application/json' -d "$body" || echo "::warning::couldn't report to the site"
       - name: Open, update or close the issue
         run: |
           n=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number -q '.[0].number' 2>/dev/null || true)

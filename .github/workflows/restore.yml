@@ -1,0 +1,59 @@
+# v291: bring an off-site copy (Actions → Off-site backup) back to the server — safely. It downloads the copy from the run you name,
+# decrypts it with the key made from the deploy secrets, checks it opens, and PLACES it on the server in /var/backups/nooi/
+# (root only). Nothing on the site changes: the run's summary prints the one command that restores it (deploy/restore.sh stops the
+# site, unpacks data + .env, starts it again). Only people with write access to this repository can run it.
+name: Restore from off-site backup
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: The number of the Off-site backup run (from its address …/actions/runs/NUMBER)
+        required: true
+      what:
+        description: Which copy
+        type: choice
+        options: [data, media]
+        default: data
+permissions:
+  contents: read
+  actions: read
+jobs:
+  place:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER || 'root' }}
+      VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      RUN: ${{ inputs.run_id }}
+      WHAT: ${{ inputs.what }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the copy
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          RUN="$(printf '%s' "$RUN" | tr -cd '0-9')"; [ -n "$RUN" ] || { echo "::error::run_id must be a number"; exit 1; }
+          name="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts" -q ".artifacts[] | select(.name|startswith(\"nooi-$WHAT-\")) | .name" | head -1)"
+          [ -n "$name" ] || { echo "::error::run $RUN has no nooi-$WHAT copy (expired after 30/15 days, or a run of another workflow)"; exit 1; }
+          echo "NAME=$name" >> "$GITHUB_ENV"; gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "$name" -D in; ls -la in
+      - name: Decrypt and check
+        run: |
+          set -euo pipefail
+          KEY="$(printf 'nooi-backup-v1|%s|%s' "$VPS_PASSWORD" "$VPS_SSH_KEY" | sha256sum | cut -c1-64)"; echo "::add-mask::$KEY"; export KEY
+          KID="$(printf '%s' "$KEY" | sha256sum | cut -c1-8)"; case "$NAME" in *"-k$KID") ;; *) echo "::error::this copy was made with other deploy secrets (key $KID now) — it can't be opened with the ones saved today"; exit 1;; esac
+          f="$(ls in/*.enc | head -1)"; mkdir -p out
+          if [ "$WHAT" = data ]; then o="out/restore-$RUN-data.tgz"; openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:KEY -in "$f" -out "$o"; tar -tzf "$o" | grep -q '^data/db.json$'
+          else o="out/restore-$RUN-media.tar"; openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:KEY -in "$f" -out "$o"; tar -tf "$o" > /dev/null; fi
+          echo "OUT=$o" >> "$GITHUB_ENV"; echo "✓ $(basename "$o") opens ($(du -h "$o" | cut -f1))"
+      - uses: ./.github/actions/vps-connect
+        with: { host: "${{ secrets.VPS_HOST }}", password: "${{ secrets.VPS_PASSWORD }}", key: "${{ secrets.VPS_SSH_KEY }}" }
+      - name: Place it on the server (nothing is overwritten)
+        run: |
+          SUDO=""; [ "$VPS_USER" = root ] || SUDO="sudo"; b="$(basename "$OUT")"
+          $SSH_WRAP scp $SSH_OPTS "$OUT" "$VPS_USER@$HOST:/tmp/$b"
+          $SSH_WRAP ssh $SSH_OPTS "$VPS_USER@$HOST" "$SUDO mkdir -p /var/backups/nooi && $SUDO chmod 700 /var/backups/nooi && $SUDO mv -f /tmp/$b /var/backups/nooi/$b && $SUDO chmod 600 /var/backups/nooi/$b"
+          if [ "$WHAT" = data ]; then cmd="bash /opt/nooi/deploy/restore.sh /var/backups/nooi/$b"
+          else cmd="tar -xf /var/backups/nooi/$b -C /opt/nooi --skip-old-files && chown -R nooi:nooi /opt/nooi/media"; fi
+          { echo "### The copy is on the server"; echo; echo "\`/var/backups/nooi/$b\` — nothing on the site changed yet."; echo; echo "To put it back (hPanel → VPS → Browser terminal):"; echo; echo "\`\`\`"; echo "$cmd"; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"
+          echo "placed /var/backups/nooi/$b — restore with: $cmd"

@@ -1,0 +1,37 @@
+# v291: connect to the nooi.ai VPS with the deploy secrets (the same cleaning as the Deploy workflow: VPS_HOST pasted as
+# "ssh root@IP", a key copied from a phone on one line, a password with a stray new line). Leaves HOST, SSH_OPTS, SSH_WRAP (and
+# SSHPASS) in the job's environment, so later steps run: $SSH_WRAP ssh $SSH_OPTS "$VPS_USER@$HOST" '…'
+name: Connect to the VPS
+description: SSH to the nooi.ai server with VPS_HOST and VPS_SSH_KEY or VPS_PASSWORD
+inputs:
+  host: { required: true }
+  password: { required: false, default: "" }
+  key: { required: false, default: "" }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env: { VPS_HOST: "${{ inputs.host }}", VPS_PASSWORD: "${{ inputs.password }}", VPS_SSH_KEY: "${{ inputs.key }}" }
+      run: |
+        set -euo pipefail
+        mkdir -p ~/.ssh && chmod 700 ~/.ssh
+        H="$(printf '%s' "$VPS_HOST" | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' | head -1 || true)"
+        [ -n "$H" ] || H="$(printf '%s' "$VPS_HOST" | grep -oiE '[a-z0-9-]+(\.[a-z0-9-]+)+' | grep -viE '^ssh$' | head -1 || true)"
+        [ -n "$H" ] || { echo "::error::VPS_HOST has no IP address or host name in it"; exit 1; }
+        echo "::add-mask::$H"; echo "HOST=$H" >> "$GITHUB_ENV"
+        ssh-keyscan -T 15 -H "$H" >> ~/.ssh/known_hosts 2>/dev/null || true
+        [ -s ~/.ssh/known_hosts ] || { echo "::error::Can't reach SSH on the server (port 22)"; exit 1; }
+        if [ -n "$VPS_SSH_KEY" ]; then
+          K="$(printf '%s' "$VPS_SSH_KEY" | tr -d '\r')"
+          KIND="$(printf '%s' "$K" | grep -oE 'BEGIN [A-Z ]*PRIVATE KEY' | head -1 | sed 's/^BEGIN //')"
+          [ -n "$KIND" ] || { echo "::error::VPS_SSH_KEY has no BEGIN … PRIVATE KEY line"; exit 1; }
+          BODY="$(printf '%s' "$K" | tr '\n' ' ' | sed -E "s/.*-----BEGIN $KIND-----//; s/-----END $KIND-----.*//" | tr -cd 'A-Za-z0-9+/=')"
+          { echo "-----BEGIN $KIND-----"; printf '%s' "$BODY" | fold -w 70; echo; echo "-----END $KIND-----"; } > ~/.ssh/id_vps && chmod 600 ~/.ssh/id_vps
+          echo "SSH_OPTS=-i $HOME/.ssh/id_vps -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30" >> "$GITHUB_ENV"; echo "SSH_WRAP=" >> "$GITHUB_ENV"
+        else
+          [ -n "$VPS_PASSWORD" ] || { echo "::error::No VPS_PASSWORD or VPS_SSH_KEY"; exit 1; }
+          sudo apt-get install -y -qq sshpass >/dev/null
+          P="$(printf '%s' "$VPS_PASSWORD" | tr -d '\r\n' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"; echo "::add-mask::$P"
+          echo "SSHPASS=$P" >> "$GITHUB_ENV"; echo "SSH_WRAP=sshpass -e" >> "$GITHUB_ENV"
+          echo "SSH_OPTS=-o ConnectTimeout=20 -o ServerAliveInterval=30" >> "$GITHUB_ENV"
+        fi

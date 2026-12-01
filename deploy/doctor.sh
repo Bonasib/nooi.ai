@@ -121,7 +121,11 @@ if [ "${nb:-0}" -gt 0 ]; then
   echo "• The engine failed on its own side $nb time(s) (\"Internal Error, please try again later\"). From v138 voices, sounds and other engine steps are asked again"
   echo "  twice before a job fails; if it keeps happening, it is the engine's side — check its status page."; fi
 # v289: a copy of the data somewhere other than this server (if the server is lost, so are backups kept on it)
-if ! grep -qE '^BACKUP_RCLONE_REMOTE=.+' "$APP/.env" 2>/dev/null; then need=1
+# v291: GitHub keeps an encrypted copy every night (.github/workflows/backup.yml) and reports it to Admin → Monitor
+OFF291="$(cd "$APP" 2>/dev/null && node -e 'try{const d=JSON.parse(require("fs").readFileSync("data/db.json","utf8"));const b=((d.monitor291||{}).gh||{}).backup||[];const r=b[0];if(r&&r.ok&&Date.now()-r.at<36*3600e3)console.log(Math.round((Date.now()-r.at)/36e5)+" h ago")}catch{}' 2>/dev/null || true)"
+if [ -n "$OFF291" ]; then echo "✓ Off-site backup: GitHub keeps an encrypted copy every night (last one $OFF291) — Admin → Monitor → Backups"
+elif ! grep -qE '^BACKUP_RCLONE_REMOTE=.+' "$APP/.env" 2>/dev/null; then need=1
+  echo "⚠ No off-site copy reported in the last 36 h (GitHub → Actions → Off-site backup runs every night — check its last run)."
   echo "⚠ The backups are kept on this server only — if the server is lost (disk, account, mistake), the customers' data goes with it."
   echo "  → Install rclone, connect it to Google Drive / S3 / Backblaze (rclone config), then add BACKUP_RCLONE_REMOTE=<remote>:nooi-backups to $APP/.env."
   echo "    The nightly backup then copies the data and the media there too (deploy/backup.sh). Details: docs/RELIABILITY.md"

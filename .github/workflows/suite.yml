@@ -42,6 +42,7 @@ jobs:
         env:
           ONLY: ${{ inputs.steps }}
           PART: ${{ matrix.part }}
+          SUITE_JSON: /tmp/suite291.json
         run: |
           ONLY="$(printf '%s' "$ONLY" | tr -cd '0-9 ')"
           if [ -n "${ONLY// /}" ]; then
@@ -57,3 +58,16 @@ jobs:
           name: suite-logs-${{ matrix.part }}
           path: /tmp/suite-step-*.log
           if-no-files-found: ignore
+      # v291: this part's result to Admin → Monitor (new failures, known, flaky, healed) — the token is made from the deploy secrets
+      - name: Report to Admin → Monitor
+        if: always() && github.event_name == 'schedule'
+        env:
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          PART: ${{ matrix.part }}
+        run: |
+          [ -n "$VPS_PASSWORD$VPS_SSH_KEY" ] && [ -s /tmp/suite291.json ] || exit 0
+          TOK="$(printf 'nooi-monitor-v1|%s|%s' "$VPS_PASSWORD" "$VPS_SSH_KEY" | sha256sum | cut -c1-64)"; echo "::add-mask::$TOK"
+          body="$(jq -c --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --arg id "$GITHUB_RUN_ID" --arg sha "$GITHUB_SHA" --argjson part "$PART" \
+            '. + {kind:"suite",ok:(.failed|length==0),run:$run,runId:$id,sha:$sha,part:$part,parts:10}' /tmp/suite291.json)"
+          curl -fsS --max-time 15 -X POST https://nooi.ai/v1/monitor/report -H "Authorization: Bearer $TOK" -H 'content-type: application/json' -d "$body" || echo "::warning::couldn't report to the site"

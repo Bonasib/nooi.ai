@@ -24,6 +24,7 @@ import { balance, charge, freeCredits, TEXT_PRICE, startCheckout, finishCheckout
 import { registerAdmin } from "./lib/admin.js";
 import { registerGuard200, stepGate200, secMiddleware200 } from "./lib/guard200.js";
 import { registerClientErrors289 } from "./lib/clienterr289.js";
+import { registerMonitor291, noteServerError, monitorMiddleware291, errorHandler291 } from "./lib/monitor291.js";   // v291: Admin → Monitor
 import { registerProjects139 } from "./lib/projects139.js";   // v139: editor projects kept on the server
 import { registerCollab196 } from "./lib/collab196.js";   // v196: team review — comments on frames, versions, shared projects
 import { registerProxy196 } from "./lib/proxy196.js";
@@ -72,8 +73,8 @@ import "./lib/voices161.js";   // v161: Kling 4.0 hears each character's own voi
 import "./lib/isolate144.js";   // v144: the voice of an editor clip alone (its sound cut out here, priced per started minute)
 // a stray error in some background task is logged — it never takes the whole site down (every request in flight would fail
 // with "Failed to fetch" while the service restarts)
-process.on("unhandledRejection", (e) => console.error("unhandled rejection:", (e && (e.stack || e.message)) || e));
-process.on("uncaughtException", (e) => console.error("uncaught exception:", (e && (e.stack || e.message)) || e));
+process.on("unhandledRejection", (e) => { console.error("unhandled rejection:", (e && (e.stack || e.message)) || e); noteServerError("rejection", e); });   // (v291: kept for Admin → Monitor too)
+process.on("uncaughtException", (e) => { console.error("uncaught exception:", (e && (e.stack || e.message)) || e); noteServerError("crash", e); });
 import { registerSlideshow } from "./lib/slideshow.js";
 import { registerPhysics } from "./lib/physics.js";
 import "./lib/physicsdirector.js";   // video prompts get what really happens (MuJoCo), see the file
@@ -119,7 +120,7 @@ app.use((req, res, next) => {
   if (req.secure) res.setHeader("Strict-Transport-Security", "max-age=15552000");
   next();
 });
-app.use(secMiddleware200);   // (v200: 401/403/429/5xx counted per hour for Admin → Security)
+app.use(secMiddleware200); app.use(monitorMiddleware291);   // (v291: every 5xx noted with its route for Admin → Monitor) · (v200: 401/403/429/5xx counted per hour for Admin → Security)
 // v220: the studio's desktop (Tauri) and phone (Capacitor) apps run from their own origins and call this site — those origins are
 // allowed too (APP_ORIGINS to change the list). Sign-in stays a bearer token (no cookies), so this opens nothing for other sites.
 const APP_ORIGINS220 = (process.env.APP_ORIGINS || "tauri://localhost,http://tauri.localhost,https://tauri.localhost,https://app.nooi.ai,capacitor://app.nooi.ai").split(",").map((x) => x.trim()).filter(Boolean);
@@ -369,7 +370,7 @@ app.post("/v1/billing/webhook/:provider", wrap(async (req, res) => {
 app.get("/v1/billing/catalog", (_, res) => res.json(CATALOG));
 
 app.use("/v1/admin", (req, res, next) => (req.method === "GET" || req.method === "HEAD" ? next() : requireUser(req, res, () => stepGate200(req, res, next))));   // (v200: step-up for admin changes)
-registerGuard200(app); registerClientErrors289(app); registerAdmin(app, requireUser); registerCollab196(app, requireUser); registerProjects139(app, requireUser);   // (v196: team review routes first — a member's GET/PUT of a shared project is answered there, the owner's fall through)
+registerGuard200(app); registerClientErrors289(app); registerMonitor291(app); registerAdmin(app, requireUser); registerCollab196(app, requireUser); registerProjects139(app, requireUser);   // (v196: team review routes first — a member's GET/PUT of a shared project is answered there, the owner's fall through)
 registerSlideshow(app, requireUser);
 registerPhysics(app, requireUser);
 // admin: engine cost per model → credits charged → margin; costs and margin are editable (prices recompute)
@@ -540,6 +541,7 @@ app.get("/v1/oauth/:p/callback", async (req, res) => {
 });
 app.delete("/v1/oauth/:p", requireUser, (req, res) => { delete user(req.user.uid).accounts[req.params.p]; save(); res.json({ ok: true }); });
 
+app.use(errorHandler291);   // (v291: a route that throws is noted and answered as JSON — the last handler, after every route)
 const port = process.env.PORT || 8080;
 setInterval(refillPlans, 6 * 3600e3); refillPlans();
 proxyRenderUpgrade219(app.listen(port, () => console.log(`nooi.ai Studio server → http://localhost:${port}`)));
