@@ -109,7 +109,22 @@ export class Player {
       }
     }
     for (const [id, e] of this.els) if (!active.has(id) && !e.el.paused) e.el.pause();
+    if (playing) this.ahead(p, t, active);
     return waiting;
+  }
+  /** (v295) the clips that start in the next 2 s: their element made, loaded and parked on their first frame now, so a fast
+   *  montage (eleven 1.3 s clips with transitions) doesn't stop the clock at every cut while the next video loads and seeks —
+   *  measured on the live site: 3.6 s of a 13 s montage played in 13 s, each cut waiting for its video */
+  private ahead(p: Project, t: number, active: Set<string>) {
+    const seen = new Set<string>();
+    for (const dt of [0.35, 0.9, 1.5, 2.1]) for (const L of soundsAt(p, t + dt).concat(this.visibleVideos(p, t + dt))) {
+      const c = L.clip as MediaClip; if (active.has(c.id) || seen.has(c.id)) continue; seen.add(c.id);
+      const a = p.assets[c.asset]; if (!a || a.kind === "image" || c.freeze != null) continue;
+      const e = this.element(c, a); if (!e) continue; const el = e.el;
+      const src = sourceTime(c, 0, srcLimit(p, c));
+      if (!el.paused) el.pause();
+      if (el.readyState >= 1 && !el.seeking && Math.abs(el.currentTime - src) > 0.08) { try { el.currentTime = src; } catch { /* */ } }
+    }
   }
   private visibleVideos(p: Project, t: number) { return layersAt(p, t, ["video"]).filter((l) => l.clip.type === "media"); }
   private element(c: MediaClip, a: Asset) {
