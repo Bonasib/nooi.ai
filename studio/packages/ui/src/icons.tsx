@@ -39,7 +39,7 @@ const P: Record<string, string> = {
   zoomIn: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M21 21l-5-5 M8 11h6 M11 8v6", zoomOut: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M21 21l-5-5 M8 11h6",
   search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M21 21l-5-5", export: "M12 4v12 M7 11l5 5 5-5 M4 20h16", close: "M6 6l12 12 M18 6L6 18",
   plus: "M12 5v14 M5 12h14", minus: "M5 12h14", check: "M5 12l5 5 9-10", cloud: "M7 18a5 5 0 0 1-.5-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z",
-  speed: "M12 13l4-4 M4 17a8 8 0 1 1 16 0", crop: "M6 3v15h15 M3 6h15v15", rotate: "M20 12a8 8 0 1 1-2.3-5.7 M20 4v5h-5", flip: "M12 3v18 M8 7L3 17h5z M16 7l5 10h-5z",
+  speed: "M12 13l4-4 M4 17a8 8 0 1 1 16 0", crop: "M6 3v15h15 M3 6h15v15", blur: "M4 4h16v16H4z M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M4 8h2 M18 8h2 M4 16h2 M18 16h2", rotate: "M20 12a8 8 0 1 1-2.3-5.7 M20 4v5h-5", flip: "M12 3v18 M8 7L3 17h5z M16 7l5 10h-5z",
   keyframe: "M12 4l8 8-8 8-8-8z", reverse: "M4 12a8 8 0 0 1 14-5.3 M18 3v4h-4 M20 12a8 8 0 0 1-14 5.3 M6 21v-4h4", freeze: "M12 3v18 M5 7l14 10 M19 7L5 17",
   detach: "M4 8h10 M4 16h10 M17 6l3 2-3 2 M17 14l3 2-3 2", ripple: "M3 12h6 M15 12h6 M9 8v8 M15 8v8 M12 10v4", slip: "M4 12h16 M7 9l-3 3 3 3 M17 9l3 3-3 3 M9 6h6v12H9z",
   roll: "M12 4v16 M8 9l-3 3 3 3 M16 9l3 3-3 3", slide: "M3 8h4v8H3z M17 8h4v8h-4z M9 10h6v4H9z", select: "M5 3l14 9-6 1.5L10 20z",

@@ -27,7 +27,7 @@ function previewOf(id: string): ((p: Project) => Project) | null {
 export function Preview() {
   const { t } = useTranslation(); const p = useProject(); const ref = useRef<HTMLCanvasElement>(null); const box = useRef<HTMLDivElement>(null);
   const [, force] = useState(0); const pv = useUI((s) => s.preview); const safe = useUI((s) => s.safe); const loop = useUI((s) => s.loop);
-  const [size, setSize] = useState({ w: 320, h: 180 }); const [held, setHeld] = useState(false);
+  const [size, setSize] = useState({ w: 320, h: 180 }); const [held, setHeld] = useState(false); const [barsOff, setBarsOff] = useState(false);
   useEffect(() => {
     const pl = new Player(editor, ref.current!); playerRef.current = pl; force((x) => x + 1);
     // (v226) while it plays, the time is drawn by <Timecode> on its own; the rest of the preview redraws when it stops, starts or seeks
@@ -73,6 +73,9 @@ export function Preview() {
     const b = A.pictureBox(p, c, 0), ox = Math.max(0, Math.min(1, b.cx + b.w / 2) - Math.max(0, b.cx - b.w / 2)), oy = Math.max(0, Math.min(1, b.cy + b.h / 2) - Math.max(0, b.cy - b.h / 2));
     // (v295) bigger than the frame on purpose (reframed to fill 9:16, zoomed in) is not lost: only a picture that also leaves most of the frame empty
     return b.w * b.h > 1e-4 && (ox * oy) / (b.w * b.h) < 0.5 && ox * oy < 0.5; }) : undefined;
+  // (v298) clips of another shape leave black bars: one tap fills them with a blurred copy, or enlarges the clip
+  const bars = !clock.playing && !lost && !barsOff ? A.barClips(p, clock.t) : [];
+  const barsAll = bars.length ? A.barClips(p) : [];
   const putBack = (id: string) => A.run("put back", (q) => { const f = findClip(q, id); if (!f) return; f.clip.transform.x = 0; f.clip.transform.y = 0; if (f.clip.transform.scale < 0.1) f.clip.transform.scale = 1; });
   return (
     <section className="player" aria-label={t("preview.label")}>
@@ -85,6 +88,10 @@ export function Preview() {
           </div>}
           {pv && !pv.startsWith("tr:") && <div className="pvtag" role="status">{t("preview.previewing")}</div>}
           {(clock.buffering || clock.waitPic) && <div className="pvtag buf" role="status" data-testid="pv-loading"><i className="spin292" aria-hidden="true" />{t("preview.loading")}</div>}
+          {bars.length > 0 && <div className="lost bars298" role="status" data-testid="bars"><span>{t("bars.note", { count: barsAll.length })}</span>
+            <Btn icon="blur" primary onClick={() => { const n = A.barsFix("blur", barsAll); toast(t("bars.done", { count: n }), "ok"); }} testid="bars-blur">{t("bars.blur")}</Btn>
+            <Btn icon="crop" onClick={() => { const n = A.barsFix("fill", barsAll); toast(t("bars.filled", { count: n }), "ok"); }} testid="bars-fill">{t("bars.fill")}</Btn>
+            <Btn icon="close" ghost label={t("bars.keep")} onClick={() => setBarsOff(true)} testid="bars-keep" /></div>}
           {lost && <div className="lost" role="status" data-testid="offframe"><span>{t("preview.outside", { name: lost.name || (lost.type === "text" ? lost.text : "") })}</span><Btn icon="fit" primary onClick={() => putBack(lost.id)} testid="put-back">{t("preview.putBack")}</Btn></div>}
         </div>
       </div>

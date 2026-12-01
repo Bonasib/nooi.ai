@@ -1295,6 +1295,35 @@
    "m": "man",
    "n": "neutral"
   },
-  "free": "free for you"
+  "free": "free for you",
+  "tone": {
+   "warm": "warm",
+   "deep": "deep",
+   "clear": "clear",
+   "energetic": "energetic",
+   "casual": "casual",
+   "natural": "natural",
+   "smooth": "smooth",
+   "relaxed": "relaxed",
+   "friendly": "friendly",
+   "trustworthy": "trustworthy",
+   "intense": "intense",
+   "soft": "soft",
+   "upbeat": "upbeat",
+   "confident": "confident",
+   "expressive": "expressive",
+   "calm": "calm"
+  }
+ },
+ "bars": {
+  "note_one": "This clip leaves black bars",
+  "note_other": "{{count}} clips leave black bars",
+  "blur": "Blurred background",
+  "fill": "Fill the frame",
+  "keep": "Keep the bars",
+  "done_one": "Blurred background behind 1 clip",
+  "done_other": "Blurred background behind {{count}} clips",
+  "filled_one": "1 clip fills the frame",
+  "filled_other": "{{count}} clips fill the frame"
  }
 }
