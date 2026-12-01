@@ -164,6 +164,7 @@ export function createEditor(T, ctx) {
     },
     tool(m) { if (tc) tc.setMode(m === "rotate" ? "rotate" : m === "scale" ? "scale" : "translate"); },
     get tool287() { return tc ? tc.mode : "translate"; },
+    get gizmo() { return tc; },
     info(id = sel) { const o = objOf(id); if (!o) return null; return { id, name: name(id), kind: kindOf(id), ...xformOf(o), added: !!addedOf(id), light: (addedOf(id) || {}).k === "light" ? addedOf(id) : null }; },
     // numbers typed in the panel
     set(id, x) { const o = objOf(id); if (!o) return; const cur = xformOf(o), nx = { p: x.p || cur.p, r: x.r || cur.r, sc: x.sc || cur.sc }; putXform(o, nx);
