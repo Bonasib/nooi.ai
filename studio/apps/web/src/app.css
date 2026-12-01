@@ -785,3 +785,8 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .app.phone .agfab285 { bottom: calc(96px + env(safe-area-inset-bottom)); }
 .app.phone.sheeted .agfab285 { display: none; }
 .matebtn { color: #0b0d08; }
+/* (v292) the preview's loading tag: a small turning ring so a black frame never looks broken */
+.pvtag.buf { display: inline-flex; align-items: center; gap: 6px; }
+.spin292 { width: 11px; height: 11px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); border-top-color: var(--lime, #D9F43B); animation: spin292 .8s linear infinite; }
+@keyframes spin292 { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin292 { animation: none; } }

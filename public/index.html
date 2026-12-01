@@ -27364,6 +27364,26 @@ document.addEventListener("click",async e=>{const a=e.target.closest&&e.target.c
 .mo291dot{font-style:normal;font-size:10.5px;font-weight:700;min-width:16px;height:16px;line-height:16px;border-radius:999px;background:#d84a4a;color:#fff;margin-inline-start:6px;padding:0 4px;display:inline-block;text-align:center}
 @media (max-width:560px){.mo291l{grid-template-columns:1fr 1fr;gap:8px}.mo291c{padding:10px}.mo291h{flex-wrap:wrap}.mo291h b{font-size:13px;flex:1 1 100%}.mo291c small{font-size:12px}.mo291r{grid-template-columns:minmax(0,1fr) auto}.mo291r span{grid-column:1/-1}}
 `;document.head.appendChild(st)})();
+/* ================= v292: SIGN-IN — A REAL NOOI FILM BEHIND IT · THE AGREEMENT LINE READS RIGHT ================= */
+/* The sign-in picture was a drawn canvas; it is now nooi's own showcase film "Desert city flyover" (made by nooi's engines),
+   with its first frame as the poster so something real shows at once (the canvas stays only until the film exists).
+   The 18+ / terms line was a flex row: each text run and each link became its own item, so in Arabic the words and the
+   commas wrapped out of order. Now the checkbox and ONE sentence (dir follows the language) sit side by side. */
+const AUTHFILM292=()=>{const it=(typeof SC!=="undefined"&&SC.items||[]).find(x=>x.id==="desert-rider"&&x.url);return it?it.url:""};
+vAuth=(o=>function(){let h=o();if(!AU.showAuth||AU.legal)return h;
+  const u=AUTHFILM292();if(u){const m=/\/media\/([A-Za-z0-9._-]+\.(?:mp4|webm|mov))$/.exec(u.split("?")[0]),poster=m?"/v1/poster/"+m[1]:"";
+    h=h.replace('<canvas class="frame live" data-ref="auth"></canvas>','<video class="authfilm292" src="'+esc(m?"/media/"+m[1]:u)+'"'+(poster?' poster="'+esc(poster)+'"':"")+' autoplay muted loop playsinline preload="auto" aria-hidden="true"></video><i class="authshade292" aria-hidden="true"></i>')}
+  h=h.replace(/<label class="agree" style="margin-top:16px"><input type="checkbox" id="ageagree"([^>]*)>([\s\S]*?)<\/label>/,(x,a,body)=>'<label class="agree agree292" style="margin-top:16px"><input type="checkbox" id="ageagree"'+a+'><span dir="'+(isRTL(S.lang)?"rtl":"ltr")+'">'+body.trim()+"</span></label>");
+  // the old one-line "By continuing you agree…" repeated the checkbox above it
+  if(h.includes("agree292"))h=h.replace(/<p class="dim small" style="margin-top:22px">[^<]*<\/p>/,"");
+  return h})(vAuth);
+(function(){const st=document.createElement("style");st.textContent=
+  ".auth .art .authfilm292{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#0b0b0c}"+
+  ".auth .art .authshade292{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.62));pointer-events:none}"+
+  ".auth .art .q{z-index:1}"+
+  ".agree292{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start}.agree292>span{text-align:start;unicode-bidi:plaintext}.agree292 input{margin-top:3px}"+
+  "@media (prefers-reduced-motion:reduce){.auth .art .authfilm292{animation:none}}";
+  document.head.appendChild(st)})();
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){

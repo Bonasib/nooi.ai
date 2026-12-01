@@ -66,7 +66,7 @@ async def studio(p):
     await pg.click('[data-testid="cm-add"]'); await pg.wait_for_function("()=>Object.values(" + P + ".assets).some(a=>a.kind==='audio')", timeout=30000); await pg.wait_for_timeout(500)
     mu = await E("()=>{const p=" + P + ",a=Object.values(p.assets).find(x=>x.kind==='audio'),c=p.tracks.flatMap(t=>t.clips).find(c=>c.asset===a.id);return{name:a.name,dur:a.duration,peak:Math.max(...(a.waveform||[0])),start:c&&c.start,beats:p.beats.slice(0,3),nb:p.beats.length}}")
     bar = 4 * 60 / 76
-    chk("…Add: a WAV of whole bars (≥ 15 s) on a sound track at the playhead, not silent, its beats marked from there", mu["dur"] and 15 <= mu["dur"] < 15 + bar + 0.8 and mu["peak"] > 0.1 and abs((mu["start"] or 0) - 2) < 0.05 and abs(mu["beats"][0] - 2) < 0.01 and abs(mu["beats"][1] - 2 - 60 / 76) < 0.01, mu)
+    chk("…Add: a WAV of whole bars (≥ 15 s) on a sound track from 0 under the pictures (v292: not at the playhead), not silent, its beats marked from there", mu["dur"] and 15 <= mu["dur"] < 15 + bar + 0.8 and mu["peak"] > 0.1 and abs(mu["start"] or 0) < 0.05 and abs(mu["beats"][0]) < 0.01 and abs(mu["beats"][1] - 60 / 76) < 0.01, mu)
     await pg.locator('[data-testid="code-music"]').screenshot(path=D + "/music.png")
     # ---- long video → shorts
     await fresh(pg, ["long.webm"]); await E("()=>{const s=window.__studio,a=Object.values(s.editor.project.assets)[0];s.actions.addAsset(a);s.actions.run('n',p=>{p.name='Long talk'})}"); await pg.wait_for_timeout(500)

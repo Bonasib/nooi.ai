@@ -1,5 +1,6 @@
 // Titles drawn with the browser's own text engine (correct Arabic shaping, right-to-left, mixed scripts), one canvas per text clip.
 import type { TextClip } from "@nooi/editor-core";
+import { FONTS } from "@nooi/editor-core";
 
 const AR = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
 const FALLBACK = '"IBM Plex Sans Arabic","Noto Sans Arabic","Geist",system-ui,sans-serif';
@@ -49,20 +50,31 @@ const mk = (w: number, h: number) => (typeof OffscreenCanvas !== "undefined" ? n
 export function textCanvas(c: TextClip, local: number, W: number, H: number): { cv: HTMLCanvasElement | OffscreenCanvas; look: TextLook; changed: boolean } {
   const look = textLook(c, local);
   const chars = look.chars === Infinity ? -1 : look.chars;
-  const key = [c.text, JSON.stringify(c.style), W, H, chars, Math.round(look.blur * 1000)].join("|");
+  const font = fontFor292(c.style.font, c.text, c.style.weight);
+  const key = [c.text, JSON.stringify(c.style), W, H, chars, Math.round(look.blur * 1000), font, fontV292].join("|");
   let e = cache.get(c.id);
   if (e && e.key === key) return { cv: e.cv, look, changed: false };
   if (!e || e.cv.width !== W || e.cv.height !== H) { e = { cv: mk(W, H), key: "" }; cache.set(c.id, e); }
   e.key = key;
   const ctx = e.cv.getContext("2d") as CanvasRenderingContext2D; ctx.clearRect(0, 0, W, H);
-  const s = c.style, px = Math.max(4, s.size * H);
+  const s = c.style; let px = Math.max(4, s.size * H);
   const text = chars >= 0 ? [...c.text].slice(0, chars).join("") : c.text;
-  const rtl = s.dir === "rtl" || (s.dir === "auto" && AR.test(c.text));
-  ctx.font = `${s.italic ? "italic " : ""}${s.weight} ${px}px "${s.font}",${FALLBACK}`;
+  const arabic = AR.test(c.text);
+  const rtl = s.dir === "rtl" || (s.dir === "auto" && arabic);
+  const setFont = () => {
+    ctx.font = `${s.italic ? "italic " : ""}${s.weight} ${px}px "${font}",${FALLBACK}`;
+    // (v292) letter spacing pulls joined Arabic letters apart — none for Arabic-script text
+    try { (ctx as unknown as { letterSpacing: string }).letterSpacing = (arabic ? 0 : s.letterSpacing * px) + "px"; } catch { /* older browsers */ }
+  };
+  setFont();
   (ctx as CanvasRenderingContext2D & { direction: CanvasDirection }).direction = rtl ? "rtl" : "ltr";
-  try { (ctx as unknown as { letterSpacing: string }).letterSpacing = s.letterSpacing * px + "px"; } catch { /* older browsers */ }
   ctx.textBaseline = "middle";
-  const lines = text.split("\n"), lh = px * s.lineHeight;
+  const lines = text.split("\n");
+  // (v292) a title never runs past the frame: the full text's widest line (measured once, not the typing-in part) must fit
+  // 90 % of the width with its box — a tall 9:16 frame made sizes chosen on 16:9 overflow
+  { const pad = s.box ? s.box.pad * 2 : 0, full = c.text.split("\n"), wid = Math.max(1, ...full.map((l) => ctx.measureText(l).width)) + pad * px;
+    if (wid > W * 0.9) { px = Math.max(4, px * (W * 0.9) / wid); setFont(); } }
+  const lh = px * s.lineHeight;
   const widths = lines.map((l) => ctx.measureText(l).width), maxW = Math.max(1, ...widths);
   const top = H / 2 - (lines.length * lh) / 2 + lh / 2, left = W / 2 - maxW / 2, right = W / 2 + maxW / 2;
   const startIsLeft = !rtl; const al = s.align;
@@ -92,6 +104,17 @@ export function textCanvas(c: TextClip, local: number, W: number, H: number): { 
 }
 export function forgetText(id: string) { cache.delete(id); }
 
+// (v292) Arabic words in a Latin-only font (a template's Anton or Montserrat) fell back to whatever the device had: the title is
+// drawn with a matching Arabic font instead — a display face for display templates, else Tajawal — loaded on first use
+const AR_FONTS = new Set(FONTS.filter((f) => f.ar).map((f) => f.name));
+const DISPLAY292 = /anton|bebas|oswald|bangers|bungee|archivo black|black ops|alfa slab|abril|righteous|luckiest|titan|lilita|passion|fredoka|monoton|russo|staatliches/i;
+let fontV292 = 0;
+export function fontFor292(font: string, text: string, weight = 700): string {
+  let f = font;
+  if (AR.test(text) && !AR_FONTS.has(font)) f = DISPLAY292.test(font) ? "Lalezar" : weight >= 600 ? "Tajawal" : "IBM Plex Sans Arabic";
+  if (!loaded.has(f)) void loadFont(f).then(() => { fontV292++; if (typeof window !== "undefined") window.dispatchEvent(new Event("nooi-font")); });
+  return f;
+}
 // load a Google font by name (for the preview and the export); resolves when ready or after 4 s
 const loaded = new Set<string>();
 export function loadFont(name: string): Promise<void> {

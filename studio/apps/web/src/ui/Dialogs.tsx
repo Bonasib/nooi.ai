@@ -27,6 +27,10 @@ export function ExportDialog() {
   const close = () => { ab.current?.abort(); ui.set({ exportOpen: false }); };
   // where it is made: this device (no upload) or the nooi server (FFmpeg on the VPS — for long or 4K videos and weak devices)
   const [srvOn, setSrvOn] = useState(false); const [where, setWhere] = useState<"device" | "server" | "ffmpeg">(TAURI ? "ffmpeg" : "device"); const [srv, setSrv] = useState<{ url: string; name: string } | null>(null);
+  // (v292) the status (progress, the file, an error) sits by the Export button and is scrolled into view — it used to appear
+  // above a long checklist, out of sight, so a press looked like it did nothing
+  const endRef = useRef<HTMLDivElement | null>(null); const shown = !!prog + "|" + !!res + "|" + !!err + "|" + !!srv;
+  useEffect(() => { if (shown !== "false|false|false|false") endRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [shown]);
   useEffect(() => { let live = true; void api.renderOn().then((x) => live && setSrvOn(x && api.me.signedIn)); return () => { live = false; }; }, []);
   // (v228) nooi Motion graphics are drawn here frame by frame first; the nooi server / this computer's FFmpeg then lays them in
   const moving = p.tracks.some((tr) => !tr.hidden && tr.clips.some((c) => c.type === "text" && !!c.motion)); const placeOf = where;
@@ -57,8 +61,9 @@ export function ExportDialog() {
       const r = placeOf === "ffmpeg" ? await exportDesktop(editor.project, { ...o, signal: ab.current.signal, onProgress: (k, note) => setProg({ k, note }) })
         : await exportProject(editor.project, { ...o, signal: ab.current.signal, onProgress: (k, note) => setProg({ k, note }) });
       setRes({ url: URL.createObjectURL(r.blob), name: r.name, blob: r.blob, size: r.blob.size }); setProg(null);
+      toast(t("exp.ready", { name: r.name }), "ok");
       if (preset?.maxSec && d > preset.maxSec) toast(t("exp.tooLong", { name: preset.name, s: preset.maxSec }), "warn");
-    } catch (e) { setProg(null); if ((e as Error).name !== "AbortError") setErr((e as { code?: string }).code === "NO_ENCODER" ? t("exp.noEncoder") : String((e as Error).message || e)); }
+    } catch (e) { setProg(null); if ((e as Error).name !== "AbortError") { const m = (e as { code?: string }).code === "NO_ENCODER" ? t("exp.noEncoder") : String((e as Error).message || e); setErr(m); toast(t("exp.failed", { msg: m }), "warn"); } }
   };
   // (v245) the edit for another editor: a small text file; the media stays where it is (same file names next to it)
   const nle = async (k: "fcpxml" | "edl" | "mlt") => { const q = editor.project, base = (q.name || "nooi").replace(/[^\p{L}\p{N} _-]+/gu, "").trim().slice(0, 60) || "nooi";
@@ -88,11 +93,12 @@ export function ExportDialog() {
           {moving && placeOf !== "device" && <p className="hint motionnote" data-testid="exp-motion">{t("exp.motionFirst")}</p>}
           {proUsed && placeOf !== "device" && <p className="hint motionnote" data-testid="exp-pro">{t("pro.expDevice")}</p>}
           <BatchExport o={o} busy={!!prog} />
-          {prog && <div className="aibusy" role="status"><span>{t("exp.step." + prog.note)} · {Math.round(prog.k * 100)}%</span><i style={{ width: Math.round(prog.k * 100) + "%" }} /></div>}
           {(() => { const pl = PLATFORMS.find((x) => x.id === o.preset); if (!pl) return null; const iss = checkProject(p, pl, { fps: o.fps }).filter((x) => x.level !== "ok");
             return <div className="expcheck" data-testid="exp-check">{iss.length ? <ul className="chk-list">{iss.map((i, k) => <li key={k} className={"chk-" + i.level} data-testid={"exp-i-" + i.code}><span dir="auto">{t("chk.i." + i.code, { n: i.n, p: lang === "ar" ? pl.nameAr : pl.name, l: pl.lufs })}</span></li>)}</ul>
               : <p className="hint okline">{t("chk.i.ok", { p: lang === "ar" ? pl.nameAr : pl.name })}</p>}
               <button type="button" className="linkbtn" onClick={() => { ui.set({ exportOpen: false, rail: "auto" as never, panelOpen: true }); }} data-testid="exp-check-more">{t("auto.check")}</button></div>; })()}
+          <div ref={endRef} />
+          {prog && <div className="aibusy" role="status" data-testid="exp-prog"><span>{t("exp.step." + prog.note)} · {Math.round(prog.k * 100)}%</span><i style={{ width: Math.round(prog.k * 100) + "%" }} /></div>}
           {err && <p className="err" role="alert">{err}</p>}
           {res && <div className="expdone"><Icon name="check" size={20} /><span>{res.name} · {(res.size / 1e6).toFixed(1)} MB</span>
             {NATIVE ? <Btn icon="export" primary onClick={() => void saveFile(res.blob, res.name)} testid="download">{t("exp.save")}</Btn> : <a className="ns-btn primary" href={res.url} download={res.name} data-testid="download">{t("exp.download")}</a>}
