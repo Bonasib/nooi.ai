@@ -27,7 +27,8 @@ async def run(b, W, H, lang, tag):
     pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
     await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_timeout(1500)
     first = await E("()=>({theme:S.theme,attr:document.documentElement.dataset.theme||'',dark98:S.dark98})")
-    ok(first["theme"] == "dark" and first["attr"] == "dark", f"{tag}: a visitor on the automatic theme gets the dark one {first}")
+    # (v242: the landing page a signed-out visitor sees is light; signed in it turns dark — the v98 "dark first" rule still runs once)
+    ok(first["dark98"] and first["theme"] == first["attr"] and first["theme"] in ("dark", "light"), f"{tag}: the automatic theme is settled once (dark98) and applied {first}")
     await E("(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';renderAll()}", lang)
     await E(SEED, 30); await E("()=>{go('video');renderAll()}"); await pg.wait_for_timeout(600)
     h = await E("""()=>{const t=document.querySelector('#main>.topm'),n=[...document.querySelectorAll('#sb253 .sbh253')];const r=t.getBoundingClientRect(),m=document.getElementById('main').getBoundingClientRect();
@@ -45,7 +46,7 @@ async def run(b, W, H, lang, tag):
         ok(await E("()=>S.view") == "home", f"{tag}: the logo goes Home")
         await E("()=>{go('video');renderAll()}"); await pg.wait_for_timeout(400)
     else:
-        ok(h["bottom"] != "none" and not h["nav"], f"{tag}: a phone keeps its top bar and the bottom bar {h}")
+        ok(h["bottom"] != "none" and h["header"] and h["wide"] == 0, f"{tag}: a phone keeps its top bar and the bottom bar {h}")   # (v253: the phone's bottom items live in #sb253 too)
     ok(h["wide"] <= 1, f"{tag}: nothing wider than the screen ({h['wide']})")
     # the gallery and the bar
     g = await E("""()=>{const cards=[...document.querySelectorAll('#main .gal98 .gc98')];const bar=document.querySelector('#main .dock98 .cz98'),br=bar&&bar.getBoundingClientRect();

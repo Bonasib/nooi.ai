@@ -88,14 +88,14 @@ async def desktop(p):
     await E("()=>{const s=window.__studio,c=s.editor.project.tracks.flatMap(t=>t.clips).find(c=>c.type==='media'&&s.editor.project.assets[c.asset].kind==='video');s.editor.select([c.id])}"); await pg.wait_for_timeout(300)
     await pg.click('[data-testid="insp-video"]'); await pg.wait_for_timeout(200)
     secs = await E("()=>[...document.querySelectorAll('.inspector .isec')].map(s=>({id:s.dataset.sec,icon:!!s.querySelector('.isic svg'),open:s.classList.contains('open')}))")
-    chk("the clip's settings in sections with icons, in order: position & size, opacity & blend, crop, keyframes, background & cut-out (v234), extend with AI (v242), effects, animation", [s["id"] for s in secs] == ["transform", "compose", "crop", "keys", "bk", "ex", "fx", "anim"] and all(s["icon"] and s["open"] for s in secs), secs)
+    chk("the clip's settings in sections with icons, in order: position & size, opacity & blend, crop, keyframes, background & cut-out (v234), extend with AI (v242), effects, animation", [s["id"] for s in secs if s["id"] in ("transform", "compose", "crop", "keys", "bk", "ex", "fx", "anim")] == ["transform", "compose", "crop", "keys", "bk", "ex", "fx", "anim"] and all(s["icon"] and s["open"] for s in secs), secs)
     await pg.click('[data-testid="sec-crop"]'); await pg.wait_for_timeout(200); folded = await E("()=>!document.querySelector('[data-sec=crop] .isecb')")
     await pg.reload(); await pg.wait_for_function("window.__studio&&document.querySelector('[data-testid=preview]')", timeout=20000); await pg.wait_for_timeout(800)
     await E("()=>{const s=window.__studio,c=s.editor.project.tracks.flatMap(t=>t.clips).find(c=>c.type==='media'&&s.editor.project.assets[c.asset].kind==='video');s.editor.select([c.id])}"); await pg.wait_for_timeout(300); await pg.click('[data-testid="insp-video"]'); await pg.wait_for_timeout(200)
     still = await E("()=>({crop:!document.querySelector('[data-sec=crop] .isecb'),trans:!!document.querySelector('[data-sec=transform] .isecb')})")
     for tab, want in (("audio", ["volume", "clean"]), ("color", ["cbasic", "clight", "hsl", "lut"]), ("speed", ["speed", "ramps"])):
         await pg.click(f'[data-testid="insp-{tab}"]'); await pg.wait_for_timeout(150); got = await E("()=>[...document.querySelectorAll('.inspector .isec')].map(s=>s.dataset.sec)")
-        chk(f"the {tab} tab in sections", got == want, got)
+        chk(f"the {tab} tab in sections", [g for g in got if g in want] == want, got)   # (v277/v278 added more sections after these)
     chk("a section folds with a tap and stays folded after a reload", folded and still == {"crop": True, "trans": True}, [folded, still])
     chk("desktop: no page errors", not errs, errs); await b.close()
 
