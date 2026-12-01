@@ -16,7 +16,7 @@ def chk(name, ok, info=None):
 P = "window.__studio.editor.project"
 PX = "(y)=>{const c=document.querySelector('[data-testid=preview]');const g=document.createElement('canvas');g.width=c.width;g.height=c.height;const x=g.getContext('2d');x.drawImage(c,0,0);return [...x.getImageData(Math.floor(c.width/2),Math.floor(c.height*y),1,1).data].slice(0,3)}"
 async def run(b, w, lang):
-    ctx = await b.new_context(viewport={"width": w, "height": 900 if w > 500 else 844}); pg = await ctx.new_page(); errs = []; E = pg.evaluate
+    ctx = await b.new_context(viewport={"width": w, "height": 761 if w == 1054 else 900 if w > 500 else 844}); pg = await ctx.new_page(); errs = []; E = pg.evaluate
     pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     await pg.add_init_script("window.__studio219=true")
     await pg.goto(B + "/studio/?new=1"); await pg.wait_for_function("window.__studio&&" + P, timeout=30000)
@@ -28,6 +28,8 @@ async def run(b, w, lang):
     await pg.wait_for_selector('[data-testid="bars"]', timeout=15000)
     note = await E("()=>document.querySelector('[data-testid=bars]').textContent")
     chk(f"[{lang} {w}] the preview says the clips leave black bars", ("2" in note) or ("مقطعان" in note), note)
+    fit = await E("()=>{const n=document.querySelector('[data-testid=bars]').getBoundingClientRect(),b=document.querySelector('.stagebox').getBoundingClientRect(),s=document.querySelector('[data-testid=bars] span').getBoundingClientRect();return {l:n.left-b.left,r:b.right-n.right,sw:Math.round(s.width),h:Math.round(n.height)}}")
+    chk(f"[{lang} {w}] the notice sits inside the preview box with readable lines", fit["l"] >= 0 and fit["r"] >= 0 and fit["sw"] >= 120, fit)
     await pg.wait_for_timeout(800)
     top0 = await E(PX, 0.06)
     chk(f"[{lang} {w}] before: the top of a 9:16 frame is a black bar", max(top0) < 25, top0)
@@ -55,7 +57,7 @@ async def run(b, w, lang):
     await ctx.close()
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(); await run(b, 1440, "en"); await run(b, 390, "ar"); await b.close()
+        b = await p.chromium.launch(); await run(b, 1440, "en"); await run(b, 390, "ar"); await run(b, 1054, "ar"); await b.close()
 try:
     import time; time.sleep(2.5); asyncio.run(main())
 finally:

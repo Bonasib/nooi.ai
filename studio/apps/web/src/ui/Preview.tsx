@@ -88,12 +88,12 @@ export function Preview() {
           </div>}
           {pv && !pv.startsWith("tr:") && <div className="pvtag" role="status">{t("preview.previewing")}</div>}
           {(clock.buffering || clock.waitPic) && <div className="pvtag buf" role="status" data-testid="pv-loading"><i className="spin292" aria-hidden="true" />{t("preview.loading")}</div>}
+        </div>
           {bars.length > 0 && <div className="lost bars298" role="status" data-testid="bars"><span>{t("bars.note", { count: barsAll.length })}</span>
             <Btn icon="blur" primary onClick={() => { const n = A.barsFix("blur", barsAll); toast(t("bars.done", { count: n }), "ok"); }} testid="bars-blur">{t("bars.blur")}</Btn>
             <Btn icon="crop" onClick={() => { const n = A.barsFix("fill", barsAll); toast(t("bars.filled", { count: n }), "ok"); }} testid="bars-fill">{t("bars.fill")}</Btn>
             <Btn icon="close" ghost label={t("bars.keep")} onClick={() => setBarsOff(true)} testid="bars-keep" /></div>}
           {lost && <div className="lost" role="status" data-testid="offframe"><span>{t("preview.outside", { name: lost.name || (lost.type === "text" ? lost.text : "") })}</span><Btn icon="fit" primary onClick={() => putBack(lost.id)} testid="put-back">{t("preview.putBack")}</Btn></div>}
-        </div>
       </div>
       <div className="transport" dir="ltr">
         <Btn icon="prev" label={t("preview.back")} kbd="←" onClick={() => playerRef.current?.step(-1)} />

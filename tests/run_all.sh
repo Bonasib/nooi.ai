@@ -285,4 +285,4 @@ echo "▶ v294: trend videos made in nooi Studio — a real beat tracker (tempo,
 echo "▶ v295: smooth slow motion in the export (neighbouring frames mixed), loudness evened for posting (−14 LUFS, peak −1 dB), reframed clips not called outside the picture"; python3 tests/v295.py
 echo "▶ v296: a fast montage plays without stopping at every cut (next clips parked on their first frame), the export draws while it encodes and mixes the sound meanwhile"; python3 tests/v296.py
 echo "▶ v297: AI voice-over in nooi Studio (Audio): typed words, a voice per speaker, the price first, placed at the playhead"; python3 tests/v297.py
-echo "▶ v298: clips of another shape leave black bars — the preview says so, with a blurred background (preview, device and server export) or fill the frame"; python3 tests/v298.py
+echo "▶ v298: clips of another shape leave black bars — the preview says so, with a blurred background (preview, device and server export) or fill the frame"; python3 tests/v298.py   # v299: + the notice fits a narrow preview
