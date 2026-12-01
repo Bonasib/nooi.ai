@@ -62,6 +62,7 @@ export interface MediaClip extends ClipBase {
   type: "media"; asset: Id;
   in: number;                  // source seconds at the clip's first frame (before reverse)
   speed: number;               // 0.1 … 10
+  smooth?: boolean;            // (v295) slow motion mixed from neighbouring frames in the export (default on below 0.8×)
   reverse: boolean;
   freeze?: number | null;      // source second shown for the whole clip (a frozen frame)
   blend: BlendMode;

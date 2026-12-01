@@ -106,6 +106,7 @@ export function Inspector() {
           <Slider label={t("insp.speed")} value={c.speed} min={0.1} max={10} step={0.05} fmt={(v) => v.toFixed(2) + "×"} onChange={(v) => { if (!editor.inTx) editor.begin("speed"); editor.live((q) => { const f = findClip(q, c.id); if (f && f.clip.type === "media") { const src = f.clip.dur * f.clip.speed; f.clip.speed = v; f.clip.dur = Math.max(0.1, src / v); } }); }} onCommit={A.live.end} testid="speed" />
           <div className="chips">{[0.25, 0.5, 1, 1.5, 2, 4].map((v) => <button type="button" key={v} className="chip" aria-pressed={Math.abs(c.speed - v) < 1e-3} onClick={() => A.speed(v)}>{v}×</button>)}</div>
           <div className="row"><Btn icon="reverse" pressed={c.reverse} onClick={A.reverse} testid="reverse">{t("insp.reverse")}</Btn><Btn icon="freeze" onClick={A.freeze} testid="freeze">{t("insp.freeze")}</Btn></div>
+          {(c as MediaClip).speed < 0.8 && <label className="row"><input type="checkbox" checked={(c as MediaClip).smooth ?? true} onChange={(e) => A.setProp("smooth", e.target.checked, "smooth slow motion")} data-testid="smooth" /> {t("insp.smooth")}</label>}
           <p className="hint">{t("insp.speedHint")}</p>
         </Sec>}
         {cur === "speed" && c.type === "media" && editor.project.assets[(c as MediaClip).asset]?.kind === "video" && <Sec id="ramps" icon="ramp" title={t("rmp.title")}><RampTiles clip={c as MediaClip} /></Sec>}

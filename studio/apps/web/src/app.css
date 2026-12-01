@@ -364,8 +364,8 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .fxsw.acx i { font: 800 15px/1 var(--f); font-style: normal; color: #fff; padding: 4px 8px; border-radius: 6px; background: rgba(217, 244, 59, .22); border: 1px solid rgba(217, 244, 59, .55); }
 .fxsw.acx .loopb { position: absolute; top: 3px; inset-inline-end: 5px; font: 700 11px var(--mono); color: rgba(255, 255, 255, .7); }
 .handle.held { border-style: solid; border-width: 2px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .25); }
-.lost { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 16px); padding: 6px 6px 6px 12px; border-radius: 999px; background: rgba(15, 16, 20, .9); border: 1px solid var(--amber); color: #fff; font-size: 12px; }
-.lost span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lost { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 16px); padding: 6px 6px 6px 12px; border-radius: 16px; background: rgba(15, 16, 20, .9); border: 1px solid var(--amber); color: #fff; font-size: 12px; }
+.lost span { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }   /* (v295) wraps instead of a cut-off name */
 .cbs { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); padding-inline-end: 22px; }
 [dir="rtl"] .cbs { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 26px), transparent); }
 /* (the toolbar's own menus open from it, so it gets a fade at its end rather than a mask) */
