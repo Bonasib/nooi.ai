@@ -1,0 +1,73 @@
+// (v297) AI voice-over in nooi Studio (Audio): type what is said, pick a voice, hear its sample, see the price, and the spoken
+// file lands on an audio track at the playhead. The words are made by the site's own natural-voice tool (/v1/voice/natural:
+// written for the ear, the voice engine the owner connected, polished to a room sound) — the same tool the Voice page uses.
+// "Name: line" lines become speakers (two people in one take); "(laughs)" style cues are kept as the engine's audio tags.
+import { useTranslation } from "react-i18next";
+import { useEffect, useRef, useState } from "react";
+import { Btn, Icon } from "@nooi/ui";
+import { editor, toast, useUI } from "../state";
+import * as A from "../actions";
+import { api } from "../api";
+import { at } from "../site";
+import { importFiles } from "../media/library";
+
+type V = { id: string; name: string; gender: string; age?: string; tone?: string; sample?: string };
+type Lib = { ready: boolean; voices: V[]; per900: number; staff: boolean };
+const AR = /[؀-ۿ]/;
+
+/** "Name: words" lines → speakers in order of first appearance; plain lines are speaker 0 */
+export function linesOf(text: string) {
+  const who: string[] = []; const out: { text: string; speaker: number }[] = [];
+  for (const raw of text.split(/\n+/)) { const s = raw.trim(); if (!s) continue;
+    const m = s.match(/^([^:：\s][^:：]{0,24})[:：]\s*(.+)$/);
+    if (m && !/^https?$/i.test(m[1])) { let i = who.indexOf(m[1].trim()); if (i < 0) { who.push(m[1].trim()); i = who.length - 1; } out.push({ text: m[2], speaker: i }); }
+    else out.push({ text: s, speaker: 0 }); }
+  return { lines: out, who };
+}
+
+export function AiVoice() {
+  const { t } = useTranslation(); const lang = useUI((s) => s.lang);
+  const [lib, setLib] = useState<Lib | null>(null); const [err, setErr] = useState(""); const [text, setText] = useState("");
+  const [v, setV] = useState<string[]>(["", ""]); const [busy, setBusy] = useState(""); const audio = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => { let on = true;
+    if (!api.online) { setErr("off"); return; }
+    api.req<Lib>("/v1/voice/natural?lang=" + (lang === "ar" ? "ar" : "en")).then((r) => { if (on) { setLib(r); if (!r.ready) setErr("engine"); } })
+      .catch((e: { status?: number }) => { if (on) setErr(e.status === 401 || e.status === 403 ? "sign" : "off"); });
+    return () => { on = false; audio.current?.pause(); }; }, [lang]);
+  const { lines, who } = linesOf(text); const chars = lines.reduce((s, x) => s + x.text.length, 0);
+  const cost = !lib ? 0 : chars ? Math.max(1, Math.ceil(chars / 900 * (lib.per900 || 0))) : 0;
+  const speakers = Math.max(1, who.length);
+  const hear = async (id: string) => {
+    if (!id) return; audio.current?.pause(); setBusy("hear:" + id);
+    try { const r = await api.req<{ url: string }>("/v1/voice/sample", { json: { id, lang: AR.test(text) || lang === "ar" ? "ar" : "en" } });
+      const el = new Audio(at(r.url)); audio.current = el; await el.play(); }
+    catch (e) { toast((lang === "ar" && (e as { errorAr?: string }).errorAr) || (e as Error).message, "warn"); } finally { setBusy(""); } };
+  const make = async () => {
+    if (!lines.length) { toast(t("vx.empty"), "info"); return; }
+    setBusy("make"); const start = A.now();
+    try {
+      const voices: Record<string, string> = {}; v.slice(0, speakers).forEach((id, i) => { if (id) voices[i] = id; });
+      const r = await api.req<{ url: string; dur: number; cost: number }>("/v1/voice/natural", { json: { lines: lines.map((x) => ({ text: x.text, speaker: x.speaker })), lang: AR.test(text) ? "ar" : undefined, voices, tags: true } });
+      const b = await (await fetch(at(r.url))).blob(); const name = (lines[0].text.slice(0, 28) || t("vx.name")) + ".mp3";
+      const f = new File([b], name, { type: b.type || "audio/mpeg" });
+      const im = await importFiles([f], null, (x) => A.addAssets([x])); const a = im.assets[0] ? editor.project.assets[im.assets[0].id] || im.assets[0] : null;
+      if (a) { if (r.url) A.run("ai voice", (p) => { const x = p.assets[a.id]; if (x && !x.src) x.src = r.url; }); A.addAsset(editor.project.assets[a.id] || a, start); }
+      toast(t("vx.added", { s: Math.round(r.dur || 0) }) + (r.cost ? " · " + t("vx.paid", { n: r.cost }) : ""), "ok"); void api.refresh();
+    } catch (e) { toast((lang === "ar" && (e as { errorAr?: string }).errorAr) || (e as Error).message, "warn"); } finally { setBusy(""); } };
+  if (err && err !== "engine") return <div className="vx297" data-testid="ai-voice"><p className="hint">{t(err === "sign" ? "vx.sign" : "vx.off")}</p></div>;
+  return <div className="vx297" data-testid="ai-voice">
+    <textarea className="ns-input" dir="auto" rows={4} value={text} placeholder={t("vx.ph")} onChange={(e) => setText(e.target.value)} data-testid="vx-text" />
+    {err === "engine" && <p className="hint">{t("vx.engine")}</p>}
+    {lib && Array.from({ length: speakers }, (_, i) => <div className="row vxr" key={i}>
+      <span className="vxw">{who[i] || t("vx.voice")}</span>
+      <select value={v[i] || ""} onChange={(e) => setV((o) => { const n = [...o]; n[i] = e.target.value; return n; })} data-testid={"vx-voice-" + i}>
+        <option value="">{t("vx.auto")}</option>
+        {lib.voices.map((x) => <option key={x.id} value={x.id}>{x.name} · {t("vx.g." + (x.gender === "female" ? "f" : x.gender === "male" ? "m" : "n"))}{x.tone ? " · " + x.tone : ""}</option>)}
+      </select>
+      <Btn icon={busy === "hear:" + v[i] ? "pause" : "play"} ghost disabled={!v[i] || !!busy} label={t("vx.hear")} onClick={() => void hear(v[i])} testid={"vx-hear-" + i} />
+    </div>)}
+    <p className="hint">{t("vx.hint")}</p>
+    <div className="row"><Btn icon="mic" primary disabled={!!busy || !lines.length || err === "engine"} onClick={() => void make()} testid="vx-make">
+      {busy === "make" ? t("auto.working") : t("vx.make")}{cost ? <span className="vxc"> · <Icon name="sparkle" size={14} />{cost}{lib?.staff ? " · " + t("vx.free") : ""}</span> : null}</Btn></div>
+  </div>;
+}

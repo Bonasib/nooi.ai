@@ -126,7 +126,7 @@ export function AIPanel() {
       {one && !asset?.job && <p className="hint">{t("ai.regenOnlyNooi")}</p>}
     </div>
     <span className="ns-lbl">{t("ai.next2")}</span>
-    <ul className="soon">{["captions", "t2v", "prompt", "bg", "smartcut", "reframe", "voice", "music", "match"].map((k) => <li key={k}><Icon name="sparkle" size={14} />{t("ai.soon." + k)}</li>)}</ul>
+    <ul className="soon">{["t2v", "match"].map((k) => <li key={k}><Icon name="sparkle" size={14} />{t("ai.soon." + k)}</li>)}</ul>
   </>);
 }
 export const _uid = uid;
