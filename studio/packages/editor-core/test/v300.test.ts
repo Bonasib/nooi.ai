@@ -26,4 +26,15 @@ describe("v300 captions from a script", () => {
     const c = scriptCaptions("one two. three four.", new Float32Array(4 * RATE), RATE);
     expect(c.length).toBe(2); expect(c[0].s).toBe(0); expect(c[1].e).toBeLessThanOrEqual(4);
   });
+  it("(v301) short pieces go with the next one", () => {
+    expect(phrasesOf("أولاً: سوق الليل. ثانياً: طعام الشارع.")).toEqual(["أولاً: سوق الليل.", "ثانياً: طعام الشارع."]);
+    expect(phrasesOf("Lights, markets, people.")).toEqual(["Lights, markets, people."]);
+  });
+  it("(v301) edges follow the pauses even when the voice is uneven", () => {
+    const t = "In the night, the city turns into another world. Lights, markets, people. Three things to try on your first night here.";
+    const sp: [number, number][] = [[0.2, 1.4], [1.7, 3.6], [4.2, 4.8], [5.1, 5.7], [6.0, 6.6], [7.2, 8.6], [8.9, 9.5], [9.75, 10.6]];
+    const c = scriptCaptions(t, voice(sp, 11.2), RATE);
+    expect(c.map((x) => x.text)).toEqual(["In the night,", "the city turns into another world.", "Lights, markets, people.", "Three things to try on", "your first night here."]);
+    [0.2, 1.7, 4.2, 7.2, 8.9].forEach((s, i) => expect(Math.abs(c[i].s - s)).toBeLessThan(0.08));
+  });
 });

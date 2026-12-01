@@ -45,8 +45,9 @@ async def run(b, w, lang):
     await pg.click('[data-testid="vx-make"]')
     await pg.wait_for_function("Object.values(" + P + ".tracks).flatMap(t=>t.clips).some(c=>c.type==='media'&&" + P + ".assets[c.asset]?.kind==='audio')", timeout=40000)
     await pg.wait_for_timeout(1500)
-    a = await E("()=>{const p=" + P + ";const c=p.tracks.flatMap(t=>t.clips).find(c=>c.type==='media'&&p.assets[c.asset]?.kind==='audio');return {start:c.start,script:p.assets[c.asset].script||''}}")
+    a = await E("()=>{const p=" + P + ";const c=p.tracks.flatMap(t=>t.clips).find(c=>c.type==='media'&&p.assets[c.asset]?.kind==='audio');return {start:c.start,script:p.assets[c.asset].script||'',src:p.assets[c.asset].src}}")
     chk(f"[{lang} {w}] the voice-over keeps its words", a["script"].replace("\n", " ") == txt and abs(a["start"]) < 0.05, a)
+    chk(f"[{lang} {w}] (v301) the voice-over's file is the server's copy (not uploaded again)", a["src"].startswith("/media/"), a)
     caps = await E(CAPS)
     if lang == "en":
         ok = len(caps) == 2 and caps[0]["t"] == first and abs(caps[0]["s"] - 0.3) < 0.2 and abs(caps[1]["s"] - 2.6) < 0.2 and caps[0]["e"] <= caps[1]["s"] + 0.01
