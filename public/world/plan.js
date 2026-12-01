@@ -83,6 +83,27 @@ const pick = (v, list, d) => (list.includes(v) ? v : d);
 const xz = (v, lim) => (Array.isArray(v) && v.length >= 2 && v.every((x) => Number.isFinite(+x)) ? [num(v[0], -lim, lim, 0), num(v[v.length === 3 ? 2 : 1], -lim, lim, 0)] : null);
 
 // whatever was written → a plan the page can always build (unknown things become plain shapes, numbers are clamped)
+// ---------- (v287) the scene editor's saved state ----------
+const v3_287 = (a, lo, hi, d) => (Array.isArray(a) && a.length === 3 ? a.map((x, i) => num(x, lo, hi, d[i])) : null);
+const okUrl287 = (u) => typeof u === "string" && /^(\/media\/|https?:\/\/|blob:)/.test(u);
+export const SHAPES287 = ["box", "sphere", "cone", "cylinder", "pyramid", "plane", "torus"], LIGHTS287 = ["point", "spot", "sun"];
+const xform287 = (o) => { const p = v3_287(o && o.p, -2000, 2000, [0, 0, 0]), r = v3_287(o && o.r, -7, 7, [0, 0, 0]), sc = v3_287(o && o.sc, 0.02, 60, [1, 1, 1]); return p ? { p, r: r || [0, 0, 0], sc: sc || [1, 1, 1] } : null; };
+function cleanEdits287(e) { if (!e || typeof e !== "object") return undefined; const out = {};
+  for (const [id, v] of Object.entries(e).slice(0, 400)) { if (!/^[tm]\d{1,6}$/.test(id) || !v || typeof v !== "object") continue; if (v.del) { out[id] = { del: true }; continue; } const x = xform287(v); if (x) out[id] = x; }
+  return Object.keys(out).length ? out : undefined; }
+function cleanAdded287(a) { if (!Array.isArray(a)) return undefined; const out = [];
+  for (const v of a.slice(0, 120)) { if (!v || typeof v !== "object" || !/^a[\w-]{1,24}$/.test(String(v.id || ""))) continue; const x = xform287(v); if (!x) continue; const o = { id: String(v.id), k: "", ...x, name: txt(v.name, 40) || undefined };
+    if (v.k === "shape" && SHAPES287.includes(v.shape)) Object.assign(o, { k: "shape", shape: v.shape, color: hex(v.color) || "#d9d9d9", glass: !!v.glass });
+    else if (v.k === "light" && LIGHTS287.includes(v.type)) Object.assign(o, { k: "light", type: v.type, color: hex(v.color) || "#fff1d6", power: num(v.power, 0, 20, 4), range: num(v.range, 1, 200, 18) });
+    else if (v.k === "cam") Object.assign(o, { k: "cam", fov: num(v.fov, 10, 120, 50) });
+    else if (v.k === "thing" && TYPES[v.type]) Object.assign(o, { k: "thing", type: v.type, color: hex(v.color), color2: hex(v.color2) });
+    else if (v.k === "glb" && okUrl287(v.url)) Object.assign(o, { k: "glb", url: String(v.url).slice(0, 500) });
+    else continue;
+    out.push(o); }
+  return out.length ? out : undefined; }
+function cleanShot287(s) { if (!s || typeof s !== "object") return undefined; const keys = (Array.isArray(s.keys) ? s.keys : []).slice(0, 24).map((k) => ({ t: num(k && k.t, 0, 60, 0), p: v3_287(k && k.p, -3000, 3000, [0, 2, 8]), q: Array.isArray(k && k.q) && k.q.length === 4 ? k.q.map((x) => num(x, -1, 1, 0)) : null, fov: num(k && k.fov, 10, 120, 50) })).filter((k) => k.p && k.q).sort((a, b) => a.t - b.t);
+  return { dur: num(s.dur, 1, 60, 15), ease: s.ease === "linear" ? "linear" : "smooth", keys }; }
+function cleanLook287(l) { if (!l || typeof l !== "object") return undefined; return { light: num(l.light, 0.1, 3, 1), bg: hex(l.bg) || undefined }; }
 export function cleanPlan(j) {
   j = j && typeof j === "object" ? j : {};
   const place = pick(j.place, Object.keys(PLACES), "meadow"), P = PLACES[place];
@@ -128,7 +149,9 @@ export function cleanPlan(j) {
     pano: typeof j.pano === "string" && /^(\/media\/|https?:\/\/)/.test(j.pano) ? j.pano.slice(0, 500) : undefined,
     groundTex: typeof j.groundTex === "string" && /^(\/media\/|https?:\/\/)/.test(j.groundTex) ? j.groundTex.slice(0, 500) : undefined,
     billboards: j.billboards && typeof j.billboards === "object" ? Object.fromEntries(Object.entries(j.billboards).filter(([k, v]) => TYPES[k] && typeof v === "string" && /^(\/media\/|https?:\/\/)/.test(v)).slice(0, 6).map(([k, v]) => [k, v.slice(0, 500)])) : undefined,
-    models: (Array.isArray(j.models) ? j.models : []).slice(0, 8).filter((m) => m && typeof m.url === "string" && /^(\/media\/|https?:\/\/|blob:)/.test(m.url)).map((m) => ({ url: m.url.slice(0, 500), i: Math.round(num(m.i, 0, 59, 0)), name: txt(m.name, 40) })),
+    // (v287) what you changed by hand, what you added, the camera timeline, the scene's light — all checked to a known list and range
+    edits: cleanEdits287(j.edits), added: cleanAdded287(j.added), shot: cleanShot287(j.shot), look287: cleanLook287(j.look287),
+    models: (Array.isArray(j.models) ? j.models : []).slice(0, 16).filter((m) => m && typeof m.url === "string" && /^(\/media\/|https?:\/\/|blob:)/.test(m.url)).map((m) => ({ url: m.url.slice(0, 500), i: Math.round(num(m.i, 0, 59, 0)), name: txt(m.name, 40) })),
     splat: j.splat && typeof j.splat === "object" ? { lo: /^(\/media\/|https?:\/\/)/.test(j.splat.lo || "") ? String(j.splat.lo).slice(0, 500) : undefined, hi: /^(\/media\/|https?:\/\/)/.test(j.splat.hi || "") ? String(j.splat.hi).slice(0, 500) : undefined, collider: /^(\/media\/|https?:\/\/)/.test(j.splat.collider || "") ? String(j.splat.collider).slice(0, 500) : undefined } : undefined
   };
 }

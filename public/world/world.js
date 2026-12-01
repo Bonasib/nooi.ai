@@ -6,6 +6,7 @@ import { makeKit, buildModel, makeMaterials, PALETTE } from "./assets.js";
 import { buildTerrain, segDist } from "./terrain.js";
 import { buildSky, buildWeather } from "./sky.js";
 import { buildVolume } from "./volume.js";
+import { createEditor } from "./edit287.js";
 import { buildWater } from "./water.js";
 import { buildLife } from "./life.js";
 import { createPhysics } from "./physics.js";
@@ -80,13 +81,14 @@ export async function createWorld(engine, planIn, opts = {}) {
   // ---- the things ----
   const statics = new Map(), dynamics = [], lights = [], cloths = [], sails = [], fires = [], avoid = [], info = [], tmpl = new Map();
   const tpl = (type, v, color, color2, mat, era, rust, dims) => { const key = type + "|" + v + "|" + (color || "") + "|" + (color2 || "") + "|" + (era || "") + (rust ? "~r" : "") + (dims ? "|" + dims.join("x") : ""); if (!tmpl.has(key)) tmpl.set(key, buildModel(T, K, type, v, { rnd: rng(plan.seed + key.length * 131 + v), color, color2, place: plan.place, snow: plan.terrain.ground === "snow" || plan.weather.kind === "snow", low, mat, era, rust, dims })); return tmpl.get(key); };
+  let nid = 0;   // (v287) every thing gets an id in the order it is built (the same plan builds the same ids: saved edits find their thing)
   const place = (o, x, z, ry, s, v, idx) => {
     const md = tpl(o.type, v, o.color, o.color2, o.mat, o.era, o.rust, o.dims), T0 = TYPES[o.type] || TYPES.box, ss = (o.scale || 1) * s;
     let y = terrain.heightAt(x, z);
     if (md.foundation) { y = terrain.flatten(x, z, md.size[0] * ss / 2 + 1, md.size[2] * ss / 2 + 1, 3); }
     if (o.type === "boat" && terrain.water.level > -900 && terrain.isWater(x, z)) y = terrain.water.level - 0.3;
     if (o.type === "pier" && terrain.water.level > -900) y = Math.max(y, terrain.water.level + 0.1);
-    const rec = { type: o.type, x, y, z, ry, s: ss, md, idx, name: o.name || o.label || o.type, mat: o.mat || T0.m };
+    const rec = { id: "t" + nid++, type: o.type, x, y, z, ry, s: ss, md, idx, name: o.name || o.label || o.type, mat: o.mat || T0.m };
     if (md.collider && (T0.c === "building" || T0.c === "structure")) avoid.push({ x, z, hx: (md.size[0] * ss) / 2 + 0.5, hz: (md.size[2] * ss) / 2 + 0.5 });
     if (o.dyn && md.collider) { dynamics.push(rec); return rec; }
     const k = o.type + "|" + v + "|" + (o.color || "") + "|" + (o.color2 || ""), cx = Math.floor((x + S / 2) / 48), cz = Math.floor((z + S / 2) / 48), key = k + "#" + cx + "," + cz;
@@ -204,7 +206,7 @@ export async function createWorld(engine, planIn, opts = {}) {
   }
   const events = [];
   if (physics) {
-    let n = 0; for (const r of info) { if (n > 2600) break; const c = r.md.collider; if (!c) continue; physics.addStatic(c.trunk ? { shape: "cyl", r: c.r, hy: c.hy, y: c.y } : c, r.x, r.y, r.z, r.ry, r.s); n++; }
+    let n = 0; for (const r of info) { if (n > 2600) break; const c = r.md.collider; if (!c) continue; r.col = physics.addStatic(c.trunk ? { shape: "cyl", r: c.r, hy: c.hy, y: c.y } : c, r.x, r.y, r.z, r.ry, r.s); n++; }
     for (const g of movers) { const r = g.userData.rec; g.userData.body = physics.addDynamic(g, r.md.collider, r.type, r.mat, r.s, { mass: r.md.mass, floats: r.md.floats }); }
     if (indoor) for (const w of roomWalls) physics.addStatic({ shape: "box", hx: w.hx, hy: w.hy, hz: w.hz, y: 0 }, w.x, w.y, w.z, 0, 1);
   }
@@ -222,7 +224,7 @@ export async function createWorld(engine, planIn, opts = {}) {
     gust = Math.sin(t * 0.7) * 0.3 + Math.sin(t * 1.9) * 0.15; const w = wind.clone().multiplyScalar(1 + gust); if (physics) physics.wind.copy(w);
     player.update(dt, t);
     const cam = player.camera, pos = player.pos;
-    if (player.mode !== "walk" && physics) physics.step(dt, {});
+    if (player.mode !== "walk" && physics && !(editor && editor.on)) physics.step(dt, {});   // (v287) nothing drifts while you edit the scene
     const lifeEv = life ? life.update(dt, t, player.mode === "walk" ? pos : null) : [];
     if (people) people.update(dt, t, player.mode === "walk" || player.mode === "fly" ? pos : null);
     if (!revealed) reveal();
@@ -231,7 +233,7 @@ export async function createWorld(engine, planIn, opts = {}) {
     // trees and grass bend with the wind (only the ones near you)
     if (revealed && t - lt > (low ? 0.08 : 0.04)) { lt = t; const r2 = (low ? 30 : 48) ** 2, k = 0.012 * (1 + plan.weather.wind * 0.25);
       for (const im of chunks) { const sw = im.userData.sway; if (!sw) continue; const L = im.userData.list; let dirty = false;
-        for (let i = 0; i < L.length; i++) { const r = L[i], dx = r.x - cam.position.x, dz = r.z - cam.position.z; if (dx * dx + dz * dz > r2) continue; const a = Math.sin(t * 1.7 + r.x * 0.31 + r.z * 0.17) * k * sw * (1 + gust);
+        for (let i = 0; i < L.length; i++) { const r = L[i], dx = r.x - cam.position.x, dz = r.z - cam.position.z; if (r.det || dx * dx + dz * dz > r2) continue; const a = Math.sin(t * 1.7 + r.x * 0.31 + r.z * 0.17) * k * sw * (1 + gust);
           m4.compose(pv.set(r.x, r.y, r.z), q.setFromEuler(e.set(a * (w.z / (wind.length() || 1)), r.ry, -a * (w.x / (wind.length() || 1)))), sv.set(r.s, r.s, r.s)); im.setMatrixAt(i, m4); dirty = true; }
         if (dirty) im.instanceMatrix.needsUpdate = true; } }
     // the nearest lamps and fires get the few real lights (lamps only at night)
@@ -268,7 +270,7 @@ export async function createWorld(engine, planIn, opts = {}) {
     const e = (performance.now() - born) / 1000, done = e > 2.6;
     if (ground) ground.scale.y = done ? 1 : 0.02 + 0.98 * Math.min(1, (e / 0.7) ** 0.6);
     for (const im of chunks) { const L = im.userData.list; for (let i = 0; i < L.length; i++) { const r = L[i], d = Math.min(1.5, Math.hypot(r.x - sp0[0], r.z - sp0[1]) / Math.max(40, S * 0.55) * 1.5), k = done ? 1 : ease((e - 0.35 - d) / 0.55);
-        m4.compose(pv.set(r.x, r.y, r.z), q.setFromEuler(e3.set(0, r.ry, 0)), sv.setScalar(Math.max(0.0001, r.s * k))); im.setMatrixAt(i, m4); } im.instanceMatrix.needsUpdate = true; }
+        m4.compose(pv.set(r.x, r.y, r.z), q.setFromEuler(e3.set(0, r.ry, 0)), sv.setScalar(r.det ? 0 : Math.max(0.0001, r.s * k))); im.setMatrixAt(i, m4); } im.instanceMatrix.needsUpdate = true; }
     for (const g of movers) { const r = g.userData.rec, d = Math.min(1.5, Math.hypot(r.x - sp0[0], r.z - sp0[1]) / Math.max(40, S * 0.55) * 1.5); g.scale.setScalar(Math.max(0.001, r.s * (done ? 1 : ease((e - 0.4 - d) / 0.55)))); }
     if (e > 1.4) life.group.visible = true;
     if (done) revealed = true;
@@ -287,11 +289,12 @@ export async function createWorld(engine, planIn, opts = {}) {
     onEvent(ev);
   }
   function act(kind, at) {
-    if (!physics) return;
+    if (!physics && !(kind === "tap" && editor && editor.on)) return;
     const ray = player.eyeRay();
     if (kind === "act") { if (physics.held) { const r = physics.throw(ray.dir, 1); if (r) onEvent({ type: "throw", what: r.rec.type, speed: Math.round(r.speed * 10) / 10, mass: r.rec.mass }); } else { const h = physics.grab(ray.origin, ray.dir); if (h) onEvent({ type: "grab", what: h.type, mass: Math.round(h.mass * 10) / 10, mat: h.mat }); else { const k = physics.kick(ray.origin, ray.dir); if (k) onEvent({ type: "push", what: k.type, mass: Math.round(k.mass) }); } } }
     if (kind === "kick") { if (physics.held) { const r = physics.held; physics.drop(); onEvent({ type: "drop", what: r.type, mass: Math.round(r.mass * 10) / 10 }); return; }   // Q with something in your hands lets it go
       const k = physics.kick(ray.origin, ray.dir); if (k) onEvent({ type: "push", what: k.type, mass: Math.round(k.mass) }); }
+    if (kind === "tap" && at && editor && editor.on) { onEvent({ type: "pick", id: editor.select(editor.pick(at.x, at.y)) }); return; }   // (v287) the scene editor: a tap picks
     if (kind === "tap" && at) { const rc = new T.Raycaster(), rect = engine.canvas.getBoundingClientRect(); rc.setFromCamera(new T.Vector2(((at.x - rect.left) / rect.width) * 2 - 1, -((at.y - rect.top) / rect.height) * 2 + 1), player.camera); rc.far = 60;
       const hits = rc.intersectObjects([...chunks, ...movers], true); if (!hits.length) return; const h = hits[0]; let rec = null;
       if (h.object.isInstancedMesh && h.instanceId != null) rec = h.object.userData.list[h.instanceId]; else { let o = h.object; while (o && !o.userData.rec) o = o.parent; rec = o && o.userData.rec; const b = o && o.userData.body; if (rec && b) rec.mass = b.mass; }
@@ -316,6 +319,9 @@ export async function createWorld(engine, planIn, opts = {}) {
     const lamp = new T.Mesh(new T.CylinderGeometry(0.55, 0.7, 0.18, 16), new T.MeshBasicMaterial({ color: 0xfff3dc })); lamp.position.set(0, h - 0.12, 0); root.add(lamp);
     lights.push({ color: "#fff1d6", power: 1.3, x: 0, y: h - 0.9, z: 0 }); lights.push({ color: "#ffe2b0", power: 0.8, x: w * 0.3, y: h - 1.0, z: w * 0.3 });
   }
+  // ---- (v287) the scene editor: pick, move, turn, resize, copy, remove; add shapes, lights, cameras, models; the camera timeline ----
+  const models = new Map();
+  const editor = createEditor(T, { engine, scene, root, plan, info, movers, chunks, mats, terrain, player, tpl, sky, tier, physics, models });
   // ---- what the page can do with the world ----
   const api = {
     plan, scene, root, terrain, water, sky, physics, physicsErr, player, life, info, act, people, findTarget,
@@ -355,12 +361,15 @@ export async function createWorld(engine, planIn, opts = {}) {
       obj.traverse((n) => { if (n.isMesh) { n.castShadow = tier.shadows > 0; n.receiveShadow = tier.shadows > 0; } }); root.add(holder);
       if (stand) { for (const im of chunks) { const L = im.userData.list, k = L.indexOf(stand); if (k >= 0) { im.setMatrixAt(k, new T.Matrix4().makeScale(0, 0, 0)); im.instanceMatrix.needsUpdate = true; } } const mv = movers.find((m) => m.userData.rec === stand); if (mv) mv.visible = false; }
       if (physics) physics.addStatic({ shape: "box", hx: (size.x * s) / 2, hy: (size.y * s) / 2, hz: (size.z * s) / 2, y: (size.y * s) / 2 }, x, terrain.heightAt(x, z), z, holder.rotation.y, 1);
+      const mid = "m" + i, old = models.get(mid); if (old && old !== holder) root.remove(old); holder.userData.id = mid; models.set(mid, holder); if (editor) editor.model(mid);   // (v287) editable, and what you did to it stays
       plan.models = (plan.models || []).filter((m) => m.i !== i).concat([{ url, i, name }]); return holder;
     },
-    async exportGLB() { const { GLTFExporter } = await import("three/addons/exporters/GLTFExporter.js"); const out = await new GLTFExporter().parseAsync(root, { binary: true, onlyVisible: true }); return new Blob([out], { type: "model/gltf-binary" }); },
+    async exportGLB() { const { GLTFExporter } = await import("three/addons/exporters/GLTFExporter.js"); const hid = []; root.traverse((n) => { if (n.userData.helper && n.visible) { n.visible = false; hid.push(n); } });   // (v287) the editor's bulbs and camera frames stay out
+      try { const out = await new GLTFExporter().parseAsync(root, { binary: true, onlyVisible: true }); return new Blob([out], { type: "model/gltf-binary" }); } finally { for (const n of hid) n.visible = true; } },
     tour(secs = 12) { player.setMode("tour"); if (player.mode === "tour") { /* the tour length follows the request */ } return secs; },
     splat: splatWorld,
-    dispose() { off(); if (splatObj) splatObj.dispose(); player.dispose(); life.dispose(); people.dispose(); if (physics) physics.dispose(); sky.dispose(); disposeTree(root); disposeTree(sky.group); disposeTree(weather.group); disposeTree(vol.group); vol.dispose(); disposeTree(life.group); pool.forEach((l) => scene.remove(l)); for (const k in mats) mats[k].dispose(); fireTex.dispose(); tmpl.forEach((md) => { for (const k in md.parts) md.parts[k].dispose(); }); engine.scene = null; }
+    get editor() { return editor; },
+    dispose() { off(); if (editor) editor.dispose(); if (splatObj) splatObj.dispose(); player.dispose(); life.dispose(); people.dispose(); if (physics) physics.dispose(); sky.dispose(); disposeTree(root); disposeTree(sky.group); disposeTree(weather.group); disposeTree(vol.group); vol.dispose(); disposeTree(life.group); pool.forEach((l) => scene.remove(l)); for (const k in mats) mats[k].dispose(); fireTex.dispose(); tmpl.forEach((md) => { for (const k in md.parts) md.parts[k].dispose(); }); engine.scene = null; }
   };
   // AI parts that were made before (a saved world): the 360° sky and the 3D objects
   if (plan.pano) api.setPanorama(plan.pano).catch((e) => console.warn("panorama", e));

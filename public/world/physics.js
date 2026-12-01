@@ -41,9 +41,9 @@ export async function createPhysics(T, { terrain, gravity = G, ground = "grass",
   // something that doesn't move: a house, a tree trunk, a rock, a wall
   function addStatic(c, x, y, z, ry = 0, s = 1) {
     if (!c) return;
-    if (c.gate) { for (const dx of [-2.4, 2.4]) { const ox = Math.cos(ry) * dx * s, oz = -Math.sin(ry) * dx * s; world.createCollider(R.ColliderDesc.cuboid(0.6 * s, c.hy * s, 0.6 * s).setTranslation(x + ox, y + c.y * s, z + oz).setRotation(rotY(ry))); } return; }
+    if (c.gate) { const out = []; for (const dx of [-2.4, 2.4]) { const ox = Math.cos(ry) * dx * s, oz = -Math.sin(ry) * dx * s; out.push(world.createCollider(R.ColliderDesc.cuboid(0.6 * s, c.hy * s, 0.6 * s).setTranslation(x + ox, y + c.y * s, z + oz).setRotation(rotY(ry)))); } return out; }
     const d = shapeDesc(c, s).setTranslation(x, y + (c.y || 0) * s, z).setRotation(c.rz ? (() => { quat.setFromEuler(eul.set(0, ry, c.rz)); return { x: quat.x, y: quat.y, z: quat.z, w: quat.w }; })() : rotY(ry)).setFriction(0.7);
-    world.createCollider(d);
+    return world.createCollider(d);
   }
   // something that moves: it is pushed, kicked, thrown, floats, breaks
   function addDynamic(obj, c, type, mat, s = 1, extra = {}) {
@@ -117,6 +117,12 @@ export async function createPhysics(T, { terrain, gravity = G, ground = "grass",
   return {
     R, world, bodies, get walker() { return walker; }, get held() { return held; }, wind,
     addStatic, addDynamic, addWalker,
+    // (v287) the scene editor moves things: a fixed thing's collider is taken away and made again where it now stands
+    removeStatic(col) { for (const c of [].concat(col || [])) { try { world.removeCollider(c, true); } catch {} } },
+    // a moving thing put somewhere else by hand: it stops, then stands there
+    placeBody(rec, x, y, z, ry) { if (!rec || rec.gone) return; rec.body.setTranslation({ x, y, z }, false); rec.body.setRotation(rotY(ry), false); rec.body.setLinvel({ x: 0, y: 0, z: 0 }, false); rec.body.setAngvel({ x: 0, y: 0, z: 0 }, false); try { rec.body.sleep(); } catch {} },
+    // a thing put down by hand rests where it was put until something touches it
+    rest(rec) { if (rec && !rec.gone) try { rec.body.sleep(); } catch {} },
     step(dt, input) {
       acc = Math.min(acc + dt, 4 / 60);
       let n = 0; while (acc >= 1 / 60 && n < 4) { walkStep(1 / 60, input || {}); if (held) hold(1 / 60, input); forces(1 / 60); world.step(); acc -= 1 / 60; n++; }

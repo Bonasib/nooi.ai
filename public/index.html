@@ -11384,7 +11384,7 @@ const nwPhone=()=>matchMedia("(pointer:coarse)").matches;
 async function nwCaps(){if(NW.caps)return NW.caps;if(API.mode!=="server")return NW.caps={ai:false,vision:false,worldlabs:false,objects3d:false,pano:true,cost:{plan:1}};try{NW.caps=await API.req("/v1/world/caps")}catch(e){NW.caps={ai:false,vision:false,worldlabs:false,objects3d:false,pano:true,cost:{plan:1}}}return NW.caps}
 const nwPanoCost=()=>((IMG_MODELS[bestImg72()]||{cr:4}).cr||4);
 const nwObjCost=()=>(typeof S3D_COST==="object"&&S3D_COST.objects)||12;
-function nwRealCost(){const c=NW.caps||{};if(c.worldlabs)return c.cost&&c.cost.worldlabs||36;const objs=(S.world.plan&&S.world.plan.objects||[]).filter(o=>nwHeroish(o)).slice(0,4).length,room=nwIn215(S.world.plan);return(room?0:nwPanoCost())+(c.objects3d?objs*nwHeroCost215():0)}
+function nwRealCost(){const c=NW.caps||{};if(c.worldlabs)return c.cost&&c.cost.worldlabs||36;const objs=(S.world.plan&&S.world.plan.objects||[]).filter(o=>nwHeroish(o)&&!(typeof libHit287==="function"&&libHit287(o))).slice(0,12).length,room=nwIn215(S.world.plan);return(room?0:nwPanoCost())+(c.objects3d?objs*nwHeroCost215():0)}
 function nwHeroish(o){const t=o&&o.type;return!!t&&!["tree","pine","palm","bush","shrub","flowers","fern","reeds","grass","rock","crops","mushroom","coral","seaweed","lamp","fence","wall","rug","leak"].includes(t)}
 TOOLDESC.world=["Write what you want — or add a picture — and walk around inside it: a living world with people, animals, water, weather and real physics. Light enough for any phone.","اكتب ما تريد — أو أضف صورة — وتجوّل بداخله: عالم حي فيه ناس وحيوانات وماء وطقس وفيزياء حقيقية، خفيف على أي جوال."];
 
@@ -11453,10 +11453,10 @@ async function nwRealistic(pic){const W=NW.W;if(!W)return;const c=await nwCaps()
   const file=pic?await (await fetch(pic)).blob().then(b=>new File([b],"place.jpg",{type:b.type||"image/jpeg"})):null;const made=[];
   if(c.worldlabs){const j=withRef72("wRef",file,()=>addJob({kind:"world",prompt:desc,title:L("3D world · ","عالم 3D · ")+String(plan.title||"").slice(0,30),cost:c.cost&&c.cost.worldlabs||36,secs:90,art:"scene",aspect:"16:9",meta:{engine:"worldlabs",nw:{seed,role:"splat"}}}));if(j)made.push(j)}
   else{const pj=(nwIn215(plan)&&!(file&&plan.place==="stage"))?null:withRef72("iRef",file,()=>addJob({kind:"image",model:bestImg72(),aspect:"21:9",prompt:"A seamless 360-degree equirectangular panorama"+(file?" that continues the place in the reference photo in every direction":"")+". The place: "+desc+" Eye-level camera in the middle of the space, the horizon straight across the middle, photorealistic, consistent light, no text, no frame; the left and right edges join seamlessly.",title:L("360° surroundings · ","المحيط 360° · ")+String(plan.title||"").slice(0,24),cost:nwPanoCost(),secs:40,art:"scene",meta:{nw:{seed,role:"pano"}}}));if(pj)made.push(pj);
-    if(c.objects3d){const heroes=plan.objects.map((o,i)=>({o,i})).filter(x=>nwHeroish(x.o)).slice(0,4);   /* (v214) up to four real 3D things */
+    if(c.objects3d){const heroes=plan.objects.map((o,i)=>({o,i})).filter(x=>nwHeroish(x.o)&&!(plan.models||[]).some(m=>m.i===x.i)).slice(0,12);   /* (v214) up to four real 3D things — (v287) up to twelve; one from your library is already in */
       for(const h of heroes){let crop=null;if(file&&h.o.box)crop=await nwCrop(pic,h.o.box);   /* (v215) no picture of it → the image engine draws it first, then the 3D engine shapes the model from that picture */
       if(!crop){const r=nwRefJob215(h,seed,desc);if(r){made.push(r);continue}}
-      const j=withRef72("s3dImg",crop,()=>addJob({kind:"3d",prompt:(h.o.name||h.o.type)+(desc?" — from: "+desc:""),title:(h.o.name||h.o.type)+" · 3D",cost:nwObjCost(),secs:60,art:"scene",aspect:"1:1",meta:{mode:"objects",engine:"auto",nw:{seed,role:"model",i:h.i,name:h.o.name||h.o.type}}}));if(j)made.push(j)}}}
+      const j=withRef72("s3dImg",crop,()=>addJob({kind:"3d",prompt:(h.o.name||h.o.type)+(desc?" — from: "+desc:""),title:(h.o.name||h.o.type)+" · 3D",cost:nwObjCost(),secs:60,art:"scene",aspect:"1:1",meta:{mode:"objects",engine:"auto",nw:{seed,role:"model",i:h.i,name:h.o.name||h.o.type,key:key287(h.o)}}}));if(j)made.push(j)}}}
   if(!made.length){toast(nwIn215(S.world.plan)?(staff82()?L("A room or a stage gets real 3D objects only (no outdoor panorama) — set up a 3D engine in Admin → AI providers.","الغرفة أو المنصة تأخذ مجسمات حقيقية فقط (بلا محيط خارجي) — فعّل محرك 3D من الإدارة ← مزوّدو الذكاء."):L("A room or a stage gets real 3D objects only — they aren't available on this site yet.","الغرفة أو المنصة تأخذ مجسمات حقيقية فقط — وهي غير متاحة في هذا الموقع بعد.")):L("Not enough credits for the realistic parts — the world stays as it is.","الرصيد لا يكفي للأجزاء الواقعية — يبقى العالم كما هو."));return}
   S.world.track=S.world.track.concat(made.map(j=>j.id));persist();renderShell();toast(L("Making it realistic — keep walking, it appears when ready.","يتم جعله واقعياً — واصل التجول، سيظهر عند جاهزيته."))}
 async function nwCrop(src,box){const im=await new Promise((ok,bad)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=bad;i.src=src});const [x0,y0,x1,y1]=box,pad=.04,X=Math.max(0,x0-pad)*im.width,Y=Math.max(0,y0-pad)*im.height,Wd=Math.min(1,x1+pad)*im.width-X,H=Math.min(1,y1+pad)*im.height-Y;if(Wd<16||H<16)return null;
@@ -11466,7 +11466,7 @@ setInterval(async()=>{const W=S.world;if(!W.track.length)return;const left=[];
   for(const id of W.track){const j=S.jobs.find(x=>x.id===id);if(!j)continue;const n=j.meta&&j.meta.nw;if(j.status==="failed"||!n)continue;if(j.status!=="complete"||!mediaUrl(j)){left.push(id);continue}
     const here=NW.W&&NW.W.plan.seed===n.seed,P=W.plan&&W.plan.seed===n.seed?W.plan:null;
     try{if(n.role==="pano"){if(P)P.pano=mediaUrl(j);if(here)await NW.W.setPanorama(mediaUrl(j));if(here)toast(L("The realistic surroundings are here.","وصل المحيط الواقعي."))}
-      else if(n.role==="model"){if(P)P.models=(P.models||[]).filter(m=>m.i!==n.i).concat([{url:mediaUrl(j),i:n.i,name:n.name}]);if(here){await NW.W.addModel(mediaUrl(j),{i:n.i,name:n.name});toast(L("A real 3D "+n.name+" has joined the world.","انضم "+n.name+" ثلاثي الأبعاد حقيقي إلى العالم."))}}
+      else if(n.role==="model"){if(P)P.models=(P.models||[]).filter(m=>m.i!==n.i).concat([{url:mediaUrl(j),i:n.i,name:n.name}]);if(n.key&&typeof libSave287==="function")libSave287(n.key,n.name,mediaUrl(j));if(here){await NW.W.addModel(mediaUrl(j),{i:n.i,name:n.name});toast(L("A real 3D "+n.name+" has joined the world.","انضم "+n.name+" ثلاثي الأبعاد حقيقي إلى العالم."))}}
       else if(n.role==="ref3d"){await nwRef3d215(j,n,left)}
       else if(n.role==="splat"){const sg=j.segments||[];if(P){P.splat={lo:sg[0]||mediaUrl(j),hi:sg[1]||undefined,collider:sg[2]||undefined};if(sg[3])P.pano=sg[3]}if(here)await nwBuild(P||NW.W.plan,{keepPos:true})}}catch(e){console.warn("world part",e)}}
   W.track=left;persist()},2500);
@@ -13151,7 +13151,7 @@ const PLANT91={tree:"a full-grown leafy tree",pine:"a tall pine tree",palm:"a da
 const nwBbN91=()=>{const n=NW.W&&NW.W.plantTypes?NW.W.plantTypes().filter(t=>PLANT91[t[0]]).length:3;return Math.min(3,n)};
 // the ground and the plants are simple pictures: the lowest-cost good picture model makes them (the 360° sky keeps the best one)
 const nwPartModel91=()=>typeof agImgModel==="function"?agImgModel():bestImg72(),nwPartCost91=()=>(IMG_MODELS[nwPartModel91()]||{cr:4}).cr||4;
-nwRealCost=(o=>function(){const c=NW.caps||{};if(c.worldlabs)return o();const objs=(S.world.plan&&S.world.plan.objects||[]).filter(x=>nwHeroish(x)).slice(0,4).length;if(nwIn215(S.world.plan))return c.objects3d?objs*nwHeroCost215():0;   /* (v213) a room: real 3D things only — no outdoor panorama pasted indoors (v215: a stage too) */
+nwRealCost=(o=>function(){const c=NW.caps||{};if(c.worldlabs)return o();const objs=(S.world.plan&&S.world.plan.objects||[]).filter(x=>nwHeroish(x)&&!(typeof libHit287==="function"&&libHit287(x))).slice(0,12).length;if(nwIn215(S.world.plan))return c.objects3d?objs*nwHeroCost215():0;   /* (v213) a room: real 3D things only — no outdoor panorama pasted indoors (v215: a stage too) */
   return nwPanoCost()+nwPartCost91()*(1+nwBbN91())+(c.objects3d?objs*nwHeroCost215():0)})(nwRealCost);
 // a realistic world is the default once the picture engine is there (the price is on the Create button); your own choice is kept
 nwCaps=(o=>async function(){const c=await o();const W=S.world;if(c&&c.images&&!W.opts.look91){W.opts.look91=1;W.opts.look="real";persist();nwRefresh()}return c})(nwCaps);
@@ -25076,10 +25076,10 @@ function nwHeroName215(o){const n=o.name||o.label||o.type,old=o.rust?"rusty old 
   return old+n}
 function nwRefJob215(h,seed,desc){const name=nwHeroName215(h.o);
   return addJob({kind:"image",model:bestImg72(),aspect:"1:1",prompt:"One single "+name+", the whole of it in view and centred, true proportions, on a plain white background, soft even studio light, photoreal, sharp detail, no text, no frame, nothing else in the picture.",
-    title:L("Picture for 3D · ","صورة للمجسم · ")+String(h.o.name||h.o.type).slice(0,24),cost:nwPanoCost(),secs:30,art:"scene",meta:{nw:{seed,role:"ref3d",i:h.i,name:h.o.name||h.o.type,desc:String(desc||"").slice(0,300)}}})}
+    title:L("Picture for 3D · ","صورة للمجسم · ")+String(h.o.name||h.o.type).slice(0,24),cost:nwPanoCost(),secs:30,art:"scene",meta:{nw:{seed,role:"ref3d",i:h.i,name:h.o.name||h.o.type,key:key287(h.o),desc:String(desc||"").slice(0,300)}}})}
 // the picture is ready → the 3D engine makes the model from it (its job joins the ones the world waits for)
 async function nwRef3d215(j,n,left){let f=null;try{const b=await (await fetch(mediaUrl(j))).blob();f=new File([b],"subject.png",{type:b.type||"image/png"})}catch(e){}
-  const j2=withRef72("s3dImg",f,()=>addJob({kind:"3d",prompt:n.name+(n.desc?" — from: "+n.desc:""),title:n.name+" · 3D",cost:nwObjCost(),secs:60,art:"scene",aspect:"1:1",meta:{mode:"objects",engine:"auto",nw:{seed:n.seed,role:"model",i:n.i,name:n.name}}}));
+  const j2=withRef72("s3dImg",f,()=>addJob({kind:"3d",prompt:n.name+(n.desc?" — from: "+n.desc:""),title:n.name+" · 3D",cost:nwObjCost(),secs:60,art:"scene",aspect:"1:1",meta:{mode:"objects",engine:"auto",nw:{seed:n.seed,role:"model",i:n.i,name:n.name,key:n.key}}}));
   if(j2)left.push(j2.id)}
 
 // ---- the idea cards: drawn here (no pictures to load), each one a world the reader really builds
@@ -26855,6 +26855,350 @@ html[data-theme="light"] .st285,html.lt201 .st285{background:radial-gradient(80%
 @media (prefers-reduced-motion:reduce){.ag285,.orb285,.ag285.hop285 img{animation:none}}
 .agc201bot{width:112px;height:112px}.agc201bot img.crew242{width:104px;height:104px}
 `;document.head.appendChild(st)})();
+/* ================= v287: THE SCENE STUDIO — Higgsfield 3D Jutsu's tools on top of nooi's 3D World =================
+   The owner: "do also what Higgsfield does, it adds to the advantages we already have — and what do we lack?" Higgsfield's 3D
+   Jutsu turns a prompt into an editable scene (objects, layout, lights), lets you move / turn / resize / copy things and reframe
+   cameras without making the scene again, adds shapes, three kinds of light and cameras, keeps undo/redo and checkpoints, has a
+   timeline for the camera, a chat that changes the scene (and an ask mode that only answers), and exports an MP4, a frame or a
+   .glb — or hands the previz to its video AI. nooi's World already had the living world (land, sky, weather, water, people, animals,
+   physics, volumetric light), the 80+ ready models, AI pictures → real 3D models, World Labs and a 360° sky. This adds the rest:
+   · Scene studio (under the stage; on a phone the Director's fourth tab "Studio"): Edit the scene → a tap on anything picks it,
+     a gizmo moves / turns / resizes it, numbers for exact values, Copy, Delete, Drop to the ground; the outline lists the world's
+     things, what moves, the AI models and what you added; Undo / Redo (also Ctrl/⌘ Z, Shift+Z) and named checkpoints.
+   · Add: basic shapes (cube, sphere, cone, cylinder, pyramid, plane, ring) in any colour, lights (point · spot · sun), a camera
+     from this view, any of the ready models, your AI-made 3D models (kept in a library on your account — made once, free after),
+     a .glb from your device; the scene's light level and a plain backdrop.
+   · Timeline: 1–60 s, ready moves (Orbit · Dolly in · Crane up · Fly over · Pan · Reveal), keyframes from your own view, play,
+     scrub; it plays in the stage's frame (16:9 · 4:5 · 1:1 · 9:16).
+   · Export: the timeline as an MP4 at 720p / 1080p / 4K, a frame as a PNG, the scene as a .glb; Make it real with AI — the
+     camera move is recorded and sent to Seedance 2.0 as its reference video (the same layout, sizes and camera move made into a
+     real film), the price shown first.
+   · Scene chat: "move the car left 3 m", "delete the bench", "add a red cube", "make it night", "احذف الشجرة"… done at once in
+     place (no rebuild); anything else the site's text AI turns into the same commands; Ask only answers.
+   · Every main thing made by AI: the Realistic look now makes up to 12 things (it was 4), and a model already in your library is
+     used again for free. */
+Object.assign(ICONS,{redo287:'<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13"/>',move287:'<path d="M12 2v20M2 12h20"/><path d="M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/>',
+  turn287:'<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/>',size287:'<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',stop287:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  chat287:'<path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.2-4.6A8 8 0 1 1 21 12z"/>',flag287:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',ground287:'<path d="M12 3v11"/><path d="M8 10l4 4 4-4"/><path d="M3 20h18"/>',
+  sph287:'<circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="8" ry="3"/>',cone287:'<path d="M12 3L5 19h14z"/><ellipse cx="12" cy="19" rx="7" ry="2"/>',cyl287:'<ellipse cx="12" cy="5" rx="7" ry="2.5"/><path d="M5 5v14c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V5"/>',
+  pyr287:'<path d="M12 3L3 18l9 3 9-3z"/><path d="M12 3v18"/>',plane287:'<path d="M3 16l6-8h12l-6 8z"/>',ring287:'<ellipse cx="12" cy="12" rx="9" ry="4"/><ellipse cx="12" cy="12" rx="5" ry="2"/>',
+  point287:'<circle cx="12" cy="11" r="4"/><path d="M12 2v2M12 18v4M4 11H2M22 11h-2M6 5l1.4 1.4M18 5l-1.4 1.4"/>',spot287:'<path d="M9 3h6l2 5H7z"/><path d="M7 8l-3 13h16L17 8"/>',
+  key287:'<path d="M12 3l8 9-8 9-8-9z"/>',look287:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'});
+const ST287=()=>{const W=S.world;if(!W.st287)W.st287={tab:"edit",tool:"move",size:1080,ask:false};return W.st287};
+const H287={seed:null,undo:[],redo:[],cur:null,off:null};
+const ed287=()=>NW.W&&NW.W.editor;
+const MAX287=12;   // AI-made 3D things per world (was four)
+// the World's ready models, by kind, with their names
+const TN287={tree:["Tree","شجرة"],pine:["Pine","صنوبر"],palm:["Palm","نخلة"],ghaf:["Ghaf tree","غاف"],bush:["Bush","شجيرة"],flowers:["Flowers","زهور"],cactus:["Cactus","صبار"],crystal:["Crystal","بلورة"],rock:["Rock","صخرة"],boulder:["Boulder","جلمود"],log:["Log","جذع"],
+  house:["House","بيت"],cabin:["Cabin","كوخ"],villa:["Villa","فيلا"],najdi:["Najdi house","بيت نجدي"],tower:["Tower","برج"],shop:["Shop","محل"],tent:["Tent","خيمة"],mosque:["Mosque","مسجد"],castle:["Castle","قلعة"],lighthouse:["Lighthouse","منارة"],barn:["Barn","حظيرة"],windmill:["Windmill","طاحونة"],dome:["Dome","قبة"],ruins:["Ruins","أطلال"],garage:["Garage","كراج"],
+  bridge:["Bridge","جسر"],wall:["Wall","جدار"],gate:["Gate","بوابة"],fence:["Fence","سياج"],well:["Well","بئر"],fountain:["Fountain","نافورة"],pier:["Pier","رصيف"],statue:["Statue","تمثال"],arch:["Arch","قوس"],aquarium:["Aquarium","حوض سمك"],
+  lamp:["Street lamp","عمود إنارة"],bench:["Bench","مقعد"],stall:["Stall","كشك"],umbrella:["Umbrella","مظلة"],flag:["Flag","علم"],sign:["Sign","لافتة"],campfire:["Campfire","نار مخيم"],torch:["Torch","مشعل"],lantern:["Lantern","فانوس"],
+  car:["Car","سيارة"],suv:["SUV","سيارة دفع رباعي"],truck:["Truck","شاحنة"],bus:["Bus","حافلة"],boat:["Boat","قارب"],bike:["Bike","دراجة"],ball:["Ball","كرة"],crate:["Crate","صندوق"],barrel:["Barrel","برميل"],cone:["Traffic cone","مخروط مرور"],toolbox:["Toolbox","صندوق عدة"],tyres:["Tyres","إطارات"],chair:["Chair","كرسي"],table:["Table","طاولة"],vase:["Vase","مزهرية"],bottle:["Bottle","زجاجة"],cart:["Cart","عربة"],
+  sofa:["Sofa","كنبة"],bed:["Bed","سرير"],desk:["Desk","مكتب"],shelf:["Shelf","رف"],rug:["Rug","سجادة"],tv:["TV","تلفاز"],plant:["House plant","نبتة"],kitchen:["Kitchen","مطبخ"],cushions:["Floor cushions","جلسة أرضية"],painting:["Painting","لوحة"],piano:["Piano","بيانو"]};
+const TNG287=[["Nature","الطبيعة",["tree","pine","palm","ghaf","bush","flowers","cactus","rock","boulder","log","crystal"]],["Buildings","مبانٍ",["house","cabin","villa","najdi","tower","shop","tent","mosque","castle","lighthouse","barn","windmill","dome","ruins","garage"]],
+  ["Street & places","الشارع والأماكن",["bridge","wall","gate","fence","well","fountain","pier","statue","arch","aquarium","lamp","bench","stall","umbrella","flag","sign","campfire","torch","lantern"]],["Vehicles","مركبات",["car","suv","truck","bus","boat","bike"]],
+  ["Props","أغراض",["ball","crate","barrel","cone","toolbox","tyres","chair","table","vase","bottle","cart"]],["Furniture","أثاث",["sofa","bed","desk","shelf","rug","tv","plant","kitchen","cushions","painting","piano"]]];
+const tn287=t=>{const n=TN287[t];return n?L(n[0],n[1]):t};
+const SHAPES287=[["box","Cube","مكعب","box"],["sphere","Sphere","كرة","sph287"],["cone","Cone","مخروط","cone287"],["cylinder","Cylinder","أسطوانة","cyl287"],["pyramid","Pyramid","هرم","pyr287"],["plane","Plane","لوح","plane287"],["torus","Ring","حلقة","ring287"]];
+const LIGHTS287=[["point","Point light","ضوء نقطي","point287"],["spot","Spot light","ضوء موجّه","spot287"],["sun","Sun light","ضوء شمسي","sun"]];
+const PRE287=[["orbit","Orbit","دوران"],["dolly","Dolly in","اقتراب"],["crane","Crane up","رافعة للأعلى"],["flyover","Fly over","تحليق فوق"],["pan","Pan","مسح أفقي"],["reveal","Reveal","كشف"]];
+const COLS287=["#d9d9d9","#1b1d20","#e04b3c","#f2a93b","#d9f43b","#3fae6a","#3a7bd5","#8a5cd6","#f4f1ea","#8b5a2b"];
+// what the panel says about a thing
+const kindName287=k=>({thing:L("Ready model","نموذج جاهز"),mover:L("Moves with physics","يتحرك بالفيزياء"),model:L("AI 3D model","مجسم بالذكاء الاصطناعي"),shape:L("Shape","شكل"),light:L("Light","ضوء"),cam:L("Camera","كاميرا"),glb:L("3D model","مجسم ثلاثي الأبعاد")})[k]||k;
+const itemName287=it=>it.kind==="shape"?(SHAPES287.find(x=>x[0]===it.type)||[0,it.name,it.name])[S.lang==="ar"?2:1]:it.kind==="light"?(LIGHTS287.find(x=>it.name&&it.name.startsWith(x[0]))||[0,L("Light","ضوء"),"ضوء"])[S.lang==="ar"?2:1]:it.kind==="cam"?L("Camera","كاميرا"):TN287[it.type]&&it.name===it.type?tn287(it.type):it.name;
+
+// ---- history: undo, redo, checkpoints (per world) ----
+function hist287(){const ed=ed287();if(!ed)return;const seed=NW.W.plan.seed;if(H287.seed!==seed){H287.seed=seed;H287.undo=[];H287.redo=[];H287.cur=ed.state()}}
+function change287(){const ed=ed287();if(!ed)return;hist287();const st=ed.state(),s=JSON.stringify(st);if(H287.cur&&JSON.stringify(H287.cur)===s)return;if(H287.cur)H287.undo.push(H287.cur);if(H287.undo.length>60)H287.undo.shift();H287.redo=[];H287.cur=st;sync287()}
+function sync287(){const W=NW.W;if(!W||!S.world.plan)return;S.world.plan.time=W.plan.time;if(W.plan.weather)S.world.plan.weather=JSON.parse(JSON.stringify(W.plan.weather));for(const k of["edits","added","shot","look287","models"]){const v=W.plan[k];if(v==null||(typeof v==="object"&&!Array.isArray(v)&&!Object.keys(v).length)||(Array.isArray(v)&&!v.length))delete S.world.plan[k];else S.world.plan[k]=JSON.parse(JSON.stringify(v))}persist()}
+function undo287(dir){const ed=ed287();if(!ed)return;hist287();const from=dir>0?H287.redo:H287.undo,to=dir>0?H287.undo:H287.redo;if(!from.length)return;to.push(H287.cur);H287.cur=from.pop();ed.setState(H287.cur);sync287();panel287()}
+const cps287=()=>{const W=S.world,seed=NW.W&&NW.W.plan.seed;W.cps287=W.cps287||{};return seed==null?[]:(W.cps287[seed]=W.cps287[seed]||[])};
+function cpSave287(){const ed=ed287();if(!ed)return;const l=cps287();l.unshift({id:uid(),at:Date.now(),name:L("Checkpoint ","نقطة حفظ ")+(l.length+1),st:ed.state(),shot:NW.W.plan.shot?JSON.parse(JSON.stringify(NW.W.plan.shot)):null});l.splice(12);persist();panel287();toast(L("Checkpoint saved.","حُفظت نقطة الاستعادة."),{type:"ok"})}
+function cpGo287(id){const ed=ed287(),c=cps287().find(x=>x.id===id);if(!ed||!c)return;hist287();H287.undo.push(H287.cur);H287.redo=[];H287.cur=c.st;ed.setState(c.st);if(c.shot)NW.W.plan.shot=JSON.parse(JSON.stringify(c.shot));sync287();panel287();toast(L("Back to ","عدت إلى ")+c.name,{type:"ok"})}
+
+// ---- the world is built: the editor is wired to the page ----
+nwBuild=(o=>async function(){const r=await o.apply(this,arguments);try{const ed=ed287();if(ed){H287.seed=null;hist287();ed.onChange(ev=>{if(ev.type==="change")change287();if(ev.type==="select"||ev.type==="change"||ev.type==="mode"||ev.type==="state")panel287()});
+  TL287.t=0;TL287.play=false;if(ST287().edit)ed.enable(true)}}catch(e){console.warn("v287",e)}return r})(nwBuild);
+function nwEvent287(ev){if(ev&&ev.type==="pick")panel287()}
+// the camera-preset pictures borrow the camera for a moment: never while you edit, and the orbit comes back after
+thumbs215=(o=>async function(){const ed=ed287();if(ed&&ed.on)return;const r=await o.apply(this,arguments);const e2=ed287();if(e2&&e2.on&&NW.W.player.mode!=="orbit"){NW.W.player.setMode("orbit");if(e2.selected)e2.select(e2.selected)}return r})(thumbs215);
+nwEvent=(o=>function(ev){if(ev&&ev.type==="pick")return nwEvent287(ev);return o.apply(this,arguments)})(nwEvent);
+
+// ---- the panel ----
+function tabs287(){const t=ST287().tab;return'<div class="tabs287" role="tablist">'+[["edit","Edit","تعديل","move287"],["add","Add","إضافة","plus"],["time","Timeline","الخط الزمني","film"],["out","Export","تصدير","download"]].map(x=>'<button role="tab" data-act="s287-tab" data-v="'+x[0]+'" aria-selected="'+(t===x[0])+'">'+ic(x[3])+"<span>"+esc(L(x[1],x[2]))+"</span></button>").join("")+"</div>"}
+function num287(lbl,k,i,v,step,unit){return'<label class="n287"><span>'+esc(lbl)+'</span><input type="number" inputmode="decimal" step="'+step+'" data-s287n="'+k+'" data-i="'+i+'" value="'+(Math.round(v*100)/100)+'">'+(unit?"<small>"+unit+"</small>":"")+"</label>"}
+function selCard287(){const ed=ed287(),inf=ed&&ed.selected&&ed.info();if(!inf)return'<p class="small mute hint287">'+esc(ed&&ed.on?L("Tap anything in the world, or pick it in the list below.","اضغط أي شيء في العالم، أو اختره من القائمة أدناه."):L("Switch on Edit the scene, then tap anything in the world.","شغّل «عدّل المشهد» ثم اضغط أي شيء في العالم."))+"</p>";
+  const deg=Math.round(inf.r[1]*180/Math.PI),pct=Math.round((inf.sc[0]+inf.sc[1]+inf.sc[2])/3*100),li=inf.light;
+  return'<div class="sel287"><div class="selh287"><b>'+esc(itemName287({kind:inf.kind,name:inf.name,type:inf.name}))+'</b><small class="mute">'+esc(kindName287(inf.kind))+'</small><button class="ib287" data-act="s287-desel" aria-label="'+esc(L("Done","تم"))+'">'+ic("x")+"</button></div>"+
+   '<div class="row287">'+num287("X","p",0,inf.p[0],0.1,"m")+num287(L("Height","الارتفاع"),"p",1,inf.p[1],0.1,"m")+num287("Z","p",2,inf.p[2],0.1,"m")+"</div>"+
+   '<div class="row287">'+num287(L("Turn","الدوران"),"ry",0,deg,5,"°")+num287(L("Size","الحجم"),"sc",0,pct,5,"%")+"</div>"+
+   (li?'<div class="row287 light287"><label class="n287"><span>'+esc(L("Brightness","السطوع"))+'</span><input type="range" min="0" max="20" step="0.5" data-s287l="power" value="'+li.power+'"></label><div class="sw287">'+["#fff1d6","#ffffff","#ffc27a","#ff6b4a","#7fb3ff","#c48cff"].map(c=>'<button class="dot287" style="--c:'+c+'" data-act="s287-lcol" data-v="'+c+'" aria-pressed="'+(li.color===c)+'" aria-label="'+c+'"></button>').join("")+"</div></div>":"")+
+   '<div class="acts287"><button class="btn sm" data-act="s287-dup">'+ic("copy")+esc(L("Copy","نسخ"))+'</button><button class="btn sm" data-act="s287-ground">'+ic("ground287")+esc(L("Drop to ground","على الأرض"))+"</button>"+(inf.kind==="cam"?'<button class="btn sm" data-act="s287-look">'+ic("look287")+esc(L("Look through","انظر منها"))+"</button>":"")+'<button class="btn sm danger287" data-act="s287-del">'+ic("trash")+esc(L("Delete","حذف"))+"</button></div></div>"}
+function outline287(){const ed=ed287();if(!ed)return"";const items=ed.items(),sel=ed.selected;if(!items.length)return"";
+  return'<div class="sh287"><h3>'+esc(L("In this world","في هذا العالم"))+' <small class="mute">'+items.length+'</small></h3></div><div class="out287" role="listbox">'+items.slice(0,80).map(it=>'<button role="option" class="oi287'+(it.id===sel?" on":"")+'" aria-selected="'+(it.id===sel)+'" data-act="s287-pick" data-id="'+it.id+'">'+ic(it.kind==="light"?"point287":it.kind==="cam"?"cam3d":it.kind==="shape"?"box":it.kind==="model"||it.kind==="glb"?"cube":"layers")+"<span>"+esc(itemName287(it))+"</span><small>"+esc(kindName287(it.kind))+"</small></button>").join("")+"</div>"}
+function chat287(){const ask=ST287().ask;return'<div class="chat287"><div class="seg287" role="group"><button data-act="s287-ask" data-v="0" aria-pressed="'+(!ask)+'">'+esc(L("Change","غيّر"))+'</button><button data-act="s287-ask" data-v="1" aria-pressed="'+ask+'">'+esc(L("Ask","اسأل"))+'</button></div>'+
+  '<div class="cin287"><input id="s287q" dir="auto" maxlength="300" placeholder="'+esc(ask?L("Ask about your scene…","اسأل عن مشهدك…"):L("Move the car left 3 m · add a red cube · make it night","حرّك السيارة يساراً ٣ م · أضف مكعباً أحمر · اجعله ليلاً"))+'"><button class="btn primary sm" data-act="s287-go" aria-label="'+esc(L("Send","أرسل"))+'">'+ic("send")+"</button></div>"+(NW.say287?'<p class="small said287" dir="auto">'+esc(NW.say287)+"</p>":"")+"</div>"}
+function editTab287(){const ed=ed287(),on=!!(ed&&ed.on),tool=ST287().tool,cps=cps287();
+  return'<div class="top287"><button class="btn'+(on?" primary":"")+'" data-act="s287-edit" aria-pressed="'+on+'">'+ic("move287")+esc(on?L("Editing the scene","تعديل المشهد"):L("Edit the scene","عدّل المشهد"))+"</button>"+
+   '<div class="seg287" role="group" aria-label="'+esc(L("Tool","الأداة"))+'">'+[["move","Move","تحريك","move287"],["rotate","Turn","تدوير","turn287"],["scale","Size","تحجيم","size287"]].map(x=>'<button data-act="s287-tool" data-v="'+x[0]+'" aria-pressed="'+(tool===x[0])+'" '+(on?"":"disabled")+">"+ic(x[3])+"<span>"+esc(L(x[1],x[2]))+"</span></button>").join("")+"</div></div>"+
+   selCard287()+chat287()+outline287()+
+   '<div class="sh287"><h3>'+esc(L("Checkpoints","نقاط الاستعادة"))+'</h3><button class="btn sm" data-act="s287-cp">'+ic("flag287")+esc(L("Save checkpoint","احفظ نقطة"))+"</button></div>"+
+   (cps.length?'<div class="cps287">'+cps.map(c=>'<button class="cp287" data-act="s287-cpgo" data-id="'+c.id+'">'+ic("flag287")+"<span>"+esc(c.name)+"</span><small>"+esc(new Date(c.at).toLocaleTimeString(S.lang==="ar"?"ar":"en",{hour:"2-digit",minute:"2-digit"}))+"</small></button>").join("")+"</div>":'<p class="small mute">'+esc(L("Save the scene as it is now, and come back to it any time.","احفظ المشهد كما هو الآن، وارجع إليه متى شئت."))+"</p>")}
+function addTab287(){const lib=LIB287.items||[],col=ST287().col||COLS287[0],q=(ST287().q||"").trim().toLowerCase(),look=(NW.W&&NW.W.plan.look287)||{light:1};
+  const hit=t=>!q||t.includes(q)||tn287(t).toLowerCase().includes(q);
+  return'<div class="sh287"><h3>'+esc(L("Shapes","أشكال"))+'</h3><div class="sw287">'+COLS287.map(c=>'<button class="dot287" style="--c:'+c+'" data-act="s287-col" data-v="'+c+'" aria-pressed="'+(col===c)+'" aria-label="'+c+'"></button>').join("")+"</div></div>"+
+   '<div class="tiles287">'+SHAPES287.map(x=>'<button class="t287" data-act="s287-shape" data-v="'+x[0]+'">'+ic(x[3])+"<span>"+esc(L(x[1],x[2]))+"</span></button>").join("")+"</div>"+
+   '<div class="sh287"><h3>'+esc(L("Lights & camera","الإضاءة والكاميرا"))+'</h3></div><div class="tiles287">'+LIGHTS287.map(x=>'<button class="t287" data-act="s287-light" data-v="'+x[0]+'">'+ic(x[3])+"<span>"+esc(L(x[1],x[2]))+"</span></button>").join("")+'<button class="t287" data-act="s287-cam">'+ic("cam3d")+"<span>"+esc(L("Camera from this view","كاميرا من هذا المنظر"))+"</span></button></div>"+
+   '<div class="sh287"><h3>'+esc(L("Your AI 3D models","مجسماتك بالذكاء الاصطناعي"))+' <small class="mute">'+lib.length+'</small></h3><label class="btn sm">'+ic("upload")+esc(L("Import .glb","استورد ‎.glb"))+'<input type="file" accept=".glb,.gltf,model/gltf-binary" data-s287glb="1" hidden></label></div>'+
+   (lib.length?'<div class="tiles287 lib287">'+lib.slice(0,24).map(m=>'<button class="t287" data-act="s287-lib" data-k="'+esc(m.key)+'">'+ic("cube")+"<span>"+esc(m.name)+"</span></button>").join("")+"</div>":'<p class="small mute">'+esc(L("Every 3D model the AI makes for your worlds is kept here — add it to any scene, free.","كل مجسم يصنعه الذكاء الاصطناعي لعوالمك يُحفظ هنا — أضفه إلى أي مشهد مجاناً."))+"</p>")+
+   '<div class="sh287"><h3>'+esc(L("Ready models","نماذج جاهزة"))+'</h3><input class="q287" id="s287lq" dir="auto" placeholder="'+esc(L("Search","ابحث"))+'" value="'+esc(ST287().q||"")+'"></div>'+
+   TNG287.map(g=>{const ts=g[2].filter(hit);return ts.length?'<p class="gl287">'+esc(L(g[0],g[1]))+'</p><div class="tiles287 ready287">'+ts.map(t=>'<button class="t287" data-act="s287-thing" data-v="'+t+'">'+ic("cube")+"<span>"+esc(tn287(t))+"</span></button>").join("")+"</div>":""}).join("")+
+   '<div class="sh287"><h3>'+esc(L("Scene look","مظهر المشهد"))+'</h3></div><label class="n287 wide287"><span>'+esc(L("Light level","مستوى الإضاءة"))+'</span><input type="range" min="0.2" max="2.5" step="0.05" data-s287look="light" value="'+(look.light||1)+'"><small>'+Math.round((look.light||1)*100)+'%</small></label>'+
+   '<div class="bg287"><span class="mute small">'+esc(L("Backdrop","الخلفية"))+'</span><button class="chip" data-act="s287-bg" data-v="" aria-pressed="'+(!look.bg)+'">'+esc(L("Sky","السماء"))+"</button>"+["#0b0c0e","#f4f4f2","#d9f43b","#1f3b5a","#6b2d2d"].map(c=>'<button class="dot287" style="--c:'+c+'" data-act="s287-bg" data-v="'+c+'" aria-pressed="'+(look.bg===c)+'" aria-label="'+c+'"></button>').join("")+"</div>"}
+const TL287={t:0,play:false,raf:0,rec:false};
+function shot287(){const W=NW.W;return W&&W.plan.shot||null}
+function timeTab287(){const sh=shot287()||{dur:15,keys:[]},dur=sh.dur||15,keys=sh.keys||[];
+  return'<div class="sh287"><h3>'+esc(L("Camera timeline","الخط الزمني للكاميرا"))+'</h3><span class="mute small">'+esc(L("Frame","الإطار"))+" "+esc(asp215())+"</span></div>"+
+   '<label class="n287 wide287"><span>'+esc(L("Length","المدة"))+'</span><input type="range" min="1" max="60" step="1" data-s287dur="1" value="'+dur+'"><small id="s287dl">'+dur+" "+esc(L("s","ث"))+"</small></label>"+
+   '<p class="gl287">'+esc(L("Ready camera moves","حركات كاميرا جاهزة"))+'</p><div class="tiles287 pre287">'+PRE287.map(x=>'<button class="t287" data-act="s287-pre" data-v="'+x[0]+'">'+ic("cam3d")+"<span>"+esc(L(x[1],x[2]))+"</span></button>").join("")+"</div>"+
+   '<div class="tl287"><button class="btn primary sm" data-act="s287-play" '+(keys.length?"":"disabled")+">"+ic(TL287.play?"stop287":"play")+esc(TL287.play?L("Stop","إيقاف"):L("Play","تشغيل"))+'</button><div class="trk287"><input type="range" min="0" max="'+dur+'" step="0.05" id="s287t" data-s287t="1" value="'+Math.min(dur,TL287.t)+'" aria-label="'+esc(L("Time","الوقت"))+'"><div class="keys287" aria-hidden="true">'+keys.map(k=>'<i style="inset-inline-start:calc(8px + (100% - 16px) * '+(k.t/dur).toFixed(4)+')"></i>').join("")+'</div></div><span class="mono small" id="s287tc">'+TL287.t.toFixed(1)+" / "+dur+'s</span></div>'+
+   '<div class="acts287"><button class="btn sm" data-act="s287-key">'+ic("key287")+esc(L("Add key from this view","أضف مفتاحاً من هذا المنظر"))+'</button><button class="btn sm" data-act="s287-ease">'+esc(sh.ease==="linear"?L("Even speed","سرعة ثابتة"):L("Smooth start & end","بداية ونهاية ناعمة"))+"</button>"+(keys.length?'<button class="btn sm danger287" data-act="s287-clr">'+ic("trash")+esc(L("Clear","امسح"))+"</button>":"")+"</div>"+
+   (keys.length?'<div class="klist287">'+keys.map((k,i)=>'<div class="k287"><span class="mono">'+k.t.toFixed(1)+'s</span><button class="ib287" data-act="s287-kgo" data-i="'+i+'" aria-label="'+esc(L("Go to this key","اذهب إلى هذا المفتاح"))+'">'+ic("look287")+'</button><button class="ib287" data-act="s287-kset" data-i="'+i+'" aria-label="'+esc(L("Set to this view","اجعله هذا المنظر"))+'">'+ic("key287")+'</button><button class="ib287" data-act="s287-kdel" data-i="'+i+'" aria-label="'+esc(L("Delete key","احذف المفتاح"))+'">'+ic("trash")+"</button></div>").join("")+"</div>":'<p class="small mute">'+esc(L("Pick a ready move, or frame a view and add keys — the camera glides between them.","اختر حركة جاهزة، أو أطّر منظراً وأضف مفاتيح — تنزلق الكاميرا بينها."))+"</p>")}
+const SIZES287=[720,1080,2160];
+function outTab287(){const sz=ST287().size||1080,[w,h]=dims287(sz),sh=shot287(),dur=sh&&sh.keys&&sh.keys.length?sh.dur:12,q=OUT287.q;
+  return'<div class="sh287"><h3>'+esc(L("Size","المقاس"))+'</h3><span class="mono small mute">'+w+"×"+h+" · "+esc(asp215())+'</span></div><div class="seg287 wide287">'+SIZES287.map(s=>'<button data-act="s287-size" data-v="'+s+'" aria-pressed="'+(sz===s)+'">'+(s===2160?"4K":s+"p")+"</button>").join("")+"</div>"+
+   '<div class="tiles287 outs287"><button class="t287" data-act="s287-mp4">'+ic("video")+"<span>"+esc(L("Video · MP4","فيديو · MP4"))+"</span><small>"+dur+" "+esc(L("s","ث"))+'</small></button><button class="t287" data-act="s287-png">'+ic("image")+"<span>"+esc(L("Frame · PNG","إطار · PNG"))+'</span></button><button class="t287" data-act="s287-glb">'+ic("cube")+"<span>"+esc(L("3D scene · .glb","مشهد 3D · ‎.glb"))+"</span></button></div>"+
+   '<div class="real287"><div><b>'+ic("wand")+esc(L("Make it real with AI","اجعله حقيقياً بالذكاء الاصطناعي"))+'</b><p class="small mute">'+esc(L("The camera move is recorded and sent to the video AI: the same layout, sizes and move, made into a real film.","تُسجَّل حركة الكاميرا وتُرسل إلى ذكاء الفيديو: نفس التوزيع والأحجام والحركة، تصبح فيلماً حقيقياً."))+"</p></div>"+
+   (q?'<button class="btn primary" data-act="s287-realgo" '+(q.ready&&!q.short?"":"disabled")+">"+ic("wand")+esc(L("Make it","اصنعه"))+'<span class="cost">'+q.total+"</span></button>":'<button class="btn primary" data-act="s287-real" '+(OUT287.busy?"disabled":"")+">"+ic("wand")+esc(OUT287.busy?L("Recording…","يُسجَّل…"):L("Record & price","سجّل واحسب السعر"))+"</button>")+"</div>"+(q&&q.short?'<p class="small warn287">'+esc(L("The AI needs at least 4 seconds — make the timeline longer.","يحتاج الذكاء الاصطناعي 4 ثوانٍ على الأقل — أطل الخط الزمني."))+"</p>":"")+(q&&!q.ready?'<p class="small warn287">'+esc(L("The video AI isn't available right now — nothing was charged.","ذكاء الفيديو غير متاح الآن — لم يُخصم شيء."))+"</p>":"")}
+function studio287(){if(!NW.W)return"";const t=ST287().tab;
+  return'<section class="nw287">'+sw287()+'<div class="hd287"><h2>'+ic("layers")+esc(L("Scene studio","استوديو المشهد"))+'</h2><div class="ur287"><button class="ib287" data-act="s287-undo" aria-label="'+esc(L("Undo","تراجع"))+'" '+(H287.undo.length?"":"disabled")+">"+ic("undo")+'</button><button class="ib287" data-act="s287-redo" aria-label="'+esc(L("Redo","إعادة"))+'" '+(H287.redo.length?"":"disabled")+">"+ic("redo287")+"</button></div></div>"+tabs287()+
+   '<div class="body287">'+(t==="add"?addTab287():t==="time"?timeTab287():t==="out"?outTab287():editTab287())+"</div></section>"}
+// redraw only the studio (the rest of the panel stays as it is; typing in the studio's own fields isn't interrupted)
+function panel287(){const el=document.querySelector(".nw287");if(!el){nwRefresh();return}const a=document.activeElement,typing=el.contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=="range";
+  if(typing&&a.id!=="s287q")return;   // a number or the search being typed stays as it is; the chat box keeps its focus through a redraw
+  const tmp=document.createElement("div");tmp.innerHTML=studio287();const n=tmp.firstElementChild;if(n){const sc=el.querySelector(".out287"),y=sc?sc.scrollTop:0,ys=el.scrollTop;el.replaceWith(n);n.scrollTop=ys;const s2=n.querySelector(".out287");if(s2)s2.scrollTop=y;
+    if(typing){const q=document.getElementById("s287q");if(q){q.value=a.value;q.focus()}}}}
+const sw287=()=>NW.W?'<div class="side287 seg287 wide287" role="tablist">'+[["build","Build world","ابنِ العالم","plus"],["studio","Scene studio","استوديو المشهد","layers"]].map(x=>'<button role="tab" data-act="s287-side" data-v="'+x[0]+'" aria-pressed="'+((S.world.side287||"build")===x[0])+'">'+ic(x[3])+"<span>"+esc(L(x[1],x[2]))+"</span></button>").join("")+"</div>":"";
+function side287(){const v=document.querySelector(".nw-view.nw215");if(v)v.classList.toggle("s287on",!!NW.W&&S.world.side287==="studio")}
+nwUI=(o=>function(){let h=o.apply(this,arguments);h=h.replace('<div class="nw215bh">',sw287()+'<div class="nw215bh">');setTimeout(side287,0);return h+studio287()})(nwUI);
+// the phone's Director gets a fourth tab
+VIEWS.world=(o=>function(){let h=o.apply(this,arguments);const t=S.world.tab215||"scene";return h.replace('</button></div><div class="nw-stage"','</button><button role="tab" data-act="nw215-tab" data-v="studio" aria-selected="'+(t==="studio")+'">'+ic("layers")+"<span>"+esc(L("Studio","استوديو"))+'</span></button></div><div class="nw-stage"')})(VIEWS.world);
+
+// ---- the library of your AI 3D models (on your account) ----
+const LIB287={items:null,at:0};
+const key287=o=>String((typeof nwHeroName215==="function"?nwHeroName215(o):(o.name||o.type))||"").toLowerCase().replace(/\s+/g," ").trim().slice(0,80);
+async function lib287(force){if(API.mode!=="server"){LIB287.items=LIB287.items||[];return LIB287.items}if(LIB287.items&&!force&&Date.now()-LIB287.at<60000)return LIB287.items;try{const r=await API.req("/v1/world/library");LIB287.items=r.items||[];LIB287.at=Date.now()}catch(e){LIB287.items=LIB287.items||[]}return LIB287.items}
+const libHit287=o=>(LIB287.items||[]).find(m=>m.key===key287(o))||null;
+async function libSave287(key,name,url){if(API.mode!=="server"||!key||!url)return;try{await API.req("/v1/world/library",{json:{key,name,url}});LIB287.at=0;await lib287(true)}catch(e){}}
+
+// ---- what you tap ----
+async function do287(act,a,e){const ed=ed287(),W=NW.W,st=ST287();
+  if(act==="s287-side"){S.world.side287=a.dataset.v;persist();side287();nwRefresh();return}
+  if(act==="s287-tab"){st.tab=a.dataset.v;persist();if(st.tab==="add")lib287().then(()=>panel287());panel287();return}
+  if(!W||!ed){toast(L("Create a world first.","أنشئ عالماً أولاً."));return}
+  if(act==="s287-edit"){if(!nwPhone()&&S.world.side287!=="studio"){S.world.side287="studio";side287()}st.edit=!ed.on;await ed.enable(st.edit);ed.tool(st.tool);persist();panel287();return}
+  if(act==="s287-tool"){st.tool=a.dataset.v;ed.tool(st.tool);persist();panel287();return}
+  if(act==="s287-undo")return undo287(-1);if(act==="s287-redo")return undo287(1);
+  if(act==="s287-pick"){if(!ed.on){st.edit=true;await ed.enable(true);ed.tool(st.tool)}ed.select(a.dataset.id);return}
+  if(act==="s287-desel"){ed.select(null);return}
+  if(act==="s287-del"){ed.remove();return}
+  if(act==="s287-dup"){const id=ed.duplicate();if(id&&!ed.on){st.edit=true;await ed.enable(true);ed.select(id)}return}
+  if(act==="s287-ground"){const i=ed.info();if(!i)return;ed.set(i.id,{p:[i.p[0],W.terrain.heightAt(i.p[0],i.p[2]),i.p[2]]});return}
+  if(act==="s287-look"){ed.view(ed.selected);return}
+  if(act==="s287-lcol"){ed.setLight(ed.selected,{color:a.dataset.v});panel287();return}
+  if(act==="s287-cp")return cpSave287();if(act==="s287-cpgo")return cpGo287(a.dataset.id);
+  if(act==="s287-ask"){st.ask=a.dataset.v==="1";persist();NW.say287="";panel287();return}
+  if(act==="s287-go"){const i=document.getElementById("s287q"),t=(i&&i.value||"").trim();if(!t)return;if(i)i.value="";return chatGo287(t)}
+  if(act==="s287-col"){st.col=a.dataset.v;persist();panel287();return}
+  const sel=async id=>{if(!ed.on){st.edit=true;await ed.enable(true);ed.tool(st.tool)}ed.select(id)};
+  if(act==="s287-shape"){await sel(ed.add({k:"shape",shape:a.dataset.v,color:st.col||COLS287[0]}));return}
+  if(act==="s287-light"){await sel(ed.add({k:"light",type:a.dataset.v,name:a.dataset.v+" light"}));return}
+  if(act==="s287-cam"){const id=ed.add({k:"cam"});toast(L("This view is saved as a camera.","حُفظ هذا المنظر كاميرا."),{type:"ok"});panel287();void id;return}
+  if(act==="s287-thing"){await sel(ed.add({k:"thing",type:a.dataset.v}));return}
+  if(act==="s287-lib"){const m=(LIB287.items||[]).find(x=>x.key===a.dataset.k);if(m)await sel(ed.add({k:"glb",url:m.url,name:m.name}));return}
+  if(act==="s287-bg"){ed.setLook({bg:a.dataset.v||undefined});sync287();panel287();return}
+  if(act==="s287-pre"){const sh=shot287(),p=ed.preset(a.dataset.v,sh&&sh.dur||15);W.plan.shot=p;TL287.t=0;sync287();panel287();tlDrive287(0);return}
+  if(act==="s287-play")return TL287.play?tlStop287():tlPlay287();
+  if(act==="s287-key"){const sh=W.plan.shot||(W.plan.shot={dur:15,ease:"smooth",keys:[]});const k=ed.keyHere(),t=Math.round(Math.min(sh.dur,sh.keys.length?Math.max(TL287.t,sh.keys[sh.keys.length-1].t+Math.min(3,sh.dur/4)):0)*10)/10;
+    const i=sh.keys.findIndex(x=>Math.abs(x.t-t)<0.05);if(i>=0)sh.keys[i]=Object.assign({t},k);else sh.keys.push(Object.assign({t},k));sh.keys.sort((x,y)=>x.t-y.t);TL287.t=t;sync287();panel287();return}
+  if(act==="s287-kgo"){const sh=shot287(),k=sh&&sh.keys[+a.dataset.i];if(k){TL287.t=k.t;tlDrive287(k.t);panel287()}return}
+  if(act==="s287-kset"){const sh=shot287(),k=sh&&sh.keys[+a.dataset.i];if(k){Object.assign(k,ed.keyHere());sync287();panel287()}return}
+  if(act==="s287-kdel"){const sh=shot287();if(sh){sh.keys.splice(+a.dataset.i,1);sync287();panel287()}return}
+  if(act==="s287-clr"){W.plan.shot=null;TL287.t=0;sync287();W.player.setMode("orbit");panel287();return}
+  if(act==="s287-ease"){const sh=W.plan.shot||(W.plan.shot={dur:15,keys:[]});sh.ease=sh.ease==="linear"?"smooth":"linear";sync287();panel287();return}
+  if(act==="s287-size"){st.size=+a.dataset.v;persist();panel287();return}
+  if(act==="s287-mp4")return outMp4287();if(act==="s287-png")return outPng287();if(act==="s287-glb")return nwGlb();
+  if(act==="s287-real")return real287();if(act==="s287-realgo")return realGo287()}
+window.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act^="s287-"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();do287(a.dataset.act,a,e).catch(err=>console.warn("v287",err))},true);
+// numbers, sliders and the search box
+document.addEventListener("change",e=>{const t=e.target,ed=ed287();if(!t||!ed)return;
+  if(t.dataset.s287n){const i=ed.info();if(!i)return;const v=+t.value;if(!Number.isFinite(v))return;const k=t.dataset.s287n;
+    if(k==="p"){const p=i.p.slice();p[+t.dataset.i]=v;ed.set(i.id,{p})}else if(k==="ry"){const r=i.r.slice();r[1]=v*Math.PI/180;ed.set(i.id,{r})}else if(k==="sc"){const f=Math.max(0.02,v/100)/((i.sc[0]+i.sc[1]+i.sc[2])/3);ed.set(i.id,{sc:i.sc.map(x=>x*f)})}return}
+  if(t.dataset.s287glb&&t.files&&t.files[0])return import287(t.files[0])},true);
+document.addEventListener("input",e=>{const t=e.target,ed=ed287(),W=NW.W;if(!t||!ed||!W)return;
+  if(t.dataset.s287l){ed.setLight(ed.selected,{power:+t.value});return}
+  if(t.dataset.s287look){ed.setLook({light:+t.value});const s=t.parentElement.querySelector("small");if(s)s.textContent=Math.round(+t.value*100)+"%";clearTimeout(H287.lk);H287.lk=setTimeout(sync287,400);return}
+  if(t.dataset.s287dur){const sh=W.plan.shot||(W.plan.shot={dur:15,ease:"smooth",keys:[]}),old=sh.dur||15,nd=+t.value;for(const k of sh.keys)k.t=Math.round(k.t/old*nd*1000)/1000;sh.dur=nd;const l=document.getElementById("s287dl");if(l)l.textContent=nd+" "+L("s","ث");clearTimeout(H287.dr);H287.dr=setTimeout(()=>{sync287();panel287()},350);return}
+  if(t.dataset.s287t){TL287.t=+t.value;tlDrive287(TL287.t);const c=document.getElementById("s287tc"),sh=shot287();if(c)c.textContent=TL287.t.toFixed(1)+" / "+(sh?sh.dur:15)+"s";return}
+  if(t.id==="s287lq"){ST287().q=t.value;clearTimeout(H287.q);H287.q=setTimeout(()=>{const pos=t.selectionStart;const el=document.querySelector(".nw287 .body287");if(el){el.innerHTML=addTab287();const i=document.getElementById("s287lq");if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(x){}}}},200)}},true);
+document.addEventListener("keydown",e=>{if(S.view!=="world"||!ed287())return;const tg=e.target&&e.target.tagName;if(/^(INPUT|TEXTAREA|SELECT)$/.test(tg)){if(e.key==="Enter"&&e.target.id==="s287q"){e.preventDefault();const t=e.target.value.trim();e.target.value="";if(t)chatGo287(t)}return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();undo287(e.shiftKey?1:-1);return}
+  const ed=ed287();if(!ed.on)return;if(e.key==="Delete"||e.key==="Backspace"){if(ed.selected){e.preventDefault();ed.remove()}return}
+  if(e.key==="Escape"){ed.select(null);return}const T={g:"move",r:"rotate",s:"scale"}[e.key.toLowerCase()];if(T&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&ed.selected){ST287().tool=T;ed.tool(T);panel287()}});
+async function import287(file){const ed=ed287();if(!ed)return;if(file.size>60*1024*1024){toast(L("That file is over 60 MB.","الملف أكبر من 60 ميغابايت."));return}let url=URL.createObjectURL(file),name=String(file.name||"model").replace(/\.(glb|gltf)$/i,"").slice(0,40);
+  if(API.mode==="server"){try{url=(await API.upload(file,file.name||"model.glb")).url;libSave287("import:"+name.toLowerCase(),name,url)}catch(e){}}
+  const id=ed.add({k:"glb",url,name});if(!ed.on){ST287().edit=true;await ed.enable(true)}ed.select(id);toast(L("Your model is in the scene.","نموذجك في المشهد."),{type:"ok"})}
+
+// ---- the timeline ----
+function tlDrive287(t){const W=NW.W,ed=ed287(),sh=shot287();if(!W||!ed||!sh||!sh.keys.length)return false;return ed.drive(t,sh)}
+function tlPlay287(o){const sh=(o&&o.shot)||shot287();if(!sh||!sh.keys.length)return;const ed=ed287();if(ed&&ed.on){ed.enable(false);ST287().edit=false}TL287.play=true;if(TL287.t>=sh.dur-0.05)TL287.t=0;const t0=performance.now()-TL287.t*1000;panel287();
+  const step=()=>{if(!TL287.play||!NW.W)return;TL287.t=Math.min(sh.dur,(performance.now()-t0)/1000);ed287()&&ed287().drive(TL287.t,sh);const r=document.getElementById("s287t"),c=document.getElementById("s287tc");if(r)r.value=TL287.t;if(c)c.textContent=TL287.t.toFixed(1)+" / "+sh.dur+"s";
+    if(TL287.t>=sh.dur){TL287.play=false;if(o&&o.done)o.done();panel287();return}TL287.raf=requestAnimationFrame(step)};TL287.raf=requestAnimationFrame(step)}
+function tlStop287(){TL287.play=false;cancelAnimationFrame(TL287.raf);panel287()}
+// the timeline (or, with no keys, the world's own tour) recorded in real time → a WebM
+async function rec287(min){const W=NW.W,E=NW.E;if(!W||!E)throw new Error("no world");const ed=ed287();if(ed&&ed.on){await ed.enable(false);ST287().edit=false}
+  let sh=shot287();if(!sh||!sh.keys.length){sh=ed.preset("orbit",12);W.plan.shot=sh;sync287()}
+  // (the video AI needs at least 4 s: a shorter timeline is played slower for it — the same move, never cut)
+  const use=min&&sh.dur<min?Object.assign({},sh,{dur:min,keys:sh.keys.map(k=>Object.assign({},k,{t:k.t*min/sh.dur}))}):sh;
+  const r=E.record(30);TL287.t=0;await new Promise(ok=>tlPlay287({done:ok,shot:use}));await new Promise(ok=>setTimeout(ok,120));const b=await r.stop();return{blob:b,dur:use.dur}}
+function dims287(sz){const a=asp215().split(":").map(Number),r=a[0]/a[1];let w,h;if(r>=1){h=sz;w=Math.round(sz*r)}else{w=sz;h=Math.round(sz/r)}return[w-(w%2),h-(h%2)]}
+async function outMp4287(){if(OUT287.busy)return;OUT287.busy=1;panel287();nwSay(L("Recording the camera move…","تُسجَّل حركة الكاميرا…"));
+  try{const{blob,dur}=await rec287();const[w,h]=dims287(ST287().size||1080);let url=null;
+    if(API.mode==="server"){nwSay(L("Making the MP4…","يُصنع ملف MP4…"));const r=await fetch("/v1/media/transcode?w="+w+"&h="+h+"&fmt=mp4&fps=30",{method:"POST",headers:Object.assign({"Content-Type":"video/webm"},await authH()),body:blob}).then(x=>x.json());url=r.url||null}
+    const out=url?await fetch(url).then(x=>x.blob()):blob,j=await clipJob72(out,L("3D scene · ","مشهد 3D · ")+String(NW.W.plan.title||"").slice(0,30),dur,asp215());if(url)j.resultUrl=url;persist();
+    saveFile("nooi-scene"+(url?".mp4":".webm"),out);toast(url?L("MP4 saved — it's also in My library.","حُفظ ملف MP4 — وهو في مكتبتي أيضاً."):L("Video saved (WebM) — it's also in My library.","حُفظ الفيديو (WebM) — وهو في مكتبتي أيضاً."),{type:"ok"})}
+  catch(e){console.warn(e);toast(L("The video couldn't be made — try again.","تعذّر صنع الفيديو — حاول مجدداً."))}finally{OUT287.busy=0;nwSay("");panel287()}}
+async function outPng287(){const ed=ed287(),was=ed&&ed.on;try{if(was)await ed.enable(false);const[w]=dims287(ST287().size||1080);const b=await NW.E.snapshot(w,"image/png");saveFile("nooi-frame.png",b);toast(L("Frame saved.","حُفظ الإطار."),{type:"ok"})}catch(e){toast(L("The frame couldn't be saved.","تعذّر حفظ الإطار."))}finally{if(was){await ed.enable(true);ed.tool(ST287().tool)}}}
+// ---- Make it real with AI: the recorded move → Seedance 2.0 as its reference video ----
+const OUT287={busy:0,q:null,src:null,dur:0};
+function desc287(){const W=NW.W,p=W.plan,ed=ed287(),names=ed?[...new Set(ed.items().map(i=>i.kind==="shape"?i.type+" shape":i.kind==="light"||i.kind==="cam"?"":i.name).filter(Boolean))].slice(0,14):[];
+  const tod=p.time<6||p.time>=20?"at night":p.time<9?"in the early morning":p.time<17?"in daylight":"at sunset";
+  return(p.describe||p.prompt||"A 3D scene").replace(/^A walkable 3D world: /,"")+(names.length?" In the scene: "+names.join(", ")+".":"")+" Lit "+tod+(p.weather&&p.weather.kind&&p.weather.kind!=="clear"?", "+p.weather.kind:"")+"."}
+async function real287(){if(OUT287.busy)return;if(API.mode!=="server"){toast(L("Making it real runs on the live site.","التحويل إلى حقيقي يعمل في الموقع المباشر."));return}OUT287.busy=1;OUT287.q=null;panel287();nwSay(L("Recording the camera move…","تُسجَّل حركة الكاميرا…"));
+  try{const{blob,dur}=await rec287(5);const[w,h]=dims287(1080);nwSay(L("Preparing it for the AI…","تجهيزه للذكاء الاصطناعي…"));
+    const r=await fetch("/v1/media/transcode?w="+w+"&h="+h+"&fmt=mp4&fps=30",{method:"POST",headers:Object.assign({"Content-Type":"video/webm"},await authH()),body:blob}).then(x=>x.json());if(!r.url)throw new Error(r.error||"transcode");
+    OUT287.src=r.url.replace(location.origin,"").replace(/^https?:\/\/[^/]+/,"");OUT287.dur=dur;OUT287.q=await API.req("/v1/edit135/quote",{json:{src:OUT287.src}})}
+  catch(e){console.warn(e);toast(L("The camera move couldn't be prepared — try again.","تعذّر تجهيز حركة الكاميرا — حاول مجدداً."))}finally{OUT287.busy=0;nwSay("");panel287()}}
+async function realGo287(){const q=OUT287.q;if(!q||!OUT287.src)return;if(!crFree()&&S.credits<q.total){toast(L("Not enough credits for this.","الرصيد لا يكفي لهذه العملية."));return}
+  const keep={vStart:M.vStart,vEnd:M.vEnd};REF130.forEach(s=>{keep[s]=M[s];M[s]=null});M.vStart=M.vEnd=null;let n=null;
+  try{n=addJob({kind:"video",prompt:desc287(),title:L("Real film · ","فيلم حقيقي · ")+String(NW.W.plan.title||"").slice(0,40),model:"seedance20",dur:Math.round(OUT287.dur),aspect:asp215(),cost:q.total,meta:{edit135:{src:OUT287.src,render287:1},edCmd:"edit135",noPhysics:true,render287:1}})}finally{Object.assign(M,keep)}
+  OUT287.q=null;OUT287.src=null;panel287();if(n){persist();renderShell();toast(L("Making the real film — it appears in My library.","يُصنع الفيلم الحقيقي — سيظهر في مكتبتي."),{type:"ok"})}}
+
+// ---- the scene chat: commands done at once; the text AI turns anything else into the same commands; Ask only answers ----
+const DIR287=[[/\b(left)\b|يسار|شمال/,[-1,0,0]],[/\b(right)\b|يمين/,[1,0,0]],[/\b(forward|front|ahead|away)\b|امام|أمام|قدام/,[0,0,-1]],[/\b(back|backward|closer|toward me)\b|خلف|وراء|ورا/,[0,0,1]],[/\b(up|higher|raise)\b|فوق|اعلى|أعلى|ارفع/,[0,1,0]],[/\b(down|lower)\b|تحت|اسفل|أسفل|انزل/,[0,-1,0]]];
+const COLW287={red:"#e04b3c",أحمر:"#e04b3c",احمر:"#e04b3c",orange:"#f2a93b",برتقالي:"#f2a93b",yellow:"#f4d03f",أصفر:"#f4d03f",اصفر:"#f4d03f",green:"#3fae6a",أخضر:"#3fae6a",اخضر:"#3fae6a",blue:"#3a7bd5",أزرق:"#3a7bd5",ازرق:"#3a7bd5",purple:"#8a5cd6",بنفسجي:"#8a5cd6",white:"#f4f1ea",أبيض:"#f4f1ea",ابيض:"#f4f1ea",black:"#1b1d20",أسود:"#1b1d20",اسود:"#1b1d20",grey:"#9aa0a6",gray:"#9aa0a6",رمادي:"#9aa0a6",brown:"#8b5a2b",بني:"#8b5a2b",pink:"#e98bb6",وردي:"#e98bb6",gold:"#d4a63a",ذهبي:"#d4a63a",lime:"#d9f43b"};
+const SHW287={box:/\b(cube|box)\b|مكعب/,sphere:/\b(sphere|ball shape|orb)\b|كره|كرة/,cone:/\bcone\b|مخروط/,cylinder:/\b(cylinder|pillar|column)\b|اسطوان|أسطوان|عمود/,pyramid:/\bpyramid\b|هرم/,plane:/\b(plane|panel|board)\b|لوح/,torus:/\b(ring|torus|donut)\b|حلقه|حلقة/};
+const num287x=s=>{const m=String(s).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).match(/(-?\d+(?:\.\d+)?)/);return m?+m[1]:null};
+async function target287(t){const ed=ed287(),items=ed.items(),low=t.toLowerCase();if(/\b(it|this|that|selected)\b|هذا|هذه|المحدد/.test(low)&&ed.selected)return ed.selected;
+  // a thing named in English or Arabic → its type (the free reader knows the words), then the first of that type
+  const byName=items.find(i=>i.name&&low.includes(String(i.name).toLowerCase()));if(byName)return byName.id;
+  try{const M=await nwMods(),p=M.localPlan(t),types=(p.objects||[]).map(o=>o.type);for(const ty of types){const it=items.find(i=>i.type===ty||i.name===ty);if(it)return it.id}}catch(e){}
+  for(const [ty,n] of Object.entries(TN287)){if(low.includes(n[0].toLowerCase())||t.includes(n[1])){const it=items.find(i=>i.type===ty);if(it)return it.id}}
+  return ed.selected||null}
+// one command → done (true) or not understood (false)
+async function cmd287(t){const ed=ed287(),W=NW.W,low=t.toLowerCase();if(!ed||!W)return false;const n=num287x(t);
+  if(/\b(undo)\b|تراجع/.test(low)){undo287(-1);return L("Undone.","تم التراجع.")}
+  if(/\b(night)\b|ليل|الليل/.test(low)&&!/\blight\b/.test(low)){W.setTime(22);S.world.opts.time="night";sync287();return L("It's night now.","أصبح الوقت ليلاً.")}
+  if(/\b(sunset|dusk)\b|غروب/.test(low)){W.setTime(18.4);sync287();return L("It's sunset now.","أصبح الوقت غروباً.")}
+  if(/\b(sunrise|dawn|morning)\b|شروق|فجر|صباح/.test(low)){W.setTime(6.8);sync287();return L("It's morning now.","أصبح الوقت صباحاً.")}
+  if(/\b(noon|midday|daytime|day)\b|نهار|ظهر/.test(low)&&!/\btoday\b/.test(low)){W.setTime(12);sync287();return L("It's daytime now.","أصبح الوقت نهاراً.")}
+  const wx=[["storm",/\bstorm|عاصف/],["rain",/\brain|مطر|ممطر/],["snow",/\bsnow|ثلج/],["fog",/\b(fog|mist)|ضباب/],["clear",/\b(clear|sunny)\b|صافي|مشمس/]].find(x=>x[1].test(low));
+  if(wx&&!/\b(add|put|place)\b|اضف|أضف|ضع/.test(low)){W.setWeather(wx[0]);sync287();return L("The weather changed.","تغيّر الطقس.")}
+  if(/\b(brighter|more light)\b|اسطع|أسطع|اكثر اضاء|أكثر إضاء|نوّر|نور/.test(low)){const k=(W.plan.look287&&W.plan.look287.light)||1;ed.setLook({light:Math.min(2.5,k*1.3)});sync287();return L("Brighter.","أسطع.")}
+  if(/\b(darker|dimmer|less light)\b|اغمق|أغمق|اقل اضاء|أقل إضاء|اخفت|أخفت/.test(low)){const k=(W.plan.look287&&W.plan.look287.light)||1;ed.setLook({light:Math.max(0.2,k/1.3)});sync287();return L("Darker.","أغمق.")}
+  if(/\b(orbit|circle around|spin around)\b|دوران|دور حول|لف حول/.test(low)&&/\b(camera|shot)\b|كاميرا|لقطه|لقطة/.test(low)){const id=await target287(t);if(id)ed.select(id);W.plan.shot=ed.preset("orbit",n&&n<=60?n:12);sync287();ST287().tab="time";return L("The camera orbits it — press Play.","الكاميرا تدور حوله — اضغط تشغيل.")}
+  // add something
+  if(/\b(add|put|place|create)\b|اضف|أضف|ضع|حط|انشئ|أنشئ/.test(low)){const col=Object.entries(COLW287).find(([w])=>low.includes(w));
+    const sh=Object.entries(SHW287).find(([,re])=>re.test(low));if(sh){const id=ed.add({k:"shape",shape:sh[0],color:col?col[1]:"#d9d9d9"});if(!ed.on){ST287().edit=true;await ed.enable(true)}ed.select(id);return L("Added.","أُضيف.")}
+    if(/\b(spot ?light|spotlight)\b|ضوء موجه|كشاف/.test(low)){ed.add({k:"light",type:"spot",name:"spot light",color:col?col[1]:undefined});return L("A spot light is in.","أُضيف ضوء موجّه.")}
+    if(/\b(sun ?light)\b|ضوء شمس/.test(low)){ed.add({k:"light",type:"sun",name:"sun light"});return L("A sun light is in.","أُضيف ضوء شمسي.")}
+    if(/\b(light|lamp light|bulb)\b|ضوء|اضاءه|إضاءة|لمبه|لمبة/.test(low)){ed.add({k:"light",type:"point",name:"point light",color:col?col[1]:undefined});return L("A light is in.","أُضيف ضوء.")}
+    if(/\bcamera\b|كاميرا/.test(low)){ed.add({k:"cam"});return L("This view is saved as a camera.","حُفظ هذا المنظر كاميرا.")}
+    try{const M=await nwMods(),p=M.localPlan(t),o=(p.objects||[]).find(o=>TN287[o.type]||o.type);if(o&&o.type!=="subject"){const k=Math.max(1,Math.min(6,o.count||1));let last=null;for(let i=0;i<k;i++)last=ed.add({k:"thing",type:o.type,color:col?col[1]:undefined});if(!ed.on){ST287().edit=true;await ed.enable(true)}ed.select(last);return L("Added.","أُضيف.")}}catch(e){}
+    return false}
+  const id=await target287(t);if(!id)return false;const inf=ed.info(id);if(!inf)return false;
+  if(/\b(delete|remove|erase|get rid of)\b|احذف|امسح|ازل|أزل|شيل/.test(low)){ed.remove(id);return L("Removed.","حُذف.")}
+  if(/\b(copy|duplicate|another)\b|انسخ|كرر|نسخه|نسخة/.test(low)){ed.select(id);ed.duplicate(id);return L("Copied.","نُسخ.")}
+  if(/\b(rotate|turn|spin)\b|دور|دوّر|لف|اقلب/.test(low)){const d=(n==null?45:n)*(/\b(left|counter)\b|يسار/.test(low)?-1:1);const r=inf.r.slice();r[1]+=d*Math.PI/180;ed.set(id,{r});ed.select(id);return L("Turned.","دُوّر.")}
+  if(/\b(bigger|larger|enlarge|scale up|grow)\b|اكبر|أكبر|كبّر|كبر/.test(low)){const f=n&&n>1&&n<=10?n:1.3;ed.set(id,{sc:inf.sc.map(x=>x*f)});ed.select(id);return L("Bigger.","أكبر.")}
+  if(/\b(smaller|shrink|scale down|tiny)\b|اصغر|أصغر|صغّر|صغر/.test(low)){const f=n&&n>1&&n<=10?1/n:1/1.3;ed.set(id,{sc:inf.sc.map(x=>x*f)});ed.select(id);return L("Smaller.","أصغر.")}
+  if(/\b(move|push|pull|shift|slide|raise|lower|put)\b|حرك|حرّك|انقل|ازح|أزح|قدم|ارجع|ارفع|انزل/.test(low)){const d=DIR287.find(x=>x[0].test(low));if(d){const cam=NW.W.player.camera,f=new NW.E.T.Vector3();cam.getWorldDirection(f);f.y=0;if(f.lengthSq()<1e-4)f.set(0,0,-1);f.normalize();const R=new NW.E.T.Vector3(-f.z,0,f.x),m=n==null?2:n,v=d[1],p=inf.p.slice();
+      p[0]+=(R.x*v[0]+f.x*-v[2])*m;p[2]+=(R.z*v[0]+f.z*-v[2])*m;p[1]+=v[1]*m;ed.set(id,{p});ed.select(id);return L("Moved.","نُقل.")}}
+  if(/\b(select|pick|focus|show me)\b|اختر|حدد|ركز/.test(low)){if(!ed.on){ST287().edit=true;await ed.enable(true)}ed.select(id);return L("Picked.","اختير.")}
+  return false}
+async function chatGo287(t){const ed=ed287(),W=NW.W;if(!ed||!W)return;const ask=ST287().ask;NW.say287=L("Working on it…","جارٍ العمل…");panel287();
+  const items=ed.items().slice(0,60).map(i=>i.name+(i.kind!=="thing"?" ("+i.kind+")":"")).join(", "),sel=ed.selected?ed.info().name:"";
+  if(ask){let ans=null;if(API.mode==="server"&&API.cfg&&API.cfg.providers&&API.cfg.providers.llm){try{const r=await API.req("/v1/llm/json",{json:{task:"3d scene question",tier:"quick",prompt:'You help someone looking at a 3D scene in a web editor. Answer their question briefly in the language they wrote in. Never claim you changed anything. Scene: '+desc287()+' Things in the scene: '+items+(sel?'. Picked: '+sel:'')+'. Camera timeline: '+(shot287()&&shot287().keys.length?shot287().keys.length+" keys over "+shot287().dur+" s":"none")+'. Question: "'+t+'". Reply only JSON: {"answer":"…"}'}});ans=r&&r.answer}catch(e){}}
+    NW.say287=ans||L("There are "+ed.items().length+" things in this scene: "+items.slice(0,200)+".","في هذا المشهد "+ed.items().length+" عنصراً: "+items.slice(0,200)+".");panel287();return}
+  const parts=t.split(/\s*(?:,|،|\bthen\b|\band then\b|ثم)\s*/).filter(Boolean),done=[];let fail=null;
+  for(const p of parts){const r=await cmd287(p);if(r)done.push(r);else{fail=p;break}}
+  if(fail&&API.mode==="server"&&API.cfg&&API.cfg.providers&&API.cfg.providers.llm){   // the text AI writes the request as the editor's own commands, then they are read like typed ones
+    try{const r=await API.req("/v1/llm/json",{json:{task:"3d scene commands",tier:"quick",prompt:'Rewrite the request as short commands for a 3D scene editor. Allowed commands (English): "move <thing> left|right|forward|back|up|down <metres>", "rotate <thing> <degrees>", "make <thing> bigger|smaller", "delete <thing>", "copy <thing>", "add a <colour> cube|sphere|cone|cylinder|pyramid|plane|ring", "add a light|spot light|sun light", "add a <ready model>", "make it night|sunset|morning|day", "make it rain|snow|fog|storm|clear", "brighter", "darker", "orbit camera around <thing>". Things in the scene: '+items+'. Ready models: '+Object.keys(TN287).join(", ")+'. Request: "'+fail+'". Reply only JSON: {"commands":["…"]} (at most 6; [] if impossible).'}});
+      const cs=(r&&Array.isArray(r.commands)?r.commands:[]).slice(0,6);if(cs.length){fail=null;for(const c of cs){const x=await cmd287(String(c));if(x)done.push(x);else{fail=c;break}}}}catch(e){}}
+  NW.say287=(done.length?done.join(" "):"")+(fail?(done.length?" ":"")+L("I couldn't do: “"+fail+"”. Try “move the car left 3 m”, “delete the bench”, “add a red cube” or “make it night”.","لم أستطع تنفيذ: «"+fail+"». جرّب «حرّك السيارة يساراً ٣ م» أو «احذف المقعد» أو «أضف مكعباً أحمر» أو «اجعله ليلاً»."):"");
+  panel287();if(ST287().tab==="time")nwRefresh()}
+// the world's own prompt box: a short command on a built world is done in place, without building it again
+nwGo=(o=>async function(){const W=S.world,ta=document.getElementById("nwprompt"),raw=((ta&&ta.value)||W.prompt||"").trim();
+  if(NW.W&&raw&&!W.pic&&raw.length<=120&&/^\s*(move|rotate|turn|delete|remove|copy|duplicate|add a|add an|make (it|the)|حرك|حرّك|انقل|دور|دوّر|احذف|امسح|انسخ|كرر|اضف|أضف|اجعل)/i.test(raw)){
+    const parts=raw.split(/\s*(?:,|،|\bthen\b|ثم)\s*/).filter(Boolean),done=[];let ok=true;for(const p of parts){const r=await cmd287(p);if(r)done.push(r);else{ok=false;break}}
+    if(ok&&done.length){W.prompt="";if(ta)ta.value="";toast(done.join(" "),{type:"ok"});nwRefresh();return}}
+  return o.apply(this,arguments)})(nwGo);
+
+// ---- every main thing made by AI, a model already in your library used again for free ----
+nwRealistic=(o=>async function(pic){await lib287();const W=NW.W;if(W&&!(NW.caps||{}).worldlabs){let n=0;
+    for(const [i,ob] of (W.plan.objects||[]).entries()){if(!nwHeroish(ob))continue;const m=libHit287(ob);if(!m)continue;if((W.plan.models||[]).some(x=>x.i===i))continue;
+      try{await W.addModel(m.url,{i,name:ob.name||ob.type});n++;if(S.world.plan)S.world.plan.models=(S.world.plan.models||[]).filter(x=>x.i!==i).concat([{url:m.url,i,name:ob.name||ob.type}])}catch(e){}}
+    if(n){persist();toast(L(n+" model"+(n>1?"s":"")+" from your library — free.",n+" من مجسمات مكتبتك — مجاناً."),{type:"ok"})}}
+  return o.apply(this,arguments)})(nwRealistic);
+
+(function(){const st=document.createElement("style");st.id="v287";st.textContent=`
+.nw287{margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:var(--r-l,16px);background:var(--panel)}
+.hd287{display:flex;align-items:center;gap:10px}.hd287 h2{display:flex;align-items:center;gap:8px;margin:0;font-size:16px;font-weight:600}.hd287 h2 svg{width:16px;height:16px}.ur287{margin-inline-start:auto;display:flex;gap:4px}
+.ib287{width:36px;height:36px;display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:var(--r-s,8px);background:var(--panel2);color:var(--text);cursor:pointer;padding:0}.ib287 svg{width:16px;height:16px}.ib287:disabled{opacity:.4;cursor:default}
+.tabs287{display:flex;gap:4px;margin:12px 0;padding:4px;border-radius:var(--r-m,12px);background:var(--panel2);border:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs287 button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 10px;border:0;border-radius:var(--r-s,8px);background:none;color:var(--text);font-size:14px;cursor:pointer;white-space:nowrap}.tabs287 button svg{width:16px;height:16px}
+.tabs287 button[aria-selected="true"]{background:color-mix(in srgb,var(--lime) 28%,var(--panel));font-weight:600}
+.top287{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.top287 .btn svg{width:16px;height:16px}
+.seg287{display:inline-flex;gap:2px;padding:3px;border-radius:var(--r-m,12px);background:var(--panel2);border:1px solid var(--line)}.seg287 button{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:0;border-radius:var(--r-s,8px);background:none;color:var(--text);font-size:13px;cursor:pointer}
+.seg287 button svg{width:14px;height:14px}.seg287 button[aria-pressed="true"]{background:var(--lime);color:#0b0c0e;font-weight:600}.seg287 button:disabled{opacity:.45;cursor:default}.seg287.wide287{display:flex}.seg287.wide287 button{flex:1;justify-content:center}
+.hint287{margin:12px 0 0}
+.sel287{margin-top:12px;padding:12px;border-radius:var(--r-m,12px);border:1px solid color-mix(in srgb,var(--lime) 55%,var(--line));background:color-mix(in srgb,var(--lime) 7%,var(--panel))}
+.selh287{display:flex;align-items:center;gap:8px;margin-bottom:8px}.selh287 b{font-size:14px}.selh287 .ib287{margin-inline-start:auto;width:32px;height:32px}
+.row287{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}.row287.light287{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.n287{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute);position:relative;min-width:0}.n287 input[type=number]{width:100%;min-height:36px;box-sizing:border-box;padding:0 26px 0 8px;border-radius:var(--r-s,8px);font-variant-numeric:tabular-nums}
+.n287 small{position:absolute;bottom:10px;inset-inline-end:8px;font-size:11px}.n287.wide287{flex-direction:row;align-items:center;gap:10px;margin:8px 0}.n287.wide287 small{position:static}.n287.wide287 input{flex:1}.n287 input[type=range]{accent-color:var(--lime)}
+.acts287{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.acts287 .btn svg{width:14px;height:14px}.danger287{color:#e04b3c}
+.chat287{margin-top:14px;display:flex;flex-direction:column;gap:8px}.cin287{display:flex;gap:6px}.cin287 input{flex:1;min-width:0;min-height:40px;border-radius:var(--r-m,12px)}.cin287 .btn svg{width:16px;height:16px}.said287{margin:0;padding:8px 10px;border-radius:var(--r-s,8px);background:var(--panel2)}
+.sh287{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0 8px}.sh287 h3{margin:0;font-size:14px;font-weight:600}.sh287 .btn,.sh287 .sw287,.sh287 .q287{margin-inline-start:auto}.sh287 .btn svg{width:14px;height:14px}
+.out287{display:flex;flex-direction:column;gap:2px;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-m,12px);padding:4px}
+.oi287{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;border:0;border-radius:var(--r-s,8px);background:none;color:var(--text);text-align:start;cursor:pointer;font-size:13px}.oi287 svg{width:14px;height:14px;flex:none;opacity:.7}.oi287 span{flex:1;min-width:0;overflow-wrap:anywhere}.oi287 small{color:var(--mute);font-size:11px}
+.oi287:hover{background:var(--panel2)}.oi287.on{background:color-mix(in srgb,var(--lime) 22%,var(--panel));font-weight:600}
+.cps287{display:flex;flex-direction:column;gap:4px}.cp287{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-s,8px);background:none;color:var(--text);cursor:pointer;font-size:13px;text-align:start}.cp287 svg{width:14px;height:14px}.cp287 span{flex:1}.cp287 small{color:var(--mute)}
+.tiles287{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.t287{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:76px;padding:8px 6px;border:1px solid var(--line);border-radius:var(--r-m,12px);background:var(--panel2);color:var(--text);font-size:12px;text-align:center;cursor:pointer}
+.t287 svg{width:20px;height:20px}.t287:hover{border-color:var(--lime)}.t287 small{color:var(--mute);font-size:11px}.t287 span{overflow-wrap:anywhere}
+.gl287{margin:12px 0 6px;font-size:12px;color:var(--mute)}
+.sw287{display:flex;flex-wrap:wrap;gap:6px}.dot287{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:var(--c);padding:0;cursor:pointer}.dot287[aria-pressed="true"]{outline:2px solid var(--lime);outline-offset:2px}
+.q287{min-height:34px;max-width:180px;border-radius:var(--r-s,8px)}
+.bg287{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tl287{display:flex;align-items:center;gap:10px;margin-top:12px}.tl287 .btn svg{width:14px;height:14px}.tl287 .mono{white-space:nowrap;font-variant-numeric:tabular-nums}
+.trk287{flex:1;position:relative;padding-bottom:12px}.trk287 input{width:100%;margin:0;accent-color:var(--lime)}.keys287{position:absolute;left:0;right:0;bottom:0;height:10px;pointer-events:none}.keys287 i{position:absolute;top:0;width:9px;height:9px;margin-inline-start:-4.5px;transform:rotate(45deg);background:var(--lime);border:1px solid #0b0c0e}
+.klist287{display:flex;flex-direction:column;gap:4px;margin-top:10px}.k287{display:flex;align-items:center;gap:6px}.k287 .mono{min-width:48px;font-variant-numeric:tabular-nums}.k287 .ib287{width:32px;height:32px}
+.outs287{margin-top:10px}.real287{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding:14px;border-radius:var(--r-m,12px);background:color-mix(in srgb,var(--lime) 8%,var(--panel2));border:1px solid color-mix(in srgb,var(--lime) 40%,var(--line))}
+.real287>div{flex:1 1 240px}.real287 b{display:flex;align-items:center;gap:6px;font-size:14px}.real287 b svg,.real287 .btn svg{width:16px;height:16px}.real287 p{margin:4px 0 0}.warn287{color:#c47a12}
+.side287{margin-bottom:12px}.nw-bar .side287{margin:0 0 4px}
+@media (min-width:1080px){.nw-view.nw215 .nw287{order:2;grid-column:1}
+ .nw-view.nw215.s287on #nwui>.nw-bar{display:none}
+ .nw-view.nw215.s287on #nwui>.nw287{grid-column:2;grid-row:1 / span 9;position:sticky;top:76px;margin:0;max-height:calc(100vh - 92px);overflow:auto;padding:18px;border-radius:16px}
+ .nw-view.nw215:not(.s287on) #nwui>.nw287{display:none}}
+@media (max-width:1079px){.side287{display:none!important}}
+@media (max-width:1079px){.nw-view.nw215 #nwui>.nw287{order:3}}
+@media (max-width:767px){.nw-view.nw215 .nw287{display:none;margin-top:0;padding:12px}.nw-view.nw215t-studio .nw287{display:block}
+ .nw-view.nw215t-studio .nw-bar,.nw-view.nw215t-studio .nw215cam,.nw-view.nw215t-studio .nw215ideas,.nw-view.nw215t-studio .nw87cards{display:none}
+ .tabs287 button svg{display:none}.tabs287 button{padding:0 6px}.tabs287 button span{font-size:13px}.row287{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles287{grid-template-columns:repeat(3,minmax(0,1fr))}.out287{max-height:200px}.nw215tabs button span{font-size:13px}}
+`;document.head.appendChild(st)})();
+
+
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){

@@ -19,10 +19,10 @@ export function createPlayer(T, engine, { host: host0, physics, terrain, water, 
   const ku = (e) => { st.keys.delete(e.code); if (e.code === "Space") st.jump = false; };
   addEventListener("keydown", kd); addEventListener("keyup", ku);
   const cv = engine.canvas; let drag = null;
-  const pd = (e) => { if (e.target !== engine.canvas) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, t: performance.now() }; try { engine.canvas.setPointerCapture(e.pointerId); } catch {} wake(); };
+  const pd = (e) => { if (e.target !== engine.canvas || (st.block && st.block(e))) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, t: performance.now() }; try { engine.canvas.setPointerCapture(e.pointerId); } catch {} wake(); };
   const pm = (e) => { if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy); turn(dx, dy); };
   const pu = (e) => { if (!drag || e.pointerId !== drag.id) return; const tap = drag.moved < 8 && performance.now() - drag.t < 400; drag = null; if (tap) onAct("tap", { x: e.clientX, y: e.clientY }); };
-  const wh = (e) => { if (st.mode === "orbit") { st.orbit.dist = Math.max(8, Math.min(S * 1.2, st.orbit.dist * (e.deltaY > 0 ? 1.1 : 0.9))); e.preventDefault(); } };
+  const wh = (e) => { if (st.mode === "orbit") { st.orbit.dist = Math.max(st.oc ? 1.5 : 8, Math.min(S * 1.2, st.orbit.dist * (e.deltaY > 0 ? 1.1 : 0.9))); e.preventDefault(); } };
   host.addEventListener("pointerdown", pd); addEventListener("pointermove", pm); addEventListener("pointerup", pu); addEventListener("pointercancel", pu); host.addEventListener("wheel", wh, { passive: false });
   function turn(dx, dy) { const k = matchMedia("(pointer:coarse)").matches ? 0.0052 : 0.0034; if (st.mode === "orbit") { st.orbit.az -= dx * k; st.orbit.el = Math.max(0.08, Math.min(1.4, st.orbit.el + dy * k)); } else { st.yaw -= dx * k; st.pitch = Math.max(-1.35, Math.min(1.35, st.pitch - dy * k)); } }
   function wake() { st.touched = true; if (st.mode === "tour") setMode("walk"); }
@@ -61,7 +61,8 @@ export function createPlayer(T, engine, { host: host0, physics, terrain, water, 
       cam.rotation.set(-0.62 * (1 - e) + st.pitch * e, st.yaw, 0, "YXZ"); if (k >= 1 || st.touched) setMode("walk"); return;
     }
     if (st.mode === "tour") { const tr = st.tour; tr.t = Math.min(1, tr.t + dt / tr.len); const p = tr.curve.getPointAt(tr.t); cam.position.copy(p); const h = tr.hero; cam.lookAt(h[0], terrain.heightAt(h[0], h[1]) + 2, h[1]); if (tr.t >= 1) setMode("walk"); return; }
-    if (st.mode === "orbit") { const o = st.orbit, c = plan._hero || [0, 0], cy = terrain.heightAt(c[0], c[1]) + (o.h ?? 2); if (!st.touched) o.az += dt * 0.08;
+    if (st.mode === "cine") return;   // (v287) the camera timeline drives the camera
+    if (st.mode === "orbit") { const o = st.orbit, c = st.oc || plan._hero || [0, 0], cy = st.oc ? st.oc[2] : terrain.heightAt(c[0], c[1]) + (o.h ?? 2); if (!st.touched) o.az += dt * 0.08;
       cam.position.set(c[0] + Math.sin(o.az) * Math.cos(o.el) * o.dist, cy + Math.sin(o.el) * o.dist, c[1] + Math.cos(o.az) * Math.cos(o.el) * o.dist); cam.lookAt(c[0], cy, c[1]); return; }
     if (st.mode === "fly") {
       const sp = (run ? 26 : 11) * dt; tmp.set(-Math.sin(st.yaw) * Math.cos(st.pitch), Math.sin(st.pitch), -Math.cos(st.yaw) * Math.cos(st.pitch));
@@ -84,6 +85,10 @@ export function createPlayer(T, engine, { host: host0, physics, terrain, water, 
   return {
     camera: cam, update, setMode, get mode() { return st.mode; },
     // (v215) a framed shot around the main thing: a camera preset (wide, close up, top, side) or the cinematic tour
+    // (v287) the scene editor: orbit around what is picked; the gizmo keeps the pointer while you drag it
+    focus(x, y, z) { st.oc = x == null ? null : [x, z, y]; },
+    setBlock(fn) { st.block = fn; },
+    get orbit() { return st.orbit; },
     shot(o = {}) { if (o.tour) { setMode("tour"); return; } setMode("orbit"); Object.assign(st.orbit, { az: o.az ?? st.orbit.az, el: Math.max(0.04, Math.min(1.45, o.el ?? st.orbit.el)), dist: Math.max(1.2, o.dist ?? st.orbit.dist), h: o.h ?? 2 }); st.touched = true; },
     get pos() { return { x: st.x, y: st.y, z: st.z, yaw: st.yaw, running: st.run || st.keys.has("ShiftLeft") }; },
     eyeRay() { const o = cam.position, d = cam.getWorldDirection(new T.Vector3()); return { origin: { x: o.x, y: o.y, z: o.z }, dir: { x: d.x, y: d.y, z: d.z } }; },

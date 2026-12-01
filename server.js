@@ -79,6 +79,7 @@ import "./lib/physicsdirector.js";   // video prompts get what really happens (M
 import { registerMotion } from "./lib/motion.js";
 import { registerSketch, rtEngine } from "./lib/sketch.js";
 import { registerWorld } from "./lib/world.js";
+import { registerWorld287 } from "./lib/world287.js";   // v287: the 3D World's model library
 import { registerIngest } from "./lib/ingest.js";
 import { nvReady, nvCfg, nvOn, nvDown176, nvCheck176, nvI2v181 } from "./providers/nvidia.js";
 import { cbSig, findJob, pollOne, speedAdvice, setSwapRes, setSwapEngine, setLipsEngine, setHold154 } from "./lib/jobs.js";
@@ -403,7 +404,7 @@ registerLocalize(app);
 registerAgents(app);
 registerMotion(app);
 registerSketch(app);
-registerWorld(app);
+registerWorld(app); registerWorld287(app, requireUser);
 registerV88(app, requireUser); startKeepMedia(); registerScrub131(app, requireUser); registerEdit145(app, requireUser); registerProxy196(app, requireUser); registerExport202(app);
 registerEdit147(app, requireUser);
 registerEdit148(app, requireUser); registerEdit149(app, requireUser, isStaff); registerCaptions169(app, requireUser, isStaff); registerMotion150(app, requireUser);

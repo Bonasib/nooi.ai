@@ -276,3 +276,4 @@ echo "▶ v283: the Library draws a page of results (no freeze with thousands)";
 echo "▶ v284: the owner's pictures in the pickers — lens cards, the era radio dial, camera-move pictures, new moves and intensity"; python3 tests/v284.py
 echo "▶ v285: brand-free lenses, the crew stage on Home, the editor in lime, the editor's agents box"; python3 tests/v285.py
 echo "▶ v286: volumetric fog, light shafts (through windows indoors, from the surface under water) and 3D clouds in the 3D World — on the device, by tier, a handful of draw calls"; python3 tests/v286.py
+echo "▶ v287: the 3D World Scene studio — pick, move, turn, size, copy, delete, undo, checkpoints, add shapes/lights/cameras/library models, chat edits + ask, camera timeline, MP4/PNG/GLB, previz → AI video"; python3 tests/v287.py
