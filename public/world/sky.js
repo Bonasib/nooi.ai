@@ -50,7 +50,7 @@ export function buildSky(T, plan, tier, rnd, scene) {
   if (tier.shadows) { sun.castShadow = true; sun.shadow.mapSize.set(tier.shadows, tier.shadows); const e = tier.name === "high" ? 46 : 32; Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 260 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.6; }
   scene.add(sun, hemi);
   const fog = new T.Fog(0xcfe3f4, 30, far); scene.fog = fog;
-  const state = { time: plan.time, wx: plan.weather.kind, night: 0, flash: 0, nextFlash: 4 + rnd() * 6, pano: null, base: null };
+  const state = { time: plan.time, wx: plan.weather.kind, night: 0, flash: 0, nextFlash: 4 + rnd() * 6, pano: null, base: null, flat: true };
   function paint() {
     const o = skyAt(T, state.time, state.wx); state.base = o; state.night = o.night;
     let top = o.top, hor = o.horizon;
@@ -71,7 +71,7 @@ export function buildSky(T, plan, tier, rnd, scene) {
     fog.near = space ? far * 2 : under ? 2 : wx === "fog" ? 4 : wx === "sandstorm" ? 3 : (plan.place === "forest" || plan.place === "rainforest") ? 18 : 40;
     if (wx === "sandstorm") fog.color.set("#b58f5e").multiplyScalar(1 - o.night * 0.7);
     stars.material.opacity = space ? 1 : under ? 0 : o.night * (wx === "clear" || wx === "cloudy" ? 1 : 0.25) * plan.sky.stars;
-    for (const s of clouds) { s.material.color.copy(new T.Color("#ffffff").lerp(o.sun, 0.35 * (1 - o.night)).multiplyScalar(0.25 + 0.75 * (1 - o.night) * (wx === "storm" ? 0.55 : wx === "rain" ? 0.75 : 1))); }
+    for (const s of clouds) { s.visible = state.flat && !state.pano; s.material.color.copy(new T.Color("#ffffff").lerp(o.sun, 0.35 * (1 - o.night)).multiplyScalar(0.25 + 0.75 * (1 - o.night) * (wx === "storm" ? 0.55 : wx === "rain" ? 0.75 : 1))); }
     sunS.visible = !under && sd.y > -0.08 && o.night < 0.85 && wx !== "storm" && wx !== "fog"; moonS.visible = !under && !space && o.night > 0.3;
     if (state.pano) { dome.material.map = state.pano; dome.material.vertexColors = false; dome.material.color.set(0xffffff).multiplyScalar(0.55 + 0.45 * (1 - o.night)); dome.material.needsUpdate = true; for (const s of clouds) s.visible = false; sunS.visible = false; }
     return o;
@@ -79,7 +79,9 @@ export function buildSky(T, plan, tier, rnd, scene) {
   paint();
   const api = {
     group, sun, hemi, fog, dome,
-    get night() { return state.night; }, get time() { return state.time; }, get colors() { return state.base; },
+    get night() { return state.night; }, get time() { return state.time; }, get colors() { return state.base; }, get wx() { return state.wx; }, get pano() { return !!state.pano; },
+    // (v286) the flat cloud cards give way to the 3D clouds when volumetrics are on
+    flatClouds(on) { state.flat = !!on; for (const s of clouds) s.visible = state.flat && !state.pano; },
     setTime(h) { state.time = h; paint(); }, setWeather(k) { state.wx = k; paint(); },
     // an AI panorama (360° picture) becomes the whole sky and the far land
     setPanorama(tex) { tex.colorSpace = T.SRGBColorSpace; tex.wrapS = T.RepeatWrapping; tex.repeat.x = -1; tex.offset.x = 1; state.pano = tex; paint(); },

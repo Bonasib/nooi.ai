@@ -5,6 +5,7 @@ import { cleanPlan, rng, TYPES, PLACES } from "./plan.js";
 import { makeKit, buildModel, makeMaterials, PALETTE } from "./assets.js";
 import { buildTerrain, segDist } from "./terrain.js";
 import { buildSky, buildWeather } from "./sky.js";
+import { buildVolume } from "./volume.js";
 import { buildWater } from "./water.js";
 import { buildLife } from "./life.js";
 import { createPhysics } from "./physics.js";
@@ -120,7 +121,7 @@ export async function createWorld(engine, planIn, opts = {}) {
   lots.sort((a, b) => Math.hypot(a[0] - plan.spawn.look[0], a[1] - plan.spawn.look[1]) - Math.hypot(b[0] - plan.spawn.look[0], b[1] - plan.spawn.look[1]));
   const takeLot = (type, scale) => { const [hx, hz] = sizeOf(type, scale || 1); while (lots.length) { const [x, z] = lots.shift(); if (free(x, z, hx * 0.8, hz * 0.8) && okLand(x, z, type)) { mark(x, z, hx + 1, hz + 1, 2); return [x, z]; } } return null; };
   progress(0.3, "things");
-  const roomWalls = [];
+  const roomWalls = [], roomWins = [];
   if (indoor) buildRoom();
   // the plan's own things first (the main one in the middle, small things in front of you so you can play with them)
   plan.objects.forEach((o, idx) => {
@@ -191,6 +192,8 @@ export async function createWorld(engine, planIn, opts = {}) {
   const water = buildWater(T, plan, terrain, tier); root.add(water.group);
   const tintWater = () => { if (water.setSky && sky.colors) water.setSky(sky.colors.horizon, sky.colors.top, sky.night); }; tintWater();
   const weather = buildWeather(T, plan, tier, rnd); scene.add(weather.group);
+  // (v286) volumetric fog, light shafts (through the windows indoors) and 3D clouds — mid/high tiers only
+  const vol = buildVolume(T, plan, tier, rnd, { terrain, indoor, wins: roomWins, splat: splatWorld }); scene.add(vol.group); sky.flatClouds(!vol.active);
   const pool = []; for (let i = 0; i < tier.lights; i++) { const l = new T.PointLight(0xffd99a, 0, 18, 1.6); l.visible = false; scene.add(l); pool.push(l); }
   // ---- physics (in the background: you can look around while it loads) ----
   progress(0.8, "physics");
@@ -223,7 +226,7 @@ export async function createWorld(engine, planIn, opts = {}) {
     const lifeEv = life ? life.update(dt, t, player.mode === "walk" ? pos : null) : [];
     if (people) people.update(dt, t, player.mode === "walk" || player.mode === "fly" ? pos : null);
     if (!revealed) reveal();
-    sky.update(dt, cam, w); weather.update(dt, cam, w, terrain.heightAt(cam.position.x, cam.position.z)); water.update(dt, t, w);
+    sky.update(dt, cam, w); vol.update(dt, cam, sky, w, t); weather.update(dt, cam, w, terrain.heightAt(cam.position.x, cam.position.z)); water.update(dt, t, w);
     mats.win.emissiveIntensity = sky.night * 1.25 + (indoor ? 0.2 : 0);
     // trees and grass bend with the wind (only the ones near you)
     if (revealed && t - lt > (low ? 0.08 : 0.04)) { lt = t; const r2 = (low ? 30 : 48) ** 2, k = 0.012 * (1 + plan.weather.wind * 0.25);
@@ -308,8 +311,8 @@ export async function createWorld(engine, planIn, opts = {}) {
       for (let i = 1; i < 5; i++) { const sl = new T.Mesh(new T.BoxGeometry(dw, 0.045, 0.14), new T.MeshStandardMaterial({ color: "#7e838a" })); sl.position.set(0, i * 0.5, -w / 2 + 0.26); root.add(sl); }
       const hd = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, dw, 10), dm); hd.rotation.z = Math.PI / 2; hd.position.set(0, 2.72, -w / 2 + 0.34); root.add(hd);
       const st = new T.Mesh(new T.CircleGeometry(0.55, 14), new T.MeshStandardMaterial({ color: "#36383b", roughness: 0.4 })); st.rotation.x = -Math.PI / 2; st.position.set(0.4, 0.012, 0.6); root.add(st);
-      add("window", w / 2 - 0.25, 0, -Math.PI / 2); add("door", -w / 2 + 0.25, w * 0.25, Math.PI / 2);
-    } else { for (const x of [-w * 0.28, w * 0.28]) add("window", x, -w / 2 + 0.25, 0); add("window", w / 2 - 0.25, 0, -Math.PI / 2); add("door", -w / 2 + 0.25, w * 0.25, Math.PI / 2); }
+      add("window", w / 2 - 0.25, 0, -Math.PI / 2); add("door", -w / 2 + 0.25, w * 0.25, Math.PI / 2); roomWins.push({ x: w / 2 - 0.25, y: 1.6, z: 0, nx: -1, nz: 0 });
+    } else { for (const x of [-w * 0.28, w * 0.28]) { add("window", x, -w / 2 + 0.25, 0); roomWins.push({ x, y: 1.6, z: -w / 2 + 0.25, nx: 0, nz: 1 }); } add("window", w / 2 - 0.25, 0, -Math.PI / 2); roomWins.push({ x: w / 2 - 0.25, y: 1.6, z: 0, nx: -1, nz: 0 }); add("door", -w / 2 + 0.25, w * 0.25, Math.PI / 2); }
     const lamp = new T.Mesh(new T.CylinderGeometry(0.55, 0.7, 0.18, 16), new T.MeshBasicMaterial({ color: 0xfff3dc })); lamp.position.set(0, h - 0.12, 0); root.add(lamp);
     lights.push({ color: "#fff1d6", power: 1.3, x: 0, y: h - 0.9, z: 0 }); lights.push({ color: "#ffe2b0", power: 0.8, x: w * 0.3, y: h - 1.0, z: w * 0.3 });
   }
@@ -319,7 +322,8 @@ export async function createWorld(engine, planIn, opts = {}) {
     get revealed() { return revealed; },
     // a real-looking person joins the world (entry: what the plan says about them; url: their 3D model)
     addPerson(entry, url) { return people.add(entry || {}, url); },
-    stats() { return { ...engine.stats(), things: info.length + movers.length, movers: movers.length, life: life.count, people: people.count, physics: !!physics, chunks: chunks.length, place: plan.place }; },
+    stats() { return { ...engine.stats(), things: info.length + movers.length, movers: movers.length, life: life.count, people: people.count, physics: !!physics, chunks: chunks.length, place: plan.place, volume: vol.stats() }; },
+    setVolume(n) { vol.setLevel(n); sky.flatClouds(!vol.active); },
     setTime(h) { plan.time = h; sky.setTime(h); tintWater(); }, setWeather(k) { plan.weather.kind = k; sky.setWeather(k); tintWater(); },
     // the AI's 360° picture becomes the sky and also lights the world (soft light and reflections from the place itself)
     async setPanorama(url) { const tex = await new T.TextureLoader().loadAsync(url); sky.setPanorama(tex); plan.pano = url;
@@ -356,7 +360,7 @@ export async function createWorld(engine, planIn, opts = {}) {
     async exportGLB() { const { GLTFExporter } = await import("three/addons/exporters/GLTFExporter.js"); const out = await new GLTFExporter().parseAsync(root, { binary: true, onlyVisible: true }); return new Blob([out], { type: "model/gltf-binary" }); },
     tour(secs = 12) { player.setMode("tour"); if (player.mode === "tour") { /* the tour length follows the request */ } return secs; },
     splat: splatWorld,
-    dispose() { off(); if (splatObj) splatObj.dispose(); player.dispose(); life.dispose(); people.dispose(); if (physics) physics.dispose(); sky.dispose(); disposeTree(root); disposeTree(sky.group); disposeTree(weather.group); disposeTree(life.group); pool.forEach((l) => scene.remove(l)); for (const k in mats) mats[k].dispose(); fireTex.dispose(); tmpl.forEach((md) => { for (const k in md.parts) md.parts[k].dispose(); }); engine.scene = null; }
+    dispose() { off(); if (splatObj) splatObj.dispose(); player.dispose(); life.dispose(); people.dispose(); if (physics) physics.dispose(); sky.dispose(); disposeTree(root); disposeTree(sky.group); disposeTree(weather.group); disposeTree(vol.group); vol.dispose(); disposeTree(life.group); pool.forEach((l) => scene.remove(l)); for (const k in mats) mats[k].dispose(); fireTex.dispose(); tmpl.forEach((md) => { for (const k in md.parts) md.parts[k].dispose(); }); engine.scene = null; }
   };
   // AI parts that were made before (a saved world): the 360° sky and the 3D objects
   if (plan.pano) api.setPanorama(plan.pano).catch((e) => console.warn("panorama", e));
