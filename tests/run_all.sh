@@ -294,3 +294,4 @@ echo "▶ v309: moving clips (slow zoom) that leave black bars are found; the ag
 echo "▶ v310: a velocity edit from one sentence — speed ramps (not a flat 2×), a shake or zoom punch on every beat, the music's bass, cut to the beat"; python3 tests/v310.py
 echo "▶ v311: a speed ramp keeps titles, the music bed and whooshes with their pictures; bass boost on the music only"; python3 tests/v311.py
 echo "▶ v312: a photo slideshow from one sentence — the photos added, «ثانية ونصف» / one and a half seconds each, every photo, crossfade = the cross dissolve"; python3 tests/v312.py
+echo "▶ v313: a meme / POV short from one sentence — top and bottom texts for the whole video, a black outline, a laugh at the end, freeze the last clip"; python3 tests/v313.py
