@@ -43,7 +43,7 @@ jobs:
           KEY="$(printf 'nooi-backup-v1|%s|%s' "$VPS_PASSWORD" "$VPS_SSH_KEY" | sha256sum | cut -c1-64)"; echo "::add-mask::$KEY"; export KEY
           KID="$(printf '%s' "$KEY" | sha256sum | cut -c1-8)"; case "$NAME" in *"-k$KID") ;; *) echo "::error::this copy was made with other deploy secrets (key $KID now) — it can't be opened with the ones saved today"; exit 1;; esac
           f="$(ls in/*.enc | head -1)"; mkdir -p out
-          if [ "$WHAT" = data ]; then o="out/restore-$RUN-data.tgz"; openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:KEY -in "$f" -out "$o"; tar -tzf "$o" | grep -q '^data/db.json$'
+          if [ "$WHAT" = data ]; then o="out/restore-$RUN-data.tgz"; openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:KEY -in "$f" -out "$o"; tar -tzf "$o" > /tmp/list; grep -q '^data/db.json$' /tmp/list
           else o="out/restore-$RUN-media.tar"; openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:KEY -in "$f" -out "$o"; tar -tf "$o" > /dev/null; fi
           echo "OUT=$o" >> "$GITHUB_ENV"; echo "✓ $(basename "$o") opens ($(du -h "$o" | cut -f1))"
       - uses: ./.github/actions/vps-connect
