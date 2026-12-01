@@ -8,9 +8,9 @@
 //  · if the GPU is lost (driver reset, memory pressure) the engine starts again by itself — on WebGL2 if WebGPU was the problem
 // It knows nothing about worlds: public/world/world.js builds them, the page (index.html, v86) drives it.
 export const TIERS = {
-  low:  { name: "low", pr: [0.7, 1.25], aa: false, shadows: 0, terrain: 88, far: 260, inst: 3200, particles: 650, life: 0.45, clouds: 7, stars: 800, lights: 2, tex: 512, fps: 30, grass: 0 },
-  mid:  { name: "mid", pr: [0.85, 1.75], aa: true, shadows: 1024, terrain: 128, far: 380, inst: 8000, particles: 1300, life: 0.8, clouds: 12, stars: 1500, lights: 3, tex: 1024, fps: 45, grass: 0.6 },
-  high: { name: "high", pr: [1, 2], aa: true, shadows: 2048, terrain: 176, far: 520, inst: 16000, particles: 2400, life: 1, clouds: 18, stars: 2400, lights: 4, tex: 2048, fps: 60, grass: 1 }
+  low:  { name: "low", pr: [0.7, 1.25], aa: false, shadows: 0, terrain: 88, far: 260, inst: 3200, particles: 650, life: 0.45, clouds: 7, stars: 800, lights: 2, tex: 512, fps: 30, grass: 0, vol: 0 },
+  mid:  { name: "mid", pr: [0.85, 1.75], aa: true, shadows: 1024, terrain: 128, far: 380, inst: 8000, particles: 1300, life: 0.8, clouds: 12, stars: 1500, lights: 3, tex: 1024, fps: 45, grass: 0.6, vol: 1 },
+  high: { name: "high", pr: [1, 2], aa: true, shadows: 2048, terrain: 176, far: 520, inst: 16000, particles: 2400, life: 1, clouds: 18, stars: 2400, lights: 4, tex: 2048, fps: 60, grass: 1, vol: 2 }
 };
 const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
 
@@ -63,7 +63,9 @@ export async function createEngine(opts = {}) {
   const info = detectTier(), tier = { ...TIERS[opts.tier || info.tier] };
   // (v212) no graphics card at all (software rendering): a smaller picture and a lighter world, so it still runs smoothly —
   // the realistic parts are made by the cloud AI engines either way, so nothing here ever needs a GPU
-  if (info.soft && !opts.tier) Object.assign(tier, { pr: [0.45, 0.85], terrain: 64, far: 190, inst: 1600, particles: 260, clouds: 4, stars: 300, fps: 24, life: 0.3, tex: 256 });
+  if (info.soft && !opts.tier) Object.assign(tier, { pr: [0.45, 0.85], terrain: 64, far: 190, inst: 1600, particles: 260, clouds: 4, stars: 300, fps: 24, life: 0.3, tex: 256, vol: 0 });
+  // (v286) volumetric fog / light shafts / 3D clouds: by tier, or what the visitor chose (localStorage "nooiWorldVol" 0 · 1 · 2)
+  { const v = ls.get("nooiWorldVol"); if (v === "0" || v === "1" || v === "2") tier.vol = +v; }
   let backend = await pickBackend(opts.prefer || ls.get("nooiWorldPrefer") || "auto");
   let T = await three(backend), renderer = null, canvas = null, host = null, ro = null;
   const fns = new Set(), state = { running: false, lost: false, destroyed: false, pr: Math.min(tier.pr[1], window.devicePixelRatio || 1), ema: 1000 / tier.fps, slow: 0, last: 0, t0: 0, sec: 0, frames: 0, fps: 0, capture: [] };

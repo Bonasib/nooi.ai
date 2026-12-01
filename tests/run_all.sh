@@ -275,3 +275,4 @@ echo "▶ v282: one menu — the top bar only on computers, the same sections an
 echo "▶ v283: the Library draws a page of results (no freeze with thousands)"; python3 tests/v283.py
 echo "▶ v284: the owner's pictures in the pickers — lens cards, the era radio dial, camera-move pictures, new moves and intensity"; python3 tests/v284.py
 echo "▶ v285: brand-free lenses, the crew stage on Home, the editor in lime, the editor's agents box"; python3 tests/v285.py
+echo "▶ v286: volumetric fog, light shafts (through windows indoors, from the surface under water) and 3D clouds in the 3D World — on the device, by tier, a handful of draw calls"; python3 tests/v286.py
