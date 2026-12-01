@@ -13,7 +13,7 @@ def chk(name, ok, info=None):
     if not ok: fails.append(name + ("" if info is None else " · " + json.dumps(info, ensure_ascii=False, default=str)[:600]))
 
 src = open(ROOT + "/public/index.html", encoding="utf-8").read()
-chk("up to four real 3D objects (both prices and the maker)", src.count("slice(0,4)") >= 3 and "nwHeroish(x.o)).slice(0,4)" in src)
+chk("up to twelve real 3D objects since v287 (both prices and the maker)", src.count("slice(0,12).length") >= 2 and "nwHeroish(x.o)&&!(plan.models||[]).some(m=>m.i===x.i)).slice(0,12)" in src)
 chk("the fully-real path (World Labs / Marble) is named to the owner only (customers see no admin directions — v82)", src.count("World Labs (Marble) key in Admin") == 1 and src.count("أضف مفتاح World Labs (Marble)") == 1 and 'if(staff82()&&S.world.opts.look==="real"' in src)
 ter = open(ROOT + "/public/world/terrain.js", encoding="utf-8").read()
 chk("the ground shades smooth on every tier", 'flatShading: tier.name === "low"' not in ter)
@@ -34,7 +34,7 @@ async def main():
           const outdoor=nwRealCost(),one=nwObjCost(),pano=nwPanoCost(),part=nwPartCost91(),bb=nwBbN91();
           S.world.plan={place:'room',room:'living',objects:[{type:'car'},{type:'statue'},{type:'leak'}]};
           const room=nwRealCost();return{outdoor,room,one,pano,part,bb}}""")
-        chk("the outdoor price counts four real objects (each a picture + its model since v215)", r["outdoor"] == r["pano"] + r["part"] * (1 + r["bb"]) + 4 * (r["one"] + r["pano"]), r)
+        chk("the outdoor price counts every real object (five here; each a picture + its model since v215)", r["outdoor"] == r["pano"] + r["part"] * (1 + r["bb"]) + 5 * (r["one"] + r["pano"]), r)
         chk("a room pays for its real objects only — no panorama", r["room"] == 2 * (r["one"] + r["pano"]), r)
         chk("no page errors", not errs, errs)
         await b.close()

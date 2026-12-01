@@ -110,7 +110,7 @@ async def main():
         # ---- phone, Arabic: the Director
         b, pg, errs = await page(p, "ar", 390, 844); E = pg.evaluate
         r = await E("()=>({tabs:[...document.querySelectorAll('.nw215tabs [role=tab]')].map(x=>x.textContent.trim()),vis:getComputedStyle(document.querySelector('.nw215tabs')).display,lbl:getComputedStyle(document.querySelector('.nw215l')).display})")
-        chk("phone: Scene · Camera · Characters tabs over the stage, modes as icons", r["tabs"] == ["المشهد", "الكاميرا", "الشخصيات"] and r["vis"] == "flex" and r["lbl"] == "none", r)
+        chk("phone: Scene · Camera · Characters tabs over the stage, modes as icons (+ the v287 Studio tab)", r["tabs"][:3] == ["المشهد", "الكاميرا", "الشخصيات"] and r["vis"] == "flex" and r["lbl"] == "none", r)
         await E("async()=>{const M=await nwMods();await nwBuild(M.localPlan('حوض سمك ٣ متر في ٣ متر'))}"); await pg.wait_for_timeout(600)
         await pg.click('[data-act="nw215-tab"][data-v="camera"]'); await pg.wait_for_function("NW.thumbs215&&Object.keys(NW.thumbs215.u).length===5", timeout=30000); await pg.wait_for_timeout(300)
         r = await E("()=>({bar:getComputedStyle(document.querySelector('.nw-bar')).display,cam:getComputedStyle(document.querySelector('.nw215cam')).display,th:document.querySelectorAll('.nw215shot img').length,over:document.documentElement.scrollWidth-innerWidth})")
