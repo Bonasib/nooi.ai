@@ -6,6 +6,15 @@
   <title>nooi Studio Editor</title>
   <meta name="description" content="nooi Studio Editor — edit video on a timeline in your browser, in English and Arabic." />
   <meta name="theme-color" content="#0b0c0f" />
+  <script>/* v289: an error on a visitor's screen is reported once (what and where — no account, no personal data); Admin → Security lists them */
+  (function(){if(!/^https?:$/.test(location.protocol))return;var sent={},n=0;
+  function go(k,m,s,l,c,st){try{m=String(m||"").slice(0,300);if(!m||n>=8)return;var key=m+"|"+(s||"")+":"+(l||0);if(sent[key])return;sent[key]=1;n++;var v="";
+  try{v=location.pathname.indexOf("/studio")===0?"studio":(typeof S!=="undefined"&&S&&S.view)||""}catch(e){}
+  var b=JSON.stringify({k:k,m:m,s:String(s||"").slice(0,300),l:l|0,c:c|0,st:String(st||"").slice(0,1500),v:String(v).slice(0,40)});
+  setTimeout(function(){try{fetch("/v1/client-errors",{method:"POST",headers:{"content-type":"application/json"},body:b,keepalive:true,credentials:"omit"}).catch(function(){})}catch(e){}},0)}catch(e){}}
+  addEventListener("error",function(e){if(e&&e.message&&!(e.target&&e.target!==window))go("error",e.message,e.filename,e.lineno,e.colno,e.error&&e.error.stack)});
+  addEventListener("unhandledrejection",function(e){var r=e&&e.reason;if(r&&(r.status||r.name==="AbortError"||/Failed to fetch|NetworkError|Load failed|network|aborted|timeout156/i.test(String(r.message||r))))return;go("rejection",(r&&(r.message||r))||"unhandled rejection","",0,0,r&&r.stack)});
+  window.__err289=go})();</script>
   <link rel="manifest" href="/studio/manifest.webmanifest" />
   <link rel="icon" href="/studio/icon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />

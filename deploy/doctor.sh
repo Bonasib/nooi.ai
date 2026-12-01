@@ -120,6 +120,13 @@ if [ "${ne:-0}" -gt 0 ]; then need=1
 if [ "${nb:-0}" -gt 0 ]; then
   echo "• The engine failed on its own side $nb time(s) (\"Internal Error, please try again later\"). From v138 voices, sounds and other engine steps are asked again"
   echo "  twice before a job fails; if it keeps happening, it is the engine's side — check its status page."; fi
+# v289: a copy of the data somewhere other than this server (if the server is lost, so are backups kept on it)
+if ! grep -qE '^BACKUP_RCLONE_REMOTE=.+' "$APP/.env" 2>/dev/null; then need=1
+  echo "⚠ The backups are kept on this server only — if the server is lost (disk, account, mistake), the customers' data goes with it."
+  echo "  → Install rclone, connect it to Google Drive / S3 / Backblaze (rclone config), then add BACKUP_RCLONE_REMOTE=<remote>:nooi-backups to $APP/.env."
+  echo "    The nightly backup then copies the data and the media there too (deploy/backup.sh). Details: docs/RELIABILITY.md"
+elif ! command -v rclone >/dev/null; then need=1; echo "⚠ BACKUP_RCLONE_REMOTE is set but rclone isn't installed — nothing is copied off the server. → curl https://rclone.org/install.sh | sudo bash"
+else echo "✓ Off-site backup: on ($(grep -E '^BACKUP_RCLONE_REMOTE=' "$APP/.env" | cut -d= -f2 | cut -d: -f1):…)"; fi
 cd "$APP" 2>/dev/null && LASTQ="$LASTQ" node -e '
 const fs = require("fs"); let db = {}; try { db = JSON.parse(fs.readFileSync("data/db.json", "utf8")); } catch {}
 const st = (db.settings || {}).status || {}, al = (db.settings || {}).alerts138 || {}, ago = (t) => Math.round((Date.now() - t) / 60e3) + " min ago";
@@ -129,6 +136,9 @@ const e = st.kie; if (e) console.log("AI engine connection (last check " + ago(e
 if (e && /balance not read/.test(e.note || "") && Object.values(al).some((a) => a && a.type === "quota"))
   console.log("  The site couldn’t read the engine’s balance (above), so it can’t see a top-up by itself: after topping up, Admin → Models → Connections & live status → Test on the AI engine takes the mark away (or the next picture or video made).");
 // v139: checked after the last refusal and answering normally, with nothing marked → most likely topped up already
+// v289: errors on visitors’ screens (the page reports them; Admin → Security lists them)
+const ce = db.clienterr289; if (ce && ce.hours) { const since = new Date(Date.now() - 864e5).toISOString().slice(0, 13), n = Object.entries(ce.hours).filter(([k]) => k > since).reduce((s, [, v]) => s + v, 0);
+  if (n) { const top = Object.values(ce.rows || {}).sort((a, b) => b.last - a.last).slice(0, 3); console.log("• " + n + " error(s) on visitors’ screens in the last 24 h — Admin → Security → Errors on visitors’ screens. Newest:"); for (const r of top) console.log("    " + String(r.m).slice(0, 110) + " ×" + r.n + " (" + String(r.w || "?").slice(0, 60) + ")"); } }
 const lq = +process.env.LASTQ * 1000 || 0;
 if (lq && e && e.state === "online" && (e.checked || 0) > lq && !Object.values(al).some((a) => a && a.type === "quota"))
   console.log("✓ The engine answered normally at its last check, after the last refusal — if you topped up, this is already solved (the count above is for the whole 24 h).");

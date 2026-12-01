@@ -23,6 +23,7 @@ import { runPost } from "./lib/scheduler.js";
 import { balance, charge, freeCredits, TEXT_PRICE, startCheckout, finishCheckout, findPayment, findByProviderId, checkRefund189, provider, providerName, enabledPayments, CATALOG } from "./lib/billing.js";
 import { registerAdmin } from "./lib/admin.js";
 import { registerGuard200, stepGate200, secMiddleware200 } from "./lib/guard200.js";
+import { registerClientErrors289 } from "./lib/clienterr289.js";
 import { registerProjects139 } from "./lib/projects139.js";   // v139: editor projects kept on the server
 import { registerCollab196 } from "./lib/collab196.js";   // v196: team review — comments on frames, versions, shared projects
 import { registerProxy196 } from "./lib/proxy196.js";
@@ -368,7 +369,7 @@ app.post("/v1/billing/webhook/:provider", wrap(async (req, res) => {
 app.get("/v1/billing/catalog", (_, res) => res.json(CATALOG));
 
 app.use("/v1/admin", (req, res, next) => (req.method === "GET" || req.method === "HEAD" ? next() : requireUser(req, res, () => stepGate200(req, res, next))));   // (v200: step-up for admin changes)
-registerGuard200(app); registerAdmin(app, requireUser); registerCollab196(app, requireUser); registerProjects139(app, requireUser);   // (v196: team review routes first — a member's GET/PUT of a shared project is answered there, the owner's fall through)
+registerGuard200(app); registerClientErrors289(app); registerAdmin(app, requireUser); registerCollab196(app, requireUser); registerProjects139(app, requireUser);   // (v196: team review routes first — a member's GET/PUT of a shared project is answered there, the owner's fall through)
 registerSlideshow(app, requireUser);
 registerPhysics(app, requireUser);
 // admin: engine cost per model → credits charged → margin; costs and margin are editable (prices recompute)

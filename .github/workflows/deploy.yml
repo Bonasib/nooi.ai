@@ -31,9 +31,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # v289: the gate before going live — every file parses (the page's own script too, which was never checked here), no
+      # function declared twice or const written again, translations up to date, and the server really starts and answers
       - name: Check the code
-        run: npm run check
+        run: node scripts/check.mjs
       - name: Pack
         run: git archive --format=zip --prefix=nooi-server/ -o nooi-server.zip HEAD && ls -lh nooi-server.zip
       - name: Server secrets present?

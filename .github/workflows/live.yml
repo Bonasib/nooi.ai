@@ -1,0 +1,52 @@
+# v289: is nooi.ai up, right now? Every 15 minutes from outside the server: the health check, the page, the editor, the settings
+# the page reads, robots.txt, how long the answers take, and how many days the HTTPS certificate has left. A check that fails
+# three times in a row opens an issue on this repository (GitHub then emails the owner); when everything passes again the issue
+# is closed with the time it came back. Run by hand: Actions → Live site → Run workflow.
+name: Live site
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: live-site
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE: https://nooi.ai
+      GH_TOKEN: ${{ github.token }}
+      TITLE: "nooi.ai live check is failing"
+    steps:
+      - name: Check the live site
+        id: c
+        run: |
+          probs=""; note() { probs="$probs- $1"$'\n'; echo "::error::$1"; }
+          # one URL, up to 3 tries 10 s apart: HTTP code, seconds, size, body (only the last try is judged)
+          get() { for i in 1 2 3; do out="$(curl -sS -o /tmp/body -w '%{http_code} %{time_total} %{size_download}' --max-time 20 "$SITE$1" 2>&1)" && [ "${out%% *}" = 200 ] && break; sleep 10; done; echo "$out"; }
+          r=$(get /v1/health); c=${r%% *}; t=$(echo "$r" | awk '{print $2}')
+          { [ "$c" = 200 ] && grep -q '"ok":true' /tmp/body; } || note "/v1/health → $r · $(head -c 160 /tmp/body)"
+          awk -v t="$t" 'BEGIN{exit !(t>3)}' && note "/v1/health took ${t}s (over 3 s)"
+          r=$(get /); c=${r%% *}; sz=$(echo "$r" | awk '{print $3}')
+          { [ "$c" = 200 ] && [ "${sz:-0}" -gt 200000 ] && grep -q '<script' /tmp/body; } || note "the page → $r (expected 200 and the whole page)"
+          r=$(get /studio/); [ "${r%% *}" = 200 ] || note "/studio/ → $r"
+          r=$(get /v1/config); { [ "${r%% *}" = 200 ] && python3 -c 'import json;json.load(open("/tmp/body"))' 2>/dev/null; } || note "/v1/config → $r (not JSON)"
+          r=$(get /robots.txt); [ "${r%% *}" = 200 ] || note "/robots.txt → $r"
+          end=$(echo | timeout 15 openssl s_client -servername nooi.ai -connect nooi.ai:443 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+          if [ -n "$end" ]; then days=$(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 )); echo "certificate: $days days left"; [ "$days" -lt 14 ] && note "the HTTPS certificate ends in $days days ($end) — renew: certbot renew"
+          else note "couldn't read the HTTPS certificate"; fi
+          printf '%s' "$probs" > /tmp/probs; [ -z "$probs" ] && echo "✓ everything answered" || true
+      - name: Open, update or close the issue
+        run: |
+          n=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number -q '.[0].number' 2>/dev/null || true)
+          if [ -s /tmp/probs ]; then
+            body="$(printf 'Checked at %s UTC from GitHub:\n\n%s\nWhat to do: `bash /opt/nooi/deploy/doctor.sh` on the server (hPanel → VPS → Browser terminal), and `journalctl -u nooi -n 80`.\n\nRun: %s' "$(date -u '+%Y-%m-%d %H:%M')" "$(cat /tmp/probs)" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")"
+            if [ -n "$n" ]; then   # (a comment at most once an hour while it stays down)
+              up=$(gh issue view "$n" -R "$GITHUB_REPOSITORY" --json updatedAt -q .updatedAt); [ $(( $(date +%s) - $(date -d "$up" +%s) )) -ge 3500 ] && gh issue comment "$n" -R "$GITHUB_REPOSITORY" --body "$body"
+            else gh issue create -R "$GITHUB_REPOSITORY" --title "$TITLE" --body "$body"; fi
+            exit 1
+          elif [ -n "$n" ]; then gh issue close "$n" -R "$GITHUB_REPOSITORY" --comment "Back to normal at $(date -u '+%Y-%m-%d %H:%M') UTC — every check passed."; fi

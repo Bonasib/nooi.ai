@@ -11,7 +11,9 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "check": "for f in server.js lib/*.js providers/*.js social/*.js; do node --check $f || exit 1; done",
+    "check": "node scripts/check.mjs --no-boot",
+    "check:full": "node scripts/check.mjs",
+    "suite": "bash scripts/suite.sh",
     "test": "bash tests/run_all.sh",
     "test:ui": "python3 tests/fuzz.py",
     "test:layout": "python3 tests/allviews.py",

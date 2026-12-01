@@ -2,7 +2,17 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<script type="importmap">{"imports":{"three":"/vendor/three-0.186.1/build/three.module.js","three/webgpu":"/vendor/three-0.186.1/build/three.webgpu.js","three/tsl":"/vendor/three-0.186.1/build/three.tsl.js","three/addons/":"/vendor/three-0.186.1/addons/","@sparkjsdev/spark":"/vendor/spark-2.2.0/spark.module.min.js"}}</script><meta name="theme-color" content="#060706">
+<script type="importmap">{"imports":{"three":"/vendor/three-0.186.1/build/three.module.js","three/webgpu":"/vendor/three-0.186.1/build/three.webgpu.js","three/tsl":"/vendor/three-0.186.1/build/three.tsl.js","three/addons/":"/vendor/three-0.186.1/addons/","@sparkjsdev/spark":"/vendor/spark-2.2.0/spark.module.min.js"}}</script>
+<script>/* v289: an error on a visitor's screen is reported once (what and where — no account, no personal data); Admin → Security lists them */
+(function(){if(!/^https?:$/.test(location.protocol))return;var sent={},n=0;
+function go(k,m,s,l,c,st){try{m=String(m||"").slice(0,300);if(!m||n>=8)return;var key=m+"|"+(s||"")+":"+(l||0);if(sent[key])return;sent[key]=1;n++;var v="";
+try{v=location.pathname.indexOf("/studio")===0?"studio":(typeof S!=="undefined"&&S&&S.view)||""}catch(e){}
+var b=JSON.stringify({k:k,m:m,s:String(s||"").slice(0,300),l:l|0,c:c|0,st:String(st||"").slice(0,1500),v:String(v).slice(0,40)});
+setTimeout(function(){try{fetch("/v1/client-errors",{method:"POST",headers:{"content-type":"application/json"},body:b,keepalive:true,credentials:"omit"}).catch(function(){})}catch(e){}},0)}catch(e){}}
+addEventListener("error",function(e){if(e&&e.message&&!(e.target&&e.target!==window))go("error",e.message,e.filename,e.lineno,e.colno,e.error&&e.error.stack)});
+addEventListener("unhandledrejection",function(e){var r=e&&e.reason;if(r&&(r.status||r.name==="AbortError"||/Failed to fetch|NetworkError|Load failed|network|aborted|timeout156/i.test(String(r.message||r))))return;go("rejection",(r&&(r.message||r))||"unhandled rejection","",0,0,r&&r.stack)});
+window.__err289=go})();</script>
+<meta name="theme-color" content="#060706">
 <meta name="description" content="nooi.ai — an AI studio for video, pictures, voices and 3D. Write an idea in any language and nine AI agents turn it into a finished film. استوديو ذكاء اصطناعي للفيديو والصور والأصوات والعوالم ثلاثية الأبعاد.">
 <link rel="canonical" href="https://nooi.ai/">
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -27200,6 +27210,37 @@ nwRealistic=(o=>async function(pic){await lib287();const W=NW.W;if(W&&!(NW.caps|
 `;document.head.appendChild(st)})();
 
 
+/* ================= v289: ERRORS ON VISITORS' SCREENS — Admin → Security =================
+   The page reports each new script error once (the small reporter at the top of <head>; lib/clienterr289.js keeps them grouped).
+   Here the owner and admins see one row per kind of error: what, where (file:line), how many times, on which pages and browsers,
+   first / last seen, and the first lines of its stack — and can clear the list after a fix. */
+const CE289={d:null,busy:false,open:{}};
+async function ceLoad289(){if(CE289.busy)return;CE289.busy=true;try{CE289.d=await API.req("/v1/admin/client-errors")}catch(e){CE289.d={error:String(e.message||e)}}finally{CE289.busy=false}if(S.view==="admin"&&S.admTab==="security200")renderView()}
+function ceBody289(){const d=CE289.d;const h='<div class="panel set ce289"><h2>'+ic("warn")+L("Errors on visitors' screens","أخطاء على شاشات الزوّار")+"</h2>";
+  if(!d)return h+'<p class="small mute">'+L("Loading…","جارٍ التحميل…")+"</p></div>";if(d.error)return h+'<p class="small mute">'+esc(d.error)+"</p></div>";
+  const fm=t=>new Intl.DateTimeFormat(locale(),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(t));
+  const top=o=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>esc(x[0])+" ×"+x[1]).join(" · ");
+  const rows=(d.items||[]).map(r=>'<details class="ce289r"'+(CE289.open[r.id]?" open":"")+' data-ce289="'+esc(r.id)+'"><summary><b dir="ltr">'+esc(r.m)+'</b><em>×'+r.n+'</em><small dir="ltr">'+esc(r.w||"?")+"</small><small>"+esc(L("last ","آخر مرة "))+fm(r.last)+"</small></summary>"+
+    '<p class="small"><b>'+L("Pages","الصفحات")+":</b> "+top(r.views)+'<br><b>'+L("Browsers","المتصفحات")+":</b> "+top(r.browsers)+"<br><b>"+L("First seen","أول ظهور")+":</b> "+fm(r.first)+"</p>"+(r.st?'<pre dir="ltr">'+esc(r.st.split("\n").slice(0,6).join("\n"))+"</pre>":"")+"</details>").join("");
+  return h+'<p class="small mute">'+esc(L("Script errors reported by visitors' browsers — one row per kind, no account or address kept. Last hour: "+d.last1h+" · last 24 h: "+d.last24h+". Owners are emailed when an hour passes "+d.alertAt+".",
+    "أخطاء البرنامج التي أبلغت عنها متصفحات الزوّار — صف لكل نوع، دون حساب أو عنوان. آخر ساعة: "+d.last1h+" · آخر 24 ساعة: "+d.last24h+". يُراسَل المالكون حين تتجاوز ساعة "+d.alertAt+"."))+"</p>"+
+    (rows||'<p class="ok289">'+ic("check")+L("No errors reported — every visitor's page ran cleanly.","لم يُبلَّغ عن أخطاء — عملت الصفحة عند كل الزوّار دون أخطاء.")+"</p>")+
+    '<div class="row" style="gap:8px;margin-top:10px"><button class="btn sm" data-act="ce289-load">'+ic("refresh")+L("Refresh","تحديث")+"</button>"+(rows?'<button class="btn sm" data-act="ce289-clear">'+ic("trash")+L("Clear after a fix","مسح بعد الإصلاح")+"</button>":"")+"</div></div>"}
+VIEWS.admin=(o=>function(){const h=o.apply(this,arguments);if(S.admTab!=="security200"||typeof h!=="string")return h;if(!CE289.d&&!CE289.busy)setTimeout(ceLoad289,0);
+  const i=h.lastIndexOf('<div class="sec200">');if(i<0)return h;const j=h.indexOf('<div class="sec200">')>=0?h.indexOf("</div></div></div>",i):-1;
+  return j>=0?h.slice(0,j)+ceBody289()+h.slice(j):h.replace(/(<div class="admtabs">[\s\S]*?<\/div>)/,"$1"+ceBody289())})(VIEWS.admin);
+document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.dataset&&d.dataset.ce289)CE289.open[d.dataset.ce289]=d.open},true);
+document.addEventListener("click",async e=>{const a=e.target.closest&&e.target.closest("[data-act^='ce289-']");if(!a)return;e.preventDefault();e.stopImmediatePropagation();
+  if(a.dataset.act==="ce289-load"){CE289.d=null;renderView();return ceLoad289()}
+  if(a.dataset.act==="ce289-clear"){a.disabled=true;try{CE289.d=await API.req("/v1/admin/client-errors",{method:"DELETE"});toast(L("Cleared.","تم المسح."),{type:"ok"})}catch(err){toast(String(err.message||err))}renderView()}},true);
+(()=>{const st=document.createElement("style");st.textContent=`
+.ce289 h2{display:flex;align-items:center;gap:8px}.ce289 h2 svg{width:16px;height:16px}
+.ce289r{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0;background:var(--panel2,transparent)}
+.ce289r summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;cursor:pointer;list-style:none}.ce289r summary::-webkit-details-marker{display:none}
+.ce289r summary b{font-size:13px;overflow-wrap:anywhere}.ce289r summary em{font-style:normal;font-weight:700;color:var(--lime-ink);grid-row:span 2;align-self:center}
+.ce289r summary small{font-size:11.5px;color:var(--mute);overflow-wrap:anywhere}
+.ce289r pre{font:11px/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:rgba(127,127,127,.08);border-radius:8px;padding:8px;margin:6px 0 0;max-height:180px;overflow:auto}
+.ce289 .ok289{display:flex;align-items:center;gap:8px;font-size:13px}.ce289 .ok289 svg{width:16px;height:16px;color:var(--lime-ink)}`;document.head.appendChild(st)})();
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){

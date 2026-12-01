@@ -1,0 +1,55 @@
+# v289: the whole suite (every step of tests/run_all.sh) every night, in 10 parts side by side, with one line per step in the
+# run's summary. Before v289 it only ran when someone remembered to, and several steps had quietly stopped matching the site.
+# Run it by hand: Actions → Full suite → Run workflow (optionally only some steps: "17 188 256").
+name: Full suite
+on:
+  schedule:
+    - cron: "23 1 * * *"   # 01:23 UTC = 04:23 Riyadh
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: Only these step numbers (space separated; empty = all). See `bash scripts/suite.sh --list`.
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: suite-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FREE_PERIOD: "false"
+jobs:
+  part:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: tests/requirements.txt }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg imagemagick fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji fonts-dejavu fonts-liberation fonts-freefont-ttf fonts-tlwg-loma-otf >/dev/null
+      - run: npm ci --no-audit --no-fund
+      - run: pip install -q -r tests/requirements.txt && python -m playwright install --with-deps chromium >/dev/null
+      - name: Part ${{ matrix.part }} of 10
+        env:
+          ONLY: ${{ inputs.steps }}
+          PART: ${{ matrix.part }}
+        run: |
+          ONLY="$(printf '%s' "$ONLY" | tr -cd '0-9 ')"
+          if [ -n "${ONLY// /}" ]; then
+            mine=""; for s in $ONLY; do [ $(( (s - 1) % 10 + 1 )) -eq "$PART" ] && mine="$mine $s"; done
+            [ -z "$mine" ] && { echo "nothing in this part"; exit 0; }
+            STEPS="$mine" STEP_TIMEOUT=1200 bash scripts/suite.sh
+          else
+            STEP_TIMEOUT=1200 bash scripts/suite.sh "$PART" 10
+          fi
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: suite-logs-${{ matrix.part }}
+          path: /tmp/suite-step-*.log
+          if-no-files-found: ignore
