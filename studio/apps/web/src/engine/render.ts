@@ -54,7 +54,18 @@ export function drawMoment(comp: Compositor, p: Project, t: number, frameFor: Fr
       const moves = a0 && a1 && (Math.abs(a0.x - a1.x) * comp.W + Math.abs(a0.y - a1.y) * comp.H + Math.abs(a0.scale - a1.scale) * comp.H + Math.abs(a0.rotation - a1.rotation) * 8 > 0.75);
       if (moves) { comp.blurred(ss, { opacity: d.opacity, blend: d.blend, matte: d.matte || null }); n++; return; }
     }
+    // (v298) a picture of another shape with "blurred background": the same frame, enlarged to cover the frame and blurred, drawn first
+    if (c.type === "media" && c.fillBg === "blur" && d.fit === "contain" && !d.pano && !d.matte) { const g = bgLayer(d, comp.W, comp.H); if (g) { comp.draw(g); n++; } }
     comp.draw(d); n++;
   });
   comp.present(); return n;
 }
+
+/** (v298) the blurred copy behind a picture that doesn't fill the frame: enlarged until it covers the frame, a little darker */
+export function bgLayer(d: LayerDraw, W: number, H: number): LayerDraw | null {
+  const cr = d.transform?.crop || [0, 0, 0, 0], sw = d.w * (1 - cr[0] - cr[2]), sh = d.h * (1 - cr[1] - cr[3]); if (!(sw > 0 && sh > 0)) return null;
+  const fa = W / H, sa = sw / sh, k = Math.max(fa / sa, sa / fa); if (k < 1.02) return null;
+  const color = d.color ? { ...d.color, exposure: (d.color.exposure || 0) - 0.18 } : d.color;
+  return { ...d, key: d.key, x: 0, y: 0, scale: Math.max(1, d.scale) * k * 1.08, rotation: 0, color, effects: [{ id: "_bg298", type: "blur", enabled: true, params: { amount: 2 } }], blend: "normal", matte: null };
+}
+

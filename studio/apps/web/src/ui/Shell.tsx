@@ -289,7 +289,7 @@ export function ReframeDialog() {
     <Modal title={t("rf.title")} onClose={close} cls="settings">
       {c?.type !== "media" ? <p className="hint">{t("toast.pickClip")}</p> : <div data-testid="reframe">
         <span className="ns-lbl">{t("rf.frame")}</span>
-        <div className="row"><Btn icon="layout" onClick={() => fillFrame(false)} testid="rf-fit">{t("rf.fit")}</Btn><Btn icon="crop" onClick={() => fillFrame(true)} testid="rf-fill">{t("rf.fill")}</Btn>
+        <div className="row"><Btn icon="layout" onClick={() => fillFrame(false)} testid="rf-fit">{t("rf.fit")}</Btn><Btn icon="crop" onClick={() => fillFrame(true)} testid="rf-fill">{t("rf.fill")}</Btn><Btn icon="blur" pressed={c.type === "media" && c.fillBg === "blur"} onClick={() => A.run("blurred background", (q) => { const f = C.findClip(q, c.id); if (f && f.clip.type === "media") f.clip.fillBg = f.clip.fillBg === "blur" ? null : "blur"; })} testid="rf-blur">{t("bars.blur")}</Btn>
           <Btn icon="undo" ghost onClick={A.resetTransform}>{t("insp.reset")}</Btn></div>
         <span className="ns-lbl">{t("insp.crop")}</span>
         {(["left", "top", "right", "bottom"] as const).map((k, i) => <Slider key={k} label={t("insp." + k)} value={(c as MediaClip).transform.crop[i]} min={0} max={0.45} fmt={(v) => Math.round(v * 100) + "%"} onChange={(v) => { const cr = [...(c as MediaClip).transform.crop] as [number, number, number, number]; cr[i] = v; A.live.set("transform.crop", cr); }} onCommit={A.live.end} />)}

@@ -62,7 +62,7 @@ export function AiVoice() {
       <span className="vxw">{who[i] || t("vx.voice")}</span>
       <select value={v[i] || ""} onChange={(e) => setV((o) => { const n = [...o]; n[i] = e.target.value; return n; })} data-testid={"vx-voice-" + i}>
         <option value="">{t("vx.auto")}</option>
-        {lib.voices.map((x) => <option key={x.id} value={x.id}>{x.name} · {t("vx.g." + (x.gender === "female" ? "f" : x.gender === "male" ? "m" : "n"))}{x.tone ? " · " + x.tone : ""}</option>)}
+        {lib.voices.map((x) => <option key={x.id} value={x.id}>{x.name} · {t("vx.g." + (x.gender === "female" ? "f" : x.gender === "male" ? "m" : "n"))}{x.tone ? " · " + t("vx.tone." + x.tone, { defaultValue: x.tone }) : ""}</option>)}
       </select>
       <Btn icon={busy === "hear:" + v[i] ? "pause" : "play"} ghost disabled={!v[i] || !!busy} label={t("vx.hear")} onClick={() => void hear(v[i])} testid={"vx-hear-" + i} />
     </div>)}

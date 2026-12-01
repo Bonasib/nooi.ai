@@ -205,3 +205,26 @@ export function instantMontage() {
   });
   editor.select([]); toast(t("tpl.montaged", { n: ids.length }), "ok");
 }
+
+/** (v298) clips of another shape that leave empty bars at time t (the bottom-most picture showing there), or every such clip */
+export function barClips(p = editor.project, t: number | null = null): string[] {
+  const out: string[] = [];
+  const vis = p.tracks.filter((tr) => tr.kind === "video" && !tr.hidden);
+  for (const tr of vis) for (const c of tr.clips) {
+    if (c.type !== "media" || c.fillBg || c.adjust) continue; const a = p.assets[c.asset]; if (!a || a.kind === "audio" || !a.w || !a.h) continue;
+    if (t != null && (t < c.start || t > c.start + c.dur)) continue;
+    if (c.keyframes.scale?.length || c.keyframes.x?.length || c.keyframes.y?.length || c.pano?.on) continue;
+    const b = pictureBox(p, c, 0), ox = Math.max(0, Math.min(1, b.cx + b.w / 2) - Math.max(0, b.cx - b.w / 2)), oy = Math.max(0, Math.min(1, b.cy + b.h / 2) - Math.max(0, b.cy - b.h / 2));
+    if (ox * oy < 0.93 && ox * oy > 0.2) out.push(c.id);
+  }
+  return out;
+}
+/** (v298) fill the empty bars: "blur" puts the same picture, enlarged and blurred, behind it; "fill" enlarges the clip itself to cover */
+export function barsFix(mode: "blur" | "fill", ids = barClips()) {
+  if (!ids.length) return 0; const p = editor.project;
+  run(mode === "blur" ? "blurred background" : "fill the frame", (q) => { for (const id of ids) { const f = C.findClip(q, id); if (!f || f.clip.type !== "media") continue; const c = f.clip;
+    if (mode === "blur") { c.fillBg = "blur"; continue; }
+    const a = p.assets[c.asset]; const aw = a?.w || q.width, ah = a?.h || q.height; const cw = aw * (1 - c.transform.crop[0] - c.transform.crop[2]), ch = ah * (1 - c.transform.crop[1] - c.transform.crop[3]);
+    const rw = q.width / cw, rh = q.height / ch; Object.assign(c.transform, { x: 0, y: 0, scale: Math.round(Math.max(rw, rh) / Math.min(rw, rh) * 1000) / 1000 }); } });
+  return ids.length;
+}

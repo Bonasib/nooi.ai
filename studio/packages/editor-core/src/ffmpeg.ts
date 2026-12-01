@@ -56,12 +56,13 @@ export function compile(R: RenderInput): Compiled {
       } else {
         const m = c as MediaClip, a = p.assets[m.asset], path = R.media[m.asset]; if (!a || !path || a.kind === "audio") continue;
         const local0 = s0 - c.start, time: string[] = [], geom: string[] = [], colour: string[] = [];
+        let inArgs: string[];
         if (a.kind === "image" || m.freeze != null) {
-          src = input(path, a.kind === "image" ? ["-loop", "1", "-framerate", String(fps), "-t", n(s1 - s0)] : ["-ss", n(m.freeze ?? 0), "-t", "0.1"]);
+          src = input(path, inArgs = a.kind === "image" ? ["-loop", "1", "-framerate", String(fps), "-t", n(s1 - s0)] : ["-ss", n(m.freeze ?? 0), "-t", "0.1"]);
           if (m.freeze != null) time.push("trim=end_frame=1", `loop=loop=-1:size=1`, `trim=duration=${n(s1 - s0)}`, "setpts=N/" + fps + "/TB");
         } else {
           const srcA = m.reverse ? m.in + (m.dur - (s1 - c.start)) * m.speed : m.in + local0 * m.speed, len = (s1 - s0) * m.speed;
-          src = input(path, ["-ss", n(Math.max(0, srcA)), "-t", n(len + 0.05)]);
+          src = input(path, inArgs = ["-ss", n(Math.max(0, srcA)), "-t", n(len + 0.05)]);
           if (m.reverse) time.push("reverse");
           time.push(`setpts=(PTS-STARTPTS)/${n(m.speed)}`, `fps=${fps}`);
         }
@@ -90,7 +91,14 @@ export function compile(R: RenderInput): Compiled {
           const mask = cut ?   // (a cut-out uses its own mask; a key on top of it is drawn by the editor's own export)
             ["crop=iw:ih/2:0:ih/2", ...g2, "format=gray"] : key ? ["format=yuva444p", `chromakey=0x${key.color.slice(1).toUpperCase()}:${n(key.sim)}:${n(key.soft)}`, "alphaextract"] : ["alphaextract"];
           fv.push(`[${mk}b]${mask.join(",")}[${mk}m]`, `[${mk}c][${mk}m]alphamerge[${mk}]`); from = `[${mk}]`;
-        } else chain.push(...time, ...geom, ...colour, "format=rgba");
+        } else {
+          chain.push(...time, ...geom, ...colour, "format=rgba");
+          // (v298) blurred background: the same picture from a second read of the file, enlarged to cover the frame, blurred and a little darker
+          if (m.fillBg === "blur" && !rot) { const bs = input(path, inArgs), bl = "bg" + k;
+            const crop = cl || ct || cr || cb ? [`crop=iw*${n(1 - cl - cr)}:ih*${n(1 - ct - cb)}:iw*${n(cl)}:ih*${n(ct)}`] : [];
+            fv.push(`[${bs}:v]${[...time, ...crop, `scale=w='if(gt(iw/ih,${W}/${H}),-2,${Math.round(W * 1.08)})':h='if(gt(iw/ih,${W}/${H}),${Math.round(H * 1.08)},-2)'`, `crop=${W}:${H}`, `gblur=sigma=${n(0.044 * Math.min(W, H))}`, "eq=brightness=-0.045", "format=rgba", `setpts=PTS-STARTPTS+${n(s0 - t0)}/TB`].join(",")}[${bl}]`);
+            const nb0 = "bgb" + k; fv.push(`[${base}][${bl}]overlay=x=0:y=0:eof_action=pass:enable='between(t,${n(s0 - t0)},${n(s1 - t0)})'[${nb0}]`); base = nb0; }
+        }
         const fi = trIn ? trIn.dur / 2 : m.fadeIn, fo = trOut ? trOut.dur / 2 : m.fadeOut;
         if (fi > 0 && s0 === c.start) chain.push(`fade=t=in:st=0:d=${n(fi)}:alpha=${trIn || from ? 1 : 0}`);
         if (fo > 0 && s1 === clipEnd(c)) chain.push(`fade=t=out:st=${n(s1 - s0 - fo)}:d=${n(fo)}:alpha=${trOut || from ? 1 : 0}`);
