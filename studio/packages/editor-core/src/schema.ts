@@ -8,7 +8,11 @@ export type Easing = "linear" | "easeIn" | "easeOut" | "easeInOut" | "hold" | { 
 export interface Keyframe { t: number; v: number; ease?: Easing }   // t: seconds from the clip's start
 export const KF_PROPS = ["x", "y", "scale", "rotation", "opacity", "volume"] as const;
 export type KfProp = (typeof KF_PROPS)[number];
-export type Keyframes = Partial<Record<KfProp, Keyframe[]>>;
+// (v294) keyframes for more than the transform: a colour value, an effect's amount (by the effect's id) or a title's letter spacing.
+// They live in the same map, so split / trim / move / copy keep them like the others; the device preview and export animate them.
+export const PARAM_COLORS = ["exposure", "contrast", "saturation", "temperature", "tint", "highlights", "shadows", "vibrance"] as const;
+export type ParamKey = `color.${(typeof PARAM_COLORS)[number]}` | `fx.${string}` | "style.letterSpacing";
+export type Keyframes = Partial<Record<KfProp | ParamKey, Keyframe[]>>;
 
 export interface Transform {
   x: number; y: number; scale: number; rotation: number;   // rotation in degrees

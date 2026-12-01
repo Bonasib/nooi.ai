@@ -2,6 +2,8 @@
 import type { TextClip } from "@nooi/editor-core";
 import { FONTS } from "@nooi/editor-core";
 
+/** is the first letter with a direction (Latin, Greek, Cyrillic … or Hebrew, Arabic, Syriac, Thaana, N'Ko) a right-to-left one? */
+export function firstStrongRtl(t: string): boolean { const m = /[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u0900-\u0DFF\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]|[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.exec(t); return !!m && /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(m[0]); }
 const AR = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
 const FALLBACK = '"IBM Plex Sans Arabic","Noto Sans Arabic","Geist",system-ui,sans-serif';
 export interface TextLook { opacity: number; dx: number; dy: number; scale: number; blur: number; chars: number; rot: number }
@@ -60,7 +62,9 @@ export function textCanvas(c: TextClip, local: number, W: number, H: number): { 
   const s = c.style; let px = Math.max(4, s.size * H);
   const text = chars >= 0 ? [...c.text].slice(0, chars).join("") : c.text;
   const arabic = AR.test(c.text);
-  const rtl = s.dir === "rtl" || (s.dir === "auto" && arabic);
+  // (v294) "auto" follows the first strong letter (Unicode's rule, as dir="auto" does on a page): "Day 1 · اليوم الأول" starts in
+  // English and reads left to right — it was drawn right to left (Arabic first) because it contained any Arabic at all
+  const rtl = s.dir === "rtl" || (s.dir === "auto" && arabic && firstStrongRtl(c.text));
   const setFont = () => {
     ctx.font = `${s.italic ? "italic " : ""}${s.weight} ${px}px "${font}",${FALLBACK}`;
     // (v292) letter spacing pulls joined Arabic letters apart — none for Arabic-script text

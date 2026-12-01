@@ -76,6 +76,12 @@ export function keyframe(prop: C.KfProp) {
   const has = (c.keyframes[prop] || []).some((k) => Math.abs(k.t - local) < 1e-3);
   run("keyframe", (p) => { const f = C.findClip(p, c.id)!; f.clip.keyframes = has ? C.removeKeyframe(f.clip.keyframes, prop, local) : C.setKeyframe(f.clip.keyframes, prop, local, C.propAt(f.clip, prop, local)); });
 }
+/** (v294) ◆ for a colour value, an effect's amount or a title's letter spacing: a keyframe at the playhead (or removed when one is there) */
+export function keyParam(k: C.ParamKey) {
+  const c = sel1(); if (!c) return; const local = now() - c.start; if (local < 0 || local > c.dur) { toast(t("toast.playheadOutside"), "info"); return; }
+  if (C.paramBase(c, k) == null) return; const has = (c.keyframes[k] || []).some((x) => Math.abs(x.t - local) < 1e-3);
+  run("keyframe", (p) => { const f = C.findClip(p, c.id)!; f.clip.keyframes = has ? C.removeKeyframe(f.clip.keyframes, k, local) : C.setKeyframe(f.clip.keyframes, k, local, C.paramAt(f.clip, k, local)); });
+}
 export function applyEffect(type: string) {
   const c = sel1(); if (c?.type !== "media") { toast(t("toast.pickClip"), "info"); return; }
   run("effect", (p) => { const m = C.findClip(p, c.id)!.clip as MediaClip; if (!m.effects.some((e) => e.type === type)) m.effects.push({ id: C.uid("e"), type, enabled: true, params: C.BOX_EFFECTS.has(type) ? { amount: 1, x: 0.35, y: 0.35, w: 0.3, h: 0.3 } : { amount: C.effectAmount(type) } }); });

@@ -136,7 +136,7 @@ export class Compositor {
     const hsl = new Float32Array(24); if (c) HUE_BANDS.forEach((b, i) => { const v = c.hsl[b] || [0, 0, 0]; hsl.set(v, i * 3); }); gl.uniform3fv(this.U.uHsl, hsl);
     gl.uniform1f(this.U.uLutAmt, L.lut ? L.lut.amount : 0); gl.uniform1f(this.U.uLutSize, L.lut ? L.lut.size : 2);
     const fx = new Float32Array(NFX); let box = [0.35, 0.35, 0.3, 0.3];
-    for (const e of L.effects || []) { const i = FX.indexOf(e.type); if (i >= 0 && i < NFX && e.enabled) { fx[i] = Math.max(0.001, +(e.params.amount ?? 0.5)); if (i === 22 || i === 23) box = [+(e.params.x ?? 0.35), +(e.params.y ?? 0.35), +(e.params.w ?? 0.3), +(e.params.h ?? 0.3)]; } }
+    for (const e of L.effects || []) { const i = FX.indexOf(e.type); if (i >= 0 && i < NFX && e.enabled && +(e.params.amount ?? 0.5) > 0) { fx[i] = Math.max(0.001, +(e.params.amount ?? 0.5));   /* (v294) a keyframed 0 is off */ if (i === 22 || i === 23) box = [+(e.params.x ?? 0.35), +(e.params.y ?? 0.35), +(e.params.w ?? 0.3), +(e.params.h ?? 0.3)]; } }
     gl.uniform4fv(this.U.uFxV, fx); let n78 = 0; for (let i = 24; i < NFX; i++) if (fx[i] > 0) { n78 = 1; break; } gl.uniform1i(this.U.uFx278, n78); gl.uniform4f(this.U.uBox, box[0], box[1], box[2], box[3]);
     // (v278) curves and colour wheels
     const cu = c?.curves, wh = c?.wheels; const cv = new Float32Array(20);

@@ -1,6 +1,6 @@
 // (v244) Speed ramps in the clip's Speed tab: each tile shows its curve (the icon) and a dot that moves at its speeds (the example).
 import { useTranslation } from "react-i18next";
-import { RAMPS, rampAt, speedRamp } from "@nooi/editor-core";
+import { RAMPS, rampAt, rampParts, speedRamp } from "@nooi/editor-core";
 import type { MediaClip } from "@nooi/editor-core";
 import { toast, useUI } from "../state";
 import * as A from "../actions";
@@ -14,7 +14,7 @@ export function RampIcon({ curve, w = 44, h = 22 }: { curve: number[]; w?: numbe
 }
 export function RampTiles({ clip }: { clip: MediaClip }) {
   const { t } = useTranslation(); const lang = useUI((s) => s.lang);
-  const go = (id: string) => { const r = RAMPS.find((x) => x.id === id)!; const ok = A.run("speed ramp: " + r.en, (p) => speedRamp(p, clip.id, r.curve)); toast(ok ? t("rmp.done", { name: lang === "ar" ? r.ar : r.en }) : t("rmp.cant"), ok ? "ok" : "warn"); };
+  const go = (id: string) => { const r = RAMPS.find((x) => x.id === id)!; const ok = A.run("speed ramp: " + r.en, (p) => speedRamp(p, clip.id, r.curve, { smooth: rampParts(clip, r.curve) })); toast(ok ? t("rmp.done", { name: lang === "ar" ? r.ar : r.en }) : t("rmp.cant"), ok ? "ok" : "warn"); };
   return <><style>{css}</style><div className="rmpg" data-testid="ramps">{RAMPS.map((r) => <button key={r.id} type="button" className="rmpt" onClick={() => go(r.id)} disabled={clip.reverse || clip.freeze != null} data-testid={"ramp-" + r.id}>
     <RampIcon curve={r.curve} /><span className="rmpx" aria-hidden="true"><i style={{ animation: `rmp-${r.id} 2.4s linear infinite` }} /></span><b>{lang === "ar" ? r.ar : r.en}</b></button>)}</div>
     <p className="hint">{t("rmp.hint")}</p></>;

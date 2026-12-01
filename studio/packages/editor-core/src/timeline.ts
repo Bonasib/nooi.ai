@@ -1,7 +1,8 @@
 // Timeline operations. Every function here changes the project it is given (the store hands them a copy), so undo is a step back.
 import { mediaClip, track as mkTrack, uid } from "./defaults";
 import { valueAt } from "./easing";
-import type { Asset, Clip, Id, KfProp, Keyframe, Keyframes, MediaClip, Project, Track, TrackKind, Transition } from "./schema";
+import type { Asset, Clip, Id, KfProp, Keyframe, Keyframes, MediaClip, ParamKey, Project, TextClip, Track, TrackKind, Transition } from "./schema";
+import { PARAM_COLORS } from "./schema";
 
 export const MIN_DUR = 0.1;
 export const EPS = 1e-4;
@@ -33,6 +34,27 @@ export const propAt = (c: Clip, prop: KfProp, local: number): number => {
     prop === "rotation" ? c.transform.rotation : prop === "x" ? c.transform.x : c.transform.y;
   return valueAt(c.keyframes[prop], local, base);
 };
+/** (v294) the base (un-keyframed) value of a parameter key on a clip, or null when the clip has no such value */
+export function paramBase(c: Clip, key: ParamKey): number | null {
+  if (key.startsWith("color.")) return c.type === "media" ? ((c.color as unknown as Record<string, number>)[key.slice(6)] ?? 0) : null;
+  if (key.startsWith("fx.")) { if (c.type !== "media") return null; const e = c.effects.find((x) => x.id === key.slice(3)); return e ? +e.params.amount || 0 : null; }
+  if (key === "style.letterSpacing") return c.type === "text" ? c.style.letterSpacing || 0 : null;
+  return null;
+}
+export const paramAt = (c: Clip, key: ParamKey, local: number): number => valueAt(c.keyframes[key], local, paramBase(c, key) ?? 0);
+/** (v294) the clip as it looks at `local`: its keyframed colour values, effect amounts and letter spacing put in (a shallow copy;
+ *  the same clip when nothing of that is keyframed) — what the preview and the device export draw */
+export function withParams<T extends Clip>(c: T, local: number): T {
+  const keys = Object.keys(c.keyframes).filter((k) => k.includes(".") && (c.keyframes as Record<string, Keyframe[]>)[k]?.length) as ParamKey[]; if (!keys.length) return c;
+  const o = { ...c } as T & { color?: MediaClip["color"]; effects?: MediaClip["effects"]; style?: TextClip["style"] };
+  for (const k of keys) {
+    const v = paramAt(c, k, local);
+    if (k.startsWith("color.") && c.type === "media" && (PARAM_COLORS as readonly string[]).includes(k.slice(6))) o.color = { ...(o.color || c.color), [k.slice(6)]: v };
+    else if (k.startsWith("fx.") && c.type === "media") { const id = k.slice(3); o.effects = (o.effects || c.effects).map((e) => (e.id === id ? { ...e, params: { ...e.params, amount: v } } : e)); }
+    else if (k === "style.letterSpacing" && c.type === "text") o.style = { ...(o.style || c.style), letterSpacing: v };
+  }
+  return o;
+}
 // the sound level of a media clip at `local`: its volume (keyframes) with its fades
 export function gainAt(c: MediaClip, local: number): number {
   if (c.muted) return 0;

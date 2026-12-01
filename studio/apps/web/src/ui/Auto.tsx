@@ -28,28 +28,33 @@ export async function autoPauses(t: Say): Promise<string> {
   const r = await quietRanges(0.5); if (!r.length) return t("auto.r.noPauses");
   A.run("auto: remove pauses", (p) => { for (const [x, y] of r) C.cutRange(p, x, y); }); return t("auto.r.pauses", { n: r.length, s: r.reduce((s, [x, y]) => s + y - x, 0).toFixed(1) });
 }
-/** the music's beats found, and the main track's clips trimmed so every cut lands on the grid (every beat, every bar, or the 8ths) — never inside a word */
-export async function autoBeat(t: Say, grid: C.Grid = "beats"): Promise<string> {
+/** the music's beats found (v294: its tempo, then one beat per period on the kicks), and the main track's clips cut on that grid:
+ *  "step" — every clip lasts one grid step (a beat, a bar or an 8th), the beat montage of the trends; "fit" — every clip ends
+ *  on the last grid line inside it (it only gets shorter). Never inside a word: a clip with speech runs on to the next safe line. */
+export async function autoBeat(t: Say, grid: C.Grid = "beats", each: "step" | "fit" = "step"): Promise<string> {
   const p = editor.project; const music = media(p).filter((x) => x.t.kind === "audio" && p.assets[x.c.asset]?.kind === "audio").sort((a, b) => b.c.dur - a.c.dur)[0];
   if (!music) return t("auto.r.noMusic");
   const a = p.assets[music.c.asset], f = await fileOf(a), ab = f && (await decodeSound(f)); if (!ab) return t("auto.r.noMusic");
-  const mono = monoOf(ab), src = C.beats(mono, ab.sampleRate, { minGap: 0.28 }), m = music.c;
-  const energy = src.map((b) => { const i = Math.floor(b * ab.sampleRate), w = Math.floor(ab.sampleRate * 0.05); let s = 0; for (let j = i; j < Math.min(mono.length, i + w); j++) s += mono[j] * mono[j]; return s; });
-  const all = src.map((b) => m.start + (b - m.in) / m.speed); const keep = all.map((x) => x >= m.start && x <= C.clipEnd(m));
-  const times = C.beatGrid(all.filter((_, i) => keep[i]), grid, energy.filter((_, i) => keep[i]));
+  const tr0 = C.beatTrack(monoOf(ab), ab.sampleRate), m = music.c;
+  const all = tr0.beats.map((b) => m.start + (b - m.in) / m.speed); const keep = all.map((x) => x >= m.start - 1e-3 && x <= C.clipEnd(m) + 1e-3);
+  const times = C.beatGrid(all.filter((_, i) => keep[i]), grid, tr0.strength.filter((_, i) => keep[i]));
   if (times.length < 2) return t("auto.r.noBeats");
   const tr = mainTrack(p); const n = tr ? tr.clips.filter((c) => c.type === "media").length : 0; if (!n) return t("auto.r.noClips");
   const words = words243() || []; let cuts = 0, held = 0;
   A.run("auto: cut to the beat", (q) => {
-    q.beats = times.map(r2); const tk = q.tracks.find((x) => x.id === tr!.id); if (!tk) return;
+    q.beats = times.map((x) => Math.round(x * 1000) / 1000); const tk = q.tracks.find((x) => x.id === tr!.id); if (!tk) return;
     const list = [...tk.clips].sort((x, y) => x.start - y.start); let at = list[0].start;
-    for (const c of list) {   // the last grid line inside the clip that isn't inside a word (it only gets shorter)
+    for (const c of list) {
       const shift = c.start - at; const ws = words.map((w) => ({ ...w, s: w.s - shift, e: w.e - shift }));
-      const end = C.safeBeat(times, at + 0.45, at + c.dur, ws); const plain = C.safeBeat(times, at + 0.45, at + c.dur); if (plain != null && end !== plain) held++;
-      c.start = r2(at); if (end != null) { c.dur = Math.max(0.2, end - at); cuts++; } at = c.start + c.dur;
+      let end: number | null;
+      if (each === "step") {   // the first grid line at least 0.2 s on (one step), later only when a word is still being said there
+        const next = times.filter((b) => b >= at + 0.2 - 1e-6 && b <= at + c.dur + 1e-6);
+        end = next.find((b) => !C.inWord(b, ws)) ?? null; if (end != null && next[0] !== end) held++;
+      } else { end = C.safeBeat(times, at + 0.45, at + c.dur, ws); const plain = C.safeBeat(times, at + 0.45, at + c.dur); if (plain != null && end !== plain) held++; }
+      c.start = Math.round(at * 1000) / 1000; if (end != null) { c.dur = Math.max(0.2, Math.round((end - c.start) * 1000) / 1000); cuts++; } at = c.start + c.dur;   // to the millisecond: the cut lands on the beat
     }
   });
-  return t("auto.r.beat", { n: cuts, b: times.length }) + (held ? " " + t("auto.r.wordSafe", { n: held }) : "");
+  return t("auto.r.beat", { n: cuts, b: times.length, bpm: tr0.bpm }) + (held ? " " + t("auto.r.wordSafe", { n: held }) : "");
 }
 /** every picture filled to the frame in a new shape (the middle kept) */
 export function autoReframe(t: Say, aspect: Aspect): string {
@@ -106,8 +111,13 @@ export function autoLoud(t: Say): string {
 export function autoTransitions(t: Say): string {
   const p = editor.project; const tr = mainTrack(p); if (!tr) return t("auto.r.noClips");
   const list = [...tr.clips].sort((a, b) => a.start - b.start); let n = 0;
-  A.run("auto: transitions", (q) => { for (let i = 0; i < list.length - 1; i++) { if (Math.abs(C.clipEnd(list[i]) - list[i + 1].start) > 0.05 || q.transitions.some((x) => x.a === list[i].id)) continue; if (C.addTransition(q, list[i].id, "fade", 0.5)) n++; } });
-  return n ? t("auto.r.trans", { n }) : t("auto.r.noCuts");
+  // (v294) a dissolve fits the shorter of its two clips: at most a third of it (0.5 s at most), and clips under 0.6 s keep a hard cut —
+  // a 0.45 s dissolve on one-beat (0.47 s) clips left no clean frame in a beat montage
+  let hard = 0;
+  A.run("auto: transitions", (q) => { for (let i = 0; i < list.length - 1; i++) { if (Math.abs(C.clipEnd(list[i]) - list[i + 1].start) > 0.05 || q.transitions.some((x) => x.a === list[i].id)) continue;
+    const short = Math.min(list[i].dur, list[i + 1].dur); if (short < 0.6) { hard++; continue; }
+    if (C.addTransition(q, list[i].id, "fade", Math.round(Math.min(0.5, short / 3) * 100) / 100)) n++; } });
+  return n || hard ? t("auto.r.trans", { n, k: hard }) : t("auto.r.noCuts");
 }
 /** the words said, heard on the server (the price first), placed as captions at their times */
 export async function captionsPrice(dur: number) { try { const r = await api.req<{ ready: boolean; cost: number; maxMin?: number }>("/v1/captions169?dur=" + Math.ceil(dur)); return r.ready ? r.cost : null; } catch { return null; } }
@@ -128,13 +138,13 @@ type Tool = (typeof TOOLS)[number];
 const ICON: Record<Tool, string> = { smart: "words", shorts: "shorts", check: "checklist", pauses: "cut", beat: "beat", captions: "captions", reframe: "crop", color: "color", loud: "volume", duck: "audio", trans: "transitions" };
 export function AutoPanel() {
   const { t } = useTranslation(); const p = useProject(); const lang = useUI((s) => s.lang); const [busy, setBusy] = useState<string>(""); const [done, setDone] = useState<Record<string, string>>({});
-  const [aspect, setAspect] = useState<Aspect>("9:16"); const [follow, setFollow] = useState<"middle" | "follow">("follow"); const [grid, setGrid] = useState<C.Grid>("beats"); const [prog, setProg] = useState(0); const [capCost, setCapCost] = useState<number | null | undefined>(undefined); const d = C.duration(p);
+  const [aspect, setAspect] = useState<Aspect>("9:16"); const [follow, setFollow] = useState<"middle" | "follow">("follow"); const [grid, setGrid] = useState<C.Grid>("beats"); const [each, setEach] = useState<"step" | "fit">("step"); const [prog, setProg] = useState(0); const [capCost, setCapCost] = useState<number | null | undefined>(undefined); const d = C.duration(p);
   useEffect(() => { let live = true; if (!api.online || !api.me.signedIn || !d) { setCapCost(null); return; } void captionsPrice(d).then((c) => live && setCapCost(c)); return () => { live = false; }; }, [Math.ceil(d)]);
   const run = async (k: Tool | "all") => {
     setBusy(k); setProg(0);
     try {
       const say: Say = (key, o) => t(key, o);
-      const one = async (x: Tool) => x === "pauses" ? autoPauses(say) : x === "beat" ? autoBeat(say, grid) : x === "captions" ? autoCaptions(say, lang) : x === "reframe" ? (follow === "follow" ? followPerson(say, aspect, setProg) : autoReframe(say, aspect)) : x === "color" ? autoColor(say) : x === "loud" ? autoLoud(say) : x === "duck" ? autoDuck(say) : autoTransitions(say);
+      const one = async (x: Tool) => x === "pauses" ? autoPauses(say) : x === "beat" ? autoBeat(say, grid, each) : x === "captions" ? autoCaptions(say, lang) : x === "reframe" ? (follow === "follow" ? followPerson(say, aspect, setProg) : autoReframe(say, aspect)) : x === "color" ? autoColor(say) : x === "loud" ? autoLoud(say) : x === "duck" ? autoDuck(say) : autoTransitions(say);
       if (k === "all") { const out: Record<string, string> = {}; for (const x of ["pauses", "loud", "color", "duck", "trans"] as Tool[]) out[x] = await one(x); setDone((s) => ({ ...s, ...out })); toast(t("auto.allDone"), "ok"); }
       else { const m = await one(k); setDone((s) => ({ ...s, [k]: m })); toast(m, "ok"); }
     } catch (e) { const er = e as { message?: string; errorAr?: string }; toast((lang === "ar" && er.errorAr) || er.message || t("ai.failed"), "warn"); }
@@ -151,7 +161,8 @@ export function AutoPanel() {
       <p className="hint">{t("auto." + k + "D")}</p>
       {k === "reframe" && <><Seg label={t("auto.shape")} value={aspect} onChange={(v) => setAspect(v as Aspect)} options={(["9:16", "1:1", "4:5", "16:9"] as Aspect[]).map((v) => ({ v, label: v }))} />
         <Seg label={t("fp.how")} value={follow} onChange={(v) => setFollow(v as "middle" | "follow")} options={[{ v: "follow", label: t("fp.follow") }, { v: "middle", label: t("fp.middle") }]} /></>}
-      {k === "beat" && <Seg label={t("auto.grid")} value={grid} onChange={(v) => setGrid(v as C.Grid)} options={(["beats", "bars", "8ths"] as C.Grid[]).map((v) => ({ v, label: t("auto.g." + v) }))} />}
+      {k === "beat" && <><Seg label={t("auto.grid")} value={grid} onChange={(v) => setGrid(v as C.Grid)} options={(["beats", "bars", "8ths"] as C.Grid[]).map((v) => ({ v, label: t("auto.g." + v) }))} />
+        <Seg label={t("auto.each")} value={each} onChange={(v) => setEach(v as "step" | "fit")} options={[{ v: "step", label: t("auto.e.step") }, { v: "fit", label: t("auto.e.fit") }]} /></>}
       {k === "smart" ? <SmartCut price={capCost} /> : k === "shorts" ? <Shorts price={capCost} /> : k === "check" ? <CheckPost /> : <Btn icon={ICON[k]} disabled={!!busy || empty || (k === "captions" && (capCost === null || !api.online))} onClick={() => void run(k)} testid={"auto-go-" + k}>
         {busy === k ? t("auto.working") + (prog ? " " + Math.round(prog * 100) + "%" : "") : k === "captions" ? (capCost == null ? t("auto.capOff") : capCost ? t("auto.goPrice", { n: capCost }) : t("auto.goFree")) : t("auto.go")}</Btn>}
       {done[k] && <p className="hint okline" data-testid={"auto-done-" + k}>{done[k]} · <button type="button" className="linkbtn" onClick={() => A.undo()}>{t("auto.undo")}</button></p>}

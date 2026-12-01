@@ -99,19 +99,24 @@ export function steadyPath(raw: (number | null)[], dead = 0.05): number[] {
 export async function followPerson(t: Say, aspect: Aspect, onStep?: (k: number) => void): Promise<string> {
   A.format(aspect); const p = editor.project, F = p.width / p.height;
   const list = p.tracks.flatMap((tr) => tr.clips).filter((c) => c.type === "media" && p.assets[(c as MediaClip).asset]?.kind === "video") as MediaClip[]; if (!list.length) return t("auto.r.noClips");
-  const plan: Record<string, { scale: number; keys: C.Keyframe[] }> = {}; let found = 0, done = 0;
-  for (const c of list.slice(0, 12)) {
-    const a = p.assets[c.asset]; if (!a.w || !a.h) continue; const k = a.w / a.h, scale = r2(Math.max(k / F, F / k)), Wd = scale * Math.min(1, k / F);
-    const url = await urlOf(a); if (!url) continue; const len = c.dur * c.speed, step = Math.max(0.25, len / 80);
-    const tr = await personTrack(url, c.in, c.in + len, step, (q) => onStep?.((done + q) / Math.min(12, list.length))); done++;
-    if (!tr.some((x) => x.x != null)) { plan[c.id] = { scale, keys: [] }; continue; } found++;
+  // (v294) every clip, not the first 12 (a 19-clip montage kept black bars on seven): a clip whose source part was already followed
+  // reuses that path; past 24 analysed parts, and where no person is found, the clip still fills the frame (kept in the middle)
+  const plan: Record<string, { scale: number; keys: C.Keyframe[] }> = {}; let found = 0, done = 0, filled = 0; const seen = new Map<string, { s: number; x: number | null }[]>();
+  const todo = list.filter((c) => { const a = p.assets[c.asset]; return a && a.w && a.h; }); const budget = 24, N = Math.min(budget, todo.length);
+  for (const c of todo) {
+    const a = p.assets[c.asset]; const k = a.w! / a.h!, scale = r2(Math.max(k / F, F / k)), Wd = scale * Math.min(1, k / F);
+    if (Math.abs(scale - 1) < 0.01) continue;   // already this shape
+    const len = c.dur * c.speed, key = c.asset + "@" + r2(c.in) + "+" + r2(len); let tr = seen.get(key);
+    if (!tr && done < budget) { const url = await urlOf(a); if (url) { const step = Math.max(0.25, len / 80); tr = await personTrack(url, c.in, c.in + len, step, (q) => onStep?.((done + q) / N)); seen.set(key, tr); done++; } }
+    if (!tr || !tr.some((x) => x.x != null)) { plan[c.id] = { scale, keys: [] }; filled++; continue; } found++;
     const path = steadyPath(tr.map((x) => x.x)); const lim = Math.max(0, (Wd - 1) / 2); const keys: C.Keyframe[] = [];
-    path.forEach((cx, i) => { const v = r2(Math.max(-lim, Math.min(lim, -(cx - 0.5) * Wd))); const tt = r2(Math.min(c.dur, (tr[i].s - c.in) / c.speed));
+    path.forEach((cx, i) => { const v = r2(Math.max(-lim, Math.min(lim, -(cx - 0.5) * Wd))); const tt = r2(Math.min(c.dur, (tr![i].s - c.in) / c.speed));
       if (!keys.length || Math.abs(keys[keys.length - 1].v - v) > 0.005) keys.push({ t: tt, v, ease: "easeInOut" }); });
     plan[c.id] = { scale, keys };
   }
   A.run("auto: follow the person", (q) => { for (const tr of q.tracks) for (const c of tr.clips) { const pl = plan[c.id]; if (!pl) continue;
     c.transform = { ...c.transform, x: pl.keys[0]?.v ?? 0, y: 0, scale: pl.scale }; const kf = { ...c.keyframes }; if (pl.keys.length > 1) kf.x = pl.keys; else delete kf.x; c.keyframes = kf; } });
+  if (filled) return t("fp.done", { n: found, a: aspect }) + " " + t("fp.filled", { n: filled });
   return t("fp.done", { n: found, a: aspect });
 }
 
