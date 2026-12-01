@@ -4,7 +4,7 @@ import { Btn, Icon, Seg } from "@nooi/ui";
 import { PRESETS, PLATFORMS, checkProject, toEDL, toFCPXML, toMLT, duration, frameSize, aspectOf, emptyProject, COMMANDS } from "@nooi/editor-core";
 import type { ExportSettings } from "@nooi/editor-core";
 import { editor, toast, toasts, ui, useProject, useUI, openProject, cloudId, autosave, playerRef } from "../state";
-import { exportProject } from "../engine/export";
+import { exportProject, videoBitrate } from "../engine/export";
 import { exportOnServer } from "../engine/server";
 import { api } from "../api";
 import { getJSON } from "../media/idb";
@@ -22,7 +22,9 @@ export function Modal({ title, onClose, children, wide, cls }: { title: string; 
 // ---------------- Export
 export function ExportDialog() {
   const { t } = useTranslation(); const p = useProject(); const lang = useUI((s) => s.lang);
-  const [o, setO] = useState<ExportSettings>({ ...p.export }); const [prog, setProg] = useState<{ k: number; note: string } | null>(null);
+  // (v293) the platform shown chosen matches the project's shape: a 9:16 edit opened with "YouTube 16:9" lit up
+  const [o, setO] = useState<ExportSettings>(() => { const a = aspectOf(p.width, p.height); if (PRESETS.find((x) => x.id === p.export.preset)?.aspect === a) return { ...p.export };
+    const m = PRESETS.find((x) => x.aspect === a); return m ? { ...p.export, preset: m.id, res: m.res, fps: m.fps } : { ...p.export }; }); const [prog, setProg] = useState<{ k: number; note: string } | null>(null);
   const [res, setRes] = useState<{ url: string; name: string; blob: Blob; size: number } | null>(null); const [err, setErr] = useState(""); const ab = useRef<AbortController | null>(null);
   const close = () => { ab.current?.abort(); ui.set({ exportOpen: false }); };
   // where it is made: this device (no upload) or the nooi server (FFmpeg on the VPS — for long or 4K videos and weak devices)
@@ -37,7 +39,7 @@ export function ExportDialog() {
   // (v277) motion blur, track mattes, colour masks, 360° and tracking are drawn by this device's compositor
   const proUsed = p.tracks.some((tr) => tr.clips.some((c) => (c.mblur || 0) > 0 || !!c.follow || (c.type === "media" && (!!c.matte || !!c.cmask?.on || !!c.pano?.on || !!c.track?.lock))));
   const preset = PRESETS.find((x) => x.id === o.preset); const { w, h } = frameSize(aspectOf(p.width, p.height), o.res); const d = duration(p);
-  const est = Math.round(((preset?.bitrate || 8e6) * (o.quality === "low" ? 0.4 : o.quality === "medium" ? 0.7 : 1) * (o.res === "4k" ? 3 : o.res === "720p" ? 0.5 : 1) * d) / 8 / 1e6);
+  const est = Math.round(((videoBitrate(o) + (o.quality === "low" ? 128e3 : 192e3)) * d) / 8 / 1e6);
   const pick = (id: string) => { const x = PRESETS.find((y) => y.id === id)!; const fs = frameSize(x.aspect, "1080p");
     if (aspectOf(p.width, p.height) !== x.aspect) { A.run("format", (q) => { q.width = fs.w; q.height = fs.h; }); playerRef.current?.resize(); }
     setO({ ...o, preset: id, res: x.res, fps: x.fps, format: x.format }); };

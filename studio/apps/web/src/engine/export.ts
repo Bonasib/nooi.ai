@@ -2,9 +2,9 @@
 // encoded to MP4 (H.264/AAC), WebM (VP9/Opus) or MOV; GIF and WAV/MP3 too. Nothing is uploaded and no credits are used.
 import {
   ALL_FORMATS, AudioBufferSource, BlobSource, BufferTarget, CanvasSink, CanvasSource, Input, MovOutputFormat, Mp3OutputFormat, Mp4OutputFormat, Output,
-  QUALITY_HIGH, QUALITY_MEDIUM, QUALITY_LOW, WebMOutputFormat, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec, canEncodeAudio,
+  WebMOutputFormat, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec, canEncodeAudio,
 } from "mediabunny";
-import { clipEnd, duckGain, duckOf, denoise278, duration, frameSize, gainAt, aspectOf, layersAt, srcLimit, sourceTime } from "@nooi/editor-core";
+import { PRESETS, clipEnd, duckGain, duckOf, denoise278, duration, frameSize, gainAt, aspectOf, layersAt, srcLimit, sourceTime } from "@nooi/editor-core";
 import { buildFx, hasFx } from "./audiofx";
 import type { Asset, ExportSettings, MediaClip, Project } from "@nooi/editor-core";
 import { Compositor, parseCube } from "./compositor";
@@ -18,6 +18,15 @@ import { encodeWav } from "./wav";
 import { fontFor292, loadFont } from "./text";
 
 export interface ExportOpts extends ExportSettings { range?: [number, number]; onProgress?: (k: number, note: string) => void; signal?: AbortSignal; width?: number; height?: number }
+// (v293) the video's bit rate comes from the platform preset (TikTok 8 Mb/s at 1080p …), scaled by quality, size and frame
+// rate — the size shown before exporting is worked out from the same numbers. Before, the encoder's own "high quality"
+// gave ~30 Mb/s on 1080×1920 (a 24 s reel was 91 MB while the dialog said ~24 MB), far above what the platforms keep.
+export function videoBitrate(o: { preset?: string; quality?: string; res?: string; fps?: number }): number {
+  const base = PRESETS.find((x) => x.id === o.preset)?.bitrate || 8e6;
+  const q = o.quality === "low" ? 0.4 : o.quality === "medium" ? 0.7 : 1, r = o.res === "4k" ? 3 : o.res === "720p" ? 0.5 : 1;
+  const f = Math.max(0.5, Math.min(2, (o.fps || 30) / 30)) ** 0.6;    // 60 fps needs more, but not twice as much
+  return Math.round(base * q * r * f);
+}
 export interface ExportResult { blob: Blob; name: string; mime: string; width: number; height: number; seconds: number }
 
 class Cursor {            // frames of one clip, decoded in order (fast), or one by one when the clip runs backwards / is frozen
@@ -94,13 +103,12 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
     const vcodec = await getFirstEncodableVideoCodec(format.getSupportedVideoCodecs(), { width: w, height: h });
     if (!vcodec) throw Object.assign(new Error("This browser can't encode video here — use the server export."), { code: "NO_ENCODER" });
     const out = new Output({ format, target: new BufferTarget() });
-    const q = o.quality === "low" ? QUALITY_LOW : o.quality === "medium" ? QUALITY_MEDIUM : QUALITY_HIGH;
     // (v278) the software codecs (VP9/VP8/AV1) in "realtime" mode: several times faster on a device with no video encoder, nearly the same picture
     const soft = vcodec === "vp9" || vcodec === "vp8" || vcodec === "av1";
-    const vsrc = new CanvasSource(canvas as HTMLCanvasElement, { codec: vcodec, bitrate: q, keyFrameInterval: 2, ...(soft ? { latencyMode: "realtime" as const } : {}) });
+    const vsrc = new CanvasSource(canvas as HTMLCanvasElement, { codec: vcodec, bitrate: videoBitrate(o), keyFrameInterval: 2, ...(soft ? { latencyMode: "realtime" as const } : {}) });
     out.addVideoTrack(vsrc, { frameRate: fps });
     let asrc: AudioBufferSource | null = null; const hasSound = p.tracks.some((t) => !t.muted && t.clips.some((c) => c.type === "media" && !c.muted && p.assets[c.asset]?.hasAudio !== false && p.assets[c.asset]?.kind !== "image"));
-    if (hasSound) { const acodec = await getFirstEncodableAudioCodec(format.getSupportedAudioCodecs()); if (acodec) { asrc = new AudioBufferSource({ codec: acodec, bitrate: q }); out.addAudioTrack(asrc); } }
+    if (hasSound) { const acodec = await getFirstEncodableAudioCodec(format.getSupportedAudioCodecs()); if (acodec) { asrc = new AudioBufferSource({ codec: acodec, bitrate: o.quality === "low" ? 128e3 : 192e3 }); out.addAudioTrack(asrc); } }
     await out.start();
     for (let i = 0; i < frames; i++) {
       if (o.signal?.aborted) { await out.cancel(); throw new DOMException("Cancelled", "AbortError"); }

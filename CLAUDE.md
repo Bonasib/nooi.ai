@@ -1937,3 +1937,16 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Preview: a paused frame whose video or picture hasn't arrived says "Loading" with a small ring (`clock.waitPic`, `player.miss`).
 - Sign-in (block `v292: SIGN-IN` in index.html): nooi's own showcase film "Desert city flyover" (`desert-rider`, poster from `/v1/poster`) replaces the drawn canvas; the 18+ / terms line is one sentence (`.agree292`, it was a flex row whose words wrapped out of order in Arabic); the repeated "By continuing…" line is gone.
 - Test: `tests/v292.py` (port 8792). `tests/v245.py` follows the music change.
+
+## v293 Found by making a reel in nooi Studio itself (dogfooding)
+- The owner asked to make the videos in nooi's own editor and test everything from there. A 24 s beat-synced phonk reel was built in /studio/ through its own upload input and actions: 8 China clips, a 150 BPM track made in the page, a logo, 20 cuts on the beat, scale punches on every kick (keyframes), 15 transitions, effects, 26 titles. Then it was exported on the device and checked: the cuts and the kicks land on the beat.
+- **Blur effect** (`engine/shaders.ts`):
+  - Its radius was 10 source pixels. On a 1080p or 4K clip, shown on a phone preview, amount 1 changed nothing visible.
+  - Now amount 1 is a Gaussian with sigma = 2.2 % of the picture's shorter side, read with 25 taps on a Vogel disk from a mip level about sigma/2 wide (`tapL`, `textureLod`). The compositor builds the mip chain only for layers that blur (`blur`, `blurBox`, `tiltShift`, blur / dreamy transitions).
+  - The server / desktop FFmpeg export uses the same sigma: `gblur=sigma=am*0.022*min(W,H)` in editor-core `ffmpeg.ts`.
+- **`actions.format()`** takes an aspect or a platform id ("tiktok" → 9:16). Before, a platform id wrote NaN into the project's height. Anything else is refused with a toast (`toast.badFormat`).
+- **Export dialog:**
+  - It opens on a platform of the project's shape; it used to light up "YouTube 16:9" on a 9:16 edit.
+  - The video bit rate is `videoBitrate(o)` (`engine/export.ts`): the platform's rate × quality × resolution × fps^0.6. The size shown before exporting uses the same number. Before, mediabunny's QUALITY_HIGH gave ~30 Mb/s at 1080×1920 (a 24 s reel was 91 MB while the dialog said ~24 MB).
+  - Audio is 192 kb/s (128 on Small file).
+- Test: `tests/v293.py` (port 8793). The v222 stickers check (54 vs 30) was failing before this change.
