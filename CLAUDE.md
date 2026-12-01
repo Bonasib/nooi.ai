@@ -1989,3 +1989,8 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Preview: while paused, when the picture under the playhead leaves bars (`A.barClips`: a visual clip covering 20–93 % of the frame, no motion keyframes), a notice "N clips leave black bars" with Blurred background · Fill the frame (both for every such clip, one undo step — `A.barsFix`) · Keep the bars. The Crop & reframe dialog has a Blurred background switch for one clip. New icon `blur`.
 - AI voice-over: the voices' tones read in Arabic (`vx.tone.*`).
 - Tests: `tests/v298.py` (port 8799; English computer + Arabic phone, device export colours), `studio/packages/editor-core/test/v298.test.ts` (the FFmpeg graph and a real render: the bar shows the picture's colour).
+
+## v299 Preview notices fit a narrow 9:16 preview
+- Seen on the live site in a 1054×761 window: with a 9:16 project the preview's picture is narrow, and the black-bars notice (and v295's off-frame note) sat inside the picture — its words stacked one letter per line and its buttons stuck out of the preview. Both notices now sit in the preview box (`.stagebox`), not in the picture (`.stage`), at least 260 px wide (or the box's width), wrapping their buttons under the words.
+- Checked live: trend 17 with the blurred background, exported 1080×1920 MP4 in 14.5 s for 13 s — the top and bottom of every frame show the blurred picture instead of black.
+- Test: `tests/v298.py` now also runs at 1054×761 in Arabic and checks the notice sits inside the preview box with lines at least 120 px wide.
