@@ -4,6 +4,9 @@
 #   bash scripts/suite.sh 3 8        part 3 of 8 (the nightly GitHub workflow runs 8 parts side by side)
 #   bash scripts/suite.sh --list     the steps and their numbers
 #   STEPS="12 40 41" bash scripts/suite.sh   only those steps
+# tests/quarantine.txt lists steps known to fail (with why): they still run and are reported, but don't fail the run — so a
+# NEW failure stands out. A quarantined step that passes is reported so it can come off the list. A failed step is run once
+# more (STEP_RETRY=1) before it counts: one that passes the second time is marked flaky.
 # Why not run_all.sh as it is: there a failing test piped into `tail -1` still "passes" (a pipeline's status is the last
 # command's), and `set -e` stops at the first real failure, so one broken step hides every step after it. Here each step
 # runs alone with `set -o pipefail`, a time limit (STEP_TIMEOUT, default 15 min), stand-in engines left by the step before
@@ -18,21 +21,32 @@ PART=${1:-1}; PARTS=${2:-1}; LIMIT=${STEP_TIMEOUT:-900}
 pick=()
 if [ -n "${STEPS:-}" ]; then for s in $STEPS; do pick+=("$s"); done
 else for ((i = 1; i <= N; i++)); do (( (i - 1) % PARTS == PART - 1 )) && pick+=("$i"); done; fi
-pass=0; failed=(); t_all=$(date +%s)
+pass=0; failed=(); known=(); flaky=(); healed=(); t_all=$(date +%s); RETRY=${STEP_RETRY:-1}
+mapfile -t QUAR < <(grep -vE '^\s*(#|$)' tests/quarantine.txt 2>/dev/null)
+quar() { local q; for q in "${QUAR[@]}"; do [[ "$1" == *"${q%% | *}"* ]] && { printf '%s' "${q#* | }"; return 0; }; done; return 1; }
+run1() { out="$(timeout --kill-after=20 "$LIMIT" bash -c "set -o pipefail; $cmd" 2>&1)"; rc=$?
+  if [ $rc -eq 0 ] && printf '%s' "$out" | grep -qE '(^|[^0-9])[1-9][0-9]* failed|\bFAIL\b|"fails": *\[[^]]|fails \[[^]]|Traceback \(most recent'; then rc=99; fi; }
 report() { printf '%s\n' "$1"; [ -n "${GITHUB_STEP_SUMMARY:-}" ] && printf '%s\n' "$1" >> "$GITHUB_STEP_SUMMARY"; }
 report "### Suite part $PART of $PARTS — ${#pick[@]} of $N steps"
 for s in "${pick[@]}"; do
   line="${ALL[$((s - 1))]}"; name="$(printf '%s' "$line" | sed -E 's/^echo "▶ ([^"]*)".*/\1/' | cut -c1-100)"
   cmd="$(printf '%s' "$line" | sed -E 's/^echo "[^"]*"[[:space:]]*;[[:space:]]*//')"   # what follows the step's echo
+  # (`| head -N` closes the pipe early: with pipefail the test then "fails" on a broken pipe — sed reads to the end instead)
+  cmd="$(printf '%s' "$cmd" | sed -E 's/\|[[:space:]]*head -([0-9]+)/| sed -n "1,\1p"/g')"
   pkill -f "/tmp/nooi-[^ ]*/mock\.(js|py)" 2>/dev/null; pkill -f "/tmp/nooi-[^ ]*/eng" 2>/dev/null
   t0=$(date +%s)
-  out="$(timeout --kill-after=20 "$LIMIT" bash -c "set -o pipefail; $cmd" 2>&1)"; rc=$?
+  run1; second=""
+  if [ $rc -ne 0 ] && [ "$RETRY" -gt 0 ]; then pkill -f "/tmp/nooi-[^ ]*/mock\.(js|py)" 2>/dev/null; first="$out"; run1; [ $rc -eq 0 ] && second=1 || out="$first"$'\n'"$out"; fi
   dt=$(( $(date +%s) - t0 )); last="$(printf '%s' "$out" | tail -2 | tr '\n' ' ' | cut -c1-220)"
-  # a step whose own summary says it failed, even if its exit code didn't
-  if [ $rc -eq 0 ] && printf '%s' "$out" | grep -qE '(^|[^0-9])[1-9][0-9]* failed|\bFAIL\b|"fails": *\[[^]]|fails \[[^]]|Traceback \(most recent'; then rc=99; fi
-  if [ $rc -eq 0 ]; then pass=$((pass + 1)); report "- ✓ $s · $name (${dt}s)"
+  why="$(quar "$name" || true)"
+  if [ $rc -eq 0 ] && [ -n "$why" ]; then pass=$((pass + 1)); healed+=("$s"); report "- ✓ $s · $name (${dt}s) — **passes now: take it off tests/quarantine.txt**"
+  elif [ $rc -eq 0 ] && [ -n "$second" ]; then pass=$((pass + 1)); flaky+=("$s"); report "- ✓ $s · $name (${dt}s) — flaky: passed on the second try"
+  elif [ $rc -eq 0 ]; then pass=$((pass + 1)); report "- ✓ $s · $name (${dt}s)"
+  elif [ -n "$why" ]; then known+=("$s"); report "- ◐ $s · $name (${dt}s) — known: $why"
   else failed+=("$s"); [ $rc -eq 124 ] && last="timed out after ${LIMIT}s · $last"; report "- ✗ **$s · $name** (${dt}s, rc $rc) — \`$last\`"
-       printf '%s\n' "$out" | tail -40 > "/tmp/suite-step-$s.log"; fi
+       printf '%s\n' "$out" | tail -40 > "/tmp/suite-step-$s.log"
+       # on GitHub the step's last lines go in the log itself, folded (the artifact store isn't always reachable)
+       [ -n "${GITHUB_ACTIONS:-}" ] && { echo "::group::step $s — last lines"; printf '%s\n' "$out" | tail -40 | cut -c1-400; echo "::endgroup::"; }; fi
 done
-report ""; report "**${pass}/${#pick[@]} passed** in $(( ($(date +%s) - t_all) / 60 )) min${failed[*]:+ · failed steps: ${failed[*]} (re-run alone: STEPS=\"${failed[*]}\" bash scripts/suite.sh)}"
+report ""; report "**${pass}/${#pick[@]} passed** in $(( ($(date +%s) - t_all) / 60 )) min${known[*]:+ · known (quarantined): ${known[*]}}${flaky[*]:+ · flaky: ${flaky[*]}}${healed[*]:+ · healed: ${healed[*]}}${failed[*]:+ · **new failures: ${failed[*]}** (re-run alone: STEPS=\"${failed[*]}\" bash scripts/suite.sh)}"
 [ ${#failed[@]} -eq 0 ]

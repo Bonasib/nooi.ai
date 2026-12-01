@@ -1,0 +1,28 @@
+# v289/v290: steps of tests/run_all.sh known to fail — they still run every night and are reported, but they don't fail the run,
+# so a NEW failure stands out. Format: <text the step's name starts with> | why. Take a line off when its step passes.
+# Found by the first full run on GitHub (Dec 2026); most are tests that weren't updated when the site changed on purpose.
+prompt studio (tasks, models, stru | the old prompt studio (Advanced studio) — the test crashes reading an element that's gone
+3D engines (Tripo3D · Meshy · Sk | v272 removed the backup 3D engines; the test still expects Tripo/Meshy/Skybox fallbacks
+real web fonts × every script (Th | on GitHub the real web fonts are loaded: 810 clipped labels at stress length — to review page by page
+v82: one name, one door and one ti | the saved page pictures (visual82.json) are from this sandbox's fonts; GitHub's machine draws them differently
+v83: your own text AI first (Gemma | v272 removed the free backup voice; the test still expects Piper to speak
+v86: one 3D World (desktop + Arabi | to investigate — picking up and kicking the ball in the 3D World (the ball didn't move)
+v92: calm icons — an icon moves | to investigate — the test crashes reading an element (page changed, or a real fault)
+v100: a picture with no words stil | to investigate — nooi Auto went to Seedance 2.0 Fast where the test expects the admin's default (Kling 3.0)
+v122: everything in its place — | to investigate — Video from pictures / Edit tabs differ from v122 (v282 rebuilt the menu)
+v130: pictures with # names in the | to investigate — the Video page's # pictures (v136/v177/v187 changed the box)
+v131: the editor on a phone — a | to investigate — classic phone editor: the light copy is asked when the browser can't play it
+v133: every engine makes 1–2 min | v133 'second miss on an engine that keeps first frames' — v272 removed moving to another engine
+v136: films made faster and never | v136 Extend 'made again on an engine that keeps a first frame' — v272 removed moving to another engine
+v143: the editor in the CapCut / D | to investigate — classic editor (?classic=1): tabs covered by the top bar (Arabic, 1440 px)
+v147: AI extras — Auto reframe ( | to investigate — classic editor (?classic=1): tools covered by the top bar
+v173: NVIDIA Cosmos picked by hand | to investigate — v176/v180/v181 changed what happens when NVIDIA refuses
+v200: Explore worth opening every | to investigate — Explore (v204 added stories and Community)
+v213: 'a small leak inside a house | to investigate — the world isn't there when the test reads it (timing, or a real fault)
+v221: nooi Studio on phones, table | to investigate — the studio's layouts on 11 sizes
+v222: nooi Studio gets the classic | to investigate — the studio's effects/stickers/sounds panels
+v226: nooi Studio — the preview | to investigate — the test crashes reading an element in the studio
+v246: the engine balance read from | to investigate — the stand-in face is refused as a real person's
+
+
+

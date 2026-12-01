@@ -51,7 +51,7 @@ async def desktop(p):
     await fresh(pg, ["gs.webm"])
     await pg.click('[data-testid="insp-video"]'); await pg.wait_for_timeout(200)
     secs = await E("()=>[...document.querySelectorAll('.inspector .isec')].map(s=>s.dataset.sec)")
-    chk("the clip settings have a Background & cut-out section (before Effects)", "bk" in secs and secs.index("bk") == secs.index("fx") - 1, secs)
+    chk("the clip settings have a Background & cut-out section (before Effects)", "bk" in secs and secs.index("bk") < secs.index("fx") and secs[secs.index("bk") + 1] in ("ex", "fx"), secs)
     await show(pg, 1.0); before = await E(PIX, [0.06, 0.1])
     await pg.locator('[data-testid="bk-key"]').scroll_into_view_if_needed(); await pg.click('[data-testid="bk-key"]'); await pg.wait_for_selector('[data-testid="bk-keyctl"]', timeout=15000)
     k = await E("()=>{const c=(" + PERSON + ")();return c.effects.find(e=>e.type==='key')}")

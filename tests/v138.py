@@ -218,7 +218,8 @@ def deploy_side():
         "out of credits — it refused 3 request(s)" in need and "customers were not charged" in need and "2 film part(s) stopped" in need and "Top up the engine account" in need and "Test all" in need, need[:900])
     chk("check-up: EACCES explained (an update moment, nothing to do from v138); the engine's own failures counted; the site's own mark read", "1 time(s) the site couldn't open its own folder" in need and "Nothing to do" in need
         and "failed on its own side 1 time(s)" in need and "out of credits since 30 min ago · 4 job(s) failed" in need and "Out of credits — top up the engine account" in need and t.rstrip().endswith("Done — nothing was changed."), need[:900])
-    shims(BIN3, {"journalctl": "exit 0", "systemctl": "exit 0", "curl": "printf 000", "ffmpeg": "exit 0"}); open(APP3 + "/data/db.json", "w").write('{"users":{}}')
+    shims(BIN3, {"journalctl": "exit 0", "systemctl": "exit 0", "curl": "printf 000", "ffmpeg": "exit 0", "rclone": "exit 0"}); open(APP3 + "/data/db.json", "w").write('{"users":{}}')
+    open(APP3 + "/.env", "a").write("BACKUP_RCLONE_REMOTE=gdrive:nooi-backups\n")   # (v289: all is well only when backups also leave the server)
     r = subprocess.run(["bash", ROOT + "/deploy/doctor.sh"], env=dict(os.environ, PATH=BIN3 + ":" + os.environ["PATH"], APP=APP3), capture_output=True, text=True, timeout=120)
     chk("check-up: when all is well it says so", "✓ Nothing above needs you." in r.stdout, r.stdout[-500:])
 

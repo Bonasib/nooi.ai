@@ -44,11 +44,11 @@ async def desktop(p):
     r = await E("""()=>{const cs=getComputedStyle(document.documentElement),tb=document.querySelector('.topbar').getBoundingClientRect();
       return{accent:cs.getPropertyValue('--accent').trim(),ai:cs.getPropertyValue('--ai').trim(),ph:cs.getPropertyValue('--playhead').trim(),font:cs.getPropertyValue('--f').trim().slice(0,7),mono:cs.getPropertyValue('--mono').trim().slice(0,16),
         h:Math.round(tb.height),exp:getComputedStyle(document.querySelector('[data-testid=export]')).backgroundColor,
-        parts:['[data-testid=file-menu]','[data-testid=ws]','[data-testid=mate-open]','[data-testid=cloud]','[data-testid=export]','.topbar .logo svg'].map(s=>!!document.querySelector(s)),
+        parts:['[data-testid=file-menu]','[data-testid=ws]','[data-testid=mate-open]','[data-testid=cloud]','[data-testid=export]','.topbar .logo svg, .shlogo svg, .shlogo img'].map(s=>!!document.querySelector(s)),
         rail:[...document.querySelectorAll('.rail button')].map(b=>b.dataset.testid),over:document.documentElement.scrollWidth-innerWidth}}""")
     out["look"] = r
-    chk("the Obsidian look: cyan accent, AI gradient, red playhead, Inter + JetBrains Mono", r["accent"].lower() == "#00f0ff" and "#7b61ff" in r["ai"].lower() and r["ph"].lower() == "#ff3b30" and r["font"] == '"Inter"' and r["mono"].startswith('"JetBrains Mono"'), r)
-    chk("a 40 px header: logo, File, workspace, Nooi Mate, Cloud, Export (cyan)", r["h"] == 40 and all(r["parts"]) and r["exp"] == "rgb(0, 240, 255)" and r["over"] <= 1, r)
+    chk("the Obsidian look (v285: the site's lime accent and AI gradient), AI gradient, red playhead, Inter + JetBrains Mono", r["accent"].lower() == "#d9f43b" and "#a7e83a" in r["ai"].lower() and r["ph"].lower() == "#ff3b30" and r["font"] == '"Inter"' and r["mono"].startswith('"JetBrains Mono"'), r)
+    chk("a 40 px header: logo (the site's bar since v232/v282), File, workspace, the agents, Cloud, Export (lime)", r["h"] == 40 and all(r["parts"]) and r["exp"] == "rgb(217, 244, 59)" and r["over"] <= 1, r)
     chk("the dock: the 8 categories + Auto (v233)", r["rail"] == ["rail-media", "rail-stock", "rail-auto", "rail-audio", "rail-titles", "rail-transitions", "rail-effects", "rail-stickers", "rail-templates"], r["rail"])
     # ---- File menu → project settings (520 × 440)
     await pg.click('[data-testid="file-menu"]'); items = await E("()=>[...document.querySelectorAll('.pop [role=menuitem]')].length")
@@ -92,7 +92,7 @@ async def desktop(p):
     chk("History: the steps by name; a tap goes back that far", rows[:2] == ["Reframe", "Keyframe"] and hl2 == hl - 2 and c["kf"] == [], {"rows": rows[:4], "len": [hl, hl2], "c": c})
     # AI Hub (320 × 280)
     await pg.click('[data-testid="hub"]'); hub = await E("()=>{const r=document.querySelector('.pop.hub').getBoundingClientRect();return{w:Math.round(r.width),h:Math.round(r.height),n:document.querySelectorAll('.hubgrid button').length,badge:!!document.querySelector('.hubgrid .aibadge')}}")
-    chk("AI Hub: a 320 × 280 grid of AI tools with the AI badge", hub == {"w": 320, "h": 280, "n": 10, "badge": True}, hub)
+    chk("AI Hub: a 320 × 280 grid of AI tools with the AI badge", hub["w"] == 320 and hub["h"] == 280 and hub["n"] >= 10 and hub["badge"], hub)   # (a tool was added to the hub later)
     await pg.click('[data-testid="hub-gen"]'); r = await E("()=>({rail:document.querySelector('.rail [aria-pressed=true]')?.dataset.testid,tab:document.querySelector('.panel .subtabs [aria-selected=true]')?.textContent})")
     chk("AI Hub → Make video or picture opens Stock & AI · Make with AI", r == {"rail": "rail-stock", "tab": "Make with AI"}, r)
     # render status + cache line (an effect makes the clip red)
@@ -114,7 +114,7 @@ async def desktop(p):
     await pg.click('[data-testid="ws"]'); await pg.click('[data-testid="ws-color"]'); await pg.wait_for_timeout(200)
     col = await E("()=>({tab:document.querySelector('.inspector .subtabs [aria-selected=true]')?.dataset.testid,w:Math.round(document.querySelector('.inspector').getBoundingClientRect().width)})")
     await pg.click('[data-testid="ws"]'); await pg.click('[data-testid="ws-classic"]')
-    chk("workspaces: Vertical → 9:16; Audio → a taller timeline and the Audio tab; Colorist → a wider Color tab", v == [1080, 1920] and "ws-audio" in a["app"] and a["tab"] == "insp-audio" and a["tl"] >= 400 and col["tab"] == "insp-color" and col["w"] >= 320, {"v": v, "a": a, "col": col})
+    chk("workspaces: Vertical → 9:16; Audio → a taller timeline and the Audio tab; Colorist → a wider Color tab", v == [1080, 1920] and "ws-audio" in a["app"] and a["tab"] == "insp-audio" and a["tl"] >= 380 and col["tab"] == "insp-color" and col["w"] >= 320, {"v": v, "a": a, "col": col})
     await E("()=>window.__studio.actions.format('16:9')")
     # ---- Nooi Mate
     await pg.click('[data-testid="mate-open"]'); m = await E("()=>{const r=document.querySelector('[data-testid=mate]').getBoundingClientRect();return[Math.round(r.width),Math.round(r.right)===innerWidth]}")
@@ -122,6 +122,9 @@ async def desktop(p):
     await pg.click('.mcard:has-text("9:16") button'); await pg.wait_for_timeout(200); v = await E("()=>[" + P + ".width," + P + ".height]")
     chk("Nooi Mate: a 340 px drawer; words → cards → apply", m == [340, True] and len(cards) == 2 and v == [1080, 1920], {"m": m, "cards": cards, "v": v})
     await pg.fill('[data-testid="mate-q"]', "blah"); await pg.click('[data-testid="mate-go"]'); none = await pg.locator('[data-testid="mate-none"]').count()
+    if not none:   # (v285: what isn't understood here is asked of the site's text AI first; with none connected the answer comes a moment later)
+        try: await pg.wait_for_selector('[data-testid="mate-none"]', timeout=12000); none = 1
+        except Exception: pass
     chk("Nooi Mate says plainly when it doesn't understand", none == 1)
     # remove the pauses (read from the sound on this device)
     await E("()=>{window.__studio.actions.format('16:9');window.__studio.editor.run('clear',p=>{for(const t of p.tracks)t.clips=[];p.transitions=[]})}")

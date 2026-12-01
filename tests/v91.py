@@ -244,7 +244,7 @@ async def world(b):
     ok(not errs, f"{tag}: page errors {errs[:3]}"); await ctx.close()
 
 CARDS = """()=>{const vis=e=>{const r=e.getBoundingClientRect();if(r.width<2||r.height<2)return false;const c=getComputedStyle(e);return c.visibility!=='hidden'&&c.display!=='none'&&+c.opacity>0.05};
- const bs=[...document.querySelectorAll('#main button,#main a.btn,#main [role=button]')].filter(vis),over=[];
+ const bs=[...document.querySelectorAll('#main button,#main a.btn,#main [role=button]')].filter(vis).filter(b=>!b.closest('.st285')),over=[];   /* (v285: the crew stage's agents stand shoulder to shoulder on purpose) */
  // (v98: the docked prompt bar floats over the gallery on purpose; a chip in the bar's sideways-scrolling row counts only where it can be seen)
  const rc=e=>{const r=e.getBoundingClientRect(),sc=e.closest('.cz98b .opt93');if(!sc)return r;const c=sc.getBoundingClientRect();return {left:Math.max(r.left,c.left),right:Math.min(r.right,c.right),top:Math.max(r.top,c.top),bottom:Math.min(r.bottom,c.bottom)}};
  for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const a=bs[i],b=bs[j];if(a.contains(b)||b.contains(a))continue;if(!!a.closest('.dock98')!==!!b.closest('.dock98'))continue;const A=rc(a),B=rc(b);
