@@ -251,14 +251,7 @@
   "signInBtn": "Sign in",
   "next2": "Coming in Phase 2",
   "soon": {
-   "captions": "Automatic captions (Arabic + English)",
    "t2v": "Text / image to video clips on the timeline",
-   "prompt": "Edit by asking (\"remove the first 3 seconds…\")",
-   "bg": "Background removal",
-   "smartcut": "Smart cut (silences, filler words)",
-   "reframe": "Auto reframe for vertical",
-   "voice": "AI voice-over per character",
-   "music": "AI music from a mood",
    "match": "Colour match from a picture"
   },
   "join": "Merge into one clip (the join can't be seen)",
@@ -1281,5 +1274,27 @@
   "voice": "Voice changer",
   "wheels": "Colour wheels",
   "wheelsHint": "Drag a dot towards a colour to tint the shadows, midtones or highlights; the slider under it makes that range brighter or darker. Double-click a wheel to reset it."
+ },
+ "vx": {
+  "title": "AI voice-over",
+  "ph": "Type what is said. Two people? Write each line as  Name: words",
+  "voice": "Voice",
+  "auto": "Pick for me",
+  "hear": "Hear this voice",
+  "hint": "Written for the ear and spoken by a natural voice, then placed at the playhead on a sound track. (laughs), (sighs) and similar cues are performed.",
+  "make": "Make the voice-over",
+  "empty": "Type what should be said first",
+  "name": "AI voice-over",
+  "added": "Voice-over added · {{s}} s",
+  "paid": "{{n}} credits",
+  "sign": "Sign in to make an AI voice-over.",
+  "off": "AI voice-over needs the nooi server — open the editor on nooi.ai.",
+  "engine": "The voice engine isn't connected yet.",
+  "g": {
+   "f": "woman",
+   "m": "man",
+   "n": "neutral"
+  },
+  "free": "free for you"
  }
 }

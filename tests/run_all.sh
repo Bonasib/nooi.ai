@@ -284,3 +284,4 @@ echo "▶ v293: found making a reel in nooi Studio — the Blur effect really bl
 echo "▶ v294: trend videos made in nooi Studio — a real beat tracker (tempo, even beats), one clip per beat on the beat, soft cuts skip one-beat clips, reframe every clip, keyframed colour / effect amounts / letter spacing, cinema bars that close the frame"; python3 tests/v294.py
 echo "▶ v295: smooth slow motion in the export (neighbouring frames mixed), loudness evened for posting (−14 LUFS, peak −1 dB), reframed clips not called outside the picture"; python3 tests/v295.py
 echo "▶ v296: a fast montage plays without stopping at every cut (next clips parked on their first frame), the export draws while it encodes and mixes the sound meanwhile"; python3 tests/v296.py
+echo "▶ v297: AI voice-over in nooi Studio (Audio): typed words, a voice per speaker, the price first, placed at the playhead"; python3 tests/v297.py

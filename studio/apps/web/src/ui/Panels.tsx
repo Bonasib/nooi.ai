@@ -1,4 +1,5 @@
 // The rail and its panels: Media (the library), Audio, Text, Captions, Effects (+ transitions), Color, AI.
+import { AiVoice } from "./Voice297";
 import { useTranslation } from "react-i18next";
 import { CodeMusic } from "./Music";
 import { useEffect, useRef, useState } from "react";
@@ -150,6 +151,7 @@ function AudioPanel() {
   };
   return (<>
     <div className="addrow"><Btn icon={rec === "rec" ? "pause" : "mic"} pressed={rec !== "idle"} onClick={voiceOver} testid="voiceover">{rec === "rec" ? t("audio.stop") : t("audio.voiceover")}</Btn><Btn icon="beat" onClick={findBeats} testid="beats">{t("audio.findBeats")}</Btn></div>
+    <span className="ns-lbl">{t("vx.title")}</span><AiVoice />
     <span className="ns-lbl">{t("audio.ducking")}</span>
     <label className="row"><input type="checkbox" checked={p.ducking.enabled} onChange={(e) => A.run("ducking", (d) => { d.ducking.enabled = e.target.checked; if (!d.ducking.voiceTracks.length) { const v = d.tracks.filter((x) => x.kind === "audio")[1] || d.tracks.find((x) => x.kind === "audio"); if (v) d.ducking.voiceTracks = [v.id]; } })} /> {t("audio.duckOn")}</label>
     {p.ducking.enabled && <>
