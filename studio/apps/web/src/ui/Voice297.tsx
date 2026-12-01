@@ -10,21 +10,15 @@ import * as A from "../actions";
 import { api } from "../api";
 import { at } from "../site";
 import { importFiles, sitePath } from "../media/library";
+import { speakerLines } from "@nooi/editor-core";
 import { scriptCaptions } from "./Auto";
 
 type V = { id: string; name: string; gender: string; age?: string; tone?: string; sample?: string };
 type Lib = { ready: boolean; voices: V[]; per900: number; staff: boolean };
 const AR = /[؀-ۿ]/;
 
-/** "Name: words" lines → speakers in order of first appearance; plain lines are speaker 0 */
-export function linesOf(text: string) {
-  const who: string[] = []; const out: { text: string; speaker: number }[] = [];
-  for (const raw of text.split(/\n+/)) { const s = raw.trim(); if (!s) continue;
-    const m = s.match(/^([^:：\s][^:：]{0,24})[:：]\s*(.+)$/);
-    if (m && !/^https?$/i.test(m[1])) { let i = who.indexOf(m[1].trim()); if (i < 0) { who.push(m[1].trim()); i = who.length - 1; } out.push({ text: m[2], speaker: i }); }
-    else out.push({ text: s, speaker: 0 }); }
-  return { lines: out, who };
-}
+/** "Name: words" lines → speakers (v302: in editor-core; "Firstly:", "أولاً:", "Step 2:" are labels said aloud, not names) */
+export const linesOf = speakerLines;
 
 export function AiVoice() {
   const { t } = useTranslation(); const lang = useUI((s) => s.lang);
