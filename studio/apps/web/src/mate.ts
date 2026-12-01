@@ -187,7 +187,9 @@ export async function onBeats310(kind: "shake" | "punch"): Promise<number> {
 }
 /** the music's low end raised (+6 dB) — or `db` */
 export function bass310(db = 6): number {
-  const ids = editor.project.tracks.filter((tr) => tr.kind === "audio").flatMap((tr) => tr.clips).filter((c) => c.type === "media" && editor.project.assets[(c as MediaClip).asset]?.kind === "audio").map((c) => c.id);
+  const all = editor.project.tracks.filter((tr) => tr.kind === "audio").flatMap((tr) => tr.clips).filter((c) => c.type === "media" && editor.project.assets[(c as MediaClip).asset]?.kind === "audio");
+  // (v311) the music, not the whooshes: the sounds of 3 s and more (else the longest)
+  const beds = all.filter((c) => c.dur >= 3); const ids = (beds.length ? beds : all.sort((a, b) => b.dur - a.dur).slice(0, 1)).map((c) => c.id);
   if (!ids.length) return 0;
   A.run("bass boost", (p) => { for (const id of ids) { const g = C.findClip(p, id); if (!g || g.clip.type !== "media") continue; const m = g.clip as MediaClip;
     const x = m.afx ? { ...m.afx, eq: [...m.afx.eq] as [number, number, number] } : { eq: [0, 0, 0] as [number, number, number], voice: "none", comp: false }; x.eq[0] = db; m.afx = x; } });
