@@ -16,7 +16,7 @@ import { isZip, makePack, openPack } from "../media/pack";
 import { saveFile } from "../engine/native";
 import { NATIVE, at } from "../site";
 import { Modal } from "./Dialogs";
-import { understand, askAI285 } from "../mate";
+import { understandAll, askAI285 } from "../mate";
 import type { Card } from "../mate";
 
 const tr = (k: string, o?: Record<string, unknown>) => i18n.t(k, o) as string;
@@ -169,14 +169,16 @@ export function CloudButton() {
 const EXAMPLES = ["mate.ex1", "mate.ex2", "mate.ex3", "mate.ex4", "mate.ex5"];
 export function MateDrawer() {
   const { t } = useTranslation(); const open = useUI((s) => s.mate); const [q, setQ] = useState(""); const [cards, setCards] = useState<Card[] | null>(null); const [done, setDone] = useState<Record<number, boolean>>({}); const [busy, setBusy] = useState(-1);
-  const [thinking, setThinking] = useState(false); const [byAI, setByAI] = useState(false);
+  const [thinking, setThinking] = useState(false); const [byAI, setByAI] = useState(false); const [missed, setMissed] = useState<string[]>([]);
   // v285: a floating agents button on every layout (phone, tablet, computer) — the client types what they want and the agents do it
   if (!open) return <button type="button" className="agfab285" onClick={() => ui.set({ mate: true })} aria-label={t("mate.title")} title={t("mate.title")} data-testid="mate-fab"><Icon name="sparkle" size={20} /></button>;
   const ask = async (s = q) => {
-    setQ(s); setDone({}); setByAI(false); const local = understand(s, t); setCards(local);
-    if (local.length || !s.trim()) return;
+    setQ(s); setDone({}); setByAI(false); const { cards: local, missed: miss } = understandAll(s, t); setCards(local); setMissed(miss);
+    if (!s.trim() || !miss.length) return;
+    // (v305) the parts the device couldn't read go to the text AI; its steps join the plan, and what stays unread is said
     setThinking(true);
-    try { const ai = await askAI285(s, t, (path, o) => api.req(path, o)); if (ai.length) { setCards(ai); setByAI(true); } } catch { /* no text AI or signed out: the local answer stands */ }
+    try { const ai = await askAI285(local.length ? miss.join("، ") : s, t, (path, o) => api.req(path, o));
+      if (ai.length) { const have = new Set(local.map((c) => c.title)); setCards([...local, ...ai.filter((c) => !have.has(c.title))]); setByAI(true); setMissed([]); } } catch { /* no text AI or signed out: the local answer stands */ }
     setThinking(false);
   };
   const apply = async (c: Card, i: number) => { setBusy(i); try { await c.run(); setDone((d) => ({ ...d, [i]: true })); toast(t("mate.applied"), "ok"); } catch { toast(t("mate.failed"), "warn"); } setBusy(-1); };
@@ -194,6 +196,7 @@ export function MateDrawer() {
         {cards == null && <div className="chips">{EXAMPLES.map((k) => <button key={k} type="button" className="chip" onClick={() => ask(t(k))}>{t(k)}</button>)}</div>}
         {thinking && <p className="hint busy" data-testid="mate-thinking">{t("mate.asking")}</p>}
         {cards != null && !cards.length && !thinking && <p className="hint" data-testid="mate-none">{t("mate.none")}</p>}
+        {cards != null && cards.length > 0 && missed.length > 0 && !thinking && <p className="hint warn" dir="auto" data-testid="mate-missed">{t("mate.missed", { list: missed.map((m) => "«" + m.slice(0, 60) + "»").join(" · ") })}</p>}
         {cards != null && cards.length > 1 && <Btn icon="play" primary disabled={busy >= 0 || cards.every((_c, i) => done[i])} onClick={applyAll} testid="mate-all">{t("mate.doAll")}</Btn>}
         {cards?.map((c, i) => <div key={i} className={"mcard" + (done[i] ? " done" : "")} data-testid={"mate-card-" + i}>
           <span>{c.title}</span>

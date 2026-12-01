@@ -3,12 +3,14 @@
 import * as C from "@nooi/editor-core";
 import type { MediaClip } from "@nooi/editor-core";
 import * as A from "./actions";
-import { editor, playerRef, ui } from "./state";
+import { editor, playerRef, toast, ui } from "./state";
 import { decodeSound, fileOf, monoOf } from "./media/library";
 
 export interface Card { title: string; detail?: string; run: () => void | Promise<void> }
 const num = (s: string, d: number) => { const m = /(\d+(?:[.,]\d+)?)/.exec(s); return m ? +m[1].replace(",", ".") : d; };
 const has = (s: string, ...w: string[]) => w.some((x) => s.includes(x));
+// (v305) a short Arabic word as a whole word (with و/ف/ب/ل in front) — "قص" must not match "يرقص", "المقاطع" isn't "اقطع"
+const word = (s: string, ...w: string[]) => w.some((x) => new RegExp("(?:^|[\\s،,.؛:!?«»\"])(?:[وفبل])?" + x + "(?:$|[\\s،,.؛:!?«»\"])").test(s));
 const nm = (list: { id: string; en: string; ar: string }[], id: string) => { const x = list.find((y) => y.id === id); return x ? (ui.get().lang === "ar" ? x.ar : x.en) : id; };
 
 // the quiet parts of the picked clip (or the main track's clips) longer than `min` seconds, as timeline ranges
@@ -44,10 +46,45 @@ export function pick285(): boolean {
   return false;
 }
 const need = (f: () => unknown) => () => { pick285(); return f() as void; };
-export function understand(text: string, t: T): Card[] {
-  const out: Card[] = [], seen = new Set<string>();
-  const parts = steps285(text); for (const part of parts.length ? parts : [text]) for (const c of understandOne(part, t)) if (!seen.has(c.title)) { seen.add(c.title); out.push(c); }
-  return out;
+export function understand(text: string, t: T): Card[] { return understandAll(text, t).cards; }
+// (v305) the steps the device couldn't read are kept, so the agents ask the text AI about those — and say which stayed unread —
+// instead of dropping them without a word ("add all the clips, make each 2 seconds" used to vanish from the plan)
+export function understandAll(text: string, t: T): { cards: Card[]; missed: string[] } {
+  const out: Card[] = [], seen = new Set<string>(), missed: string[] = [];
+  const parts = steps285(text);
+  for (const part of parts.length ? parts : [text]) { const got = understandOne(part, t); if (!got.length) missed.push(part); for (const c of got) if (!seen.has(c.title)) { seen.add(c.title); out.push(c); } }
+  return { cards: out, missed };
+}
+// (v305) "2 seconds" / "ثانيتين" / "ثلاث ثوان" → seconds
+const AR_N: [RegExp, number][] = [[/ثانيتين|ثانيتان/, 2], [/نصف ثانية/, 0.5], [/ثلاث|ثلاثة/, 3], [/أربع|اربع/, 4], [/خمس/, 5], [/ست |ستة|ست ثوان/, 6], [/سبع/, 7], [/ثمان/, 8], [/تسع/, 9], [/عشر/, 10], [/ثانية واحدة|ثانية$/, 1]];
+export function secondsIn(s: string): number | null {
+  const m = /(\d+(?:[.,]\d+)?)\s*(?:s\b|sec|second|ث|ثانية|ثوان|ثواني)/i.exec(s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))); if (m) return +m[1].replace(",", ".");
+  for (const [re, n] of AR_N) if (re.test(s)) return n;
+  return null;
+}
+const mainTrack = (p = editor.project) => p.tracks.filter((tr) => tr.kind === "video").slice(-1)[0];
+const onTimeline = (p = editor.project) => new Set(p.tracks.flatMap((tr) => tr.clips).map((c) => (c.type === "media" ? c.asset : "")));
+/** (v305) the library's pictures and videos that aren't on the timeline yet, in the order they were added, at the main track's end */
+export function addLibraryClips(): number {
+  const used = onTimeline(); const list = Object.values(editor.project.assets).filter((a) => (a.kind === "video" || a.kind === "image") && !used.has(a.id)).sort((a, b) => a.createdAt - b.createdAt);
+  if (!list.length) return 0;
+  A.run("add the clips", (p) => { let at = C.mainTrackEnd(p, "video"); const tr = mainTrack(p); for (const a of list) { const c = C.addAssetClip(p, p.assets[a.id], at, tr?.id || null); at = c.start + c.dur; } });
+  editor.select([]); return list.length;
+}
+/** (v305) every clip on the main track lasts `sec` (or less, when its video is shorter), one after another from where the first starts */
+export function eachClip(sec: number) {
+  A.run("each clip " + sec + " s", (p) => { const tr = mainTrack(p); if (!tr) return; const list = tr.clips.slice().sort((a, b) => a.start - b.start); let at = list[0]?.start ?? 0;
+    for (const c of list) { let d = sec; if (c.type === "media") { const a = p.assets[c.asset]; if (a && a.kind !== "image" && a.duration) d = Math.min(sec, Math.max(0.2, (a.duration - c.in) / (c.speed || 1))); }
+      c.start = Math.round(at * 1000) / 1000; c.dur = d; at += d; } });
+}
+/** (v305) the library's music under the video: from 0, ending with the pictures with a fade out (the playhead when there are none) */
+export function placeMusic(): boolean {
+  const used = onTimeline(); const a = Object.values(editor.project.assets).filter((x) => x.kind === "audio" && !used.has(x.id)).sort((x, y) => (y.duration || 0) - (x.duration || 0))[0];
+  if (!a) return false;
+  const vis = Math.max(0, ...editor.project.tracks.filter((tr) => tr.kind === "video").flatMap((tr) => tr.clips).map((c) => c.start + c.dur));
+  const c = A.addAsset(a, vis > 0 ? 0 : A.now()); if (!c) return false;
+  if (vis > 0) A.run("music", (q) => { const m = C.findClip(q, c.id)?.clip; if (m && m.type === "media" && m.start + m.dur > vis + 0.05) { m.dur = Math.max(0.5, vis - m.start); m.fadeOut = Math.max(m.fadeOut || 0, Math.min(2, m.dur / 4)); } });
+  return true;
 }
 // the catalogue by name — any effect, colour look, transition or motion the editor has, in English or Arabic
 function byName(s: string, list: { id: string; en: string; ar: string }[]): { id: string; en: string; ar: string } | null {
@@ -61,7 +98,7 @@ function understandOne(text: string, t: T): Card[] {
     const min = num(s, 0.4);
     cards.push({ title: t("mate.pauses", { s: min }), run: async () => { const r = await quietRanges(min); if (!r.length) return; A.run("remove pauses", (p) => { for (const [x, y] of r) C.cutRange(p, x, y); }); } });
   }
-  if (has(s, "split", "cut here", "قص", "اقطع") && !has(s, "split screen", "شاشة مقسومة", "تقسيم الشاشة")) cards.push({ title: t("mate.split"), run: need(A.split) });
+  if ((has(s, "split", "cut here") || word(s, "قص", "اقطع", "قصّ")) && !has(s, "split screen", "شاشة مقسومة", "تقسيم الشاشة")) cards.push({ title: t("mate.split"), run: need(A.split) });
   if (has(s, "teal", "orange", "تيل", "برتقالي")) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, "teal") }), run: need(() => A.applyLook("teal")) });
   if (has(s, "warm", "دافئ")) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, "warm") }), run: need(() => A.applyLook("warm")) });
   if (has(s, "black and white", "b&w", "mono", "أبيض وأسود", "ابيض واسود")) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, "mono") }), run: need(() => A.applyEffect("mono")) });
@@ -108,7 +145,13 @@ function understandOne(text: string, t: T): Card[] {
     cards.push({ title: t("mate.grid", { n: n * 2 }), run: () => (n === 1 && tall ? A.splitScreen(1, 2) : A.splitScreen(2, n)) }); }
   if (has(s, "logo", "شعار")) cards.push({ title: t("mate.logo"), run: () => ui.set({ rail: "titles", panelOpen: true }) });
   if (has(s, "caption", "subtitle", "ترجمة", "كابشن", "نص الكلام")) cards.push({ title: t("mate.caps"), run: () => ui.set({ rail: "titles", panelOpen: true }) });
-  if (has(s, "music", "موسيقى", "اغنية", "أغنية")) cards.push({ title: t("mate.music"), run: () => ui.set({ rail: "audio", panelOpen: true }) });
+  if (has(s, "music", "موسيقى", "اغنية", "أغنية")) { const au = Object.values(editor.project.assets).find((x) => x.kind === "audio" && !onTimeline().has(x.id));
+    cards.push(au ? { title: t("mate.musicAdd", { name: au.name }), run: () => { placeMusic(); } } : { title: t("mate.music"), run: () => ui.set({ rail: "audio", panelOpen: true }) }); }
+  if (has(s, "add all", "add the clips", "add clips", "add the videos", "add my clips", "to the timeline", "all the clips", "أضف المقاطع", "اضف المقاطع", "كل المقاطع", "جميع المقاطع", "الخط الزمني", "أضف الفيديوهات", "اضف الفيديوهات", "كل الملفات"))
+    cards.push({ title: t("mate.addClips"), run: () => { if (!addLibraryClips()) toast(t("mate.noClips"), "info"); } });
+  const each = secondsIn(s);
+  if (each != null && each > 0 && has(s, "each clip", "every clip", "each shot", "every shot", "كل مقطع", "كل لقطة", "كل فيديو", "المقاطع", "اللقطات"))
+    cards.push({ title: t("mate.each", { s: each }), run: () => eachClip(Math.min(60, each)) });
   if (has(s, "export", "download", "صدّر", "صدر", "تصدير", "حمّل الفيديو", "تحميل")) cards.push({ title: t("mate.export"), run: () => ui.set({ exportOpen: true }) });
   return cards;
 }
