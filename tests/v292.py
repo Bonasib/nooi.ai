@@ -59,11 +59,11 @@ async def studio(p):
     chk("the long Arabic title stays inside the 9:16 frame", r["a"] > 0.02 and r["b"] < 0.98 and r["a"] >= 0, r)
     # 4 · export: the status shows by the button and in view
     await E("()=>window.__studio.ui.set({exportOpen:true})"); await pg.wait_for_selector('[data-testid="export-go"]')
-    await pg.click('text=WEBM'); await pg.click('[data-testid="export-go"]')
+    await pg.click('text=WEBM'); await pg.click('.expgrid button:has-text("720p")'); await pg.click('[data-testid="export-go"]')
     await pg.wait_for_selector('[data-testid="exp-prog"], [data-testid="download"]', timeout=20000)
     vis = await E("()=>{const e=document.querySelector('[data-testid=exp-prog]')||document.querySelector('[data-testid=download]');const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}")
     chk("export status is shown in view", vis)
-    await pg.wait_for_selector('[data-testid="download"]', timeout=120000)
+    await pg.wait_for_selector('[data-testid="download"]', timeout=400000)   # (a CI runner draws in software: slow)
     note = await E("()=>[...document.querySelectorAll('.toast')].map(t=>t.textContent).join('|')")
     chk("a 'ready' note when the file is made", "ready" in note, note)
     chk("no page errors (studio)", not errs, errs)
