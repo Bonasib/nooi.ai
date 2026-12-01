@@ -75,4 +75,4 @@ try {
   j = await job({ kind: "video", model: "auto", prompt: "waves on a beach", dur: 5, aspect: "16:9" }); ok(seen.some((s) => s.path === "/nv/cosmos" && s.body.prompt.includes("waves")), "Admin 'video:on' → nooi Auto video on Cosmos");
   const h = await api("/v1/admin/providers/nvidia/test", {}); ok(h.d.state === "online", "provider test probes NVIDIA (" + h.d.state + ")");
 } catch (e) { fail++; console.log("✗ crashed: " + e.stack); }
-finally { srv.kill(); console.log(`${pass} passed, ${fail} failed`); fs.rmSync(D, { recursive: true, force: true }); process.exit(fail ? 1 : 0); }
+finally { srv.kill(); console.log(`${pass} passed, ${fail} failed`); await new Promise((r) => setTimeout(r, 400)); try { fs.rmSync(D, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {} process.exit(fail ? 1 : 0); }   // (v289: the server may still be writing as it stops)

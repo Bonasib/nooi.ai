@@ -60,7 +60,7 @@ async def desktop(p):
     b = await p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"]); ctx = await b.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True); pg = await ctx.new_page(); errs = []; E = pg.evaluate
     pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     await pg.goto(B + "/studio/"); await pg.wait_for_function("window.__studio&&document.querySelector('[data-testid=preview]')", timeout=20000); await pg.wait_for_timeout(1200)
-    r = await E("""()=>({rail:[...document.querySelectorAll('.rail button')].map(b=>b.dataset.testid),logo:!!document.querySelector('.topbar .logo svg'),name:!!document.querySelector('.pname'),undo:!!document.querySelector('[data-testid=undo]'),
+    r = await E("""()=>({rail:[...document.querySelectorAll('.rail button')].map(b=>b.dataset.testid),logo:!!document.querySelector('.topbar .logo svg, .shlogo svg, .shlogo img'),name:!!document.querySelector('.pname'),undo:!!document.querySelector('[data-testid=undo]'),
       k:!!document.querySelector('.kbtn'),crew:document.querySelectorAll('.crew i').length,fmt:!!document.querySelector('.fmt select'),exp:!!document.querySelector('[data-testid=export]'),
       areas:['.panel','.player','.inspector','.timeline'].map(s=>!!document.querySelector(s)),over:document.documentElement.scrollWidth-innerWidth,dir:document.documentElement.dir})""")
     chk(f"{tag}: the workspace — top bar, the rail categories (8 + Auto since v233), library · preview · inspector · timeline", r["rail"] == ["rail-media", "rail-stock", "rail-auto", "rail-audio", "rail-titles", "rail-transitions", "rail-effects", "rail-stickers", "rail-templates"] and r["logo"] and r["name"] and r["undo"] and r["k"] and r["crew"] == 4 and r["fmt"] and r["exp"] and all(r["areas"]) and r["over"] <= 1, r)
@@ -165,7 +165,8 @@ async def desktop(p):
     await pg.click('[data-testid="lang"]'); await pg.wait_for_timeout(300)
     r = await E("()=>({dir:document.documentElement.dir,tl:getComputedStyle(document.querySelector('.timeline')).direction,grid:document.querySelector('.tlgrid').dir,media:document.querySelector('[data-testid=rail-media] span').textContent,over:document.documentElement.scrollWidth-innerWidth})")
     chk(f"{tag}: Arabic mirrors the interface, the timeline still runs left to right", r["dir"] == "rtl" and r["tl"] == "ltr" and r["grid"] == "ltr" and r["media"] == "الوسائط" and r["over"] <= 1, r)
-    await pg.click('.tright .ns-btn.icon >> nth=0'); th = await E("()=>document.documentElement.dataset.theme"); chk(f"{tag}: the light theme", th == "light", th)
+    # (v232/v282: the logo and the theme button live in the site's bar above the editor)
+    await pg.click('[data-testid=site-theme]'); th = await E("()=>document.documentElement.dataset.theme"); chk(f"{tag}: the light theme", th == "light", th)
     await pg.screenshot(path=os.environ.get("SHOT219", D + "/ar.png"))
     chk(f"{tag}: no page errors", not errs, errs); await b.close()
 

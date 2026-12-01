@@ -1,2 +1,4 @@
-playwright>=1.44
-# then: python3 -m playwright install chromium
+playwright==1.63.0
+pillow>=10
+numpy>=1.26
+# then: python3 -m playwright install --with-deps chromium

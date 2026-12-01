@@ -8,7 +8,7 @@ echo "▶ syntax"; for f in server.js lib/*.js providers/*.js social/*.js; do no
 python3 - <<'PY'
 import re,subprocess,sys
 s=open("public/index.html",encoding="utf-8").read()
-open("/tmp/nooi_ui.js","w",encoding="utf-8").write(re.findall(r"<script>(.*?)</script>",s,re.S)[0])
+open("/tmp/nooi_ui.js","w",encoding="utf-8").write(max(re.findall(r"<script>(.*?)</script>",s,re.S),key=len))   # (v289: the main script — since v279 the first <script> was the small language one)
 rc=subprocess.call(["node","--check","/tmp/nooi_ui.js"])
 import collections
 js=open("/tmp/nooi_ui.js",encoding="utf-8").read()
@@ -277,3 +277,4 @@ echo "▶ v284: the owner's pictures in the pickers — lens cards, the era radi
 echo "▶ v285: brand-free lenses, the crew stage on Home, the editor in lime, the editor's agents box"; python3 tests/v285.py
 echo "▶ v286: volumetric fog, light shafts (through windows indoors, from the surface under water) and 3D clouds in the 3D World — on the device, by tier, a handful of draw calls"; python3 tests/v286.py
 echo "▶ v287: the 3D World Scene studio — pick, move, turn, size, copy, delete, undo, checkpoints, add shapes/lights/cameras/library models, chat edits + ask, camera timeline, MP4/PNG/GLB, previz → AI video"; python3 tests/v287.py
+echo "▶ v289: errors on visitors' screens (reported once each, grouped, no account or address; noise and network failures left out; 20 per address in 10 min; Admin → Security, Clear; /studio/ too) + the static gate passes"; python3 tests/v289.py | python3 -c "import sys,json;d=json.load(sys.stdin);print('fails',d['fails']);sys.exit(1 if d['fails'] else 0)"

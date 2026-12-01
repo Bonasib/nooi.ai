@@ -48,7 +48,7 @@ try {
     ["background removal · Recraft", { kind: "bg", prompt: "cut out", inputs: { bgFg: ref } }, "recraft/remove-background"],
     ["upscale · Topaz", { kind: "finish", prompt: "upscale", meta: { tool: "upscale", opt: { scale: "2x" } }, inputs: { fin: ref } }, "topaz/image-upscale"],
     ["lip-sync · Kling avatar", { kind: "lipsync", prompt: "", inputs: { lsV: ref, lsA: `http://localhost:${KPORT}/out.mp3` } }, "kling/ai-avatar-standard"],
-    ["image · Nano Banana fails → falls back to the next Kie model", { kind: "image", model: "nano", prompt: "FAILME a pear", aspect: "1:1" }, "seedream/4.5-text-to-image"],
+    ["image · Nano Banana fails → the job fails with the engine's reason (v272: no backup engine)", { kind: "image", model: "nano", prompt: "FAILME a pear", aspect: "1:1" }, "nano-banana-2"],
     ["lip-sync from a typed script (voice first)", { kind: "lipsync", prompt: "Welcome to our store", inputs: { lsV: ref } }, "kling/ai-avatar-standard"],
   ];
   const made = [];
@@ -57,12 +57,14 @@ try {
   while (Date.now() - t0 < 60000) { jobs = await Promise.all(made.map(([, id]) => api("/v1/jobs/" + id).then((r) => r.d))); if (jobs.every((j) => j.status === "done" || j.status === "failed")) break; await new Promise((r) => setTimeout(r, 1500)); }
   made.forEach(([name, , want], i) => { const j = jobs[i] || {}; const sent = seen.find((s) => (want === "mj" ? s.path === "/api/v1/mj/generate" : s.body && s.body.model === want));
     ok(!!sent, name + ": Kie received model " + want);
+    if (/fails →/.test(name)) return ok(j.status === "failed" && /Internal model error/.test(j.error || ""), name + " (" + j.status + (j.error ? " · " + j.error : "") + ")");
     ok(j.status === "done" && /\/media\//.test(j.url || ""), name + ": finished and saved to /media (" + j.status + (j.error ? " · " + j.error : "") + ")"); });
   const mj = seen.find((s) => s.path === "/api/v1/mj/generate"); ok(mj && mj.body.taskType === "mj_txt2img" && mj.body.aspectRatio === "16:9", "Midjourney request shape");
   // (v165: the avatar gets the living-face direction; the typed script goes in as the voice, never as the motion prompt)
   const av = seen.filter((s) => s.body && s.body.model === "kling/ai-avatar-standard" && /out\.mp3$/.test(s.body.input.audio_url || "")).find((s) => !/Welcome to our store/.test(s.body.input.prompt || "")), tts = seen.filter((s) => s.body && ((s.body.model === "elevenlabs/text-to-speech-multilingual-v2" && s.body.input.text === "Welcome to our store") || (s.body.model === "elevenlabs/text-to-dialogue-v3" && (s.body.input.dialogue || []).some((d) => /Welcome to our store/.test(d.text)))));   // (v165: the acted voice, Eleven v3)
   ok(tts.length === 1 && av && /out\.mp3$/.test(av.body.input.audio_url), "lip-sync from a script: ElevenLabs voice first, then the avatar uses that audio");
-  const fb = jobs[made.findIndex((m) => /falls back/.test(m[0]))] || {}; ok(fb.status === "done" && seen.some((s) => s.body?.model === "nano-banana-2" && /FAILME/.test(s.body.input.prompt)), "fallback: the failed Nano Banana job finished on Seedream instead of refunding");
+  // v272: one engine per job — a model that fails is not swapped for another; the job fails with the engine's reason, nothing charged
+  const fb = jobs[made.findIndex((m) => /fails →/.test(m[0]))] || {}; ok(fb.status === "failed" && !seen.some((s) => /FAILME/.test(s.body?.input?.prompt || "") && s.body?.model !== "nano-banana-2"), "no backup engine: the failed Nano Banana job wasn't sent to another model (" + fb.status + ")");
   const dt = await api("/v1/jobs/" + made[0][1]); ok("via" in dt.d, "owners and admins see which provider ran a job (via: " + dt.d.via + ")");
   const kl = seen.find((s) => s.body && s.body.model === "kling-2.6/image-to-video"); ok(kl && kl.body.input.image_urls && kl.body.input.image_urls[0] === ref, "Kling gets the start frame as image_urls");
   // scenes: the first picture becomes the anchor; the next shot starts from it, carries the scene rules, and is checked
@@ -91,7 +93,7 @@ try {
   const sg = await api("/v1/admin/showcase", { json: { ids: pick, force: true } }); ok(sg.status === 200 && pick.every((id) => sg.d.items.find((x) => x.id === id).status === "rendering"), "showcase: three items and one avatar started (" + (sg.d.error || sg.status) + ")");
   let sc = null; const t1 = Date.now(); while (Date.now() - t1 < 40000) { sc = (await api("/v1/showcase")).d; if ((await api("/v1/admin/showcase")).d.items.filter((x) => pick.includes(x.id)).every((x) => x.status === "done")) break; await new Promise((r) => setTimeout(r, 1500)); }
   ok(pick.filter((id) => !id.startsWith("av-")).every((id) => /\/media\//.test((sc.items.find((x) => x.id === id) || {}).url || "")) && !sc.items.some((x) => x.cat === "avatar"), "showcase: finished media saved to /media and served by /v1/showcase (avatars listed separately)");
-  const avs = (await api("/v1/avatars")).d.items || []; ok(avs.length === 1 && avs[0].id === "av-faisal" && /\/media\//.test(avs[0].url), "avatars: a made avatar is listed with its picture for the Avatar tool");
+  const avs = (await api("/v1/avatars")).d.items || []; const avf = avs.find((x) => x.id === "av-faisal"); ok(avf && /\/media\//.test(avf.url) && !avs.slice(avs.indexOf(avf) + 1).some((x) => x.group === "gatos"), "avatars: a made avatar is listed with its picture for the Avatar tool (v273/v280: after the cast and The Gatos)");
   const sv = seen.filter((x) => x.body && x.body.model === "nano-banana-pro" && /fictional person/.test(x.body.input?.prompt || "")); ok(sv.length >= 1, "avatars: made as a photoreal portrait of a fictional person");
   const xp = (await api("/v1/explore")).d.items || []; ok(!xp.some((x) => /fictional person/.test(x.prompt || "")), "avatars are not posted to Explore");
   ok(pick.filter((id) => !id.startsWith("av-")).every((id) => xp.some((x) => x.author === "nooi" && x.featured && x.prompt === sc.items.find((s) => s.id === id).prompt[0])), "showcase: each one posted to Explore as featured, with its prompt");
