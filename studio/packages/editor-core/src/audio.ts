@@ -23,6 +23,88 @@ export function beats(samples: Float32Array, rate: number, opts: { minGap?: numb
   return out;
 }
 
+// ================= (v294) a real beat tracker: the music's tempo, then one beat every period, placed on the onsets.
+// `beats()` above returns onsets (every rise in energy) — on a 128 BPM track it gave 309 uneven "beats" (snares, hi-hats, the
+// melody) where there are 264 evenly spaced ones, so cuts on its grid drifted off the music. This follows Ellis 2007:
+// an onset-strength envelope (log-energy flux, 100 per second, the low end weighted for the kick) → its autocorrelation over
+// 60–200 BPM with a preference for ~120 BPM (the octave errors of autocorrelation) → dynamic programming that picks onsets
+// one period apart, allowing a little drift (live music), traced back from the strongest end.
+export interface BeatTrack { bpm: number; beats: number[]; strength: number[] }
+const ENV_RATE = 100;
+function onsetEnvelope(samples: Float32Array, rate: number, bassOnly = false): Float32Array {
+  const hop = Math.max(1, Math.round(rate / ENV_RATE)), win = hop * 2, n = Math.max(0, Math.floor((samples.length - win) / hop) + 1);
+  // a one-pole low-pass (~150 Hz) for the kick and bass, beside the full band
+  const a = Math.exp((-2 * Math.PI * 150) / rate); let lp = 0; const low = new Float32Array(samples.length);
+  for (let i = 0; i < samples.length; i++) { lp = (1 - a) * samples[i] + a * lp; low[i] = lp; }
+  const full = new Float32Array(n), bass = new Float32Array(n);
+  for (let k = 0; k < n; k++) { let s = 0, b = 0; const i0 = k * hop; for (let j = i0; j < i0 + win; j++) { s += samples[j] * samples[j]; b += low[j] * low[j]; } full[k] = Math.log(1e-9 + s / win); bass[k] = Math.log(1e-9 + b / win); }
+  const env = new Float32Array(n);
+  for (let k = 1; k < n; k++) env[k] = (bassOnly ? 0 : Math.max(0, full[k] - full[k - 1])) + 1.5 * Math.max(0, bass[k] - bass[k - 1]);
+  // take away the slow trend (a 1 s moving mean) and smooth a little (3 frames)
+  const out = new Float32Array(n), W = ENV_RATE / 2; let acc = 0;
+  const pre = new Float32Array(n + 1); for (let k = 0; k < n; k++) pre[k + 1] = pre[k] + env[k];
+  for (let k = 0; k < n; k++) { const lo = Math.max(0, k - W), hi = Math.min(n, k + W); acc = (pre[hi] - pre[lo]) / (hi - lo); out[k] = Math.max(0, env[k] - acc); }
+  const sm = new Float32Array(n); for (let k = 0; k < n; k++) sm[k] = (out[Math.max(0, k - 1)] + 2 * out[k] + out[Math.min(n - 1, k + 1)]) / 4;
+  let sd = 0; for (let k = 0; k < n; k++) sd += sm[k] * sm[k]; sd = Math.sqrt(sd / Math.max(1, n)) || 1;
+  for (let k = 0; k < n; k++) sm[k] /= sd;
+  return sm;
+}
+/** the tempo in beats per minute (60–200), from the onset envelope's autocorrelation with a soft preference for ~120 BPM */
+export function tempoOf(env: Float32Array, envRate = ENV_RATE): number {
+  const n = env.length; if (n < envRate * 2) return 120;
+  const lagLo = Math.floor((60 * envRate) / 200), lagHi = Math.min(n - 1, Math.ceil((60 * envRate) / 60));
+  const acN = Math.min(n - 1, lagHi * 4 + 2), ac = new Float32Array(acN + 2);   // up to 4× the longest lag: every candidate gets its whole comb
+  for (let L = 1; L <= acN; L++) { let s = 0; for (let i = L; i < n; i++) s += env[i] * env[i - L]; ac[L] = s / (n - L); }
+  const at = (x: number) => { const i = Math.floor(x), f = x - i; return i + 1 < ac.length ? ac[i] * (1 - f) + ac[i + 1] * f : 0; };
+  let best = 0, bestL = (60 * envRate) / 120;
+  for (let L = lagLo; L <= lagHi; L++) {
+    // the lag and its multiples agree (a comb), weighted by a log-normal prior centred on 120 BPM (one octave wide)
+    let s = 0; for (let m = 1; m <= 4 && L * m <= acN; m++) s += at(L * m) / m;
+    const bpm = (60 * envRate) / L, w = Math.exp(-0.5 * Math.pow(Math.log2(bpm / 120) / 0.9, 2));
+    if (s * w > best) { best = s * w; bestL = L; }
+  }
+  // refine between whole lags (parabola through the neighbours) for a tempo better than ±1 BPM
+  const y0 = at(bestL - 1), y1 = at(bestL), y2 = at(bestL + 1), den = y0 - 2 * y1 + y2;
+  const Lf = den < 0 ? bestL + Math.max(-0.5, Math.min(0.5, (0.5 * (y0 - y2)) / den)) : bestL;
+  return Math.round(((60 * envRate) / Lf) * 100) / 100;
+}
+/** beats one period apart, placed on the onsets (dynamic programming; `tight` is how strongly the period is kept) */
+export function beatTrack(samples: Float32Array, rate: number, opts: { bpm?: number; tight?: number } = {}): BeatTrack {
+  let ms = 0; for (let i = 0; i < samples.length; i += 7) ms += samples[i] * samples[i]; ms /= Math.max(1, samples.length / 7);
+  if (Math.sqrt(ms) < 1e-4) return { bpm: 0, beats: [], strength: [] };   // silence
+  const env = onsetEnvelope(samples, rate), n = env.length; if (n < ENV_RATE) return { bpm: 0, beats: [], strength: [] };
+  // the tempo from the low end (the kick and the bass keep the beat; hi-hats on the 8ths double it), checked against the full band
+  const tb = tempoOf(onsetEnvelope(samples, rate, true)), tf = tempoOf(env);
+  const bpm = opts.bpm || (Math.abs(tb - tf) / tf < 0.04 || Math.abs(tb * 2 - tf) / tf < 0.04 || Math.abs(tb / 2 - tf) / tf < 0.04 ? tb : tf);
+  const P = (60 * ENV_RATE) / bpm, tight = opts.tight ?? 100;
+  const score = new Float64Array(n), from = new Int32Array(n).fill(-1);
+  const lo = Math.round(P / 2), hi = Math.round(P * 2);
+  for (let t = 0; t < n; t++) {
+    let bestS = 0, bestJ = -1;
+    for (let d = lo; d <= hi && d <= t; d++) { const j = t - d, pen = -tight * Math.pow(Math.log(d / P), 2), s = score[j] + pen; if (bestJ < 0 || s > bestS) { bestS = s; bestJ = j; } }
+    score[t] = env[t] + (bestJ >= 0 && bestS > 0 ? bestS : 0); from[t] = bestJ >= 0 && bestS > 0 ? bestJ : -1;
+  }
+  // end on the best-scoring frame within the last period, then follow the chain back
+  let end = n - 1, top = -Infinity; for (let t = Math.max(0, n - Math.ceil(P)); t < n; t++) if (score[t] > top) { top = score[t]; end = t; }
+  const idx: number[] = []; for (let t = end; t >= 0; t = from[t]) { idx.push(t); if (from[t] < 0) break; }
+  idx.reverse();
+  // each beat between frames: the onset peak's own position (a parabola through it and its neighbours)
+  let pos = idx.map((k) => { const y0 = env[Math.max(0, k - 1)], y1 = env[k], y2 = env[Math.min(n - 1, k + 1)], d = y0 - 2 * y1 + y2; return d < 0 ? k + Math.max(-0.5, Math.min(0.5, (0.5 * (y0 - y2)) / d)) : k; });
+  // evenly spaced like the music: each beat moved onto a straight line fitted through its neighbours (±4 beats) — the tempo may
+  // still drift slowly, but no beat jumps a frame early or late
+  pos = pos.map((_, i) => { const a = Math.max(0, i - 4), b = Math.min(pos.length - 1, i + 4); let sx = 0, sy = 0, sxx = 0, sxy = 0, m = 0;
+    for (let j = a; j <= b; j++) { sx += j; sy += pos[j]; sxx += j * j; sxy += j * pos[j]; m++; } const den = m * sxx - sx * sx; if (m < 3 || !den) return pos[i];
+    const k = (m * sxy - sx * sy) / den, c = (sy - k * sx) / m; return k * i + c; });
+  // the chain may start late (a quiet intro) or stop early: extend it one period at a time while it stays inside the music
+  const step = pos.length > 1 ? (pos[pos.length - 1] - pos[0]) / (pos.length - 1) : P;
+  while (pos.length && pos[0] - step >= 0) pos.unshift(pos[0] - step);
+  while (pos.length && pos[pos.length - 1] + step <= n - 1) pos.push(pos[pos.length - 1] + step);
+  const hop = Math.max(1, Math.round(rate / ENV_RATE)), sec = hop / rate;
+  const beats = pos.map((k) => Math.round((k * sec + sec) * 1000) / 1000);   // + one hop: the flux is measured at the end of its window
+  const strength = pos.map((x) => { const k = Math.round(x); let m = 0; for (let j = Math.max(0, k - 2); j <= Math.min(n - 1, k + 2); j++) m = Math.max(m, env[j]); return Math.round(m * 1000) / 1000; });
+  return { bpm: Math.round((60 / (step * sec)) * 10) / 10, beats, strength };
+}
+
 // loud spans (speech) — for ducking music under a voice, and later for cutting silences
 export function loudSpans(samples: Float32Array, rate: number, opts: { threshold?: number; minSilence?: number; pad?: number } = {}): [number, number][] {
   const th = opts.threshold ?? 0.02, minSil = opts.minSilence ?? 0.35, pad = opts.pad ?? 0.08, hop = Math.round(rate / 50);

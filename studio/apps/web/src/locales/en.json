@@ -147,7 +147,8 @@
   "animOut": "Going out",
   "animDur": "Length",
   "effects": "Text effects",
-  "fontsHint2": "{{n}} fonts for Arabic, English, Spanish, French, Russian, Japanese, Korean, Chinese, Hindi, Hebrew and Thai — in each title's settings (Font), each shown in its own letters."
+  "fontsHint2": "{{n}} fonts for Arabic, English, Spanish, French, Russian, Japanese, Korean, Chinese, Hindi, Hebrew and Thai — in each title's settings (Font), each shown in its own letters.",
+  "spacing": "Letter spacing"
  },
  "cap": {
   "hint": "Write one caption per line (or bring an .srt / .vtt file). Each line becomes a caption from the playhead.",
@@ -849,7 +850,7 @@
   "pauses": "Remove the pauses",
   "pausesD": "The quiet parts (over half a second) of the main track are taken out.",
   "beat": "Cut to the beat",
-  "beatD": "The music's beats are found and every cut is moved onto a beat.",
+  "beatD": "The music's tempo and beats are found and the cuts land on them — one clip per beat, per bar or per 8th, or each clip ending on its last beat.",
   "captions": "Auto captions",
   "captionsD": "What is said is heard and placed as captions at its moment.",
   "reframe": "Auto reframe",
@@ -868,14 +869,14 @@
    "noMusic": "Add music on a sound track first.",
    "noBeats": "No clear beat was found in the music.",
    "noClips": "Nothing to change on the timeline.",
-   "beat": "{{n}} cuts moved onto the beat ({{b}} beats found).",
+   "beat": "{{n}} cuts on the beat ({{b}} beats, {{bpm}} BPM).",
    "reframe": "{{n}} clips filled to {{a}}.",
    "color": "{{n}} clips balanced.",
    "noDuck": "It needs music and a voice (the video's sound or a voice track).",
    "duck": "The music now lowers under {{n}} voice track(s).",
    "noSound": "No sound to even out.",
    "loud": "{{n}} clips evened out.",
-   "trans": "{{n}} soft cuts added.",
+   "trans": "{{n}} soft cuts added; {{k}} short clips kept as hard cuts.",
    "noCuts": "No cuts to soften.",
    "noWords": "No words were heard.",
    "captions": "{{n}} captions placed.",
@@ -892,7 +893,12 @@
    "8ths": "8ths"
   },
   "shorts": "Long video → shorts",
-  "shortsD": "The moments worth posting on their own (20–60 s, starting on a hook, ending on a full sentence) — each made its own 9:16 edit with captions."
+  "shortsD": "The moments worth posting on their own (20–60 s, starting on a hook, ending on a full sentence) — each made its own 9:16 edit with captions.",
+  "each": "Each clip",
+  "e": {
+   "step": "One step",
+   "fit": "Keep its length"
+  }
  },
  "isec": {
   "transform": "Position & size",
@@ -1057,7 +1063,8 @@
   "how": "Picture",
   "follow": "Follow the person",
   "middle": "Keep the middle",
-  "done": "Changed to {{a}}; the picture follows the person in {{n}} clip(s)."
+  "done": "Changed to {{a}}; the picture follows the person in {{n}} clip(s).",
+  "filled": "{{n}} more clips fill the frame, kept in the middle (no person to follow)."
  },
  "chk": {
   "for": "Posting on",

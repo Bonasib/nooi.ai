@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { DragEvent } from "react";
 import { Btn, Icon, Slider } from "@nooi/ui";
 import { setTrackDuck } from "../actions278";
-import { EFFECTS, FONTS, LOOKS, TEXT_TEMPLATES, TRANSITIONS, beats, uid } from "@nooi/editor-core";
+import { EFFECTS, FONTS, LOOKS, TEXT_TEMPLATES, TRANSITIONS, beatTrack, uid } from "@nooi/editor-core";
 import type { Asset } from "@nooi/editor-core";
 import { editor, toast, ui, useProject, useUI, playerRef, autosave } from "../state";
 import type { Rail } from "../state";
@@ -144,9 +144,9 @@ function AudioPanel() {
   const findBeats = async () => {
     const c = A.sel1(); const a = c?.type === "media" ? p.assets[c.asset] : sounds[0]; if (!a) { toast(t("audio.pickMusic"), "info"); return; }
     const b = await fileOf(a); const ab = b && await decodeSound(b); if (!ab) { toast(t("audio.cantRead"), "warn"); return; }
-    const raw = beats(monoOf(ab), ab.sampleRate); const off = c?.type === "media" ? c.start - c.in / c.speed : 0;
+    const tb = beatTrack(monoOf(ab), ab.sampleRate), raw = tb.beats; const off = c?.type === "media" ? c.start - c.in / c.speed : 0;
     A.run("beats", (d) => { d.beats = raw.map((x) => Math.round((off + x / (c?.type === "media" ? c.speed : 1)) * 1000) / 1000).filter((x) => x >= 0); });
-    toast(t("audio.beats", { n: raw.length }), "ok");
+    toast(t("audio.beats", { n: raw.length }) + (tb.bpm ? " · " + tb.bpm + " BPM" : ""), "ok");
   };
   return (<>
     <div className="addrow"><Btn icon={rec === "rec" ? "pause" : "mic"} pressed={rec !== "idle"} onClick={voiceOver} testid="voiceover">{rec === "rec" ? t("audio.stop") : t("audio.voiceover")}</Btn><Btn icon="beat" onClick={findBeats} testid="beats">{t("audio.findBeats")}</Btn></div>

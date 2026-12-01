@@ -77,8 +77,11 @@ async def studio(p):
     n0 = await E("()=>window.__studio.editor.past.length"); await pg.click('[data-testid="ramp-bullet"]'); await pg.wait_for_timeout(300)
     cl = await E("()=>" + P + ".tracks.filter(t=>t.kind==='video').slice(-1)[0].clips.slice().sort((a,b)=>a.start-b.start).map(c=>[+c.start.toFixed(3),+c.dur.toFixed(3),c.speed,+c.in.toFixed(3)])")
     n1 = await E("()=>window.__studio.editor.past.length")
-    ok = len(cl) == 11 and [c[2] for c in cl[:10]] == [3, 3, 2, 0.25, 0.2, 0.2, 0.25, 2, 3, 3] and all(abs(cl[i][0] - (cl[i - 1][0] + cl[i - 1][1])) < 0.002 for i in range(1, 11)) and abs(cl[9][3] + cl[9][1] * cl[9][2] - 6) < 0.01
-    chk("Bullet time: ten parts at the curve's speeds over the same source, the next clip moves along — one undo step", ok and n1 == n0 + 1, cl)
+    # (v294) the ten speeds are eased into up to 30 parts (no visible steps): fast at both ends, 0.2× in the middle, contiguous, same source
+    k = len(cl) - 1; sp = [c[2] for c in cl[:k]]
+    ok = 20 <= k <= 30 and abs(sp[0] - 3) < 0.01 and abs(sp[-1] - 3) < 0.01 and abs(min(sp) - 0.2) < 0.01 and all(max(a / b, b / a) < 2.5 for a, b in zip(sp, sp[1:])) \
+        and all(abs(cl[i][0] - (cl[i - 1][0] + cl[i - 1][1])) < 0.002 for i in range(1, k + 1)) and abs(cl[k - 1][3] + cl[k - 1][1] * cl[k - 1][2] - 6) < 0.01
+    chk("Bullet time: the curve eased into 20–30 parts over the same source, no jump over 2.5× (the preset jumps 8× from 2× to ¼×), the next clip moves along — one undo step", ok and n1 == n0 + 1, cl)
     await E("()=>window.__studio.actions.undo()"); n2 = await E("()=>" + P + ".tracks.filter(t=>t.kind==='video').slice(-1)[0].clips.length")
     chk("…Undo puts the clip back", n2 == 2, n2)
     chk("studio: no page errors", not errs, errs); await b.close()

@@ -1,5 +1,5 @@
 // One moment of the timeline → the compositor. The preview and the export both use this; they only differ in where frames come from.
-import { followOffset, layersAt, lockOffset, panoAt, propAt, sourceTime, srcLimit } from "@nooi/editor-core";
+import { followOffset, layersAt, lockOffset, panoAt, propAt, sourceTime, srcLimit, withParams } from "@nooi/editor-core";
 import type { Asset, MediaClip, Project } from "@nooi/editor-core";
 import type { Compositor, LayerDraw, Src } from "./compositor";
 import { textCanvas } from "./text";
@@ -20,7 +20,7 @@ export function drawMoment(comp: Compositor, p: Project, t: number, frameFor: Fr
     if (j >= 0) { matteOf.set(i, j); used.add(j); }
   });
   const build = (L: (typeof layers)[number], local0: number, dt = 0): LayerDraw | null => {
-    const c = L.clip, local = local0 + dt, at = Math.max(0, Math.min(c.dur, local));
+    const local = local0 + dt, at = Math.max(0, Math.min(L.clip.dur, local)), c = withParams(L.clip, at);   // (v294) keyframed colour, effect amounts, spacing
     const opacity = Math.max(0, Math.min(1, propAt(c, "opacity", at)));
     const fo = c.follow ? followOffset(p, c, t + dt, comp.W, comp.H) : [0, 0];
     const base = { transform: c.transform, x: propAt(c, "x", at) + fo[0], y: propAt(c, "y", at) + fo[1], scale: propAt(c, "scale", at), rotation: propAt(c, "rotation", at), trans: L.trans || null };

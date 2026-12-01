@@ -365,7 +365,7 @@ vec3 grade(vec3 c, vec2 uv){
     float lx = hash(vec2(t, 2.0)) * 0.6 + 0.2 + (fbm(vec2(uv.y * 8.0, t)) - 0.5) * 0.25; float ln = (1.0 - smoothstep(0.0, 0.005, abs(uv.x - lx))) * step(0.3, uv.y);
     c = mix(c, c * 0.75 + vec3(0.6, 0.65, 0.85) * fl, a); c += vec3(0.85, 0.9, 1.0) * ln * fl * 2.0 * a; }
   // frames
-  a = F(FX_letterbox); if (a > 0.0) { float bh = 0.12 * a; if (abs(uv.y - 0.5) > 0.5 - bh) c = vec3(0.0); }
+  a = F(FX_letterbox); if (a > 0.0) { float bh0 = max(0.06, (1.0 - (uFrame.x / uFrame.y) / 2.39) * 0.5); float bh = a <= 1.0 ? bh0 * a : bh0 + (0.5 - bh0) * min(1.0, a - 1.0); if (abs(uv.y - 0.5) > 0.5 - bh) c = vec3(0.0); }   // (v294) 2.39:1 in any frame at 1; 1 → 2 closes the frame
   a = F(FX_frameWhite); if (a > 0.0) { vec2 w = vec2(0.035 * a / asp, 0.035 * a); if (uv.x < w.x || uv.x > 1.0 - w.x || uv.y < w.y || uv.y > 1.0 - w.y) c = vec3(0.97); }
   a = F(FX_roundFrame); if (a > 0.0) { vec2 p = (uv - 0.5) * uFrame; vec2 h = uFrame * 0.5 - 2.0; float r = min(uFrame.x, uFrame.y) * 0.12 * a; vec2 q = abs(p) - h + r; float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; gCut *= 1.0 - smoothstep(-1.0, 1.0, sd); }
   }

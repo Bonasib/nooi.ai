@@ -1,8 +1,8 @@
 // The properties of what is picked — each value with a ◆ to set a keyframe at the playhead; with nothing picked, the project's own.
 import { useTranslation } from "react-i18next";
 import { Btn, Icon, Seg, Slider } from "@nooi/ui";
-import { BLEND_MODES, EFFECTS, FONTS, HUE_BANDS, PRESETS, TEXT_ANIMS, findClip, propAt, frameSize, BOX_EFFECTS, boxOf } from "@nooi/editor-core";
-import type { Clip, KfProp, MediaClip, TextClip } from "@nooi/editor-core";
+import { BLEND_MODES, EFFECTS, FONTS, HUE_BANDS, PRESETS, TEXT_ANIMS, findClip, propAt, paramAt, frameSize, BOX_EFFECTS, boxOf } from "@nooi/editor-core";
+import type { Clip, KfProp, MediaClip, ParamKey, TextClip } from "@nooi/editor-core";
 import { editor, ui, useProject, useUI, playerRef, autosave } from "../state";
 import * as A from "../actions";
 import { loadFont } from "../engine/text";
@@ -39,6 +39,21 @@ function Prop({ c, path, label, min, max, step, unit, fmt }: { c: Clip; path: st
       {kp && <button type="button" className={"kf" + (here ? " on" : keyed ? " some" : "")} onClick={() => A.keyframe(kp)} aria-label={t("insp.keyframe", { p: label })} title={t("insp.keyframe", { p: label })}><Icon name="keyframe" size={14} /></button>}
     </div>
   );
+}
+/** (v294) a slider whose value can be keyframed like the transform: colour values, an effect's amount, a title's letter spacing.
+ *  ◆ adds (or removes) a keyframe at the playhead; once keyed, moving the slider changes the keyframe at the playhead */
+function ParamSlider({ c, k, path, label, min, max, step, fmt, testid }: { c: Clip; k: ParamKey; path: string; label: string; min: number; max: number; step?: number; fmt?: (v: number) => string; testid?: string }) {
+  const { t } = useTranslation(); const local = Math.max(0, Math.min(c.dur, (playerRef.current?.clock.t ?? 0) - c.start));
+  const list = c.keyframes[k] || []; const keyed = list.length > 0; const here = list.some((x) => Math.abs(x.t - local) < 1e-3);
+  const set = (v: number) => {
+    if (!keyed) { A.live.set(path, v); return; }
+    if (!editor.inTx) editor.begin("keyframe"); editor.live((p) => { const f = findClip(p, c.id); if (!f) return; const l = [...(f.clip.keyframes[k] || [])]; const i = l.findIndex((x) => Math.abs(x.t - local) < 1e-3);
+      if (i >= 0) l[i] = { ...l[i], v }; else { l.push({ t: local, v, ease: "easeInOut" }); l.sort((a, b) => a.t - b.t); } f.clip.keyframes = { ...f.clip.keyframes, [k]: l }; });
+  };
+  return (<div className="prop">
+    <Slider label={label} value={paramAt(c, k, local)} min={min} max={max} step={step} fmt={fmt} onChange={set} onCommit={A.live.end} testid={testid} />
+    <button type="button" className={"kf" + (here ? " on" : keyed ? " some" : "")} onClick={() => A.keyParam(k)} aria-label={t("insp.keyframe", { p: label })} title={t("insp.keyframe", { p: label })} data-testid={testid ? "kf-" + testid : undefined}><Icon name="keyframe" size={14} /></button>
+  </div>);
 }
 export function Inspector() {
   const { t } = useTranslation(); const p = useProject(); const tab = useUI((s) => s.inspector); const lang = useUI((s) => s.lang);
@@ -126,7 +141,7 @@ function EffectsSection({ c, focus }: { c: MediaClip; focus: boolean }) {
           {!c.effects.some((e) => e.type !== "key") && <p className="hint">{t("insp.noEffects")}</p>}
           {c.effects.map((e, i) => e.type === "key" ? null : <div key={e.id} className="fxrow">
             <label className="row"><input type="checkbox" checked={e.enabled} onChange={(ev) => A.run("effect", (q) => { const f = findClip(q, c.id); if (f && f.clip.type === "media") f.clip.effects[i].enabled = ev.target.checked; })} /> {lang === "ar" ? EFFECTS.find((x) => x.id === e.type)?.ar : EFFECTS.find((x) => x.id === e.type)?.en}</label>
-            <Slider label={t("insp.amount")} value={+e.params.amount} min={0.01} max={1} fmt={(v) => Math.round(v * 100) + "%"} onChange={(v) => A.live.set("effects." + i + ".params.amount", v)} onCommit={A.live.end} />
+            <ParamSlider c={c} k={("fx." + e.id) as ParamKey} path={"effects." + i + ".params.amount"} label={t("insp.amount")} min={0} max={e.type === "letterbox" ? 2 : 1} fmt={(v) => Math.round(v * 100) + "%"} testid={"fx-" + e.type} />
             {BOX_EFFECTS.has(e.type) && (["x", "y", "w", "h"] as const).map((k) => <Slider key={k} label={t("insp.box." + k)} value={boxOf(e)[k]} min={k === "w" || k === "h" ? 0.03 : 0} max={1} fmt={(v) => Math.round(v * 100) + "%"} onChange={(v) => A.live.set("effects." + i + ".params." + k, v)} onCommit={A.live.end} testid={"box-" + k} />)}
             <Btn icon="trash" ghost danger label={t("insp.removeFx")} onClick={() => A.run("effect", (q) => { const f = findClip(q, c.id); if (f && f.clip.type === "media") f.clip.effects.splice(i, 1); })} />
           </div>)}
@@ -134,10 +149,14 @@ function EffectsSection({ c, focus }: { c: MediaClip; focus: boolean }) {
           </>);
 }
 function KfList({ c }: { c: Clip }) {
-  const { t } = useTranslation(); const props = Object.entries(c.keyframes).filter(([, l]) => l && l.length);
+  const { t } = useTranslation(); const lang = useUI((s) => s.lang); const props = Object.entries(c.keyframes).filter(([, l]) => l && l.length);
+  // (v294) colour values, effect amounts and letter spacing are keyframed too: their names come from where they are set
+  const kfName = (k: string) => { if (k.startsWith("color.")) return t("col." + k.slice(6)); if (k === "style.letterSpacing") return t("text.spacing");
+    if (k.startsWith("fx.")) { const e = c.type === "media" ? c.effects.find((x) => x.id === k.slice(3)) : null; const it = e && EFFECTS.find((x) => x.id === e.type); return it ? (lang === "ar" ? it.ar : it.en) : t("insp.amount"); }
+    return t("kf." + k); };
   if (!props.length) return <p className="hint">{t("insp.kfHint")}</p>;
   return (<>
-    {props.map(([k, list]) => <div key={k} className="kfrow"><b>{t("kf." + k)}</b>{list!.map((x, i) => (
+    {props.map(([k, list]) => <div key={k} className="kfrow"><b>{kfName(k)}</b>{list!.map((x, i) => (
       <span key={i} className="kfdot"><button type="button" onClick={() => playerRef.current?.seek(c.start + x.t)} title={x.t.toFixed(2) + "s"}>◆ {x.t.toFixed(1)}s</button>
         <select aria-label={t("insp.ease")} value={typeof x.ease === "string" ? x.ease : "easeInOut"} onChange={(e) => A.run("ease", (q) => { const f = findClip(q, c.id); const l = f?.clip.keyframes[k as KfProp]; if (l) l[i] = { ...l[i], ease: e.target.value as "linear" }; })}>
           {["linear", "easeIn", "easeOut", "easeInOut", "hold"].map((e) => <option key={e} value={e}>{t("ease." + e)}</option>)}</select></span>))}</div>)}
@@ -145,7 +164,7 @@ function KfList({ c }: { c: Clip }) {
 }
 function ColorProps({ c }: { c: MediaClip }) {
   const { t } = useTranslation(); const p = useProject();
-  const S = (k: keyof MediaClip["color"], label: string) => <Slider key={k} label={label} value={c.color[k] as number} min={-1} max={1} fmt={(v) => (v > 0 ? "+" : "") + Math.round(v * 100)} onChange={(v) => A.live.set("color." + k, v)} onCommit={A.live.end} testid={"color-" + k} />;
+  const S = (k: keyof MediaClip["color"], label: string) => <ParamSlider key={k} c={c} k={("color." + k) as ParamKey} path={"color." + k} label={label} min={-1} max={1} fmt={(v) => (v > 0 ? "+" : "") + Math.round(v * 100)} testid={"color-" + k} />;
   return (<>
     <Sec id="cbasic" icon="color" title={t("isec.cbasic")}>{S("exposure", t("col.exposure"))}{S("contrast", t("col.contrast"))}{S("saturation", t("col.saturation"))}{S("temperature", t("col.temperature"))}{S("tint", t("col.tint"))}</Sec>
     <Sec id="clight" icon="sun" title={t("isec.clight")}>{S("highlights", t("col.highlights"))}{S("shadows", t("col.shadows"))}{S("vibrance", t("col.vibrance"))}</Sec>
@@ -171,6 +190,7 @@ function TextProps({ c }: { c: TextClip }) {
     <Sec id="tfx" icon="sparkle" title={t("text.effects")}><TextFxGrid /></Sec>
     <Sec id="tstyle" icon="color" title={t("isec.tstyle")}>
     <Slider label={t("text.size")} value={s.size} min={0.02} max={0.3} fmt={(v) => Math.round(v * 1000) / 10 + "%"} onChange={(v) => A.live.set("style.size", v)} onCommit={A.live.end} />
+    <ParamSlider c={c} k="style.letterSpacing" path="style.letterSpacing" label={t("text.spacing")} min={-0.05} max={0.6} step={0.005} fmt={(v) => Math.round(v * 100) + "%"} testid="text-spacing" />
     <div className="row"><Seg label={t("text.weight")} value={String(s.weight)} onChange={(v) => set("style.weight", +v)} options={[{ v: "400", label: t("text.regular") }, { v: "700", label: t("text.bold") }, { v: "900", label: t("text.black") }]} />
       <Seg label={t("text.align")} value={s.align} onChange={(v) => set("style.align", v)} options={[{ v: "start", label: t("text.start") }, { v: "center", label: t("text.center") }, { v: "end", label: t("text.end") }]} /></div>
     <label className="ns-field row"><span>{t("text.color")}</span><input type="color" value={s.color} onChange={(e) => A.live.set("style.color", e.target.value)} onBlur={A.live.end} /></label>

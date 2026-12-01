@@ -24,8 +24,25 @@ export function rampAt(curve: number[], q: number): number {
   const w = curve.map((k) => 1 / k), tot = w.reduce((a, b) => a + b, 0); let t = q * tot;
   for (let i = 0; i < curve.length; i++) { if (t <= w[i]) return (i + t / w[i]) / curve.length; t -= w[i]; } return 1;
 }
-/** ramp a video clip (not one running backwards or frozen): it becomes parts in a row at the curve's speeds; returns the parts' ids */
-export function speedRamp(p: Project, id: Id, curve: number[]): Id[] | null {
+/** (v294) a preset's few speeds as a smooth curve of `n` parts: the speed eases between the points (on a log scale, so ½× → 2× is
+ *  as gentle as 2× → ½×) instead of jumping at ten steps you can see */
+export function smoothCurve(curve: number[], n: number): number[] {
+  const m = curve.length; if (m < 2 || n <= m) return curve.slice();
+  const L = curve.map((k) => Math.log(Math.max(0.1, k)));
+  // Catmull-Rom through the points (its slope is continuous, so no part jumps more than the curve itself climbs), clamped to the
+  // range of the two points around it so it never overshoots below the slowest or above the fastest
+  const at = (i: number) => L[Math.max(0, Math.min(m - 1, i))];
+  return Array.from({ length: n }, (_, i) => { const x = Math.max(0, Math.min(m - 1, ((i + 0.5) / n) * m - 0.5)), a = Math.min(m - 2, Math.floor(x)), f = x - a;
+    const p0 = at(a - 1), p1 = at(a), p2 = at(a + 1), p3 = at(a + 2), f2 = f * f, f3 = f2 * f;
+    const v = 0.5 * (2 * p1 + (-p0 + p2) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f2 + (-p0 + 3 * p1 - 3 * p2 + p3) * f3);
+    return r6(Math.exp(Math.max(Math.min(p1, p2), Math.min(Math.max(p1, p2), v)))); });
+}
+/** how many parts a smooth ramp of this clip gets: about one per 0.15 s of the result, 10 … 30 */
+export const rampParts = (c: MediaClip, curve: number[]) => Math.max(curve.length, Math.min(30, Math.round(rampedDur(c, curve) / 0.15)));
+/** ramp a video clip (not one running backwards or frozen): it becomes parts in a row at the curve's speeds; returns the parts' ids.
+ *  `smooth` (v294): the curve is first eased into that many parts (see smoothCurve) */
+export function speedRamp(p: Project, id: Id, curve0: number[], o: { smooth?: number } = {}): Id[] | null {
+  const f0 = T.findClip(p, id); const curve = o.smooth && f0 && f0.clip.type === "media" ? smoothCurve(curve0, o.smooth) : curve0;
   const f = T.findClip(p, id); if (!f || f.track.locked || f.clip.type !== "media") return null; const c = f.clip as MediaClip;
   if (c.reverse || c.freeze != null || p.assets[c.asset]?.kind === "image" || curve.length < 2) return null;
   const L = c.dur * c.speed, n = curve.length, end0 = T.clipEnd(c), parts: MediaClip[] = [], base = JSON.parse(JSON.stringify(c)) as MediaClip; let at = c.start;

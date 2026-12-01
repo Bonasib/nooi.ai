@@ -1,4 +1,4 @@
-import type { Bezier, Easing, Keyframe, Keyframes, KfProp } from "./schema";
+import type { Bezier, Easing, Keyframe, Keyframes, KfProp, ParamKey } from "./schema";
 
 export const EASINGS: Record<string, Bezier> = {
   linear: [0, 0, 1, 1], easeIn: [0.42, 0, 1, 1], easeOut: [0, 0, 0.58, 1], easeInOut: [0.42, 0, 0.58, 1],
@@ -35,13 +35,13 @@ export function valueAt(list: Keyframe[] | undefined, t: number, base: number): 
   return base;
 }
 
-export function setKeyframe(kfs: Keyframes, prop: KfProp, t: number, v: number, e?: Easing): Keyframes {
+export function setKeyframe(kfs: Keyframes, prop: KfProp | ParamKey, t: number, v: number, e?: Easing): Keyframes {
   const list = [...(kfs[prop] || [])].filter((k) => Math.abs(k.t - t) > 1e-4);
   list.push({ t: Math.max(0, t), v, ease: e || "easeInOut" });
   list.sort((a, b) => a.t - b.t);
   return { ...kfs, [prop]: list };
 }
-export function removeKeyframe(kfs: Keyframes, prop: KfProp, t: number): Keyframes {
+export function removeKeyframe(kfs: Keyframes, prop: KfProp | ParamKey, t: number): Keyframes {
   const list = (kfs[prop] || []).filter((k) => Math.abs(k.t - t) > 1e-4);
   const o = { ...kfs }; if (list.length) o[prop] = list; else delete o[prop]; return o;
 }

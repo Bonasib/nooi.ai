@@ -37,7 +37,7 @@ export function ExportDialog() {
   // (v228) nooi Motion graphics are drawn here frame by frame first; the nooi server / this computer's FFmpeg then lays them in
   const moving = p.tracks.some((tr) => !tr.hidden && tr.clips.some((c) => c.type === "text" && !!c.motion)); const placeOf = where;
   // (v277) motion blur, track mattes, colour masks, 360° and tracking are drawn by this device's compositor
-  const proUsed = p.tracks.some((tr) => tr.clips.some((c) => (c.mblur || 0) > 0 || !!c.follow || (c.type === "media" && (!!c.matte || !!c.cmask?.on || !!c.pano?.on || !!c.track?.lock))));
+  const proUsed = p.tracks.some((tr) => tr.clips.some((c) => (c.mblur || 0) > 0 || !!c.follow || Object.keys(c.keyframes).some((k) => k.includes(".")) || (c.type === "media" && (!!c.matte || !!c.cmask?.on || !!c.pano?.on || !!c.track?.lock))));
   const preset = PRESETS.find((x) => x.id === o.preset); const { w, h } = frameSize(aspectOf(p.width, p.height), o.res); const d = duration(p);
   const est = Math.round(((videoBitrate(o) + (o.quality === "low" ? 128e3 : 192e3)) * d) / 8 / 1e6);
   const pick = (id: string) => { const x = PRESETS.find((y) => y.id === id)!; const fs = frameSize(x.aspect, "1080p");

@@ -79,7 +79,7 @@ async def desktop(p):
     await pg.click('[data-testid="auto-beat"] .ns-seg button:has-text("Every beat")'); await pg.click('[data-testid="auto-go-beat"]'); await pg.wait_for_selector('[data-testid="auto-done-beat"]', timeout=40000)
     nb = await E("()=>" + P + ".beats.length"); await E("()=>window.__studio.actions.undo()")
     await pg.click('[data-testid="auto-beat"] .ns-seg button:has-text("Every bar")'); await pg.click('[data-testid="auto-go-beat"]'); await pg.wait_for_timeout(300)
-    await pg.wait_for_function("()=>/onto the beat/.test(document.querySelector('[data-testid=auto-done-beat]')?.textContent||'')", timeout=40000)
+    await pg.wait_for_function("()=>/on the beat/.test(document.querySelector('[data-testid=auto-done-beat]')?.textContent||'')", timeout=40000)
     nbar = await E("()=>" + P + ".beats"); await E("()=>window.__studio.actions.undo()")
     chk("Cut to the beat on every bar: a quarter of the beats on the grid, two seconds apart at 120 bpm", nb >= 20 and abs(len(nbar) - nb / 4) <= 2 and abs((nbar[2] - nbar[1]) - 2.0) < 0.1, [nb, nbar[:5]])
     # ---- check before posting
