@@ -293,3 +293,4 @@ echo "▶ v308: a top-3 listicle from one sentence — a list of quoted titles =
 echo "▶ v309: moving clips (slow zoom) that leave black bars are found; the agents fill them — blurred background (not fog) or enlarged with the move kept"; python3 tests/v309.py
 echo "▶ v310: a velocity edit from one sentence — speed ramps (not a flat 2×), a shake or zoom punch on every beat, the music's bass, cut to the beat"; python3 tests/v310.py
 echo "▶ v311: a speed ramp keeps titles, the music bed and whooshes with their pictures; bass boost on the music only"; python3 tests/v311.py
+echo "▶ v312: a photo slideshow from one sentence — the photos added, «ثانية ونصف» / one and a half seconds each, every photo, crossfade = the cross dissolve"; python3 tests/v312.py

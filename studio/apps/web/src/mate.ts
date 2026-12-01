@@ -37,7 +37,7 @@ export function steps285(text: string): string[] {
   // (v308) every quoted word stays whole, and a list of them («A»، «B» و«C») stays one step
   let x = text.replace(/["“«][^"”»]+["”»]/g, (m) => { keep.push(m); return "\u0001" + (keep.length - 1) + "\u0001"; })
     .replace(/\u0001\d+\u0001(?:\s*(?:[,،]\s*(?:و|and\s+)?|\s+and\s+|\s*و)\s*\u0001\d+\u0001)+/gi, (m) => { keep.push(m); return "\u0001" + (keep.length - 1) + "\u0001"; })
-    .replace(/black and white|b&w|أبيض وأسود|ابيض واسود/gi, (m) => { keep.push(m); return "\u0001" + (keep.length - 1) + "\u0001"; });
+    .replace(/black and white|b&w|أبيض وأسود|ابيض واسود|\w+ and a half|\S+ و ?نصف/gi, (m) => { keep.push(m); return "\u0001" + (keep.length - 1) + "\u0001"; });
   const back = (y: string): string => { let z = y; for (let k = 0; k < 4 && /\u0001/.test(z); k++) z = z.replace(/\u0001(\d+)\u0001/g, (_m, i) => keep[+i]); return z; };
   return x.split(/\s*(?:[,;،؛\n]+|\.\s+|\band then\b|\bthen\b|\band\b|(?<=^|\s)ثم(?=\s|$)|\s+و(?=(?:أضف|اضف|اجعل|ضع|غير|غيّر|احذف|اقطع|قص|كرر|اعكس|جمد|اكتم|ارفع|اخفض|نظف|صدر|صدّر|ابحث|زد|قلل|أزل|ازل|حول|حوّل|ال|\S+(?:اً|ًا)(?:\s|$))))\s*/i).map((y) => back(y).trim()).filter((y) => y.length > 1);
 }
@@ -51,7 +51,9 @@ export function pick285(): boolean {
 const need = (f: () => unknown) => () => { pick285(); return f() as void; };
 // (v307) a picture command acts on pictures: "on the clips / every clip / المقاطع" → every clip of the main track; else the picked
 // picture, else the main-track clip under the playhead — never the music or a title that happens to be picked
-const PLURAL307 = ["the clips", "all clips", "all the clips", "every clip", "each clip", "every shot", "all shots", "whole video", "the video", "المقاطع", "اللقطات", "كل مقطع", "كل لقطة", "جميع المقاطع", "الفيديو كله", "كل الفيديو"];
+const PLURAL307 = ["the clips", "all clips", "all the clips", "every clip", "each clip", "every shot", "all shots", "whole video", "the video", "المقاطع", "اللقطات", "كل مقطع", "كل لقطة", "جميع المقاطع", "الفيديو كله", "كل الفيديو",
+  // (v312) photos are clips too
+  "all photos", "all the photos", "every photo", "each photo", "the photos", "all pictures", "all the pictures", "every picture", "each picture", "the pictures", "الصور", "كل صورة", "جميع الصور"];
 const isPic = (c?: { type: string; asset?: string } | null) => !!c && c.type === "media" && (() => { const a = editor.project.assets[(c as MediaClip).asset]; return !!a && (a.kind === "video" || a.kind === "image"); })();
 export function picTargets307(all: boolean, skipLast = false): string[] {
   const p = editor.project, tr = mainTrack(p), main = (tr?.clips || []).filter((c) => isPic(c)).sort((a, b) => a.start - b.start);
@@ -73,9 +75,16 @@ export function understandAll(text: string, t: T): { cards: Card[]; missed: stri
 }
 // (v305) "2 seconds" / "ثانيتين" / "ثلاث ثوان" → seconds
 const AR_N: [RegExp, number][] = [[/ثانيتين|ثانيتان/, 2], [/نصف ثانية/, 0.5], [/ثلاث|ثلاثة/, 3], [/أربع|اربع/, 4], [/خمس/, 5], [/ست |ستة|ست ثوان/, 6], [/سبع/, 7], [/ثمان/, 8], [/تسع/, 9], [/عشر/, 10], [/ثانية واحدة|ثانية$/, 1]];
-export function secondsIn(s: string): number | null {
-  const m = /(\d+(?:[.,]\d+)?)\s*(?:s\b|sec|second|ث|ثانية|ثوان|ثواني)/i.exec(s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))); if (m) return +m[1].replace(",", ".");
-  for (const [re, n] of AR_N) if (re.test(s)) return n;
+export function secondsIn(s0: string): number | null {
+  const s = s0.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+  // (v312) "and a half" / «ونصف» adds half a second; "half a second" / «ربع ثانية» are their own
+  const half = /(?:and a half|ونصف|و نصف)/i.test(s) ? 0.5 : 0;
+  if (/\bhalf a second\b|نصف ثانية/i.test(s) && !half) return 0.5;
+  if (/quarter of a second|ربع ثانية/i.test(s)) return 0.25;
+  const m = /(\d+(?:[.,]\d+)?)\s*(?:s\b|sec|second|ث|ثانية|ثوان|ثواني)/i.exec(s); if (m) return +m[1].replace(",", ".") + half;
+  const w = /\b(one|two|three|four|five|six|seven|eight|nine|ten)\b(?:\s+and a half)?\s+seconds?/i.exec(s); if (w) return ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"].indexOf(w[1].toLowerCase()) + 1 + half;
+  for (const [re, n] of AR_N) if (re.test(s)) return n + half;
+  if (half && /ثانية|second/i.test(s)) return 1.5;   // «ثانية ونصف», "a second and a half"
   return null;
 }
 const mainTrack = (p = editor.project) => p.tracks.filter((tr) => tr.kind === "video").slice(-1)[0];
@@ -195,6 +204,10 @@ export function bass310(db = 6): number {
     const x = m.afx ? { ...m.afx, eq: [...m.afx.eq] as [number, number, number] } : { eq: [0, 0, 0] as [number, number, number], voice: "none", comp: false }; x.eq[0] = db; m.afx = x; } });
   return ids.length;
 }
+// (v312) the everyday words for the common transitions (the catalogue's names are longer: «تلاشي متداخل», "Cross dissolve")
+const TR_SYN312: [string, string[]][] = [["black", ["dip to black", "fade to black", "through black", "بالأسود", "للأسود", "عبر الأسود"]], ["white", ["dip to white", "fade to white", "بالأبيض", "للأبيض"]],
+  ["fade", ["crossfade", "cross fade", "cross-fade", "dissolve", "fade", "mix", "تلاشي", "تلاشٍ", "ذوبان", "مزج", "تداخل", "اختفاء"]]];
+function trSyn312(s: string) { const id = TR_SYN312.find(([, w]) => has(s, ...w))?.[0]; return id ? C.TRANSITIONS.find((x) => x.id === id) || null : null; }
 function byName(s: string, list: { id: string; en: string; ar: string }[]): { id: string; en: string; ar: string } | null {
   let best: { id: string; en: string; ar: string } | null = null, len = 0;
   for (const x of list) for (const n of [x.en.toLowerCase(), x.ar]) if (n.length >= 3 && n.length > len && s.includes(n)) { best = x; len = n.length; }
@@ -259,7 +272,7 @@ function understandOne(text: string, t: T): Card[] {
   if (!cards.length || /look|effect|transition|motion|لون|مؤثر|انتقال|حركة|فلتر|filter/.test(s)) {
     const lk = byName(s, C.LOOKS); if (lk && !cards.some((c) => c.title.includes(nm(C.LOOKS, lk.id)))) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, lk.id) }), run: V(() => A.applyLook(lk.id)) });
     const fx = byName(s, C.EFFECTS); if (fx && !cards.some((c) => c.title.includes(nm(C.EFFECTS, fx.id)))) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, fx.id) }), run: V(() => A.applyEffect(fx.id)) });
-    const tr = byName(s, C.TRANSITIONS); if (tr && (has(s, "transition", "انتقال") || (!cards.length && has(s, tr.en.toLowerCase(), tr.ar)))) cards.push({ title: t("mate.trans", { name: nm(C.TRANSITIONS, tr.id) }), run: VT(() => A.applyTransition(tr.id)) });
+    const tr = trSyn312(s) || byName(s, C.TRANSITIONS); if (tr && (has(s, "transition", "انتقال", "between", "بين ") || (!cards.length && has(s, tr.en.toLowerCase(), tr.ar)))) cards.push({ title: t("mate.trans", { name: nm(C.TRANSITIONS, tr.id) }), run: VT(() => A.applyTransition(tr.id)) });
     const mo = byName(s, C.MOTIONS); if (mo && !cards.some((c) => c.title.includes(nm(C.MOTIONS, mo.id)))) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, mo.id) }), run: V(() => A.applyMotion(mo.id)) });
   }
   if (has(s, "duplicate", "copy clip", "كرر", "تكرار", "نسخ")) cards.push({ title: t("mate.dup"), run: need(A.duplicate) });
@@ -284,10 +297,13 @@ function understandOne(text: string, t: T): Card[] {
     cards.push(au ? { title: t("mate.musicAdd", { name: au.name }), run: () => { placeMusic(); } } : { title: t("mate.music"), run: () => ui.set({ rail: "audio", panelOpen: true }) }); }
   if (has(s, "whoosh", "swoosh", "woosh", "ووش", "سووش", "حفيف") || ((has(s, "sound", "صوت") && has(s, "every cut", "each cut", "the cuts", "كل قطع", "القطعات", "كل انتقال")))) cards.push({ title: t("mate.cutSfx"), run: async () => { if (!(await cutSounds())) toast(t("mate.noCuts"), "info"); } });
   if (has(s, "add all", "add the clips", "add clips", "add the videos", "add my clips", "to the timeline", "all the clips", "أضف المقاطع", "اضف المقاطع", "كل المقاطع", "جميع المقاطع", "الخط الزمني", "أضف الفيديوهات", "اضف الفيديوهات", "كل الملفات")
-    && has(s, "add", "put", "place", "to the timeline", "أضف", "اضف", "ضع", "حط", "ادخل", "أدخل", "الخط الزمني"))   // (v310) "a ramp on all the clips" isn't "add them"
+    && has(s, "add", "put", "place", "to the timeline", "أضف", "اضف", "ضع", "حط", "ادخل", "أدخل", "الخط الزمني")
+    // (v312) a slideshow of my photos: the library's pictures go on the timeline
+    || has(s, "slideshow", "slide show", "photo montage", "my photos", "my pictures", "عرض صور", "عرض شرائح", "من صوري", "صوري", "سلايد شو", "سلايدشو")
+    || (has(s, "add", "put", "أضف", "اضف", "ضع") && has(s, "the photos", "the pictures", "photos", "الصور")))   // (v310) "a ramp on all the clips" isn't "add them"
     cards.push({ title: t("mate.addClips"), run: () => { if (!addLibraryClips()) toast(t("mate.noClips"), "info"); } });
   const each = secondsIn(s);
-  if (each != null && each > 0 && has(s, "each clip", "every clip", "each shot", "every shot", "كل مقطع", "كل لقطة", "كل فيديو", "المقاطع", "اللقطات"))
+  if (each != null && each > 0 && has(s, "each clip", "every clip", "each shot", "every shot", "كل مقطع", "كل لقطة", "كل فيديو", "المقاطع", "اللقطات", "each photo", "every photo", "each picture", "every picture", "each slide", "per photo", "كل صورة", "الصور", "كل شريحة"))
     cards.push({ title: t("mate.each", { s: each }), run: () => eachClip(Math.min(60, each)) });
   if (has(s, "export", "download", "صدّر", "صدر", "تصدير", "حمّل الفيديو", "تحميل")) cards.push({ title: t("mate.export"), run: () => ui.set({ exportOpen: true }) });
   for (const c of cards) if (ON_ALL.has(c.run as () => void)) c.title += " · " + t("mate.allClips");
