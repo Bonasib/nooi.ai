@@ -26,3 +26,6 @@ v246: the engine balance read from | to investigate — the stand-in face is ref
 
 
 
+v130: Sketch checked line by line | GitHub only — passes in the sandbox, fails twice on GitHub's machines (timing); to investigate
+v212: a garage prompt builds the g | GitHub only — passes in the sandbox, fails twice on GitHub's machines (timing); to investigate
+v245: For another editor (FCPXML/E | GitHub only — passes in the sandbox, fails twice on GitHub's machines (timing); to investigate
