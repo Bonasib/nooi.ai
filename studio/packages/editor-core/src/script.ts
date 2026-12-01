@@ -71,3 +71,17 @@ export function scriptCaptions(text: string, samples: Float32Array, rate: number
   for (let k = 0; k < out.length; k++) { const nx = out[k + 1]?.s ?? dur; out[k].e = Math.min(nx, Math.max(out[k].e + 0.15, out[k].s + 0.4)); out[k].s = +out[k].s.toFixed(3); out[k].e = +out[k].e.toFixed(3); }
   return out;
 }
+
+// (v302) "Firstly: …", "أولاً: …", "Step 2: …", "Note: …" are labels said aloud, not speakers' names
+const LABEL = /^(first(ly)?|second(ly)?|third(ly)?|fourth(ly)?|fifth(ly)?|finally|lastly|next|then|also|step\s*\d*|tip\s*\d*|pro tip|note|warning|bonus|fact\s*\d*|question|answer|q|a|reason\s*\d*|number\s*\d+|part\s*\d+|day\s*\d+|\d+|[٠-٩]+|أول[اى]?|ثاني[اة]?|ثالث[اة]?|رابع[اة]?|خامس[اة]?|سادس[اة]?|أخير[اة]?|ختام[اة]?|وأخير[اة]?|ثم|خطوة.*|الخطوة.*|نصيحة.*|ملاحظة|تنبيه|سؤال|جواب|الجواب|معلومة|حقيقة|السبب.*|رقم.*|اليوم.*|الجزء.*)$/i;
+const isLabel = (w: string) => LABEL.test(w.trim().replace(/[ًٌٍَُِّْـ]/g, "").replace(/\.$/, ""));
+/** (v297/v302) "Name: words" lines → speakers in order of first appearance; plain lines are speaker 0 */
+export function speakerLines(text: string) {
+  const who: string[] = []; const out: { text: string; speaker: number }[] = [];
+  for (const raw of text.split(/\n+/)) { const s = raw.trim(); if (!s) continue;
+    const m = s.match(/^([^:：\s][^:：]{0,24})[:：]\s*(.+)$/);
+    if (m && !/^https?$/i.test(m[1]) && !isLabel(m[1])) { let i = who.indexOf(m[1].trim()); if (i < 0) { who.push(m[1].trim()); i = who.length - 1; } out.push({ text: m[2], speaker: i }); }
+    else out.push({ text: s, speaker: 0 }); }
+  return { lines: out, who };
+}
+

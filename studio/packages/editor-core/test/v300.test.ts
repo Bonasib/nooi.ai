@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { phrasesOf, voicedRanges, scriptCaptions } from "../src/script";
+import { phrasesOf, voicedRanges, scriptCaptions, speakerLines } from "../src/script";
 
 const RATE = 8000;
 function voice(parts: [number, number][], dur: number) { const s = new Float32Array(Math.round(dur * RATE));
@@ -36,5 +36,13 @@ describe("v300 captions from a script", () => {
     const c = scriptCaptions(t, voice(sp, 11.2), RATE);
     expect(c.map((x) => x.text)).toEqual(["In the night,", "the city turns into another world.", "Lights, markets, people.", "Three things to try on", "your first night here."]);
     [0.2, 1.7, 4.2, 7.2, 8.9].forEach((s, i) => expect(Math.abs(c[i].s - s)).toBeLessThan(0.08));
+  });
+  it("(v302) labels said aloud are not speakers", () => {
+    const a = speakerLines("أولاً: سوق الليل.\nثانياً: طعام الشارع.\nثالثاً: المشي بلا خطة.");
+    expect(a.who).toEqual([]); expect(a.lines.map((x) => x.text)).toEqual(["أولاً: سوق الليل.", "ثانياً: طعام الشارع.", "ثالثاً: المشي بلا خطة."]);
+    expect(speakerLines("Step 2: mix it.\nFirstly: go.\nNote: it's hot.\nDay 3: the beach.").who).toEqual([]);
+    const d = speakerLines("Sara: Hi there.\nOmar: Hey!\nSara: Ready?");
+    expect(d.who).toEqual(["Sara", "Omar"]); expect(d.lines.map((x) => x.speaker)).toEqual([0, 1, 0]);
+    expect(speakerLines("سارة: أهلاً.\nعمر: مرحبا.").who).toEqual(["سارة", "عمر"]);
   });
 });
