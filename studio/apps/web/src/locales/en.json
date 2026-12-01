@@ -622,7 +622,8 @@
   "each": "Make each clip {{s}} s",
   "missed": "Not done — the agents didn't understand: {{list}}. Try other words, or do it from the panels.",
   "cutSfx": "A whoosh on every cut",
-  "noCuts": "There are no cuts yet — add two clips or more first."
+  "noCuts": "There are no cuts yet — add two clips or more first.",
+  "allClips": "on every clip"
  },
  "hub": {
   "title": "AI Hub",

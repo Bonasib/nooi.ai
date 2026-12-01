@@ -47,6 +47,19 @@ export function pick285(): boolean {
   return false;
 }
 const need = (f: () => unknown) => () => { pick285(); return f() as void; };
+// (v307) a picture command acts on pictures: "on the clips / every clip / المقاطع" → every clip of the main track; else the picked
+// picture, else the main-track clip under the playhead — never the music or a title that happens to be picked
+const PLURAL307 = ["the clips", "all clips", "all the clips", "every clip", "each clip", "every shot", "all shots", "whole video", "the video", "المقاطع", "اللقطات", "كل مقطع", "كل لقطة", "جميع المقاطع", "الفيديو كله", "كل الفيديو"];
+const isPic = (c?: { type: string; asset?: string } | null) => !!c && c.type === "media" && (() => { const a = editor.project.assets[(c as MediaClip).asset]; return !!a && (a.kind === "video" || a.kind === "image"); })();
+export function picTargets307(all: boolean, skipLast = false): string[] {
+  const p = editor.project, tr = mainTrack(p), main = (tr?.clips || []).filter((c) => isPic(c)).sort((a, b) => a.start - b.start);
+  if (all) return main.slice(0, skipLast ? Math.max(0, main.length - 1) : main.length).map((c) => c.id);
+  const picked = A.selected().filter((c) => isPic(c)); if (picked.length) return picked.map((c) => c.id);
+  const t0 = A.now(); for (const t of [...p.tracks].reverse()) for (const c of t.clips) if (isPic(c) && t0 >= c.start && t0 < c.start + c.dur) return [c.id];
+  return main[0] ? [main[0].id] : [];
+}
+const ON_ALL = new WeakSet<() => void>();
+const onPics = (all: boolean, f: () => unknown, skipLast = false) => { const g = () => { const ids = picTargets307(all, skipLast); for (const id of ids) { editor.select([id]); f(); } }; if (all) ON_ALL.add(g); return g; };
 export function understand(text: string, t: T): Card[] { return understandAll(text, t).cards; }
 // (v305) the steps the device couldn't read are kept, so the agents ask the text AI about those — and say which stayed unread —
 // instead of dropping them without a word ("add all the clips, make each 2 seconds" used to vanish from the plan)
@@ -106,25 +119,26 @@ function byName(s: string, list: { id: string; en: string; ar: string }[]): { id
 }
 function understandOne(text: string, t: T): Card[] {
   const s = text.toLowerCase().trim(); const cards: Card[] = []; if (!s) return cards;
+  const all = has(s, ...PLURAL307), V = (f: () => unknown) => onPics(all, f), VT = (f: () => unknown) => onPics(all, f, true);
   if (has(s, "pause", "silence", "dead air", "صمت", "الصمت", "سكوت", "توقف")) {
     const min = num(s, 0.4);
     cards.push({ title: t("mate.pauses", { s: min }), run: async () => { const r = await quietRanges(min); if (!r.length) return; A.run("remove pauses", (p) => { for (const [x, y] of r) C.cutRange(p, x, y); }); } });
   }
   if ((has(s, "split", "cut here") || word(s, "قص", "اقطع", "قصّ")) && !has(s, "split screen", "شاشة مقسومة", "تقسيم الشاشة")) cards.push({ title: t("mate.split"), run: need(A.split) });
-  if (has(s, "teal", "orange", "تيل", "برتقالي")) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, "teal") }), run: need(() => A.applyLook("teal")) });
-  if (has(s, "warm", "دافئ")) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, "warm") }), run: need(() => A.applyLook("warm")) });
-  if (has(s, "black and white", "b&w", "mono", "أبيض وأسود", "ابيض واسود")) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, "mono") }), run: need(() => A.applyEffect("mono")) });
+  if (has(s, "teal", "orange", "تيل", "برتقالي")) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, "teal") }), run: V(() => A.applyLook("teal")) });
+  if (has(s, "warm", "دافئ")) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, "warm") }), run: V(() => A.applyLook("warm")) });
+  if (has(s, "black and white", "b&w", "mono", "أبيض وأسود", "ابيض واسود")) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, "mono") }), run: V(() => A.applyEffect("mono")) });
   for (const [k, w] of [["rain", ["rain", "مطر"]], ["snow", ["snow", "ثلج"]], ["fog", ["fog", "ضباب"]], ["leak", ["light leak", "تسرب"]], ["sparkle", ["sparkle", "بريق"]]] as [string, string[]][])
-    if (has(s, ...w)) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, k) }), run: need(() => A.applyEffect(k)) });
-  if (has(s, "zoom in", "تقريب")) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, "zoomIn") }), run: need(() => A.applyMotion("zoomIn")) });
-  if (has(s, "zoom out", "إبعاد", "ابعاد")) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, "zoomOut") }), run: need(() => A.applyMotion("zoomOut")) });
-  if (has(s, "shake", "اهتزاز")) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, "shake") }), run: need(() => A.applyMotion("shake")) });
-  if (has(s, "fade in", "ظهور تدريجي")) cards.push({ title: t("mate.fadeIn"), run: need(() => A.setProp("fadeIn", 0.6)) });
-  if (has(s, "fade out", "اختفاء تدريجي")) cards.push({ title: t("mate.fadeOut"), run: need(() => A.setProp("fadeOut", 0.6)) });
+    if (has(s, ...w)) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, k) }), run: V(() => A.applyEffect(k)) });
+  if (has(s, "zoom in", "تقريب")) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, "zoomIn") }), run: V(() => A.applyMotion("zoomIn")) });
+  if (has(s, "zoom out", "إبعاد", "ابعاد")) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, "zoomOut") }), run: V(() => A.applyMotion("zoomOut")) });
+  if (has(s, "shake", "اهتزاز")) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, "shake") }), run: V(() => A.applyMotion("shake")) });
+  if (has(s, "fade in", "ظهور تدريجي")) cards.push({ title: t("mate.fadeIn"), run: V(() => A.setProp("fadeIn", 0.6)) });
+  if (has(s, "fade out", "اختفاء تدريجي")) cards.push({ title: t("mate.fadeOut"), run: V(() => A.setProp("fadeOut", 0.6)) });
   const moving = has(s, "zoom", "pan", "تقريب", "إبعاد", "ابعاد", "تحريك");   // (v306) "a slow zoom" is a motion, not a speed ("حركة بطيئة" alone stays slow motion)
   if (has(s, "speed", "faster", "slower", "slow motion", "slow-mo", "slowmo", "سرعة", "أسرع", "اسرع", "أبطأ", "ابطأ", "سلو موشن") || (!moving && has(s, "بطيء", "بطيئ", "slow"))) {
     const v = has(s, "slow", "أبطأ", "ابطأ", "بطيء", "بطيئ", "سلو") && !/\d/.test(s) ? 0.5 : Math.max(0.1, Math.min(10, num(s, 2)));
-    cards.push({ title: t("mate.speed", { v }), run: need(() => A.speed(v)) });
+    cards.push({ title: t("mate.speed", { v }), run: V(() => A.speed(v)) });
   }
   if (has(s, "vertical", "9:16", "tiktok", "reels", "shorts", "عمودي")) cards.push({ title: t("mate.format", { f: "9:16" }), run: () => A.format("9:16") });
   if (has(s, "horizontal", "16:9", "youtube", "أفقي")) cards.push({ title: t("mate.format", { f: "16:9" }), run: () => A.format("16:9") });
@@ -137,20 +151,20 @@ function understandOne(text: string, t: T): Card[] {
   if (find) { const q = find[1].toLowerCase(); const hits = Object.values(editor.project.assets).filter((a) => a.name.toLowerCase().includes(q));
     cards.push({ title: t("mate.found", { n: hits.length, q: find[1] }), run: () => { ui.set({ rail: "media", panelOpen: true }); if (hits[0] && hits[0].kind !== "lut") A.addAsset(hits[0], playerRef.current?.clock.t); } }); }
   if (!cards.length || /look|effect|transition|motion|لون|مؤثر|انتقال|حركة|فلتر|filter/.test(s)) {
-    const lk = byName(s, C.LOOKS); if (lk && !cards.some((c) => c.title.includes(nm(C.LOOKS, lk.id)))) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, lk.id) }), run: need(() => A.applyLook(lk.id)) });
-    const fx = byName(s, C.EFFECTS); if (fx && !cards.some((c) => c.title.includes(nm(C.EFFECTS, fx.id)))) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, fx.id) }), run: need(() => A.applyEffect(fx.id)) });
-    const tr = byName(s, C.TRANSITIONS); if (tr && (has(s, "transition", "انتقال") || (!cards.length && has(s, tr.en.toLowerCase(), tr.ar)))) cards.push({ title: t("mate.trans", { name: nm(C.TRANSITIONS, tr.id) }), run: need(() => A.applyTransition(tr.id)) });
-    const mo = byName(s, C.MOTIONS); if (mo && !cards.some((c) => c.title.includes(nm(C.MOTIONS, mo.id)))) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, mo.id) }), run: need(() => A.applyMotion(mo.id)) });
+    const lk = byName(s, C.LOOKS); if (lk && !cards.some((c) => c.title.includes(nm(C.LOOKS, lk.id)))) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, lk.id) }), run: V(() => A.applyLook(lk.id)) });
+    const fx = byName(s, C.EFFECTS); if (fx && !cards.some((c) => c.title.includes(nm(C.EFFECTS, fx.id)))) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, fx.id) }), run: V(() => A.applyEffect(fx.id)) });
+    const tr = byName(s, C.TRANSITIONS); if (tr && (has(s, "transition", "انتقال") || (!cards.length && has(s, tr.en.toLowerCase(), tr.ar)))) cards.push({ title: t("mate.trans", { name: nm(C.TRANSITIONS, tr.id) }), run: VT(() => A.applyTransition(tr.id)) });
+    const mo = byName(s, C.MOTIONS); if (mo && !cards.some((c) => c.title.includes(nm(C.MOTIONS, mo.id)))) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, mo.id) }), run: V(() => A.applyMotion(mo.id)) });
   }
   if (has(s, "duplicate", "copy clip", "كرر", "تكرار", "نسخ")) cards.push({ title: t("mate.dup"), run: need(A.duplicate) });
-  if (has(s, "reverse", "backwards", "عكس", "اعكس")) cards.push({ title: t("mate.rev"), run: need(A.reverse) });
-  if (has(s, "freeze", "تجميد", "جمد", "ثبت اللقطة")) cards.push({ title: t("mate.freeze"), run: need(A.freeze) });
+  if (has(s, "reverse", "backwards", "عكس", "اعكس")) cards.push({ title: t("mate.rev"), run: V(A.reverse) });
+  if (has(s, "freeze", "تجميد", "جمد", "ثبت اللقطة")) cards.push({ title: t("mate.freeze"), run: onPics(false, A.freeze) });
   if (has(s, "unmute", "sound on", "شغل الصوت", "ارجع الصوت")) cards.push({ title: t("mate.unmute"), run: need(() => A.setProp("muted", false)) });
   else if (has(s, "mute", "no sound", "silent", "اكتم", "كتم", "بدون صوت")) cards.push({ title: t("mate.mute"), run: need(() => A.setProp("muted", true)) });
   if (has(s, "louder", "volume up", "ارفع الصوت", "أعلى صوت")) cards.push({ title: t("mate.vol", { v: 150 }), run: need(() => A.setProp("volume", 1.5)) });
   if (has(s, "quieter", "volume down", "lower the volume", "اخفض الصوت", "خفض الصوت")) cards.push({ title: t("mate.vol", { v: 50 }), run: need(() => A.setProp("volume", 0.5)) });
   if (has(s, "clean", "noise", "denoise", "نظف", "تنظيف", "ضوضاء", "ضجيج")) cards.push({ title: t("mate.clean"), run: need(() => A.setProp("denoise", true)) });
-  if (has(s, "reset position", "center it", "centre it", "وسط", "إعادة الموضع")) cards.push({ title: t("mate.reset"), run: need(A.resetTransform) });
+  if (has(s, "reset position", "center it", "centre it", "وسط", "إعادة الموضع")) cards.push({ title: t("mate.reset"), run: V(A.resetTransform) });
   if (has(s, "redo", "إعادة", "اعادة")) cards.push({ title: t("act.redo"), run: A.redo });
   if (has(s, "marker", "علامة")) cards.push({ title: t("mate.marker"), run: A.marker });
   if (has(s, "montage", "مونتاج", "جمّع", "اجمع")) cards.push({ title: t("mate.montage"), run: A.instantMontage });
@@ -167,6 +181,7 @@ function understandOne(text: string, t: T): Card[] {
   if (each != null && each > 0 && has(s, "each clip", "every clip", "each shot", "every shot", "كل مقطع", "كل لقطة", "كل فيديو", "المقاطع", "اللقطات"))
     cards.push({ title: t("mate.each", { s: each }), run: () => eachClip(Math.min(60, each)) });
   if (has(s, "export", "download", "صدّر", "صدر", "تصدير", "حمّل الفيديو", "تحميل")) cards.push({ title: t("mate.export"), run: () => ui.set({ exportOpen: true }) });
+  for (const c of cards) if (ON_ALL.has(c.run as () => void)) c.title += " · " + t("mate.allClips");
   return cards;
 }
 
