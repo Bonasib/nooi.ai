@@ -156,7 +156,8 @@ async def browser_checks(p):
     r = await pg.evaluate("()=>S.jobs.filter(j=>j.meta&&j.meta.cinema).map(j=>({prompt:j.prompt,title:j.title,kind:j.kind,status:j.status,meta:j.meta.cinema}))")
     t = stats()["tasks"][before:]
     ok(len(r) == 1 and words and words in r[0]["prompt"] and "noir" in r[0]["prompt"] and r[0]["meta"]["light"] == "noir", f"cinema: one video with the choices (a double tap makes one) {r}")
-    ok(len(t) == 1 and "noir" in json.dumps(t[0]), f"cinema: the engine receives the film wording {t}")
+    # since v136 a film in shots first draws each shot's first picture: every task the engine gets carries the film wording
+    ok(len(t) >= 1 and all("noir" in json.dumps(x) for x in t), f"cinema: the engine receives the film wording {t}")
     # the Voice page: one "Clone a voice"; the empty video page: no steps
     await pg.evaluate("()=>{go('voice');renderAll()}"); await pg.wait_for_timeout(300)
     ok(await pg.evaluate("()=>[...document.querySelectorAll('#main [data-act=\"vc-open\"]')].filter(e=>e.offsetParent).length") == 1, "voice: one Clone a voice")
