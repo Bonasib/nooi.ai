@@ -10,6 +10,7 @@ import * as A from "../actions";
 import { api } from "../api";
 import { at } from "../site";
 import { importFiles } from "../media/library";
+import { scriptCaptions } from "./Auto";
 
 type V = { id: string; name: string; gender: string; age?: string; tone?: string; sample?: string };
 type Lib = { ready: boolean; voices: V[]; per900: number; staff: boolean };
@@ -28,7 +29,7 @@ export function linesOf(text: string) {
 export function AiVoice() {
   const { t } = useTranslation(); const lang = useUI((s) => s.lang);
   const [lib, setLib] = useState<Lib | null>(null); const [err, setErr] = useState(""); const [text, setText] = useState("");
-  const [v, setV] = useState<string[]>(["", ""]); const [busy, setBusy] = useState(""); const audio = useRef<HTMLAudioElement | null>(null);
+  const [v, setV] = useState<string[]>(["", ""]); const [busy, setBusy] = useState(""); const [caps, setCaps] = useState(true); const audio = useRef<HTMLAudioElement | null>(null);
   useEffect(() => { let on = true;
     if (!api.online) { setErr("off"); return; }
     api.req<Lib>("/v1/voice/natural?lang=" + (lang === "ar" ? "ar" : "en")).then((r) => { if (on) { setLib(r); if (!r.ready) setErr("engine"); } })
@@ -51,8 +52,13 @@ export function AiVoice() {
       const b = await (await fetch(at(r.url))).blob(); const name = (lines[0].text.slice(0, 28) || t("vx.name")) + ".mp3";
       const f = new File([b], name, { type: b.type || "audio/mpeg" });
       const im = await importFiles([f], null, (x) => A.addAssets([x])); const a = im.assets[0] ? editor.project.assets[im.assets[0].id] || im.assets[0] : null;
-      if (a) { if (r.url) A.run("ai voice", (p) => { const x = p.assets[a.id]; if (x && !x.src) x.src = r.url; }); A.addAsset(editor.project.assets[a.id] || a, start); }
-      toast(t("vx.added", { s: Math.round(r.dur || 0) }) + (r.cost ? " · " + t("vx.paid", { n: r.cost }) : ""), "ok"); void api.refresh();
+      let capMsg = "";
+      if (a) { const said = lines.map((x) => x.text).join("\n");
+        A.run("ai voice", (p) => { const x = p.assets[a.id]; if (x) { if (r.url && !x.src) x.src = r.url; x.script = said; } });   // (v300) the words kept for captions
+        A.addAsset(editor.project.assets[a.id] || a, start);
+        const cl = editor.project.tracks.flatMap((tr) => tr.clips).find((c) => c.type === "media" && c.asset === a.id && Math.abs(c.start - start) < 0.01);
+        if (caps && cl) capMsg = await scriptCaptions((k, o) => t(k, o), cl.id); }
+      toast(t("vx.added", { s: Math.round(r.dur || 0) }) + (r.cost ? " · " + t("vx.paid", { n: r.cost }) : "") + (capMsg ? " · " + capMsg : ""), "ok"); void api.refresh();
     } catch (e) { toast((lang === "ar" && (e as { errorAr?: string }).errorAr) || (e as Error).message, "warn"); } finally { setBusy(""); } };
   if (err && err !== "engine") return <div className="vx297" data-testid="ai-voice"><p className="hint">{t(err === "sign" ? "vx.sign" : "vx.off")}</p></div>;
   return <div className="vx297" data-testid="ai-voice">
@@ -67,6 +73,7 @@ export function AiVoice() {
       <Btn icon={busy === "hear:" + v[i] ? "pause" : "play"} ghost disabled={!v[i] || !!busy} label={t("vx.hear")} onClick={() => void hear(v[i])} testid={"vx-hear-" + i} />
     </div>)}
     <p className="hint">{t("vx.hint")}</p>
+    <label className="row vxcap"><input type="checkbox" checked={caps} onChange={(e) => setCaps(e.target.checked)} data-testid="vx-caps" /><span>{t("vx.caps")}</span></label>
     <div className="row"><Btn icon="mic" primary disabled={!!busy || !lines.length || err === "engine"} onClick={() => void make()} testid="vx-make">
       {busy === "make" ? t("auto.working") : t("vx.make")}{cost ? <span className="vxc"> · <Icon name="sparkle" size={14} />{cost}{lib?.staff ? " · " + t("vx.free") : ""}</span> : null}</Btn></div>
   </div>;
