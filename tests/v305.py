@@ -34,18 +34,20 @@ async def run(b, w, lang):
     await pg.set_input_files('[data-testid="file-input"]', [f"{M}/c0.webm", f"{M}/c1.webm", f"{M}/c2.webm", f"{M}/song.webm"])
     await pg.wait_for_function("Object.values(" + P + ".assets).filter(a=>a.duration>1).length>=4", timeout=60000)
     await E("()=>window.__studio.ui.set({panelOpen:false})")
-    if lang == "ar": q = "اجعل الفيديو عمودي لتيك توك، أضف كل المقاطع إلى الخط الزمني، اجعل كل مقطع ثانيتين، أضف الموسيقى، اجعله يرقص كالروبوت، ثم أضف عنوان «أفضل 3 أماكن»"
-    else: q = "make it vertical for tiktok, add all the clips to the timeline, make each clip 2 seconds, add the music, make it dance like a robot, then add a title “Top 3 places”"
+    if lang == "ar": q = "اجعل الفيديو عمودي لتيك توك، أضف كل المقاطع إلى الخط الزمني، اجعل كل مقطع ثانيتين، أضف الموسيقى، اجعل المقاطع تظهر بحركة تقريب بطيئة، أضف صوت ووش عند كل قطع، اجعله يرقص كالروبوت، ثم أضف عنوان «أفضل 3 أماكن»"
+    else: q = "make it vertical for tiktok, add all the clips to the timeline, make each clip 2 seconds, add the music, a slow zoom in on the clips, add a whoosh on every cut, make it dance like a robot, then add a title “Top 3 places”"
     cards, missed = await ask(pg, q)
-    chk(f"[{lang} {w}] one sentence → five steps in order (format, clips, each 2 s, music, title)", len(cards) == 5 and ("9:16" in cards[0]) and ("2" in cards[2]), cards)
+    chk(f"[{lang} {w}] one sentence → seven steps in order (format, clips, each 2 s, music, slow zoom, whoosh, title) — no speed or transition read from 'slow zoom'", len(cards) == 7 and ("9:16" in cards[0]) and ("2" in cards[2]) and not any(("0.5" in c) or ("×" in c) for c in cards), cards)
     chk(f"[{lang} {w}] the step it couldn't read is said, not dropped", ("روبوت" if lang == "ar" else "robot") in missed, missed)
     await pg.click('[data-testid="mate-all"]'); await pg.wait_for_timeout(1500)
     cl = await E(CL); p = await E("()=>({w:" + P + ".width,h:" + P + ".height})")
     vid = sorted([c for c in cl if c["k"] == "video" and c["ty"] == "media"], key=lambda c: c["s"])
     chk(f"[{lang} {w}] vertical", p["h"] > p["w"], p)
     chk(f"[{lang} {w}] the three clips in the order they were added, 2 s each, one after another", [c["n"] for c in vid] == ["c0", "c1", "c2"] and [c["s"] for c in vid] == [0, 2, 4] and all(c["d"] == 2 for c in vid), vid)
-    mus = [c for c in cl if c["k"] == "audio"]
+    mus = [c for c in cl if c["k"] == "audio" and c["s"] == 0]
     chk(f"[{lang} {w}] the library's music under the video from 0, ending with the pictures and fading out", len(mus) == 1 and mus[0]["s"] == 0 and mus[0]["d"] == 6 and mus[0]["fo"] > 0, mus)
+    wh = sorted([c for c in cl if c["k"] == "audio" and c["s"] > 0], key=lambda c: c["s"])
+    chk(f"[{lang} {w}] (v306) a whoosh just before each of the two cuts", len(wh) == 2 and 1.5 <= wh[0]["s"] < 2 and 3.5 <= wh[1]["s"] < 4, [c for c in cl if c["k"] == "audio"])
     tx = [c for c in cl if c["ty"] == "text"]
     chk(f"[{lang} {w}] the title", len(tx) == 1 and ("3" in tx[0]["n"]), tx)
     # one undo step per card, and "add all the clips" again adds nothing new

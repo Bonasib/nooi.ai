@@ -4,7 +4,8 @@ import * as C from "@nooi/editor-core";
 import type { MediaClip } from "@nooi/editor-core";
 import * as A from "./actions";
 import { editor, playerRef, toast, ui } from "./state";
-import { decodeSound, fileOf, monoOf } from "./media/library";
+import { decodeSound, fileOf, importFiles, monoOf } from "./media/library";
+import { sfxFile } from "./media/sfx";
 
 export interface Card { title: string; detail?: string; run: () => void | Promise<void> }
 const num = (s: string, d: number) => { const m = /(\d+(?:[.,]\d+)?)/.exec(s); return m ? +m[1].replace(",", ".") : d; };
@@ -36,7 +37,7 @@ export function steps285(text: string): string[] {
   let x = text.replace(/(?:title|text|عنوان|نص)\s*[:]?\s*(["“«][^"”»]+["”»])/gi, (m) => { keep.push(m); return "\u0001" + (keep.length - 1) + "\u0001"; })
     .replace(/black and white|b&w|أبيض وأسود|ابيض واسود/gi, (m) => { keep.push(m); return "\u0001" + (keep.length - 1) + "\u0001"; });
   const back = (y: string) => y.replace(/\u0001(\d+)\u0001/g, (_m, i) => keep[+i]);
-  return x.split(/\s*(?:[,;،؛\n]+|\.\s+|\band then\b|\bthen\b|\band\b|\bثم\b|\s+و(?=\S))\s*/i).map((y) => back(y).trim()).filter((y) => y.length > 1);
+  return x.split(/\s*(?:[,;،؛\n]+|\.\s+|\band then\b|\bthen\b|\band\b|\bثم\b|\s+و(?=(?:أضف|اضف|اجعل|ضع|غير|غيّر|احذف|اقطع|قص|كرر|اعكس|جمد|اكتم|ارفع|اخفض|نظف|صدر|صدّر|ابحث|زد|قلل|أزل|ازل|حول|حوّل|ال|\S+(?:اً|ًا)(?:\s|$))))\s*/i).map((y) => back(y).trim()).filter((y) => y.length > 1);
 }
 // the clip a command acts on: the picked one, else the main-track clip under the playhead (it becomes picked)
 export function pick285(): boolean {
@@ -77,6 +78,17 @@ export function eachClip(sec: number) {
     for (const c of list) { let d = sec; if (c.type === "media") { const a = p.assets[c.asset]; if (a && a.kind !== "image" && a.duration) d = Math.min(sec, Math.max(0.2, (a.duration - c.in) / (c.speed || 1))); }
       c.start = Math.round(at * 1000) / 1000; c.dur = d; at += d; } });
 }
+/** (v306) a whoosh (the library's own, else nooi's) on every cut of the main track, peaking on the cut */
+export async function cutSounds(): Promise<number> {
+  const p0 = editor.project, tr0 = mainTrack(p0); if (!tr0) return 0;
+  const cuts = tr0.clips.map((c) => c.start).filter((t) => t > 0.05).sort((a, b) => a - b); if (!cuts.length) return 0;
+  let a = Object.values(p0.assets).find((x) => x.kind === "audio" && /whoosh|swoosh|woosh|ووش|سووش|حفيف/i.test(x.name));
+  if (!a) { const f = await sfxFile("whoosh"); if (!f) return 0; const r = await importFiles([f]); a = r.assets[0]; if (!a) return 0; }
+  const as = a;
+  A.run("whoosh on the cuts", (p) => { if (!p.assets[as.id]) p.assets[as.id] = as; const tr = C.addTrack(p, "audio"); const len = Math.min(as.duration || 0.9, 1.2), lead = Math.min(0.3, len / 2);
+    cuts.forEach((t, i) => { const at = Math.max(0, t - lead), next = (cuts[i + 1] ?? Infinity) - lead; const c = C.addAssetClip(p, p.assets[as.id], at, tr.id) as MediaClip; c.dur = Math.max(0.15, Math.min(len, next - at)); c.fadeOut = Math.min(0.2, c.dur / 3); }); });
+  editor.select([]); return cuts.length;
+}
 /** (v305) the library's music under the video: from 0, ending with the pictures with a fade out (the playhead when there are none) */
 export function placeMusic(): boolean {
   const used = onTimeline(); const a = Object.values(editor.project.assets).filter((x) => x.kind === "audio" && !used.has(x.id)).sort((x, y) => (y.duration || 0) - (x.duration || 0))[0];
@@ -109,7 +121,8 @@ function understandOne(text: string, t: T): Card[] {
   if (has(s, "shake", "اهتزاز")) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, "shake") }), run: need(() => A.applyMotion("shake")) });
   if (has(s, "fade in", "ظهور تدريجي")) cards.push({ title: t("mate.fadeIn"), run: need(() => A.setProp("fadeIn", 0.6)) });
   if (has(s, "fade out", "اختفاء تدريجي")) cards.push({ title: t("mate.fadeOut"), run: need(() => A.setProp("fadeOut", 0.6)) });
-  if (has(s, "speed", "faster", "slower", "slow motion", "slow-mo", "slowmo", "سرعة", "أسرع", "اسرع", "أبطأ", "ابطأ", "بطيء", "بطيئ", "سلو موشن")) {
+  const moving = has(s, "zoom", "pan", "تقريب", "إبعاد", "ابعاد", "تحريك");   // (v306) "a slow zoom" is a motion, not a speed ("حركة بطيئة" alone stays slow motion)
+  if (has(s, "speed", "faster", "slower", "slow motion", "slow-mo", "slowmo", "سرعة", "أسرع", "اسرع", "أبطأ", "ابطأ", "سلو موشن") || (!moving && has(s, "بطيء", "بطيئ", "slow"))) {
     const v = has(s, "slow", "أبطأ", "ابطأ", "بطيء", "بطيئ", "سلو") && !/\d/.test(s) ? 0.5 : Math.max(0.1, Math.min(10, num(s, 2)));
     cards.push({ title: t("mate.speed", { v }), run: need(() => A.speed(v)) });
   }
@@ -126,7 +139,7 @@ function understandOne(text: string, t: T): Card[] {
   if (!cards.length || /look|effect|transition|motion|لون|مؤثر|انتقال|حركة|فلتر|filter/.test(s)) {
     const lk = byName(s, C.LOOKS); if (lk && !cards.some((c) => c.title.includes(nm(C.LOOKS, lk.id)))) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, lk.id) }), run: need(() => A.applyLook(lk.id)) });
     const fx = byName(s, C.EFFECTS); if (fx && !cards.some((c) => c.title.includes(nm(C.EFFECTS, fx.id)))) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, fx.id) }), run: need(() => A.applyEffect(fx.id)) });
-    const tr = byName(s, C.TRANSITIONS); if (tr && has(s, "transition", "انتقال", tr.en.toLowerCase(), tr.ar)) cards.push({ title: t("mate.trans", { name: nm(C.TRANSITIONS, tr.id) }), run: need(() => A.applyTransition(tr.id)) });
+    const tr = byName(s, C.TRANSITIONS); if (tr && (has(s, "transition", "انتقال") || (!cards.length && has(s, tr.en.toLowerCase(), tr.ar)))) cards.push({ title: t("mate.trans", { name: nm(C.TRANSITIONS, tr.id) }), run: need(() => A.applyTransition(tr.id)) });
     const mo = byName(s, C.MOTIONS); if (mo && !cards.some((c) => c.title.includes(nm(C.MOTIONS, mo.id)))) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, mo.id) }), run: need(() => A.applyMotion(mo.id)) });
   }
   if (has(s, "duplicate", "copy clip", "كرر", "تكرار", "نسخ")) cards.push({ title: t("mate.dup"), run: need(A.duplicate) });
@@ -147,6 +160,7 @@ function understandOne(text: string, t: T): Card[] {
   if (has(s, "caption", "subtitle", "ترجمة", "كابشن", "نص الكلام")) cards.push({ title: t("mate.caps"), run: () => ui.set({ rail: "titles", panelOpen: true }) });
   if (has(s, "music", "موسيقى", "اغنية", "أغنية")) { const au = Object.values(editor.project.assets).find((x) => x.kind === "audio" && !onTimeline().has(x.id));
     cards.push(au ? { title: t("mate.musicAdd", { name: au.name }), run: () => { placeMusic(); } } : { title: t("mate.music"), run: () => ui.set({ rail: "audio", panelOpen: true }) }); }
+  if (has(s, "whoosh", "swoosh", "woosh", "ووش", "سووش", "حفيف") || ((has(s, "sound", "صوت") && has(s, "every cut", "each cut", "the cuts", "كل قطع", "القطعات", "كل انتقال")))) cards.push({ title: t("mate.cutSfx"), run: async () => { if (!(await cutSounds())) toast(t("mate.noCuts"), "info"); } });
   if (has(s, "add all", "add the clips", "add clips", "add the videos", "add my clips", "to the timeline", "all the clips", "أضف المقاطع", "اضف المقاطع", "كل المقاطع", "جميع المقاطع", "الخط الزمني", "أضف الفيديوهات", "اضف الفيديوهات", "كل الملفات"))
     cards.push({ title: t("mate.addClips"), run: () => { if (!addLibraryClips()) toast(t("mate.noClips"), "info"); } });
   const each = secondsIn(s);
