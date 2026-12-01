@@ -145,6 +145,54 @@ export function countdown(n: number): number {
   return textsOnClips(Array.from({ length: k }, (_x, i) => String(k - i)), "headline", { y: -0.3, size: 0.22, label: "countdown" });
 }
 // the catalogue by name — any effect, colour look, transition or motion the editor has, in English or Arabic
+
+// (v310) a velocity edit: speed ramps by name, a shake or a punch on every beat, the bass of the music, cuts on the beat
+const RAMP_W310: [string, string[]][] = [["bullet", ["bullet time", "velocity", "وقت الرصاصة", "فيلوسيتي", "فلوسيتي"]], ["hero", ["hero", "البطل"]], ["jump", ["jump ramp", "قفزة"]],
+  ["flashIn", ["flash in", "دخول سريع"]], ["flashOut", ["flash out", "خروج سريع"]], ["smooth", ["smooth rise", "تسارع ناعم"]], ["slowEnd", ["slow finish", "نهاية بطيئة"]], ["montage", ["montage ramp", "منحنى مونتاج"]]];
+export const isRamp310 = (s: string) => has(s, "speed ramp", "ramp", "velocity", "bullet time", "رامب", "تدرج السرعة", "تدرّج السرعة", "منحنى السرعة", "منحنى سرعة", "فيلوسيتي", "فلوسيتي", "وقت الرصاصة");
+export function rampOf310(s: string): C.Ramp { const id = RAMP_W310.find(([, w]) => has(s, ...w))?.[0] || "bullet"; return C.RAMPS.find((r) => r.id === id) || C.RAMPS[0]; }
+/** ramp the picture clips (videos only — a picture has no time to ramp); returns how many were ramped */
+export function rampClips310(all: boolean, r: C.Ramp): number {
+  const ids = picTargets307(all); let n = 0;
+  A.run("speed ramp: " + r.en, (p) => { for (const id of ids) { const f = C.findClip(p, id); if (!f || f.clip.type !== "media") continue;
+    if (C.speedRamp(p, id, r.curve, { smooth: C.rampParts(f.clip as MediaClip, r.curve) })) n++; } });
+  return n;
+}
+const musicClip310 = (p = editor.project) => p.tracks.filter((tr) => tr.kind === "audio").flatMap((tr) => tr.clips)
+  .filter((c) => c.type === "media" && p.assets[(c as MediaClip).asset]?.kind === "audio").sort((a, b) => b.dur - a.dur)[0] as MediaClip | undefined;
+/** the beats on the ruler, else found in the music under the video (and put on the ruler) */
+export async function beats310(): Promise<number[]> {
+  const p = editor.project; if (p.beats && p.beats.length >= 2) return p.beats.slice();
+  const m = musicClip310(); if (!m) return []; const a = p.assets[m.asset], f = await fileOf(a), ab = f && (await decodeSound(f)); if (!ab) return [];
+  const tb = C.beatTrack(monoOf(ab), ab.sampleRate); const out = tb.beats.map((b) => Math.round((m.start + (b - m.in) / m.speed) * 1000) / 1000).filter((x) => x >= m.start - 1e-3 && x <= C.clipEnd(m) + 1e-3);
+  if (out.length >= 2) A.run("beats", (q) => { q.beats = out; }); return out;
+}
+/** a shake (the picture jolts sideways) or a punch (it jumps bigger and settles) on every beat inside the main track's pictures,
+ *  laid over any move the clip already has (its value is read at each beat, the keys around the beat replaced) */
+export async function onBeats310(kind: "shake" | "punch"): Promise<number> {
+  const bs = await beats310(); if (bs.length < 2) return 0; const tr = mainTrack(); if (!tr) return 0; let n = 0;
+  A.run(kind === "shake" ? "shake on the beat" : "punch on the beat", (p) => {
+    const tk = p.tracks.find((x) => x.id === tr.id); if (!tk) return;
+    for (const c of tk.clips) { if (!isPic(c)) continue; const end = C.clipEnd(c); const loc = bs.filter((b) => b >= c.start + 0.03 && b <= end - 0.12).map((b) => Math.round((b - c.start) * 1000) / 1000); if (!loc.length) continue;
+      const prop = kind === "shake" ? "x" : "scale", W = kind === "shake" ? 0.18 : 0.24, old = c.keyframes[prop] || [];
+      const keep = old.filter((k) => !loc.some((b) => k.t >= b - 0.01 && k.t <= b + W + 0.01)); const add: C.Keyframe[] = [];
+      for (const b of loc) { const v0 = C.propAt(c, prop, b), v1 = C.propAt(c, prop, Math.min(c.dur, b + W));
+        if (kind === "shake") add.push({ t: b, v: v0, ease: "linear" }, { t: b + 0.04, v: v0 + 0.022, ease: "linear" }, { t: b + 0.08, v: v0 - 0.018, ease: "linear" }, { t: b + 0.12, v: v0 + 0.01, ease: "linear" }, { t: b + W, v: v1, ease: "linear" });
+        else add.push({ t: b, v: v0, ease: "easeOut" }, { t: b + 0.06, v: v0 * 1.12, ease: "easeOut" }, { t: b + W, v: v1, ease: "easeInOut" });
+        n++; }
+      c.keyframes[prop] = [...keep, ...add].map((k) => ({ ...k, t: Math.round(Math.min(c.dur, k.t) * 1000) / 1000 })).sort((a, b) => a.t - b.t);
+    }
+  });
+  return n;
+}
+/** the music's low end raised (+6 dB) — or `db` */
+export function bass310(db = 6): number {
+  const ids = editor.project.tracks.filter((tr) => tr.kind === "audio").flatMap((tr) => tr.clips).filter((c) => c.type === "media" && editor.project.assets[(c as MediaClip).asset]?.kind === "audio").map((c) => c.id);
+  if (!ids.length) return 0;
+  A.run("bass boost", (p) => { for (const id of ids) { const g = C.findClip(p, id); if (!g || g.clip.type !== "media") continue; const m = g.clip as MediaClip;
+    const x = m.afx ? { ...m.afx, eq: [...m.afx.eq] as [number, number, number] } : { eq: [0, 0, 0] as [number, number, number], voice: "none", comp: false }; x.eq[0] = db; m.afx = x; } });
+  return ids.length;
+}
 function byName(s: string, list: { id: string; en: string; ar: string }[]): { id: string; en: string; ar: string } | null {
   let best: { id: string; en: string; ar: string } | null = null, len = 0;
   for (const x of list) for (const n of [x.en.toLowerCase(), x.ar]) if (n.length >= 3 && n.length > len && s.includes(n)) { best = x; len = n.length; }
@@ -157,19 +205,26 @@ function understandOne(text: string, t: T): Card[] {
     const min = num(s, 0.4);
     cards.push({ title: t("mate.pauses", { s: min }), run: async () => { const r = await quietRanges(min); if (!r.length) return; A.run("remove pauses", (p) => { for (const [x, y] of r) C.cutRange(p, x, y); }); } });
   }
-  if ((has(s, "split", "cut here") || word(s, "قص", "اقطع", "قصّ")) && !has(s, "split screen", "شاشة مقسومة", "تقسيم الشاشة")) cards.push({ title: t("mate.split"), run: need(A.split) });
+  if ((has(s, "split", "cut here") || word(s, "قص", "اقطع", "قصّ")) && !has(s, "split screen", "شاشة مقسومة", "تقسيم الشاشة") && !/beat|الإيقاع|الايقاع|إيقاع|ايقاع/.test(s)) cards.push({ title: t("mate.split"), run: need(A.split) });
   if (has(s, "teal", "orange", "تيل", "برتقالي")) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, "teal") }), run: V(() => A.applyLook("teal")) });
   if (has(s, "warm", "دافئ")) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, "warm") }), run: V(() => A.applyLook("warm")) });
   if (has(s, "black and white", "b&w", "mono", "أبيض وأسود", "ابيض واسود")) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, "mono") }), run: V(() => A.applyEffect("mono")) });
   for (const [k, w] of [["rain", ["rain", "مطر"]], ["snow", ["snow", "ثلج"]], ["fog", ["fog", "ضباب"]], ["leak", ["light leak", "تسرب"]], ["sparkle", ["sparkle", "بريق"]]] as [string, string[]][])
     if (has(s, ...w) && !(k === "fog" && /خلفي[ةه] ضبابي|blurr?(ed|y)? background/.test(s))) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, k) }), run: V(() => A.applyEffect(k)) });
-  if (has(s, "zoom in", "تقريب")) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, "zoomIn") }), run: V(() => A.applyMotion("zoomIn")) });
+  const beatW = has(s, "every beat", "each beat", "on the beat", "on beat", "to the beat", "with the beat", "the beats", "كل إيقاع", "كل ايقاع", "الإيقاع", "الايقاع", "كل نبضة", "كل ضربة", "مع البيت", "على البيت");
+  const cutBeat = beatW && (has(s, "cut", "cuts", "قطع", "القطعات", "قص") && !has(s, "shake", "punch", "اهتزاز", "نبض", "ضربة تقريب"));
+  const beatMove: "shake" | "punch" | null = beatW && !cutBeat ? (has(s, "shake", "اهتزاز", "رجة", "هز") ? "shake" : has(s, "punch", "zoom", "pulse", "bounce", "bump", "تقريب", "نبض", "نبضة", "قفزة", "زووم") ? "punch" : null) : null;
+  if (has(s, "zoom in", "تقريب") && !beatMove) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, "zoomIn") }), run: V(() => A.applyMotion("zoomIn")) });
   if (has(s, "zoom out", "إبعاد", "ابعاد")) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, "zoomOut") }), run: V(() => A.applyMotion("zoomOut")) });
-  if (has(s, "shake", "اهتزاز")) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, "shake") }), run: V(() => A.applyMotion("shake")) });
+  if (beatMove) cards.push({ title: t(beatMove === "shake" ? "mate.beatShake" : "mate.beatPunch"), run: async () => { const n = await onBeats310(beatMove); if (!n) toast(t("mate.noBeats"), "info"); } });
+  if (cutBeat) cards.push({ title: t("mate.cutBeat"), run: async () => { const { autoBeat } = await import("./ui/Auto"); toast(await autoBeat(t as unknown as Parameters<typeof autoBeat>[0]), "ok"); } });
+  if (has(s, "shake", "اهتزاز") && !beatMove) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, "shake") }), run: V(() => A.applyMotion("shake")) });
   if (has(s, "fade in", "ظهور تدريجي")) cards.push({ title: t("mate.fadeIn"), run: V(() => A.setProp("fadeIn", 0.6)) });
   if (has(s, "fade out", "اختفاء تدريجي")) cards.push({ title: t("mate.fadeOut"), run: V(() => A.setProp("fadeOut", 0.6)) });
   const moving = has(s, "zoom", "pan", "تقريب", "إبعاد", "ابعاد", "تحريك");   // (v306) "a slow zoom" is a motion, not a speed ("حركة بطيئة" alone stays slow motion)
-  if (has(s, "speed", "faster", "slower", "slow motion", "slow-mo", "slowmo", "سرعة", "أسرع", "اسرع", "أبطأ", "ابطأ", "سلو موشن") || (!moving && has(s, "بطيء", "بطيئ", "slow"))) {
+  const ramp = isRamp310(s);
+  if (ramp) { const r = rampOf310(s); cards.push({ title: t("mate.ramp", { name: ui.get().lang === "ar" ? r.ar : r.en }), run: () => { if (!rampClips310(all, r)) toast(t("rmp.cant"), "warn"); } }); }
+  if (!ramp && has(s, "speed", "faster", "slower", "slow motion", "slow-mo", "slowmo", "سرعة", "أسرع", "اسرع", "أبطأ", "ابطأ", "سلو موشن") || (!moving && has(s, "بطيء", "بطيئ", "slow"))) {
     const v = has(s, "slow", "أبطأ", "ابطأ", "بطيء", "بطيئ", "سلو") && !/\d/.test(s) ? 0.5 : Math.max(0.1, Math.min(10, num(s, 2)));
     cards.push({ title: t("mate.speed", { v }), run: V(() => A.speed(v)) });
   }
@@ -221,10 +276,13 @@ function understandOne(text: string, t: T): Card[] {
     cards.push({ title: t("mate.grid", { n: n * 2 }), run: () => (n === 1 && tall ? A.splitScreen(1, 2) : A.splitScreen(2, n)) }); }
   if (has(s, "logo", "شعار")) cards.push({ title: t("mate.logo"), run: () => ui.set({ rail: "titles", panelOpen: true }) });
   if (has(s, "caption", "subtitle", "ترجمة", "كابشن", "نص الكلام")) cards.push({ title: t("mate.caps"), run: () => ui.set({ rail: "titles", panelOpen: true }) });
-  if (has(s, "music", "موسيقى", "اغنية", "أغنية")) { const au = Object.values(editor.project.assets).find((x) => x.kind === "audio" && !onTimeline().has(x.id));
+  const bass = has(s, "bass", "باص", "البيس", "بيس", "الجهير");
+  if (bass) { const db = has(s, "less bass", "cut the bass", "reduce the bass", "قلل الباص", "اخفض الباص", "خفف الباص") ? -6 : 6; cards.push({ title: t(db > 0 ? "mate.bass" : "mate.bassCut"), run: () => { if (!bass310(db)) toast(t("mate.noMusicClip"), "info"); } }); }
+  if (!bass && has(s, "music", "موسيقى", "اغنية", "أغنية")) { const au = Object.values(editor.project.assets).find((x) => x.kind === "audio" && !onTimeline().has(x.id));
     cards.push(au ? { title: t("mate.musicAdd", { name: au.name }), run: () => { placeMusic(); } } : { title: t("mate.music"), run: () => ui.set({ rail: "audio", panelOpen: true }) }); }
   if (has(s, "whoosh", "swoosh", "woosh", "ووش", "سووش", "حفيف") || ((has(s, "sound", "صوت") && has(s, "every cut", "each cut", "the cuts", "كل قطع", "القطعات", "كل انتقال")))) cards.push({ title: t("mate.cutSfx"), run: async () => { if (!(await cutSounds())) toast(t("mate.noCuts"), "info"); } });
-  if (has(s, "add all", "add the clips", "add clips", "add the videos", "add my clips", "to the timeline", "all the clips", "أضف المقاطع", "اضف المقاطع", "كل المقاطع", "جميع المقاطع", "الخط الزمني", "أضف الفيديوهات", "اضف الفيديوهات", "كل الملفات"))
+  if (has(s, "add all", "add the clips", "add clips", "add the videos", "add my clips", "to the timeline", "all the clips", "أضف المقاطع", "اضف المقاطع", "كل المقاطع", "جميع المقاطع", "الخط الزمني", "أضف الفيديوهات", "اضف الفيديوهات", "كل الملفات")
+    && has(s, "add", "put", "place", "to the timeline", "أضف", "اضف", "ضع", "حط", "ادخل", "أدخل", "الخط الزمني"))   // (v310) "a ramp on all the clips" isn't "add them"
     cards.push({ title: t("mate.addClips"), run: () => { if (!addLibraryClips()) toast(t("mate.noClips"), "info"); } });
   const each = secondsIn(s);
   if (each != null && each > 0 && has(s, "each clip", "every clip", "each shot", "every shot", "كل مقطع", "كل لقطة", "كل فيديو", "المقاطع", "اللقطات"))
@@ -236,7 +294,7 @@ function understandOne(text: string, t: T): Card[] {
 
 // v285: what the device can't read goes to the site's text AI (the quick tier — no credits), which rewrites it as short commands
 // from this list; those are then read here like typed ones, so the AI never runs anything the editor doesn't offer.
-export const SAY285 = ["split here", "delete", "duplicate", "reverse", "freeze", "speed 2", "slow motion", "mute", "unmute", "louder", "quieter",
+export const SAY285 = ["speed ramp bullet time on every clip", "shake on every beat", "zoom punch on every beat", "cut to the beat", "bass boost", "split here", "delete", "duplicate", "reverse", "freeze", "speed 2", "slow motion", "mute", "unmute", "louder", "quieter",
   "clean the voice", "fade in", "fade out", "zoom in", "zoom out", "shake", "reset position", "vertical", "horizontal", "square", "title \"…\"",
   "remove pauses", "add marker", "montage", "split screen 2", "split screen 4", "captions", "music", "logo", "export", "undo", "redo"];
 export async function askAI285(text: string, t: T, req: (path: string, o: { json: unknown }) => Promise<unknown>): Promise<Card[]> {
