@@ -4,6 +4,7 @@
 import type { Id, MediaClip, Project } from "./schema";
 import * as T from "./timeline";
 import { uid } from "./defaults";
+import { spineOf } from "./anchors";
 
 export interface Ramp { id: string; en: string; ar: string; curve: number[] }   // speeds (× the clip's own) for equal parts of the source
 export const RAMPS: Ramp[] = [
@@ -53,6 +54,21 @@ export function speedRamp(p: Project, id: Id, curve0: number[], o: { smooth?: nu
   }
   parts[0].fadeOut = 0; parts[n - 1].fadeOut = base.fadeOut;
   const delta = at - end0;
+  // (v311) what is on the other tracks follows the ramp: a title or sound attached to this clip stays on its own picture (its anchor
+  // moves to the part that holds that picture), a title that lasted exactly this clip now lasts all its parts, and a bed that ran to
+  // the end of the main track runs on to its new end (as far as its file goes)
+  const trEnd = Math.max(end0, ...f.track.clips.filter((x) => x !== c).map((x) => T.clipEnd(x)));
+  const onSpine = spineOf(p) === f.track;
+  for (const tr of p.tracks) { if (tr === f.track) continue; for (const o of tr.clips) {
+    const was = o.anchor && o.anchor.clip === c.id ? o.anchor.at : null;
+    const whole = was != null ? Math.abs(was - base.in) < 0.02 && Math.abs(o.dur - base.dur) < 0.02 : Math.abs(o.start - base.start) < 0.02 && Math.abs(T.clipEnd(o) - end0) < 0.02;
+    if (was != null) { const pt = parts.find((x) => was >= x.in - 1e-6 && was < x.in + x.dur * x.speed - 1e-6) || parts[n - 1]; o.anchor = { clip: pt.id, at: was }; }
+    if (whole) { o.dur = r6(at - c.start); continue; }
+    if (onSpine && Math.abs(T.clipEnd(o) - trEnd) < 0.05 && o.start < base.start + 1e-6 && delta > 0) {
+      let max = Infinity; if (o.type === "media") { const a = p.assets[o.asset]; if (a && a.kind !== "image" && a.duration) max = (a.duration - o.in) / Math.max(0.01, o.speed); }
+      o.dur = r6(Math.max(o.dur, Math.min(max, o.dur + delta)));
+    }
+  } }
   for (const o of f.track.clips) if (o !== c && o.start >= end0 - T.EPS) o.start = r6(o.start + delta);
   f.track.clips.splice(f.index + 1, 0, ...parts.slice(1));
   for (const tr of p.transitions) if (tr.a === c.id) tr.a = parts[n - 1].id;
