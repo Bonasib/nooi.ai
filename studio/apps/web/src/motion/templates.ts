@@ -46,13 +46,17 @@ export const TEMPLATES: Template[] = [
     x.globalAlpha = k * cl((m.t - 0.5) / 0.4); text(m, r, X, Y + u * 0.09, { px: u * 0.04, weight: 500, color: "rgba(255,255,255,.8)" }); } },
   { id: "lt-news", en: "News strap", ar: "شريط أخبار", group: "lower", dur: 6, fields: [T("label", "text", "Label", "التسمية", ["BREAKING", "عاجل"]), T("headline", "text", "Headline", "العنوان", ["Markets rise after the announcement", "الأسواق ترتفع بعد الإعلان"]),
     T("ticker", "text", "Ticker", "الشريط المتحرك", ["Weather: sunny · Traffic: clear · Next: sports at 9", "الطقس: مشمس · المرور: سلس · التالي: الرياضة الساعة 9"]), BG({ def: "#ff2d2d" })], draw(m) {
+    // (v296) an Arabic strap is mirrored: the label on the right, the headline from it towards the left, and the ticker moving
+    // left → right so its first words come in first (it always ran right → left, so Arabic news read from the end)
     const x = m.ctx, u = m.u, W = m.W, Y = m.H * 0.78, h = u * 0.09, a = ease.snappy(cl(m.t / 0.5)), k = 1 - outK(m), lw = measure(m, String(m.p.label), u * 0.05, 900) + u * 0.06;
-    x.globalAlpha = k; x.fillStyle = "#ffffff"; x.fillRect(0, Y, W * a, h); x.fillStyle = m.p.accent; x.fillRect(0, Y, Math.min(lw, W * a), h);
-    text(m, String(m.p.label), u * 0.03, Y + h / 2, { px: u * 0.05, weight: 900 });
-    x.save(); x.beginPath(); x.rect(lw, Y, W * a - lw, h); x.clip(); text(m, String(m.p.headline), lw + u * 0.03, Y + h / 2, { px: u * 0.05, weight: 700, color: "#111" }); x.restore();
-    x.fillStyle = "rgba(10,12,16,.9)"; x.fillRect(0, Y + h, W * a, u * 0.055);
-    x.save(); x.beginPath(); x.rect(0, Y + h, W * a, u * 0.055); x.clip(); const tw = measure(m, String(m.p.ticker) + "     ", u * 0.032, 600); const off = (m.t * u * 0.12) % (tw || 1);
-    for (let i = -1; i < W / (tw || 1) + 2; i++) text(m, String(m.p.ticker), W - off - i * tw, Y + h + u * 0.028, { px: u * 0.032, weight: 600, color: "#e6e9ef", align: "left" }); x.restore(); } },
+    const rtl = AR.test(String(m.p.label) + String(m.p.headline) + String(m.p.ticker)), bx = rtl ? W * (1 - a) : 0;
+    x.globalAlpha = k; x.fillStyle = "#ffffff"; x.fillRect(bx, Y, W * a, h); x.fillStyle = m.p.accent; const lx = rtl ? W - Math.min(lw, W * a) : 0; x.fillRect(lx, Y, Math.min(lw, W * a), h);
+    text(m, String(m.p.label), rtl ? W - u * 0.03 : u * 0.03, Y + h / 2, { px: u * 0.05, weight: 900, align: rtl ? "right" : "left" });
+    x.save(); x.beginPath(); if (rtl) x.rect(bx, Y, W * a - lw, h); else x.rect(lw, Y, W * a - lw, h); x.clip();
+    text(m, String(m.p.headline), rtl ? W - lw - u * 0.03 : lw + u * 0.03, Y + h / 2, { px: u * 0.05, weight: 700, color: "#111", align: rtl ? "right" : "left" }); x.restore();
+    x.fillStyle = "rgba(10,12,16,.9)"; x.fillRect(bx, Y + h, W * a, u * 0.055);
+    x.save(); x.beginPath(); x.rect(bx, Y + h, W * a, u * 0.055); x.clip(); const tw = measure(m, String(m.p.ticker) + "     ", u * 0.032, 600); const off = (m.t * u * 0.12) % (tw || 1);
+    for (let i = -1; i < W / (tw || 1) + 2; i++) text(m, String(m.p.ticker), rtl ? -tw + off + i * tw : W - off - i * tw, Y + h + u * 0.028, { px: u * 0.032, weight: 600, color: "#e6e9ef", align: "left" }); x.restore(); } },
   { id: "lt-minimal", en: "Minimal line", ar: "خط بسيط", group: "lower", dur: 5, fields: L3("Noor", "Photographer"), draw(m) {
     const x = m.ctx, u = m.u, k = life(m, 0.6, 0.5), X = px0(m, u * 0.5), Y = m.H * 0.8, a = ease.easeOut(cl(m.t / 0.8));
     x.globalAlpha = k; x.strokeStyle = m.p.accent; x.lineWidth = u * 0.004; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + u * 0.14 * a, Y); x.stroke();

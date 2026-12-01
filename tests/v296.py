@@ -44,6 +44,15 @@ async def main():
           const ac=new AudioContext();const ab=await ac.decodeAudioData(await r.blob.arrayBuffer());let pk=0;for(const s of ab.getChannelData(0))pk=Math.max(pk,Math.abs(s));
           return {dur:v.duration,adur:ab.duration,peak:pk,size:r.blob.size}}""")
         chk("the export is the montage's length with its sound", abs(x["dur"] - 6) < 0.15 and abs(x["adur"] - 6) < 0.15 and x["peak"] > 0.05, x)
+        # the news strap in Arabic: the label on the right and the ticker moving left → right; in English as before
+        ns = await E("""()=>{const S=window.__studio,M=S.motion,t=M.templateOf('lt-news');const W=640,H=360;
+          const shot=(lang,tt)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');M.drawTemplate(x,'lt-news',M.defaultsOf(t,lang),tt,6,W,H);return x.getImageData(0,0,W,H)};
+          const red=(d,x0,x1)=>{const y=Math.round(H*0.78+360*0.045);let n=0;for(let x=x0;x<x1;x++){const i=(y*W+x)*4;if(d.data[i]>200&&d.data[i+1]<90&&d.data[i+2]<90)n++}return n/(x1-x0)};
+          const row=(d)=>{const y=Math.round(H*0.78+360*0.09+360*0.028);const r=[];for(let x=0;x<W;x++){let v=0;for(let k=-3;k<=3;k++){const i=((y+k)*W+x)*4;v+=d.data[i]}r.push(v)}return r};
+          const shift=(a,b)=>{let best=0,bs=-1e18;for(let s=-40;s<=40;s++){let v=0;for(let x=50;x<W-50;x++)v+=a[x]*b[x+s];if(v>bs){bs=v;best=s}}return best};
+          const o={};for(const L of ['ar','en']){const a=shot(L,2),b=shot(L,2.2);o[L]={left:+red(a,0,80).toFixed(2),right:+red(a,W-80,W).toFixed(2),move:shift(row(a),row(b))}}return o}""")
+        chk("Arabic news strap: label on the right, ticker moving to the right", ns["ar"]["right"] > 0.3 and ns["ar"]["left"] < 0.1 and ns["ar"]["move"] > 2, ns)
+        chk("English news strap unchanged: label on the left, ticker moving to the left", ns["en"]["left"] > 0.3 and ns["en"]["right"] < 0.1 and ns["en"]["move"] < -2, ns)
         chk("no page errors", not errs, errs)
         await b.close()
 try:
