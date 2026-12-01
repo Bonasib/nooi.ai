@@ -34,10 +34,12 @@ export async function quietRanges(min: number): Promise<[number, number][]> {
 type T = (k: string, o?: Record<string, unknown>) => string;
 export function steps285(text: string): string[] {
   const keep: string[] = [];   // quoted words and "black and white" stay whole
-  let x = text.replace(/(?:title|text|عنوان|نص)\s*[:]?\s*(["“«][^"”»]+["”»])/gi, (m) => { keep.push(m); return "\u0001" + (keep.length - 1) + "\u0001"; })
+  // (v308) every quoted word stays whole, and a list of them («A»، «B» و«C») stays one step
+  let x = text.replace(/["“«][^"”»]+["”»]/g, (m) => { keep.push(m); return "\u0001" + (keep.length - 1) + "\u0001"; })
+    .replace(/\u0001\d+\u0001(?:\s*(?:[,،]\s*(?:و|and\s+)?|\s+and\s+|\s*و)\s*\u0001\d+\u0001)+/gi, (m) => { keep.push(m); return "\u0001" + (keep.length - 1) + "\u0001"; })
     .replace(/black and white|b&w|أبيض وأسود|ابيض واسود/gi, (m) => { keep.push(m); return "\u0001" + (keep.length - 1) + "\u0001"; });
-  const back = (y: string) => y.replace(/\u0001(\d+)\u0001/g, (_m, i) => keep[+i]);
-  return x.split(/\s*(?:[,;،؛\n]+|\.\s+|\band then\b|\bthen\b|\band\b|\bثم\b|\s+و(?=(?:أضف|اضف|اجعل|ضع|غير|غيّر|احذف|اقطع|قص|كرر|اعكس|جمد|اكتم|ارفع|اخفض|نظف|صدر|صدّر|ابحث|زد|قلل|أزل|ازل|حول|حوّل|ال|\S+(?:اً|ًا)(?:\s|$))))\s*/i).map((y) => back(y).trim()).filter((y) => y.length > 1);
+  const back = (y: string): string => { let z = y; for (let k = 0; k < 4 && /\u0001/.test(z); k++) z = z.replace(/\u0001(\d+)\u0001/g, (_m, i) => keep[+i]); return z; };
+  return x.split(/\s*(?:[,;،؛\n]+|\.\s+|\band then\b|\bthen\b|\band\b|(?<=^|\s)ثم(?=\s|$)|\s+و(?=(?:أضف|اضف|اجعل|ضع|غير|غيّر|احذف|اقطع|قص|كرر|اعكس|جمد|اكتم|ارفع|اخفض|نظف|صدر|صدّر|ابحث|زد|قلل|أزل|ازل|حول|حوّل|ال|\S+(?:اً|ًا)(?:\s|$))))\s*/i).map((y) => back(y).trim()).filter((y) => y.length > 1);
 }
 // the clip a command acts on: the picked one, else the main-track clip under the playhead (it becomes picked)
 export function pick285(): boolean {
@@ -111,6 +113,37 @@ export function placeMusic(): boolean {
   if (vis > 0) A.run("music", (q) => { const m = C.findClip(q, c.id)?.clip; if (m && m.type === "media" && m.start + m.dur > vis + 0.05) { m.dur = Math.max(0.5, vis - m.start); m.fadeOut = Math.max(m.fadeOut || 0, Math.min(2, m.dur / 4)); } });
   return true;
 }
+/** (v308) quoted words in a step («A»، "B") */
+export const quotesIn = (s: string) => [...s.matchAll(/["“«]([^"”»]+)["”»]/g)].map((m) => m[1].trim()).filter(Boolean);
+const TEXT_KW308 = /\b(?:title|titles|text|caption|write|label)\b|عنوان|عناوين|\bنص\b|نصاً|اكتب|كلمة|كلمات|تسمية/i;
+/** a text track free from `a` to `b` (a new one under the others when none is) */
+function freeTextTrack(p: C.Project, a: number, b: number) {
+  const ok = (tr: C.Track) => tr.kind === "text" && !tr.locked && !tr.clips.some((c) => c.start < b - 0.01 && c.start + c.dur > a + 0.01);
+  return p.tracks.find(ok) || C.addTrack(p, "text");
+}
+/** (v308) one text per picture clip of the main track, in order, lasting as long as its clip — "a title on each clip: «A», «B», «C»";
+ *  one text and several clips → the same text on every clip */
+export function textsOnClips(texts: string[], tpl = "title", o: { y?: number; size?: number; label?: string } = {}): number {
+  const p0 = editor.project, tr0 = mainTrack(p0); const clips = (tr0?.clips || []).filter((c) => isPic(c)).sort((a, b) => a.start - b.start);
+  const list = texts.length === 1 && clips.length > 1 ? clips.map(() => texts[0]) : texts; if (!list.length) return 0;
+  const T = C.TEXT_TEMPLATES.find((x) => x.id === tpl) || C.TEXT_TEMPLATES[0]; const now = A.now();
+  const spans: [number, number][] = list.map((_x, i) => clips[i] ? [clips[i].start, clips[i].dur] : [now + i * 2, 2]);
+  const ids: string[] = [];
+  A.run(o.label || "titles on the clips", (p) => {
+    const st = { ...(T.style as Partial<C.TextStyle>), ...(o.size ? { size: o.size } : {}) };
+    const first = freeTextTrack(p, Math.min(...spans.map((x) => x[0])), Math.max(...spans.map((x) => x[0] + x[1])));
+    list.forEach((txt, i) => { const [at, d] = spans[i];
+      const c = C.textClip(txt, at, { dur: d, style: C.textStyle0(st), animIn: { type: T.animIn, dur: 0.35 }, animOut: { type: T.animOut, dur: 0.25 }, template: T.id });
+      if (o.y) c.transform.y = o.y;
+      const tr = first.clips.some((x) => x.start < at + d - 0.01 && x.start + x.dur > at + 0.01) ? freeTextTrack(p, at, at + d) : first;
+      ids.push(C.addClip(p, c, tr.id).id); }); });
+  editor.select([]); return ids.length;
+}
+/** (v308) "countdown 3 2 1" / "عد تنازلي": big numbers at the top, one per clip (n, n-1 … 1) */
+export function countdown(n: number): number {
+  const k = Math.max(1, Math.min(10, Math.round(n)));
+  return textsOnClips(Array.from({ length: k }, (_x, i) => String(k - i)), "headline", { y: -0.3, size: 0.22, label: "countdown" });
+}
 // the catalogue by name — any effect, colour look, transition or motion the editor has, in English or Arabic
 function byName(s: string, list: { id: string; en: string; ar: string }[]): { id: string; en: string; ar: string } | null {
   let best: { id: string; en: string; ar: string } | null = null, len = 0;
@@ -143,8 +176,18 @@ function understandOne(text: string, t: T): Card[] {
   if (has(s, "vertical", "9:16", "tiktok", "reels", "shorts", "عمودي")) cards.push({ title: t("mate.format", { f: "9:16" }), run: () => A.format("9:16") });
   if (has(s, "horizontal", "16:9", "youtube", "أفقي")) cards.push({ title: t("mate.format", { f: "16:9" }), run: () => A.format("16:9") });
   if (has(s, "square", "1:1", "مربع")) cards.push({ title: t("mate.format", { f: "1:1" }), run: () => A.format("1:1") });
-  const title = /(?:title|text|عنوان|نص)\s*[:"“«]?\s*(.+?)["”»]?$/i.exec(text.trim());
-  if (title && title[1].length > 1) cards.push({ title: t("mate.addTitle", { text: title[1].slice(0, 60) }), run: () => { A.addText("title", title[1].slice(0, 120)); } });
+  // (v308) a countdown; quoted words → titles (one per clip when there are several, or "on each clip"); unquoted → one title
+  const cd = has(s, "countdown", "count down", "عد تنازلي", "عداً تنازلياً", "عدا تنازليا", "العد التنازلي");
+  if (cd) { const ns = (s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).match(/\d+/g) || []).map(Number); const pics = picTargets307(true).length;
+    const n = ns.length ? Math.max(...ns) : Math.min(10, Math.max(3, pics || 3)); cards.push({ title: t("mate.countdown", { n }), run: () => { countdown(n); } }); }
+  const qs = quotesIn(text);
+  if (qs.length && (TEXT_KW308.test(text) || all) && !cd) {
+    if (qs.length > 1 || all) cards.push({ title: t("mate.titlesEach", { n: qs.length > 1 ? qs.length : picTargets307(true).length || 1, text: qs.join(" · ").slice(0, 60) }), run: () => { textsOnClips(qs.map((q) => q.slice(0, 120))); } });
+    else cards.push({ title: t("mate.addTitle", { text: qs[0].slice(0, 60) }), run: () => { A.addText("title", qs[0].slice(0, 120)); } });
+  } else if (!qs.length && !cd) {
+    const title = /(?:\b(?:title|text)\b|عنوان\S*|\bنص\b)\s*[:]?\s*(.+?)\s*$/i.exec(text.trim());
+    if (title && title[1].length > 1) cards.push({ title: t("mate.addTitle", { text: title[1].slice(0, 60) }), run: () => { A.addText("title", title[1].slice(0, 120)); } });
+  }
   if (has(s, "delete", "remove clip", "احذف", "حذف")) cards.push({ title: t("mate.delete"), run: need(() => A.del(false)) });
   if (has(s, "undo", "تراجع")) cards.push({ title: t("act.undo"), run: A.undo });
   const find = /(?:find|search|ابحث عن|ابحث)\s+(.+)/i.exec(text.trim());

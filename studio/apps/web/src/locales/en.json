@@ -593,6 +593,8 @@
   "fadeOut": "Fade out the picked clip",
   "speed": "Set speed to {{v}}×",
   "format": "Change the format to {{f}}",
+  "titlesEach": "A title on each clip ({{n}}): {{text}}",
+  "countdown": "Countdown {{n}} … 1, one number per clip",
   "addTitle": "Add the title “{{text}}”",
   "delete": "Delete the picked clip",
   "found": "Found {{n}} for “{{q}}” — open the library",
