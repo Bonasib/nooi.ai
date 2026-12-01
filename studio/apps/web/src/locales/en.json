@@ -340,7 +340,8 @@
    "h": "Box height"
   },
   "animation": "Animation",
-  "mg": "Motion graphic"
+  "mg": "Motion graphic",
+  "smooth": "Smooth slow motion (mix neighbouring frames in the export)"
  },
  "kf": {
   "x": "Position X",
@@ -457,7 +458,8 @@
   "save": "Save",
   "motionFirst": "The motion graphics are drawn on this device first (frame by frame), then sent with the rest.",
   "ready": "{{name}} is ready — download it below.",
-  "failed": "The export stopped: {{msg}}"
+  "failed": "The export stopped: {{msg}}",
+  "loud": "Even the loudness for posting ({{n}} LUFS)"
  },
  "proj": {
   "new": "New project",

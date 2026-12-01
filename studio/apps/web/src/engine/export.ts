@@ -4,7 +4,7 @@ import {
   ALL_FORMATS, AudioBufferSource, BlobSource, BufferTarget, CanvasSink, CanvasSource, Input, MovOutputFormat, Mp3OutputFormat, Mp4OutputFormat, Output,
   WebMOutputFormat, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec, canEncodeAudio,
 } from "mediabunny";
-import { PRESETS, clipEnd, duckGain, duckOf, denoise278, duration, frameSize, gainAt, aspectOf, layersAt, srcLimit, sourceTime } from "@nooi/editor-core";
+import { PRESETS, PLATFORMS, lufs as lufsOf, loudGain, peakDb, clipEnd, duckGain, duckOf, denoise278, duration, frameSize, gainAt, aspectOf, layersAt, srcLimit, sourceTime } from "@nooi/editor-core";
 import { buildFx, hasFx } from "./audiofx";
 import type { Asset, ExportSettings, MediaClip, Project } from "@nooi/editor-core";
 import { Compositor, parseCube } from "./compositor";
@@ -17,7 +17,7 @@ import { encodeGif } from "./gif";
 import { encodeWav } from "./wav";
 import { fontFor292, loadFont } from "./text";
 
-export interface ExportOpts extends ExportSettings { range?: [number, number]; onProgress?: (k: number, note: string) => void; signal?: AbortSignal; width?: number; height?: number }
+export interface ExportOpts extends ExportSettings { range?: [number, number]; loud?: number | null; onProgress?: (k: number, note: string) => void; signal?: AbortSignal; width?: number; height?: number }
 // (v293) the video's bit rate comes from the platform preset (TikTok 8 Mb/s at 1080p …), scaled by quality, size and frame
 // rate — the size shown before exporting is worked out from the same numbers. Before, the encoder's own "high quality"
 // gave ~30 Mb/s on 1080×1920 (a 24 s reel was 91 MB while the dialog said ~24 MB), far above what the platforms keep.
@@ -40,8 +40,26 @@ class Cursor {            // frames of one clip, decoded in order (fast), or one
     while (this.nxt && this.nxt.timestamp <= t + 1e-4) { this.cur = this.nxt; const r = await this.it.next(); this.nxt = r.done ? null : r.value; }
     return (this.cur || this.nxt)?.canvas || null;
   }
+  /** (v295) for slow motion: the two decoded frames around t and how far t is between them (0 = the first) */
+  async pair(t: number): Promise<{ a: HTMLCanvasElement | OffscreenCanvas; b: HTMLCanvasElement | OffscreenCanvas | null; k: number } | null> {
+    const a = await this.at(t); if (!a || this.random) return a ? { a, b: null, k: 0 } : null;
+    const c = this.cur, n = this.nxt; if (!c || !n || n.timestamp <= c.timestamp) return { a, b: null, k: 0 };
+    return { a: c.canvas, b: n.canvas, k: Math.max(0, Math.min(1, (t - c.timestamp) / (n.timestamp - c.timestamp))) };
+  }
 }
+/** (v295) a clip slowed below 0.8× is drawn from two neighbouring source frames mixed by where the moment falls between them
+ *  (frame blending), so 30 % slow motion moves every output frame instead of showing each source frame three times; `smooth: false`
+ *  on the clip keeps the plain frames */
+export const blends = (c: MediaClip) => (c.smooth ?? true) && !c.reverse && c.freeze == null && c.speed < 0.8;
 
+/** (v295) the target loudness for a platform preset (TikTok, Reels, Shorts… −14 LUFS), null when the export shouldn't change it */
+export const loudFor = (preset?: string) => PLATFORMS.find((x) => x.id === preset)?.lufs ?? -14;
+/** (v295) the mix brought to `target` LUFS, its peak kept under −1 dB — measured on the whole mix, one gain for all of it */
+export function evenLoud(ab: AudioBuffer, target: number): { lufs: number; gain: number } {
+  const ch = Array.from({ length: ab.numberOfChannels }, (_, i) => ab.getChannelData(i)); const L = lufsOf(ch, ab.sampleRate), g = loudGain(L, peakDb(ch), target, -1);
+  if (Math.abs(g - 1) > 0.01) for (const c of ch) for (let i = 0; i < c.length; i++) c[i] *= g;
+  return { lufs: L, gain: g };
+}
 export async function exportProject(p: Project, o: ExportOpts): Promise<ExportResult> {
   const report = o.onProgress || (() => undefined);
   const [t0, t1] = o.range || [0, duration(p)]; const secs = Math.max(0.1, t1 - t0);
@@ -49,7 +67,7 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
   const fps = o.format === "gif" ? Math.min(15, o.fps) : o.fps;
   const name = (p.name || "nooi").replace(/[^\p{L}\p{N} _-]+/gu, "").trim().slice(0, 60) || "nooi";
   if (o.format === "wav" || o.format === "mp3") {
-    report(0, "sound"); const ab = await mixSound(p, t0, t1, o.signal);
+    report(0, "sound"); const ab = await mixSound(p, t0, t1, o.signal); if (o.loud != null) evenLoud(ab, o.loud);
     if (o.format === "wav") return { blob: encodeWav(ab), name: name + ".wav", mime: "audio/wav", width: 0, height: 0, seconds: secs };
     const { registerMp3Encoder } = await import("@mediabunny/mp3-encoder"); if (!(await canEncodeAudio("mp3"))) registerMp3Encoder();
     const out = new Output({ format: new Mp3OutputFormat(), target: new BufferTarget() }); const src = new AudioBufferSource({ codec: "mp3", bitrate: 192e3 });
@@ -59,7 +77,7 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
   // ---- frames
   const canvas = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(w, h) : Object.assign(document.createElement("canvas"), { width: w, height: h });
   const comp = new Compositor(canvas); comp.resize(w, h); comp.fps = fps; comp.blurN = 10;
-  const inputs = new Map<string, Input>(), sinks = new Map<string, CanvasSink>(), cursors = new Map<string, Cursor>(), imgs = new Map<string, ImageBitmap>(), luts = new Map<string, { tex: WebGLTexture; size: number }>();
+  const mixes = new Map<string, OffscreenCanvas>(); const inputs = new Map<string, Input>(), sinks = new Map<string, CanvasSink>(), cursors = new Map<string, Cursor>(), imgs = new Map<string, ImageBitmap>(), luts = new Map<string, { tex: WebGLTexture; size: number }>();
   const need = new Set<string>(); for (const t of p.tracks) for (const c of t.clips) if (c.type === "media") need.add(c.asset);
   report(0, "media"); await preparePics(p);
   // (v292) every title's font before the first frame (a font still downloading drew the first seconds in the device's font)
@@ -68,7 +86,7 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
   for (const id of need) {
     const a = p.assets[id]; if (!a) continue; const b = await fileOf(a); if (!b) continue;
     if (a.kind === "image") { try { imgs.set(id, await createImageBitmap(b)); } catch { /* unreadable */ } }
-    if (a.kind === "video") { const inp = new Input({ source: new BlobSource(b), formats: ALL_FORMATS }); inputs.set(id, inp); const vt = await inp.getPrimaryVideoTrack(); if (vt) sinks.set(id, new CanvasSink(vt, { poolSize: 2 })); }
+    if (a.kind === "video") { const inp = new Input({ source: new BlobSource(b), formats: ALL_FORMATS }); inputs.set(id, inp); const vt = await inp.getPrimaryVideoTrack(); if (vt) sinks.set(id, new CanvasSink(vt, { poolSize: 3 })); }
     if (a.kind === "lut") { try { const { size, data } = parseCube(await b.text()); luts.set(id, { tex: comp.makeLut(data, size), size }); } catch { /* bad lut */ } }
   }
   for (const t of p.tracks) for (const c of t.clips) if (c.type === "media" && c.lut && !luts.has(c.lut.asset)) { const a = p.assets[c.lut.asset]; const b = a && await fileOf(a); if (b) { try { const { size, data } = parseCube(await b.text()); luts.set(c.lut.asset, { tex: comp.makeLut(data, size), size }); } catch { /* */ } } }
@@ -81,7 +99,17 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
       if (a.kind === "image") { const im = imgs.get(a.id); if (im) ready.set(c.id, { src: im, w: im.width, h: im.height, key: "i:" + a.id, dynamic: false }); continue; }
       const sink = sinks.get(a.id); if (!sink) continue;
       let cur = cursors.get(c.id); if (!cur) { cur = new Cursor(sink, (c as MediaClip).in, (c as MediaClip).reverse || (c as MediaClip).freeze != null || (c as MediaClip).speed > 4); cursors.set(c.id, cur); }
-      const cv = await cur.at(sourceTime(c as MediaClip, L.local, srcLimit(p, c)));
+      const st = sourceTime(c as MediaClip, L.local, srcLimit(p, c));
+      if (blends(c as MediaClip)) {
+        const pr = await cur.pair(st);
+        if (pr && pr.b && pr.k > 0.02 && pr.k < 0.98) {
+          let mix = mixes.get(c.id); if (!mix || mix.width !== pr.a.width || mix.height !== pr.a.height) { mix = new OffscreenCanvas(pr.a.width, pr.a.height); mixes.set(c.id, mix); }
+          const x = mix.getContext("2d")!; x.globalAlpha = 1; x.drawImage(pr.a as CanvasImageSource, 0, 0); x.globalAlpha = pr.k; x.drawImage(pr.b as CanvasImageSource, 0, 0, mix.width, mix.height); x.globalAlpha = 1;
+          ready.set(c.id, { src: mix as unknown as TexImageSource, w: mix.width, h: mix.height, key: "v:" + c.id, dynamic: true }); continue;
+        }
+        if (pr) { ready.set(c.id, { src: pr.a as unknown as TexImageSource, w: pr.a.width, h: pr.a.height, key: "v:" + c.id, dynamic: true }); continue; }
+      }
+      const cv = await cur.at(st);
       if (cv) ready.set(c.id, { src: cv as unknown as TexImageSource, w: cv.width, h: cv.height, key: "v:" + c.id, dynamic: true });
     }
     if (hasCode) await prepareCode(p, t, comp.W, comp.H, (at) => [levelAt(p, at) ?? 0, barsAt(p, at, 64)]);
@@ -114,7 +142,7 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
       if (o.signal?.aborted) { await out.cancel(); throw new DOMException("Cancelled", "AbortError"); }
       await frameAt(t0 + i / fps); await vsrc.add(i / fps, 1 / fps); report(((i + 1) / frames) * (asrc ? 0.9 : 1), "frames");
     }
-    if (asrc) { report(0.92, "sound"); const ab = await mixSound(p, t0, t1, o.signal); await asrc.add(ab); }
+    if (asrc) { report(0.92, "sound"); const ab = await mixSound(p, t0, t1, o.signal); if (o.loud != null) evenLoud(ab, o.loud); await asrc.add(ab); }
     await out.finalize(); report(1, "done");
     const mime = o.format === "webm" ? "video/webm" : o.format === "mov" ? "video/quicktime" : "video/mp4";
     return { blob: new Blob([(out.target as BufferTarget).buffer!], { type: mime }), name: name + "." + (o.format === "mov" ? "mov" : o.format === "webm" ? "webm" : "mp4"), mime, width: w, height: h, seconds: secs };

@@ -71,7 +71,8 @@ export function Preview() {
   const lost = !clock.playing ? p.tracks.filter((tr) => tr.kind !== "audio" && !tr.hidden).flatMap((tr) => tr.clips).find((c) => {
     if (clock.t < c.start || clock.t > c.start + c.dur || c.keyframes.x?.length || c.keyframes.y?.length || (c.type === "media" && p.assets[c.asset]?.kind === "audio")) return false;
     const b = A.pictureBox(p, c, 0), ox = Math.max(0, Math.min(1, b.cx + b.w / 2) - Math.max(0, b.cx - b.w / 2)), oy = Math.max(0, Math.min(1, b.cy + b.h / 2) - Math.max(0, b.cy - b.h / 2));
-    return b.w * b.h > 1e-4 && (ox * oy) / (b.w * b.h) < 0.5; }) : undefined;
+    // (v295) bigger than the frame on purpose (reframed to fill 9:16, zoomed in) is not lost: only a picture that also leaves most of the frame empty
+    return b.w * b.h > 1e-4 && (ox * oy) / (b.w * b.h) < 0.5 && ox * oy < 0.5; }) : undefined;
   const putBack = (id: string) => A.run("put back", (q) => { const f = findClip(q, id); if (!f) return; f.clip.transform.x = 0; f.clip.transform.y = 0; if (f.clip.transform.scale < 0.1) f.clip.transform.scale = 1; });
   return (
     <section className="player" aria-label={t("preview.label")}>

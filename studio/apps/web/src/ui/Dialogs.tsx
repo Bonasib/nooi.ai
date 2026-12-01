@@ -4,7 +4,7 @@ import { Btn, Icon, Seg } from "@nooi/ui";
 import { PRESETS, PLATFORMS, checkProject, toEDL, toFCPXML, toMLT, duration, frameSize, aspectOf, emptyProject, COMMANDS } from "@nooi/editor-core";
 import type { ExportSettings } from "@nooi/editor-core";
 import { editor, toast, toasts, ui, useProject, useUI, openProject, cloudId, autosave, playerRef } from "../state";
-import { exportProject, videoBitrate } from "../engine/export";
+import { exportProject, loudFor, videoBitrate } from "../engine/export";
 import { exportOnServer } from "../engine/server";
 import { api } from "../api";
 import { getJSON } from "../media/idb";
@@ -28,7 +28,7 @@ export function ExportDialog() {
   const [res, setRes] = useState<{ url: string; name: string; blob: Blob; size: number } | null>(null); const [err, setErr] = useState(""); const ab = useRef<AbortController | null>(null);
   const close = () => { ab.current?.abort(); ui.set({ exportOpen: false }); };
   // where it is made: this device (no upload) or the nooi server (FFmpeg on the VPS — for long or 4K videos and weak devices)
-  const [srvOn, setSrvOn] = useState(false); const [where, setWhere] = useState<"device" | "server" | "ffmpeg">(TAURI ? "ffmpeg" : "device"); const [srv, setSrv] = useState<{ url: string; name: string } | null>(null);
+  const [loud, setLoud] = useState(true); const [srvOn, setSrvOn] = useState(false); const [where, setWhere] = useState<"device" | "server" | "ffmpeg">(TAURI ? "ffmpeg" : "device"); const [srv, setSrv] = useState<{ url: string; name: string } | null>(null);
   // (v292) the status (progress, the file, an error) sits by the Export button and is scrolled into view — it used to appear
   // above a long checklist, out of sight, so a press looked like it did nothing
   const endRef = useRef<HTMLDivElement | null>(null); const shown = !!prog + "|" + !!res + "|" + !!err + "|" + !!srv;
@@ -61,7 +61,7 @@ export function ExportDialog() {
     }
     try {
       const r = placeOf === "ffmpeg" ? await exportDesktop(editor.project, { ...o, signal: ab.current.signal, onProgress: (k, note) => setProg({ k, note }) })
-        : await exportProject(editor.project, { ...o, signal: ab.current.signal, onProgress: (k, note) => setProg({ k, note }) });
+        : await exportProject(editor.project, { ...o, loud: loud ? loudFor(o.preset) : null, signal: ab.current.signal, onProgress: (k, note) => setProg({ k, note }) });
       setRes({ url: URL.createObjectURL(r.blob), name: r.name, blob: r.blob, size: r.blob.size }); setProg(null);
       toast(t("exp.ready", { name: r.name }), "ok");
       if (preset?.maxSec && d > preset.maxSec) toast(t("exp.tooLong", { name: preset.name, s: preset.maxSec }), "warn");
@@ -94,6 +94,7 @@ export function ExportDialog() {
           <p className="hint">{placeOf === "server" ? t("exp.serverHint") : placeOf === "ffmpeg" ? t("exp.ffmpegHint") : t("exp.local")}</p>
           {moving && placeOf !== "device" && <p className="hint motionnote" data-testid="exp-motion">{t("exp.motionFirst")}</p>}
           {proUsed && placeOf !== "device" && <p className="hint motionnote" data-testid="exp-pro">{t("pro.expDevice")}</p>}
+          {placeOf === "device" && o.format !== "gif" && <label className="row" data-testid="exp-loud"><input type="checkbox" checked={loud} onChange={(e) => setLoud(e.target.checked)} /> {t("exp.loud", { n: loudFor(o.preset) })}</label>}
           <BatchExport o={o} busy={!!prog} />
           {(() => { const pl = PLATFORMS.find((x) => x.id === o.preset); if (!pl) return null; const iss = checkProject(p, pl, { fps: o.fps }).filter((x) => x.level !== "ok");
             return <div className="expcheck" data-testid="exp-check">{iss.length ? <ul className="chk-list">{iss.map((i, k) => <li key={k} className={"chk-" + i.level} data-testid={"exp-i-" + i.code}><span dir="auto">{t("chk.i." + i.code, { n: i.n, p: lang === "ar" ? pl.nameAr : pl.name, l: pl.lufs })}</span></li>)}</ul>
@@ -176,7 +177,7 @@ function BatchExport({ o, busy }: { o: ExportSettings; busy: boolean }) {
     try {
       for (let i = 0; i < list.length; i++) {
         const x = list[i]; const fs = frameSize(x.aspect, x.res); setRun({ i, n: list.length, k: 0, name: lang === "ar" ? x.nameAr : x.name });
-        const r = await exportProject(editor.project, { ...o, format: x.format, res: x.res, fps: x.fps, preset: x.id, width: fs.w, height: fs.h, signal: ab.current.signal, onProgress: (k) => setRun({ i, n: list.length, k, name: lang === "ar" ? x.nameAr : x.name }) });
+        const r = await exportProject(editor.project, { ...o, loud: loudFor(x.id), format: x.format, res: x.res, fps: x.fps, preset: x.id, width: fs.w, height: fs.h, signal: ab.current.signal, onProgress: (k) => setRun({ i, n: list.length, k, name: lang === "ar" ? x.nameAr : x.name }) });
         const name = r.name.replace(/(\.[a-z0-9]+)$/i, " · " + x.id + "$1"); out.push({ name, url: URL.createObjectURL(r.blob), blob: r.blob }); setDone([...out]);
       }
       toast(t("pro.batchDone", { n: out.length }), "ok");
