@@ -615,7 +615,12 @@
   "caps": "Open captions",
   "music": "Open music",
   "export": "Open Export",
-  "ex5": "Split here, then slow motion"
+  "ex5": "Split here, then slow motion",
+  "musicAdd": "Put the music “{{name}}” under the video",
+  "addClips": "Add the library's clips to the timeline",
+  "noClips": "Every clip in the library is already on the timeline.",
+  "each": "Make each clip {{s}} s",
+  "missed": "Not done — the agents didn't understand: {{list}}. Try other words, or do it from the panels."
  },
  "hub": {
   "title": "AI Hub",

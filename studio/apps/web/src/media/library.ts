@@ -91,12 +91,15 @@ export interface ImportResult { assets: Asset[]; skipped: string[] }
 export async function importFiles(files: File[] | FileList, folder: string | null = null, onAsset?: (a: Asset) => void): Promise<ImportResult> {
   const out: Asset[] = [], skipped: string[] = [];
   for (const f of Array.from(files)) {
-    const kind = kindOf(f); if (!kind) { skipped.push(f.name); continue; }
+    let kind = kindOf(f); if (!kind) { skipped.push(f.name); continue; }
     if (f.size > 4 * 1024 ** 3) { skipped.push(f.name); continue; }
     const id = uid("a"), key = "f_" + id; await putFile(key, f);
     const a: Asset = { id, kind, name: f.name.replace(/\.\w+$/, "").slice(0, 80), src: "local:" + key, size: f.size, mime: f.type, folder, createdAt: Date.now() };
     const u = (await urlOf(a))!;
-    if (kind === "video") { const p = await probeVideo(u); Object.assign(a, { w: p.w, h: p.h, duration: p.duration, thumb: p.thumb }); const sp = await filmStrip(u, p.duration); if (sp) a.strip = sp; }
+    if (kind === "video") { const p = await probeVideo(u);
+      // (v305) a .webm / .mp4 with sound and no picture (a browser recording, a song saved as webm) is a sound, not a black video
+      if (!p.w && !p.h) { kind = "audio"; a.kind = "audio"; }
+      else { Object.assign(a, { w: p.w, h: p.h, duration: p.duration, thumb: p.thumb }); const sp = await filmStrip(u, p.duration); if (sp) a.strip = sp; } }
     if (kind === "image") { const p = await probeImage(u); Object.assign(a, { w: p.w, h: p.h, thumb: p.thumb }); }
     if (kind === "video" || kind === "audio") {
       const ab = await decodeSound(f);
