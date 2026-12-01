@@ -9,7 +9,7 @@ import { editor, toast, useUI } from "../state";
 import * as A from "../actions";
 import { api } from "../api";
 import { at } from "../site";
-import { importFiles } from "../media/library";
+import { importFiles, sitePath } from "../media/library";
 import { scriptCaptions } from "./Auto";
 
 type V = { id: string; name: string; gender: string; age?: string; tone?: string; sample?: string };
@@ -54,7 +54,7 @@ export function AiVoice() {
       const im = await importFiles([f], null, (x) => A.addAssets([x])); const a = im.assets[0] ? editor.project.assets[im.assets[0].id] || im.assets[0] : null;
       let capMsg = "";
       if (a) { const said = lines.map((x) => x.text).join("\n");
-        A.run("ai voice", (p) => { const x = p.assets[a.id]; if (x) { if (r.url && !x.src) x.src = r.url; x.script = said; } });   // (v300) the words kept for captions
+        A.run("ai voice", (p) => { const x = p.assets[a.id]; if (x) { if (r.url && /^\/media\//.test(sitePath(r.url))) x.src = sitePath(r.url); x.script = said; } });   // (v300) the words kept for captions; (v301) the server's copy is the file — it isn't uploaded again when saved to the account
         A.addAsset(editor.project.assets[a.id] || a, start);
         const cl = editor.project.tracks.flatMap((tr) => tr.clips).find((c) => c.type === "media" && c.asset === a.id && Math.abs(c.start - start) < 0.01);
         if (caps && cl) capMsg = await scriptCaptions((k, o) => t(k, o), cl.id); }
