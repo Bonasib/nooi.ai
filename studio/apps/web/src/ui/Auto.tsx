@@ -127,9 +127,29 @@ export async function autoCaptions(t: Say, lang: string): Promise<string> {
   const small = await off.startRendering(); const url = await api.upload(encodeWav(small), "captions.wav");
   const r = await api.req<{ words?: C.Word[]; lines?: { s: number; e: number; text: string }[] }>("/v1/captions169", { json: { url, lang } }); if (r.words?.length) setWords243(r.words.filter((w) => w.w && w.e > w.s)); const lines = (r.lines || []).filter((l) => l.text && l.text.trim());
   if (!lines.length) return t("auto.r.noWords");
+  placeCaps(t, lines); api.refresh(); return t("auto.r.captions", { n: lines.length });
+}
+/** caption lines {s, e, text} (timeline seconds) → one new caption track */
+export function placeCaps(t: Say, lines: { s: number; e: number; text: string }[]) {
   A.run("auto: captions", (q) => { const tr = addTrack(q, "text", 0); tr.name = t("cap.track");
     for (const l of lines) C.addClip(q, textClip(l.text.trim(), l.s, { template: "caption", dur: Math.max(0.3, l.e - l.s), style: textStyle0({ size: 0.055, box: { color: "#000000", opacity: 0.55, pad: 0.25, radius: 0.2 } }), animIn: { type: "fade", dur: 0.12 }, animOut: { type: "fade", dur: 0.12 } }), tr.id); });
-  api.refresh(); return t("auto.r.captions", { n: lines.length });
+}
+/** (v300) the clips whose sound is an AI voice-over with its words kept */
+export function scriptClips(p: Project, only?: string) {
+  const out: { c: MediaClip; a: C.Asset }[] = [];
+  for (const tr of p.tracks) { if (tr.hidden) continue; for (const c of tr.clips) if (c.type === "media" && (!only || c.id === only)) { const a = p.assets[c.asset]; if (a?.script && !c.muted) out.push({ c, a }); } }
+  return out;
+}
+/** (v300) captions from the voice-over's own words — free, no speech-to-text: timed to where the voice speaks */
+export async function scriptCaptions(t: Say, only?: string): Promise<string> {
+  const lines: { s: number; e: number; text: string }[] = [];
+  for (const { c, a } of scriptClips(editor.project, only)) {
+    const b = await fileOf(a); const ab = b ? await decodeSound(b) : null; if (!ab) continue;
+    const end = c.in + c.dur * c.speed;
+    for (const l of C.scriptCaptions(a.script || "", monoOf(ab), ab.sampleRate)) { if (l.e <= c.in || l.s >= end) continue;
+      lines.push({ text: l.text, s: c.start + (Math.max(l.s, c.in) - c.in) / c.speed, e: c.start + (Math.min(l.e, end) - c.in) / c.speed }); } }
+  if (!lines.length) return t("auto.r.noScript");
+  lines.sort((x, y) => x.s - y.s); placeCaps(t, lines); return t("auto.r.captions", { n: lines.length });
 }
 
 // ---- the panel
@@ -138,13 +158,13 @@ type Tool = (typeof TOOLS)[number];
 const ICON: Record<Tool, string> = { smart: "words", shorts: "shorts", check: "checklist", pauses: "cut", beat: "beat", captions: "captions", reframe: "crop", color: "color", loud: "volume", duck: "audio", trans: "transitions" };
 export function AutoPanel() {
   const { t } = useTranslation(); const p = useProject(); const lang = useUI((s) => s.lang); const [busy, setBusy] = useState<string>(""); const [done, setDone] = useState<Record<string, string>>({});
-  const [aspect, setAspect] = useState<Aspect>("9:16"); const [follow, setFollow] = useState<"middle" | "follow">("follow"); const [grid, setGrid] = useState<C.Grid>("beats"); const [each, setEach] = useState<"step" | "fit">("step"); const [prog, setProg] = useState(0); const [capCost, setCapCost] = useState<number | null | undefined>(undefined); const d = C.duration(p);
+  const [aspect, setAspect] = useState<Aspect>("9:16"); const [follow, setFollow] = useState<"middle" | "follow">("follow"); const [grid, setGrid] = useState<C.Grid>("beats"); const [each, setEach] = useState<"step" | "fit">("step"); const [prog, setProg] = useState(0); const [capCost, setCapCost] = useState<number | null | undefined>(undefined); const d = C.duration(p); const scripted = scriptClips(p).length > 0;
   useEffect(() => { let live = true; if (!api.online || !api.me.signedIn || !d) { setCapCost(null); return; } void captionsPrice(d).then((c) => live && setCapCost(c)); return () => { live = false; }; }, [Math.ceil(d)]);
   const run = async (k: Tool | "all") => {
     setBusy(k); setProg(0);
     try {
       const say: Say = (key, o) => t(key, o);
-      const one = async (x: Tool) => x === "pauses" ? autoPauses(say) : x === "beat" ? autoBeat(say, grid, each) : x === "captions" ? autoCaptions(say, lang) : x === "reframe" ? (follow === "follow" ? followPerson(say, aspect, setProg) : autoReframe(say, aspect)) : x === "color" ? autoColor(say) : x === "loud" ? autoLoud(say) : x === "duck" ? autoDuck(say) : autoTransitions(say);
+      const one = async (x: Tool) => x === "pauses" ? autoPauses(say) : x === "beat" ? autoBeat(say, grid, each) : x === "captions" ? (capCost == null && scripted ? scriptCaptions(say) : autoCaptions(say, lang)) : x === "reframe" ? (follow === "follow" ? followPerson(say, aspect, setProg) : autoReframe(say, aspect)) : x === "color" ? autoColor(say) : x === "loud" ? autoLoud(say) : x === "duck" ? autoDuck(say) : autoTransitions(say);
       if (k === "all") { const out: Record<string, string> = {}; for (const x of ["pauses", "loud", "color", "duck", "trans"] as Tool[]) out[x] = await one(x); setDone((s) => ({ ...s, ...out })); toast(t("auto.allDone"), "ok"); }
       else { const m = await one(k); setDone((s) => ({ ...s, [k]: m })); toast(m, "ok"); }
     } catch (e) { const er = e as { message?: string; errorAr?: string }; toast((lang === "ar" && er.errorAr) || er.message || t("ai.failed"), "warn"); }
@@ -163,8 +183,8 @@ export function AutoPanel() {
         <Seg label={t("fp.how")} value={follow} onChange={(v) => setFollow(v as "middle" | "follow")} options={[{ v: "follow", label: t("fp.follow") }, { v: "middle", label: t("fp.middle") }]} /></>}
       {k === "beat" && <><Seg label={t("auto.grid")} value={grid} onChange={(v) => setGrid(v as C.Grid)} options={(["beats", "bars", "8ths"] as C.Grid[]).map((v) => ({ v, label: t("auto.g." + v) }))} />
         <Seg label={t("auto.each")} value={each} onChange={(v) => setEach(v as "step" | "fit")} options={[{ v: "step", label: t("auto.e.step") }, { v: "fit", label: t("auto.e.fit") }]} /></>}
-      {k === "smart" ? <SmartCut price={capCost} /> : k === "shorts" ? <Shorts price={capCost} /> : k === "check" ? <CheckPost /> : <Btn icon={ICON[k]} disabled={!!busy || empty || (k === "captions" && (capCost === null || !api.online))} onClick={() => void run(k)} testid={"auto-go-" + k}>
-        {busy === k ? t("auto.working") + (prog ? " " + Math.round(prog * 100) + "%" : "") : k === "captions" ? (capCost == null ? t("auto.capOff") : capCost ? t("auto.goPrice", { n: capCost }) : t("auto.goFree")) : t("auto.go")}</Btn>}
+      {k === "smart" ? <SmartCut price={capCost} /> : k === "shorts" ? <Shorts price={capCost} /> : k === "check" ? <CheckPost /> : <Btn icon={ICON[k]} disabled={!!busy || empty || (k === "captions" && !scripted && (capCost === null || !api.online))} onClick={() => void run(k)} testid={"auto-go-" + k}>
+        {busy === k ? t("auto.working") + (prog ? " " + Math.round(prog * 100) + "%" : "") : k === "captions" ? (capCost == null ? (scripted ? t("auto.capScript") : !api.online ? t("auto.capOff") : api.me.signedIn ? t("auto.capNoStt") : t("auto.capSign")) : capCost ? t("auto.goPrice", { n: capCost }) : t("auto.goFree")) : t("auto.go")}</Btn>}
       {done[k] && <p className="hint okline" data-testid={"auto-done-" + k}>{done[k]} · <button type="button" className="linkbtn" onClick={() => A.undo()}>{t("auto.undo")}</button></p>}
     </div>)}</div>
   </div>);

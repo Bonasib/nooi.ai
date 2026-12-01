@@ -46,6 +46,7 @@ export interface Asset {
   folder?: Id | null; waveform?: number[]; thumb?: string; createdAt: number;
   strip?: string;              // a filmstrip picture (several frames side by side) for the timeline
   job?: string;                // the nooi.ai job that made it
+  script?: string;             // (v300) the words an AI voice-over says — captions are timed from them, no speech-to-text
   alpha?: "stacked" | "own";   // (v234) a cut-out: a video with the picture on the top half and its mask (grey) below; "own": a picture with its own transparency
 }
 export interface Folder { id: Id; name: string; parent?: Id | null }

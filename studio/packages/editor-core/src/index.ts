@@ -20,3 +20,4 @@ export * from "./nle";
 export * from "./music";
 export * from "./shorts";
 export * from "./pro";
+export * from "./script";

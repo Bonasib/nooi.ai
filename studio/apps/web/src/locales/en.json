@@ -839,7 +839,7 @@
   "go": "Do it",
   "goFree": "Make the captions · free",
   "goPrice": "Make the captions · {{n}} credits",
-  "capOff": "Needs the server (sign in)",
+  "capOff": "Needs nooi's server",
   "undo": "Undo",
   "shape": "Shape",
   "pauses": "Remove the pauses",
@@ -875,7 +875,8 @@
    "noCuts": "No cuts to soften.",
    "noWords": "No words were heard.",
    "captions": "{{n}} captions placed.",
-   "wordSafe": "{{n}} cut(s) moved to the beat before, so no word is clipped."
+   "wordSafe": "{{n}} cut(s) moved to the beat before, so no word is clipped.",
+   "noScript": "No AI voice-over with its words on the timeline."
   },
   "smart": "Smart cut by the words",
   "smartD": "The words are heard once; the long pauses, the um and uh, and the retakes are listed for a look — then cut, never inside a word, with the music still playing.",
@@ -893,7 +894,10 @@
   "e": {
    "step": "One step",
    "fit": "Keep its length"
-  }
+  },
+  "capSign": "Sign in to make captions",
+  "capNoStt": "Speech-to-text isn't connected yet",
+  "capScript": "From the voice-over's words · free"
  },
  "isec": {
   "transform": "Position & size",
@@ -1313,7 +1317,8 @@
    "confident": "confident",
    "expressive": "expressive",
    "calm": "calm"
-  }
+  },
+  "caps": "Captions from these words (free)"
  },
  "bars": {
   "note_one": "This clip leaves black bars",
