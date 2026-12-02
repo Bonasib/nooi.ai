@@ -651,6 +651,7 @@
   "saleBadge": "Sale badge «{{text}}»",
   "newBadge": "Spinning “new” badge",
   "onAll": "on every clip",
+  "tagsEach": "A small tag on each clip, top ({{n}}): {{text}}",
   "cutSfx": "A whoosh on every cut",
   "noCuts": "There are no cuts yet — add two clips or more first.",
   "allClips": "on every clip"

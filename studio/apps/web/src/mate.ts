@@ -6,6 +6,7 @@ import * as A from "./actions";
 import { editor, playerRef, toast, ui } from "./state";
 import { decodeSound, fileOf, importFiles, monoOf } from "./media/library";
 import { SFX, sfxFile } from "./media/sfx";
+import { templateOf } from "./motion/templates";
 
 export interface Card { title: string; detail?: string; run: () => void | Promise<void>; /** (v313) runs after the cards that change the video's length ("Do all") */ late?: boolean }
 const num = (s: string, d: number) => { const m = /(\d+(?:[.,]\d+)?)/.exec(s); return m ? +m[1].replace(",", ".") : d; };
@@ -263,10 +264,25 @@ export function styleTexts313(s: string): number {
 // sound effects by their names (nooi's own, made on the device)
 const SFXW313: [string, string[]][] = [["laugh", ["laugh", "laughing", "haha", "ضحك", "ضحكة", "قهقهة"]], ["applause", ["applause", "clapping", "clap", "تصفيق"]], ["impact", ["impact", "boom", "vine boom", "bass drop", "ارتطام", "بوم"]],
   ["swoosh", ["swoosh", "سووش"]], ["pop", ["pop", "فرقعة"]], ["ding", ["ding", "bell", "رنين", "جرس"]], ["click", ["click", "نقرة"]],
-  ["riser", ["riser", "تصاعد"]], ["glitch", ["glitch", "تشويش"]], ["beep", ["beep", "censor", "bleep", "صفارة"]], ["shutter", ["shutter", "غالق"]],
+  ["riser", ["riser", "تصاعد"]], ["glitch", ["glitch", "تشويش"]], ["beep", ["beep", "censor", "bleep", "صفارة"]], ["shutter", ["shutter", "camera click", "camera sound", "غالق", "صوت كاميرا", "صوت الكاميرا", "صوت التصوير", "تصوير كاميرا"]],
   ["typing", ["typing", "keyboard", "كيبورد"]], ["coin", ["coin", "cash", "عملة"]], ["success", ["success", "win", "نجاح", "فوز"]], ["error", ["error", "fail", "خطأ", "فشل"]], ["heartbeat", ["heartbeat", "heart beat", "نبض القلب", "دقات القلب"]]];
 export const sfxOf313 = (s: string) => SFXW313.find(([, w]) => w.some((x) => /^[a-z ]+$/i.test(x) ? new RegExp("\\b" + x + "\\b", "i").test(s) : s.includes(x)))?.[0] || null;
 const SOUNDW313 = /\b(?:sound|sfx|sound effect)\b|صوت|مؤثر صوتي/i;
+/** (v316) the Social motion graphics asked for by name — a subscribe button, a follow card, a like burst… — at the end, the start
+ *  or the playhead; a quoted word fills the graphic's own text. Returns where it starts. */
+const SOC316: [string, RegExp, string | null][] = [["so-subscribe", /\bsubscribe\b|اشتراك|اشترك/i, "label"], ["so-follow", /\bfollow (?:card|button|me)\b|بطاقة متابعة|زر (?:ال)?متابعة|تابعني/i, "name"],
+  ["so-like", /\blike (?:burst|button|animation)\b|\blikes\b|زر (?:ال)?إعجاب|زر (?:ال)?اعجاب|لايك/i, null], ["so-comment", /\bcomment (?:bubble|box)\b|فقاعة تعليق|تعليق/i, "text"],
+  ["so-swipe", /\bswipe up\b|اسحب للأعلى|اسحب للاعلى/i, "label"], ["so-notify", /\bnotification\b|إشعار|اشعار/i, "title"],
+  ["so-live", /\blive (?:badge|sign|tag)\b|شارة (?:بث )?مباشر|بث مباشر/i, "label"], ["so-handle", /\b(?:my )?handle\b|\busername\b|اسم الحساب|حسابي|يوزر/i, "handle"],
+  ["so-rating", /\bstar rating\b|\bstars? review\b|تقييم بالنجوم|نجوم التقييم/i, "label"], ["so-poll", /\bpoll\b|تصويت|استفتاء/i, "q"]];
+export function social316(tpl: string, props: Record<string, unknown>, where: "end" | "start" | "here"): number | null {
+  const T = templateOf(tpl); if (!T) return null; const p = editor.project;
+  const vis = Math.max(0, ...p.tracks.filter((tr) => tr.kind === "video").flatMap((tr) => tr.clips).map((c) => c.start + c.dur));
+  const d = vis > 0 ? Math.min(T.dur, vis) : T.dur, at = where === "start" ? 0 : where === "end" && vis > 0 ? Math.max(0, vis - d) : A.now();
+  const m = A.addMotion(tpl, at); if (!m) return null;
+  A.run("social", (q) => { const b = C.findClip(q, m.id)?.clip as (C.TextClip & { motion?: { props: Record<string, unknown> } }) | undefined; if (!b) return; b.dur = d; if (b.motion) Object.assign(b.motion.props, props); });
+  editor.select([]); return at;
+}
 /** (v315) a sound effect at a given second */
 export async function sfxAt313At(id: string, at: number): Promise<boolean> {
   const fx = SFX.find((x) => x.id === id); if (!fx) return false; const f = await sfxFile(id); if (!f) return false;
@@ -357,7 +373,15 @@ function understandOne(text: string, t: T): Card[] {
   if (bdg) { const B = bdg, fx = sfxOf313(s); const fxo = fx ? SFX.find((x) => x.id === fx) : null;
     cards.push({ title: B.title + (fxo ? " · " + (ui.get().lang === "ar" ? fxo.ar : fxo.en) : "") + (B.which === "all" ? " · " + t("mate.onAll") : B.which === "last" ? " · " + t("mate.lastClip") : ""), late: true,
       run: async () => { const at = badges315(B.tpl, B.props, B.which); if (fx) for (const a of at) await sfxAt313At(fx, a + 0.1); } }); }
-  const qs = bdg ? [] : q0;
+  // (v316) a subscribe button, a follow card, a like burst… by name — the vlog's ending
+  const soc = bdg ? null : SOC316.find(([, re]) => re.test(bare)) || null;
+  if (soc) { const [tpl, re, key] = soc, nm316 = templateOf(tpl), fx = sfxOf313(s);
+    const where: "end" | "start" | "here" = END314.test(bare) || /\bend\b|النهاية|الختام|آخر الفيديو/i.test(bare) ? "end" : /\b(?:start|beginning|intro)\b|البداية|أول الفيديو/i.test(bare) ? "start" : /subscribe|follow|اشتراك|اشترك|متابعة|تابعني/i.test(bare) ? "end" : "here";
+    const props: Record<string, unknown> = key && q0.length ? { [key]: q0[0].slice(0, 40) } : {}; void re;
+    const fxo = fx ? SFX.find((x) => x.id === fx) : null, lang = ui.get().lang;
+    cards.push({ title: (nm316 ? (lang === "ar" ? nm316.ar : nm316.en) : tpl) + " " + t("mate.at." + where) + (fxo ? " · " + (lang === "ar" ? fxo.ar : fxo.en) : ""), late: where === "end",
+      run: async () => { const at = social316(tpl, props, where); if (at == null) return; if (fx) await sfxAt313At(fx, at + (tpl === "so-subscribe" ? 1.6 : 0.2)); } }); }
+  const qs = bdg || (soc && q0.length) ? [] : q0;
   const endq = qs.length === 1 && END314.test(text) && !cd;
   if (endq) cards.push({ title: t("mate.endCard", { text: qs[0].slice(0, 60) }), run: () => { endText314(qs[0].slice(0, 120)); }, late: true });
   // (v313) "top text «A»", "bottom text «B»" — for the whole video, a meme look (white with a black outline)
@@ -367,7 +391,9 @@ function understandOne(text: string, t: T): Card[] {
     qs.forEach((q, i) => { const pl = placed[i]; const y = pl === "top" ? -0.36 : pl === "bottom" ? 0.36 : 0;
       cards.push({ title: t(pl === "top" ? "mate.topText" : pl === "bottom" ? "mate.bottomText" : "mate.addTitle", { text: q.slice(0, 60) }), run: () => { textSpan313(q.slice(0, 120), y, "outline"); if (outl) styleTexts313(text); }, late: true }); });
   } else if (qs.length && (TEXT_KW308.test(text) || all) && !cd) {
-    if (qs.length > 1 || all) cards.push({ title: t("mate.titlesEach", { n: qs.length > 1 ? qs.length : picTargets307(true).length || 1, text: qs.join(" · ").slice(0, 60) }), run: () => { textsOnClips(qs.map((q) => q.slice(0, 120))); }, late: true });
+    // (v316) time stamps / dates / places on each clip are small, in the top corner — not big titles over the middle
+    const tag316 = /\btime ?stamps?\b|\bclock\b|\btime of day\b|\bdates?\b|\blocations?\b|\bplace names?\b|توقيت|الوقت|وقت|الساعة|تاريخ|التاريخ|الموقع|المكان|اسم المكان/i.test(bare);
+    if (qs.length > 1 || all) cards.push({ title: t(tag316 ? "mate.tagsEach" : "mate.titlesEach", { n: qs.length > 1 ? qs.length : picTargets307(true).length || 1, text: qs.join(" · ").slice(0, 60) }), run: () => { textsOnClips(qs.map((q) => q.slice(0, 120)), "title", tag316 ? { y: -0.38, size: 0.05, label: "time stamps" } : {}); }, late: true });
     else cards.push({ title: t("mate.addTitle", { text: qs[0].slice(0, 60) }), run: () => { A.addText("title", qs[0].slice(0, 120)); } });
   } else if (!qs.length && !cd && !OUTLINE313.test(text)) {
     const title = /(?:\b(?:title|text)\b|عنوان\S*|\bنص\b)\s*[:]?\s*(.+?)\s*$/i.exec(text.trim());
@@ -377,7 +403,7 @@ function understandOne(text: string, t: T): Card[] {
   const fxId = sfxOf313(s), everyCut = has(s, "every cut", "each cut", "the cuts", "all cuts", "between clips", "كل قطع", "القطعات", "كل انتقال", "بين المقاطع");
   if (has(s, "progress bar", "progress line", "شريط تقدم", "شريط التقدم", "شريط تقدّم", "شريط التقدّم")) { const top = /\btop\b|فوق|أعلى|اعلى/i.test(text);
     cards.push({ title: t(top ? "mate.progressTop" : "mate.progress"), run: () => { if (!progressBar314(top)) toast(t("mate.noClips"), "info"); }, late: true }); }
-  if (fxId && !everyCut && !bdg && (SOUNDW313.test(text) || ["laugh", "applause", "impact", "heartbeat"].includes(fxId)) && !has(s, "whoosh", "woosh", "ووش")) { const where = /\b(?:at the end|in the end|ending)\b|النهاية|الأخير|آخر الفيديو/i.test(text) ? "end" : /\b(?:at the start|at the beginning|start)\b|البداية|أول الفيديو/i.test(text) ? "start" : "here";
+  if (fxId && !everyCut && !bdg && !soc && (SOUNDW313.test(text) || ["laugh", "applause", "impact", "heartbeat"].includes(fxId)) && !has(s, "whoosh", "woosh", "ووش")) { const where = /\b(?:at the end|in the end|ending)\b|النهاية|الأخير|آخر الفيديو/i.test(text) ? "end" : /\b(?:at the start|at the beginning|start)\b|البداية|أول الفيديو/i.test(text) ? "start" : "here";
     const fx = SFX.find((x) => x.id === fxId)!; cards.push({ title: t("mate.sfx", { name: ui.get().lang === "ar" ? fx.ar : fx.en, where: t("mate.at." + where) }), run: async () => { await sfxAt313(fxId, where); }, late: where === "end" }); }
   if (has(s, "delete", "remove clip", "احذف", "حذف")) cards.push({ title: t("mate.delete"), run: need(() => A.del(false)) });
   if (has(s, "undo", "تراجع")) cards.push({ title: t("act.undo"), run: A.undo });
