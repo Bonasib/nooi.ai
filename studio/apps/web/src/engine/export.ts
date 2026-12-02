@@ -99,7 +99,7 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
       if (a.kind === "image") { const im = imgs.get(a.id); if (im) ready.set(c.id, { src: im, w: im.width, h: im.height, key: "i:" + a.id, dynamic: false }); continue; }
       const sink = sinks.get(a.id); if (!sink) continue;
       let cur = cursors.get(c.id); if (!cur) { cur = new Cursor(sink, (c as MediaClip).in, (c as MediaClip).reverse || (c as MediaClip).freeze != null || (c as MediaClip).speed > 4); cursors.set(c.id, cur); }
-      const st = sourceTime(c as MediaClip, L.local, srcLimit(p, c));
+      const ch = (c as MediaClip).choppy, st = sourceTime(c as MediaClip, ch && ch > 0 ? Math.floor(L.local * ch + 1e-6) / ch : L.local, srcLimit(p, c));
       if (blends(c as MediaClip)) {
         const pr = await cur.pair(st);
         if (pr && pr.b && pr.k > 0.02 && pr.k < 0.98) {

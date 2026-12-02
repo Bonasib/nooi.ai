@@ -64,7 +64,7 @@ export function compile(R: RenderInput): Compiled {
           const srcA = m.reverse ? m.in + (m.dur - (s1 - c.start)) * m.speed : m.in + local0 * m.speed, len = (s1 - s0) * m.speed;
           src = input(path, inArgs = ["-ss", n(Math.max(0, srcA)), "-t", n(len + 0.05)]);
           if (m.reverse) time.push("reverse");
-          time.push(`setpts=(PTS-STARTPTS)/${n(m.speed)}`, `fps=${fps}`);
+          time.push(`setpts=(PTS-STARTPTS)/${n(m.speed)}`, ...(m.choppy ? [`fps=${n(m.choppy)}`] : []), `fps=${fps}`);
         }
         const [cl, ct, cr, cb] = m.transform.crop; if (cl || ct || cr || cb) geom.push(`crop=iw*${n(1 - cl - cr)}:ih*${n(1 - ct - cb)}:iw*${n(cl)}:ih*${n(ct)}`);
         if (m.transform.flipH) geom.push("hflip"); if (m.transform.flipV) geom.push("vflip");
