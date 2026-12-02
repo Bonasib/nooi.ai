@@ -2125,3 +2125,11 @@ The owner sent the target card (two columns; media with play · sound · length;
 - `deploy.yml` runs this package's own `deploy/space.sh --free` on the server (sent on stdin) before the upload, with `df` before and after.
 - `space.sh` `clear_space` also removes `/tmp/tmp.*/nooi-server` folders older than 20 minutes.
 - `update.sh` clears them before it unpacks and removes its own folder whatever happens (`trap … EXIT`).
+
+## v322 The deploy runs this version's own update script
+- Why the disk filled up: the server's installed `nooi-update` was the one from install day.
+  - It never replaced itself (the "install this version's commands" step lives in the newer update.sh, which never ran).
+  - It ran the pre-v186 backup, which packs all of the media into a new archive on every deploy and every night. 70 archives filled the 96 GB disk.
+  - v321's room-making step removed them: 100 % full → 21 %.
+- `deploy.yml` now copies `deploy/space.sh` and `deploy/update.sh` to `/tmp` and runs this package's `update.sh`, with stdin from `/dev/null`. It falls back to the installed `nooi-update` when the copy failed.
+- A good update installs this version's `nooi-update` and `nooi-backup` (the nightly cron) and the v188 `nooi-space` disk timer.

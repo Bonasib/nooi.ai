@@ -93,13 +93,17 @@ jobs:
             "$SUDO sh -c 'read -r t; f=/opt/nooi/.env; [ -f \"\$f\" ] || exit 0; if grep -q \"^MONITOR_TOKEN=\" \"\$f\"; then sed -i \"s|^MONITOR_TOKEN=.*|MONITOR_TOKEN=\$t|\" \"\$f\"; else printf \"\\nMONITOR_TOKEN=%s\\n\" \"\$t\" >> \"\$f\"; fi'" \
             || echo "::warning::couldn't write MONITOR_TOKEN into the server's .env"
           # v321: make room first — a full disk stopped the v320 update while unpacking ("write error (disk full?)"). This
-          # package's own space.sh runs on the server (sent on stdin): old backup archives, packages failed updates left in /tmp,
+          # package's own space.sh runs on the server: old backup archives, packages failed updates left in /tmp,
           # the site's old temporary files, logs, caches — never data, media or .env
-          $SSH_WRAP ssh $SSH_OPTS -o ConnectTimeout=20 "$VPS_USER@$HOST" "df -h / | tail -1; $SUDO bash -s -- --free; df -h / | tail -1" \
-            < deploy/space.sh || echo "::warning::couldn't free space on the server first"
+          $SSH_WRAP scp $SSH_OPTS -o ConnectTimeout=20 deploy/space.sh deploy/update.sh "$VPS_USER@$HOST:/tmp/" \
+            && $SSH_WRAP ssh $SSH_OPTS -o ConnectTimeout=20 "$VPS_USER@$HOST" "df -h / | tail -1; $SUDO bash /tmp/space.sh --free </dev/null; df -h / | tail -1" \
+            || echo "::warning::couldn't free space on the server first"
           $SSH_WRAP scp $SSH_OPTS -o ConnectTimeout=20 nooi-server.zip "$VPS_USER@$HOST:/tmp/nooi-server.zip"
+          # v322: this package's own update.sh (copied with space.sh above) — the server's installed nooi-update was the one from install day; it
+          # never replaced itself and ran the old backup that packed all the media again on every deploy (70 archives filled the disk).
+          # A good update installs this version's nooi-update and nooi-backup (the nightly backup) for the next time.
           $SSH_WRAP ssh $SSH_OPTS -o ConnectTimeout=20 "$VPS_USER@$HOST" \
-            "$SUDO nooi-update /tmp/nooi-server.zip; s=\$?; rm -f /tmp/nooi-server.zip; exit \$s"
+            "if [ -f /tmp/update.sh ]; then $SUDO bash /tmp/update.sh /tmp/nooi-server.zip </dev/null; else $SUDO nooi-update /tmp/nooi-server.zip </dev/null; fi; s=\$?; rm -f /tmp/nooi-server.zip /tmp/update.sh /tmp/space.sh; exit \$s"
       - name: Live check
         id: live
         if: steps.ready.outputs.go == 'true'
