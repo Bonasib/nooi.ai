@@ -684,6 +684,8 @@
   "riserDrop": "A riser into a sub drop on the first cut",
   "bed": "{{name}} softly under the whole video",
   "sounds319": "Sound effects on every piece",
+  "promo320": "A product promo for «{{name}}»: a prompt that types, build steps, a dashboard, a click, success, the name",
+  "promoScene320": "A product-promo scene: {{name}}",
   "cutSfx": "A whoosh on every cut",
   "noCuts": "There are no cuts yet — add two clips or more first.",
   "allClips": "on every clip"

@@ -13,22 +13,29 @@ import { codeErrors, codePicture, onCode, tryCode } from "./code";
 
 const TW = 320, TH = 180;
 // (v244) an icon for each group of graphics
-const GICON: Record<string, string> = { all: "template", scenes: "media", lower: "lower", titles: "text", social: "chat", data: "chart", infographics: "checklist", "3d": "cube", drawn: "pencil", shapes: "sticker", callouts: "marker",
+const GICON: Record<string, string> = { all: "template", scenes: "media", promo: "sparkle", lower: "lower", titles: "text", social: "chat", data: "chart", infographics: "checklist", "3d": "cube", drawn: "pencil", shapes: "sticker", callouts: "marker",
   timers: "history", audio: "wave", intros: "film", wipes: "transitions", badges: "sparkle", frames: "fit", backgrounds: "image", code: "settings" };
+// (v320) every tile in view plays by itself (a small example of the move), on phones too: one shared clock at ~15 frames a
+// second for at most 16 tiles at once; the one under the pointer plays at full speed
+const LIVE = new Map<HTMLCanvasElement, (t: number) => void>(); let raf320 = 0, last320 = 0;
+const t320 = (now: number) => { raf320 = 0; if (!LIVE.size) return; if (now - last320 > 62) { last320 = now; let n = 0; for (const f of LIVE.values()) { if (n++ >= 16) break; f(now / 1000); } } raf320 = requestAnimationFrame(t320); };
+const live320 = (cv: HTMLCanvasElement, f: ((t: number) => void) | null) => { if (f) LIVE.set(cv, f); else LIVE.delete(cv); if (LIVE.size && !raf320 && !matchMedia("(prefers-reduced-motion: reduce)").matches) raf320 = requestAnimationFrame(t320); };
 function MotionTile({ id }: { id: string }) {
   const tpl = templateOf(id)!; const lang = useUI((s) => s.lang); const ref = useRef<HTMLCanvasElement>(null); const btn = useRef<HTMLButtonElement>(null);
-  const [seen, setSeen] = useState(false); const [play, setPlay] = useState(false);
-  useEffect(() => { const el = btn.current; if (!el) return; const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); setSeen(true); } }, { rootMargin: "160px" }); io.observe(el); return () => io.disconnect(); }, []);
+  const [seen, setSeen] = useState(false); const [play, setPlay] = useState(false); const [vis, setVis] = useState(false);
+  useEffect(() => { const el = btn.current; if (!el) return; const io = new IntersectionObserver((es) => { const on = es.some((e) => e.isIntersecting); if (on) setSeen(true); setVis(on); }, { rootMargin: "40px", threshold: 0.35 }); io.observe(el); return () => io.disconnect(); }, []);
   useEffect(() => {
     const cv = ref.current; if (!cv || !seen) return; const x = cv.getContext("2d")!; const props = defaultsOf(tpl, lang); let raf = 0, live = true;
     const still = Math.min(tpl.dur * 0.55, 1.8);
     if (id === "code") { void codePicture(String(props.code), TW, TH, 40).then((b) => { if (!live || !b) return; x.clearRect(0, 0, TW, TH); x.drawImage(b, 0, 0); b.close(); cv.dataset.drawn = "1"; }); return () => { live = false; }; }
     const draw = (t: number) => { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, TW, TH); if (drawTemplate(x, id, props, t, tpl.dur, TW, TH)) cv.dataset.drawn = "1"; };
-    if (!play) draw(still);
-    else { const t0 = performance.now(); const tick = () => { if (!live) return; draw(((performance.now() - t0) / 1000) % tpl.dur); raf = requestAnimationFrame(tick); }; tick(); }
-    return () => { live = false; cancelAnimationFrame(raf); };
-  }, [seen, play, lang, id]);
-  return <button ref={btn} type="button" className="ns-tile mgt" onClick={() => A.addMotion(id)} onPointerEnter={() => setPlay(true)} onPointerLeave={() => setPlay(false)} onFocus={() => setPlay(true)} onBlur={() => setPlay(false)}
+    const off = (id.charCodeAt(3) % 7) * 0.37;   // tiles don't move in step
+    if (play) { const t0 = performance.now(); const tick = () => { if (!live) return; draw(((performance.now() - t0) / 1000) % tpl.dur); raf = requestAnimationFrame(tick); }; tick(); }
+    else if (vis) { draw(still); live320(cv, (t) => { if (live) { draw((t + off) % tpl.dur); cv.dataset.play = "1"; } }); }
+    else draw(still);
+    return () => { live = false; cancelAnimationFrame(raf); live320(cv, null); };
+  }, [seen, play, vis, lang, id]);
+  return <button ref={btn} type="button" className="ns-tile mgt" onClick={() => A.addMotion(id)} onPointerEnter={(e) => { if (e.pointerType !== "touch") setPlay(true); }} onPointerLeave={() => setPlay(false)} onFocus={() => setPlay(true)} onBlur={() => setPlay(false)}
     data-testid={"mg-" + id} title={lang === "ar" ? tpl.ar : tpl.en}>
     <span className="mgbg"><canvas ref={ref} width={TW} height={TH} aria-hidden="true" /></span><span>{lang === "ar" ? tpl.ar : tpl.en}</span></button>;
 }

@@ -18,3 +18,5 @@ export function initPics(r: (id: string) => Promise<string | null>, onReady: () 
 export const picIds = (p: Project) => [...new Set(p.tracks.flatMap((t) => t.clips).flatMap((c) => (c.type === "text" && Array.isArray(c.motion?.props?.pics) ? (c.motion!.props.pics as string[]) : [])).filter(Boolean))];
 /** every picture used by a motion graphic, loaded (at most 8 s) */
 export async function preparePics(p: Project) { const ids = picIds(p); if (!ids.length) return; await Promise.race([Promise.all(ids.map((id) => load(id).p)), new Promise((ok) => setTimeout(ok, 8000))]); }
+/** (v320) a loaded picture for a slot (null until it arrives) — for templates outside the video scenes */
+export const picIm320 = (id: unknown): HTMLImageElement | null => (id ? load(String(id)).im : null);

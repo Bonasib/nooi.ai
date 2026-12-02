@@ -8,7 +8,7 @@ import { useThumb } from "../media/thumbs278";
 
 export function Thumb({ k, cls }: { k: string; cls: string }) {
   const u = useThumb(k);
-  return <span className={"fxsw " + cls + (u ? " has" : "")} aria-hidden="true">{u ? <img src={u} alt="" draggable={false} /> : null}</span>;
+  return <span className={"fxsw " + cls + (u ? " has anim320" : "")} aria-hidden="true">{u ? <img src={u} alt="" draggable={false} /> : null}</span>;
 }
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[ً-ٟ]/g, "");
 function Search({ q, set, testid }: { q: string; set: (s: string) => void; testid: string }) {
