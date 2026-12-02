@@ -31,12 +31,14 @@ export async function trackClip(p: Project, c: MediaClip, box: [number, number, 
 
 /** (v318) where the person is in a clip (a box in its own picture's fractions, x y w h), found on this device in one frame
  * by the same person finder the cut-out uses; null when no one is there (a landscape, a product, a drawing) */
-export async function subjectBox(p: Project, c: MediaClip): Promise<[number, number, number, number] | null> {
+export async function subjectBox(p: Project, c: MediaClip, o: { fast?: boolean } = {}): Promise<[number, number, number, number] | null> {
   const a = p.assets[c.asset]; if (!a || (a.kind !== "video" && a.kind !== "image")) return null;
-  const b = await fileOf(a); if (!b) return null;
+  // (v319) fast: the picture the library already keeps (no download of a long video just to find where the person stands)
+  const th = o.fast && (a as { thumb?: string }).thumb && (c.in || 0) < 2 ? (a as { thumb?: string }).thumb : null;
+  const b = th ? await (await fetch(th)).blob() : await fileOf(a); if (!b) return null;
   let cv: HTMLCanvasElement | OffscreenCanvas | null = null; let inp: Input | null = null;
   try {
-    if (a.kind === "image") { const bm = await createImageBitmap(b); const w = 256, h = Math.max(2, Math.round(w * bm.height / Math.max(1, bm.width))); const o = new OffscreenCanvas(w, h); o.getContext("2d")!.drawImage(bm, 0, 0, w, h); cv = o; }
+    if (a.kind === "image" || th) { const bm = await createImageBitmap(b); const w = 256, h = Math.max(2, Math.round(w * bm.height / Math.max(1, bm.width))); const o = new OffscreenCanvas(w, h); o.getContext("2d")!.drawImage(bm, 0, 0, w, h); cv = o; }
     else { inp = new Input({ source: new BlobSource(b), formats: ALL_FORMATS }); const vt = await inp.getPrimaryVideoTrack(); if (!vt) return null;
       const h = Math.max(2, Math.round((256 * (vt.displayHeight || 9)) / (vt.displayWidth || 16) / 2) * 2);
       const sink = new CanvasSink(vt, { width: 256, height: h, fit: "fill", poolSize: 1 }); const w = await sink.getCanvas(Math.max(0, c.in + Math.min(0.5, c.dur * 0.15) * c.speed)); cv = (w?.canvas as HTMLCanvasElement | OffscreenCanvas) || null; }
