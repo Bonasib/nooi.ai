@@ -2119,3 +2119,9 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Tiles that move: effect, transition and look tiles are a six-frame strip (`media/thumbs278.ts` `frame()`: an effect growing in as time runs, a transition from start to end, a look from a touch to full) that the tile slides through (CSS `fxs320`, steps, alternate; off with reduced motion). Motion tiles in view play by themselves on every device (`Gallery.tsx` one shared ~15 fps clock for at most 16 tiles; the one under the pointer at full speed).
 - Honest limit: the sandbox can't reach free media sites; the 18 recreations here were built with generated clips/pictures/music (`/tmp`), and real free footage is tested live through Claude in Chrome (Mixkit's assets allow cross-origin fetch, so they upload straight into /studio/).
 - Tests: `tests/v320.py` (port 8820).
+
+## v321 The deploy makes room on the server first
+- The v320 update stopped while unpacking: the server's disk was full ("write error (disk full?)"), and each failed `nooi-update` had left a whole unpacked package in `/tmp/tmp.*`, so every retry had less room.
+- `deploy.yml` runs this package's own `deploy/space.sh --free` on the server (sent on stdin) before the upload, with `df` before and after.
+- `space.sh` `clear_space` also removes `/tmp/tmp.*/nooi-server` folders older than 20 minutes.
+- `update.sh` clears them before it unpacks and removes its own folder whatever happens (`trap … EXIT`).

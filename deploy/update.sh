@@ -9,7 +9,10 @@ ZIP="${1:-}"; APP="${APP:-/opt/nooi}"; BINDIR="${BINDIR:-/usr/local/bin}"; PORT=
 if [ "$(df -Pm "$APP" | awk 'NR==2{print $4}')" -lt 3072 ]; then
   { ls -1t /var/backups/nooi/nooi-2[0-9][0-9][0-9]-*.tgz 2>/dev/null | tail -n +2 | xargs -r rm -f; } || true
   { command -v journalctl >/dev/null && journalctl --vacuum-size=300M >/dev/null 2>&1; } || true; fi
-TMP="$(mktemp -d)"; unzip -q "$ZIP" -d "$TMP"; NEW="$(find "$TMP" -maxdepth 2 -name server.js -printf '%h\n' | head -1)"
+# v321: a failed unpack (a full disk) left the whole package in /tmp/tmp.* each time, so every retry had less room — the folder goes
+# whatever happens, and ones left by older versions go first
+for d in /tmp/tmp.*; do [ -d "$d/nooi-server" ] && [ -n "$(find "$d" -maxdepth 0 -mmin +20 2>/dev/null)" ] && rm -rf "$d"; done; true
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT; unzip -q "$ZIP" -d "$TMP"; NEW="$(find "$TMP" -maxdepth 2 -name server.js -printf '%h\n' | head -1)"
 [ -n "$NEW" ] || { echo "server.js not found in the package"; exit 1; }
 # v138: mktemp makes its folder for root only (700) and "rsync -a NEW/ APP/" gives the site's folder the same — for the seconds until
 # chown below, the running site (user nooi) couldn't open its own folder: "EACCES: permission denied, stat /opt/nooi/public/…",
