@@ -139,7 +139,7 @@ async def run(b, w, lang):
         await fresh(pg, lang, timeline=tl)
         t0 = time.time(); cards, missed = await ask(pg, ar if lang == "ar" else en)
         await E("()=>(document.querySelector('[data-testid=mate-all]')||document.querySelector('[data-testid=mate-apply-0]')).click()")
-        await pg.wait_for_function("!document.querySelector('[data-testid=mate-all]')||document.querySelector('[data-testid=mate-all]').disabled", timeout=30000); await pg.wait_for_timeout(1200)
+        await pg.wait_for_function("(()=>{const c=[...document.querySelectorAll('.mate .mcard')];return c.length&&c.every(x=>x.classList.contains('done'))})()", timeout=60000); await pg.wait_for_timeout(1200)
         d = await E(DUMP); secs = time.time() - t0
         try: ok = bool(check(d))
         except Exception as e: ok = False; d["err"] = str(e)
@@ -169,7 +169,7 @@ async def run(b, w, lang):
         await E("""()=>{const S=window.__studio,p=S.editor.project;const as=Object.values(p.assets).filter(a=>a.kind!=='audio').sort((a,b)=>a.name<b.name?-1:1);let t=0;for(let i=0;i<30;i++){S.actions.addAsset(as[i%3],t);t+=2}S.editor.select([]);S.player.seek(0.5)}""")
         t0 = time.time(); cards, missed = await ask(pg, "film look on every clip, cross dissolve between the clips, a ding on every cut, slow zoom on every clip")
         await E("()=>document.querySelector('[data-testid=mate-all]').click()")
-        await pg.wait_for_function("document.querySelector('[data-testid=mate-all]').disabled", timeout=60000); await pg.wait_for_timeout(1500)
+        await pg.wait_for_function("(()=>{const c=[...document.querySelectorAll('.mate .mcard')];return c.length&&c.every(x=>x.classList.contains('done'))})()", timeout=90000); await pg.wait_for_timeout(1500)
         d = await E(DUMP); secs = time.time() - t0; ms = mains(d)
         chk(f"[{lang}] stress: 30 clips — a look, a zoom on all 30, 29 dissolves, 29 dings, in {secs:.1f}s", len(ms) == 30 and all(c["col"] and c["kf"] for c in ms) and d["trans"].count("fade") == 29 and len(sfx(d, "ding")) == 29 and secs < 40 and not missed,
             {"n": len(ms), "trans": len(d["trans"]), "ding": len(sfx(d, "ding")), "secs": secs, "missed": missed})

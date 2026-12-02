@@ -683,6 +683,7 @@
   "timeline": "Timeline: {{years}}",
   "riserDrop": "A riser into a sub drop on the first cut",
   "bed": "{{name}} softly under the whole video",
+  "sounds319": "Sound effects on every piece",
   "cutSfx": "A whoosh on every cut",
   "noCuts": "There are no cuts yet — add two clips or more first.",
   "allClips": "on every clip"

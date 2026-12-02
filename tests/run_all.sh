@@ -300,3 +300,4 @@ echo "▶ v315: a product ad from one sentence — a sale badge with its sound, 
 echo "▶ v316: a vlog from one sentence — time stamps at the top, a camera shutter on every cut, a subscribe button at the end"; python3 tests/v316.py
 echo "▶ v317: the trend gauntlet — 19 viral formats from one sentence each (EN computer + AR phone), the hard ones checked in the export, 30-clip stress"; python3 tests/v317.py
 echo "▶ v318: a Vox / Johnny-Harris explainer from one sentence — paper, cut-out with border + shadow + parallax, tracking, drawings, animated map, match cut, sounds (EN computer + AR phone)"; python3 tests/v318.py
+echo "▶ v319: what real footage showed — the style lands on clips added later, vertical fills the frame, route map across the date line, labels inside the frame (EN computer + AR phone)"; python3 tests/v319.py

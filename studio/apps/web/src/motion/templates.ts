@@ -194,11 +194,28 @@ export const TEMPLATES: Template[] = [
     x.setLineDash(e.dash); x.lineDashOffset = e.offset; x.lineWidth = u * 0.012; x.lineJoin = "round"; x.strokeStyle = m.p.color; x.stroke(path); } },
   // ======== callouts
   { id: "co-arrow", en: "Arrow to a point", ar: "سهم نحو نقطة", group: "callouts", dur: 4, fields: [T("label", "text", "Label", "التسمية", ["Look here!", "انظر هنا!"]), T("tx", "number", "Point across (%)", "النقطة أفقياً (%)", 70, { min: 0, max: 100, step: 1 }), T("ty", "number", "Point down (%)", "النقطة عمودياً (%)", 40, { min: 0, max: 100, step: 1 }), T("color", "color", "Colour", "اللون", "#ffe600")], draw(m) {
-    const x = m.ctx, u = m.u, tx = (m.p.tx / 100) * m.W, ty = (m.p.ty / 100) * m.H, sx = m.W * 0.25, sy = m.H * 0.78, cx = (sx + tx) / 2 - u * 0.1, cy = Math.min(sy, ty) - u * 0.1;
-    const pts: M.Pt[] = Array.from({ length: 40 }, (_, i) => { const t = i / 39; return [(1 - t) ** 2 * sx + 2 * (1 - t) * t * cx + t * t * tx, (1 - t) ** 2 * sy + 2 * (1 - t) * t * cy + t * t * ty]; }); const k = ease.easeInOut(cl(m.t / 1)), e = M.evolve(pts, k, false), kk = 1 - outK(m);
-    x.globalAlpha = kk; x.strokeStyle = m.p.color; x.lineWidth = u * 0.01; x.lineCap = "round"; x.setLineDash(e.dash); x.lineDashOffset = e.offset; x.stroke(new Path2D(M.toPath(pts, false))); x.setLineDash([]);
-    if (k > 0.95) { const a = Math.atan2(ty - pts[37][1], tx - pts[37][0]); x.fillStyle = m.p.color; x.beginPath(); x.moveTo(tx, ty); x.lineTo(tx - Math.cos(a - 0.5) * u * 0.05, ty - Math.sin(a - 0.5) * u * 0.05); x.lineTo(tx - Math.cos(a + 0.5) * u * 0.05, ty - Math.sin(a + 0.5) * u * 0.05); x.fill(); }
-    x.globalAlpha = kk * cl(m.t / 0.4); text(m, m.p.label, sx, sy + u * 0.05, { px: u * 0.055, weight: 800, color: m.p.color, align: "center" }); } },
+    // (v319) a paper tag that springs in on the side away from the point, kept inside the frame (a narrow 9:16 frame too),
+    // then a hand-drawn arrow that draws itself from the tag to the point and lands with a small kick
+    const x = m.ctx, u = m.u, tx = (m.p.tx / 100) * m.W, ty = (m.p.ty / 100) * m.H, lab = String(m.p.label || ""), kk = 1 - outK(m);
+    const px = u * 0.058, pad = u * 0.03; let tw = lab ? measure(m, lab, px, 800) : 0; const maxW = m.W * 0.84 - pad * 2, pxs = tw > maxW ? px * maxW / tw : px; tw = Math.min(tw, maxW);
+    const bw = tw + pad * 2, bh = pxs * 1.55, side = tx > m.W / 2 ? -1 : 1;
+    let ly = ty < m.H * 0.6 ? ty + m.H * 0.26 : ty - m.H * 0.26; ly = Math.max(m.H * 0.12, Math.min(m.H * 0.86, ly));
+    let lx = m.W / 2 + side * m.W * 0.16; lx = Math.max(m.W * 0.04 + bw / 2, Math.min(m.W * 0.96 - bw / 2, lx));
+    const s = lab ? sp(m, 0, { damping: 11, stiffness: 170 }) : 1, sx = lx, sy = ly + (ty < ly ? -bh / 2 : bh / 2);
+    // the arrow: a soft curve, stopping short of the point, two strokes a hair apart like a marker
+    const gap = u * 0.035, ang0 = Math.atan2(ty - sy, tx - sx), ex = tx - Math.cos(ang0) * gap, ey = ty - Math.sin(ang0) * gap;
+    const bend = (ex - sx) * 0.25 * -side, cx = (sx + ex) / 2 + bend * 0.4, cy = (sy + ey) / 2 - Math.abs(ex - sx) * 0.18;
+    const pts: M.Pt[] = Array.from({ length: 48 }, (_, i) => { const t = i / 47, w = Math.sin(t * 9 + 1.7) * u * 0.002; return [(1 - t) ** 2 * sx + 2 * (1 - t) * t * cx + t * t * ex + w, (1 - t) ** 2 * sy + 2 * (1 - t) * t * cy + t * t * ey - w]; });
+    const k = ease.easeInOut(cl((m.t - (lab ? 0.25 : 0)) / 0.75)), e = M.evolve(pts, k, false);
+    x.save(); x.globalAlpha = kk; x.strokeStyle = m.p.color; x.lineCap = "round"; x.lineJoin = "round"; x.shadowColor = "rgba(0,0,0,.35)"; x.shadowBlur = u * 0.01; x.shadowOffsetY = u * 0.004;
+    for (const [lw, off] of [[u * 0.011, 0], [u * 0.005, u * 0.004]] as [number, number][]) { x.lineWidth = lw; x.setLineDash(e.dash); x.lineDashOffset = e.offset; x.save(); x.translate(off, -off); x.stroke(new Path2D(M.toPath(pts, false))); x.restore(); }
+    x.setLineDash([]);
+    const hk = ease.out(ease.back(2.2))(cl((k - 0.85) / 0.15));
+    if (hk > 0) { const a = Math.atan2(ey - pts[43][1], ex - pts[43][0]), L = u * 0.055 * hk; x.lineWidth = u * 0.011; x.beginPath(); x.moveTo(ex - Math.cos(a - 0.55) * L, ey - Math.sin(a - 0.55) * L); x.lineTo(ex, ey); x.lineTo(ex - Math.cos(a + 0.55) * L, ey - Math.sin(a + 0.55) * L); x.stroke(); }
+    if (lab) { x.save(); x.translate(lx, ly); x.rotate(-0.035 * side); x.scale(s, s); x.shadowColor = "rgba(0,0,0,.4)"; x.shadowBlur = u * 0.02; x.shadowOffsetY = u * 0.008;
+      x.fillStyle = m.p.color; x.beginPath(); x.moveTo(-bw / 2, -bh / 2 + u * 0.004); x.lineTo(bw / 2, -bh / 2); x.lineTo(bw / 2 - u * 0.003, bh / 2); x.lineTo(-bw / 2 + u * 0.002, bh / 2 - u * 0.003); x.closePath(); x.fill(); x.shadowColor = "transparent";
+      text(m, lab, 0, 0, { px: pxs, weight: 800, color: "#111", align: "center", maxW }); x.restore(); }
+    x.restore(); } },
   { id: "co-circle", en: "Hand-drawn circle", ar: "دائرة باليد", group: "callouts", dur: 3, fields: [T("tx", "number", "Across (%)", "أفقياً (%)", 50, { min: 0, max: 100, step: 1 }), T("ty", "number", "Down (%)", "عمودياً (%)", 50, { min: 0, max: 100, step: 1 }), T("size", "number", "Size", "الحجم", 1, { min: 0.2, max: 3, step: 0.05 }), T("color", "color", "Colour", "اللون", "#ff3b30")], draw(m) {
     const x = m.ctx, u = m.u, R = u * 0.16 * m.p.size, cx = (m.p.tx / 100) * m.W, cy = (m.p.ty / 100) * m.H;
     const pts: M.Pt[] = Array.from({ length: 80 }, (_, i) => { const a = (i / 70) * Math.PI * 2 - 1, r = R * (1 + 0.08 * M.noise2("c", i / 12, 1)); return [cx + Math.cos(a) * r * 1.3, cy + Math.sin(a) * r]; });

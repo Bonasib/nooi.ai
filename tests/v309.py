@@ -32,7 +32,9 @@ async def build(pg, lang):
     await pg.set_input_files('[data-testid="file-input"]', [f"{M}/c0.webm", f"{M}/c1.webm", f"{M}/c2.webm"])
     await pg.wait_for_function("Object.values(" + P + ".assets).filter(a=>a.duration>1).length>=3", timeout=60000)
     await E("()=>window.__studio.ui.set({panelOpen:false})")
-    await ask(pg, "اجعل الفيديو عمودي، أضف كل المقاطع، اجعل كل مقطع ثانيتين، اجعل المقاطع تظهر بحركة تقريب بطيئة" if lang == "ar" else "make it vertical, add all the clips, make each clip 2 seconds, a slow zoom in on the clips")
+    # (v319) the agents now fill a vertical frame by themselves; this test needs the bars, so the format is set by hand first
+    await E("()=>window.__studio.actions.format('9:16')")
+    await ask(pg, "أضف كل المقاطع، اجعل كل مقطع ثانيتين، اجعل المقاطع تظهر بحركة تقريب بطيئة" if lang == "ar" else "add all the clips, make each clip 2 seconds, a slow zoom in on the clips")
     await apply(pg)
 async def run(b, w, lang):
     ctx = await b.new_context(viewport={"width": w, "height": 900 if w > 500 else 844}); pg = await ctx.new_page(); errs = []; E = pg.evaluate
