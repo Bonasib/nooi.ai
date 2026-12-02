@@ -302,3 +302,4 @@ echo "▶ v317: the trend gauntlet — 19 viral formats from one sentence each (
 echo "▶ v318: a Vox / Johnny-Harris explainer from one sentence — paper, cut-out with border + shadow + parallax, tracking, drawings, animated map, match cut, sounds (EN computer + AR phone)"; python3 tests/v318.py
 echo "▶ v319: what real footage showed — the style lands on clips added later, vertical fills the frame, route map across the date line, labels inside the frame (EN computer + AR phone)"; python3 tests/v319.py
 echo "▶ v320: product promo motion from the owner's 18 reference videos — 14 new scenes, a whole promo from one sentence, animated tiles (EN computer + AR phone)"; python3 tests/v320.py
+echo "▶ v323: with a promo after the clips, the music and the subscribe button reach the end of the film (EN computer + AR phone)"; python3 tests/v323.py

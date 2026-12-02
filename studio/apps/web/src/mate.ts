@@ -136,10 +136,16 @@ export async function cutSounds(id = "whoosh"): Promise<number> {
   editor.select([]); return cuts.length;
 }
 /** (v305) the library's music under the video: from 0, ending with the pictures with a fade out (the playhead when there are none) */
+/** (v323) where the film ends: the pictures, and the full-frame scenes the agents put after them (a product promo) — the music,
+ * the end sound and a subscribe button "at the end" go there, not at the end of the footage */
+export function filmEnd323(p: C.Project): number {
+  return Math.max(0, ...p.tracks.filter((tr) => tr.kind === "video").flatMap((tr) => tr.clips).map((c) => c.start + c.dur),
+    ...p.tracks.filter((tr) => tr.kind === "text").flatMap((tr) => tr.clips).filter((c) => (c as { scene323?: boolean }).scene323).map((c) => c.start + c.dur));
+}
 export function placeMusic(): boolean {
   const used = onTimeline(); const a = Object.values(editor.project.assets).filter((x) => x.kind === "audio" && !used.has(x.id)).sort((x, y) => (y.duration || 0) - (x.duration || 0))[0];
   if (!a) return false;
-  const vis = Math.max(0, ...editor.project.tracks.filter((tr) => tr.kind === "video").flatMap((tr) => tr.clips).map((c) => c.start + c.dur));
+  const vis = filmEnd323(editor.project);
   const c = A.addAsset(a, vis > 0 ? 0 : A.now()); if (!c) return false;
   if (vis > 0) A.run("music", (q) => { const m = C.findClip(q, c.id)?.clip; if (m && m.type === "media" && m.start + m.dur > vis + 0.05) { m.dur = Math.max(0.5, vis - m.start); m.fadeOut = Math.max(m.fadeOut || 0, Math.min(2, m.dur / 4)); } });
   return true;
@@ -301,7 +307,7 @@ const SOC316: [string, RegExp, string | null][] = [["so-chat", /\bchat (?:messag
   ["so-rating", /\bstar rating\b|\bstars? review\b|تقييم بالنجوم|نجوم التقييم/i, "label"], ["so-poll", /\bpoll\b|تصويت|استفتاء/i, "q"]];
 export function social316(tpl: string, props: Record<string, unknown>, where: "end" | "start" | "here"): number | null {
   const T = templateOf(tpl); if (!T) return null; const p = editor.project;
-  const vis = Math.max(0, ...p.tracks.filter((tr) => tr.kind === "video").flatMap((tr) => tr.clips).map((c) => c.start + c.dur));
+  const vis = filmEnd323(p);
   const d = vis > 0 ? Math.min(T.dur, vis) : T.dur, at = where === "start" ? 0 : where === "end" && vis > 0 ? Math.max(0, vis - d) : A.now();
   const m = A.addMotion(tpl, at); if (!m) return null;
   A.run("social", (q) => { const b = C.findClip(q, m.id)?.clip as (C.TextClip & { motion?: { props: Record<string, unknown> } }) | undefined; if (!b) return; b.dur = d; if (b.motion) Object.assign(b.motion.props, props); });
@@ -491,7 +497,7 @@ export function promo320(tpl: string, props: Record<string, unknown>, where: Pla
   const at = C.duration(p), m = A.addMotion(tpl, at); if (!m) return null;
   // its own scene never shows a black frame: a scene made to sit over the video gets the soft light background
   const own = { ...props }; if (own.theme == null && T.fields.some((f) => f.k === "theme" && f.def === "none")) own.theme = "light";
-  A.run("promo scene", (q) => { const b = C.findClip(q, m.id)?.clip as (C.TextClip & { motion?: { props: Record<string, unknown> } }) | undefined; if (!b) return; b.dur = Math.max(1, dur || T.dur); if (b.motion) Object.assign(b.motion.props, own); });
+  A.run("promo scene", (q) => { const b = C.findClip(q, m.id)?.clip as (C.TextClip & { motion?: { props: Record<string, unknown> } }) | undefined; if (!b) return; b.dur = Math.max(1, dur || T.dur); (b as { scene323?: boolean }).scene323 = true; if (b.motion) Object.assign(b.motion.props, own); });
   editor.select([]); return at;
 }
 const imgs320 = () => Object.values(editor.project.assets).filter((a) => a.kind === "image").sort((a, b) => a.createdAt - b.createdAt).map((a) => a.id);
@@ -574,7 +580,7 @@ export async function sfxAt313At(id: string, at: number): Promise<boolean> {
 /** a sound effect at the end, the start or the playhead */
 export async function sfxAt313(id: string, where: "end" | "start" | "here"): Promise<boolean> {
   const fx = SFX.find((x) => x.id === id); if (!fx) return false; const f = await sfxFile(id); if (!f) return false;
-  const p = editor.project, vis = Math.max(0, ...p.tracks.filter((tr) => tr.kind === "video").flatMap((tr) => tr.clips).map((c) => c.start + c.dur));
+  const p = editor.project, vis = filmEnd323(p);
   let at = where === "start" ? 0 : where === "end" && vis > 0 ? Math.max(0, vis - fx.sec) : A.now();
   // (v317) a rewind lands where the backwards clip starts, a record scratch where the frame freezes
   if (where === "here") { const mc = (mainTrack(p)?.clips || []) as MediaClip[]; const k = id === "rewind" ? mc.find((c) => c.reverse) : id === "scratch" ? mc.find((c) => c.freeze != null) : null; if (k) at = Math.max(0, k.start - (id === "scratch" ? 0.05 : 0)); }
