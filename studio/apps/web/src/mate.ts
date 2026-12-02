@@ -267,12 +267,37 @@ const SFXW313: [string, string[]][] = [["laugh", ["laugh", "laughing", "haha", "
   ["typing", ["typing", "keyboard", "كيبورد"]], ["coin", ["coin", "cash", "عملة"]], ["success", ["success", "win", "نجاح", "فوز"]], ["error", ["error", "fail", "خطأ", "فشل"]], ["heartbeat", ["heartbeat", "heart beat", "نبض القلب", "دقات القلب"]]];
 export const sfxOf313 = (s: string) => SFXW313.find(([, w]) => w.some((x) => /^[a-z ]+$/i.test(x) ? new RegExp("\\b" + x + "\\b", "i").test(s) : s.includes(x)))?.[0] || null;
 const SOUNDW313 = /\b(?:sound|sfx|sound effect)\b|صوت|مؤثر صوتي/i;
+/** (v315) a sound effect at a given second */
+export async function sfxAt313At(id: string, at: number): Promise<boolean> {
+  const fx = SFX.find((x) => x.id === id); if (!fx) return false; const f = await sfxFile(id); if (!f) return false;
+  await A.addMade(f, { kind: "sound", dur: fx.sec, at: Math.max(0, at) }); return true;
+}
 /** a sound effect at the end, the start or the playhead */
 export async function sfxAt313(id: string, where: "end" | "start" | "here"): Promise<boolean> {
   const fx = SFX.find((x) => x.id === id); if (!fx) return false; const f = await sfxFile(id); if (!f) return false;
   const p = editor.project, vis = Math.max(0, ...p.tracks.filter((tr) => tr.kind === "video").flatMap((tr) => tr.clips).map((c) => c.start + c.dur));
   const at = where === "start" ? 0 : where === "end" && vis > 0 ? Math.max(0, vis - fx.sec) : A.now();
   await A.addMade(f, { kind: "sound", dur: fx.sec, at }); return true;
+}
+/** (v315) a product ad's badges — the Badges' motion graphics (sale burst, price tag, spinning "new") on the clips:
+ *  the first / last clip, every clip ("each product") or the clip under the playhead; each lasts its clip. Returns the badges' starts. */
+export function badges315(tpl: string, props: Record<string, unknown>, which: "first" | "last" | "all" | "here"): number[] {
+  const clips = (mainTrack(editor.project)?.clips || []).filter((c) => isPic(c)).sort((a, b) => a.start - b.start); const now = A.now();
+  const targets = !clips.length ? [] : which === "all" ? clips : which === "last" ? [clips[clips.length - 1]] : which === "first" ? [clips[0]] : [clips.find((c) => now >= c.start && now < c.start + c.dur) || clips[0]];
+  const starts: number[] = [];
+  for (const c of targets) { const m = A.addMotion(tpl, c.start); if (!m) continue; starts.push(c.start);
+    A.run("badge", (p) => { const b = C.findClip(p, m.id)?.clip as (C.TextClip & { motion?: { props: Record<string, unknown> } }) | undefined; if (!b) return; b.dur = Math.max(0.6, c.dur); if (!b.motion) return; Object.assign(b.motion.props, props);
+      // two badges on the same moment never sit on each other: this one moves to the lower part of the frame
+      const P = b.motion.props as Record<string, number>, near = p.tracks.some((tr) => tr.clips.some((o) => o.id !== b.id && o.type === "text" && /^bd-/.test((o as C.TextClip & { motion?: { tpl: string } }).motion?.tpl || "") && o.start < b.start + b.dur - 0.01 && o.start + o.dur > b.start + 0.01
+        && Math.abs(Number(((o as C.TextClip & { motion?: { props: Record<string, unknown> } }).motion?.props || {}).ty ?? 30) - Number(P.ty ?? 30)) < 25));
+      if (near) P.ty = 68; }); }
+  if (!clips.length) { const m = A.addMotion(tpl, now); if (m) { A.run("badge", (p) => { const b = C.findClip(p, m.id)?.clip as (C.TextClip & { motion?: { props: Record<string, unknown> } }) | undefined; if (b?.motion) Object.assign(b.motion.props, props); }); starts.push(now); } }
+  editor.select([]); ui.set({ inspector: "clip" }); return starts;
+}
+/** (v315) "50% OFF" → {big:"50%", small:"OFF"}; «خصم 50%» → {big:"50%", small:"خصم"} */
+export function saleParts315(q: string): { big: string; small: string } {
+  const m = /([-−]?\s*[\d٠-٩]+(?:[.,][\d٠-٩]+)?\s*[%٪])/.exec(q); if (!m) return { big: q.slice(0, 8), small: "" };
+  return { big: m[1].replace(/\s+/g, ""), small: q.replace(m[1], "").replace(/\s+/g, " ").trim().slice(0, 14) };
 }
 // (v312) the everyday words for the common transitions (the catalogue's names are longer: «تلاشي متداخل», "Cross dissolve")
 const TR_SYN312: [string, string[]][] = [["black", ["dip to black", "fade to black", "through black", "بالأسود", "للأسود", "عبر الأسود"]], ["white", ["dip to white", "fade to white", "بالأبيض", "للأبيض"]],
@@ -320,7 +345,19 @@ function understandOne(text: string, t: T): Card[] {
   const cd = has(s, "countdown", "count down", "عد تنازلي", "عداً تنازلياً", "عدا تنازليا", "العد التنازلي");
   if (cd) { const ns = (s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).match(/\d+/g) || []).map(Number); const pics = picTargets307(true).length;
     const n = ns.length ? Math.max(...ns) : Math.min(10, Math.max(3, pics || 3)); cards.push({ title: t("mate.countdown", { n }), run: () => { countdown(n); } }); }
-  const qs = quotesIn(text);
+  // (v315) a product ad's badges: a sale burst «50% OFF», a price tag «$29» ("was $49"), a spinning "new" badge
+  const q0 = quotesIn(text), w315 = which313(s) || (has(s, ...PLURAL307, "each product", "every product", "all products", "كل منتج", "كل المنتجات", "على كل منتج") ? "all" : null);
+  let bdg: { tpl: string; props: Record<string, unknown>; title: string; which: "first" | "last" | "all" | "here" } | null = null;
+  const bare = text.replace(/["“«][^"”»]*["”»]/g, " ");   // the words outside the quotes decide what the quote is for
+  if (q0.length && /\bprice\b|price tag|السعر|سعر/i.test(bare)) { const old = /\b(?:was|instead of|old price)\s*["“«]?([^"”»,]+)/i.exec(text)?.[1] || /(?:بدلاً من|بدل|كان)\s*["“«]?([^"”»،,]+)/.exec(text)?.[1] || "";
+    bdg = { tpl: "bd-price", props: { price: q0[0].slice(0, 14), old: old.trim().slice(0, 14) }, title: t("mate.priceTag", { text: q0[0].slice(0, 20) }), which: w315 || "all" }; }
+  else if (q0.length && (/[%٪]/.test(q0[0]) || /sale|discount|\boff\b|خصم|تخفيض|تنزيلات/i.test(bare)) && (/badge|sticker|burst|شارة|ملصق/i.test(bare) || (/\bsale\b|discount|خصم|تخفيض/i.test(bare) && !TEXT_KW308.test(bare)))) {
+    bdg = { tpl: "bd-sale", props: saleParts315(q0[0]), title: t("mate.saleBadge", { text: q0[0].slice(0, 20) }), which: w315 || "first" }; }
+  else if (/\bnew badge\b|badge "?new|شارة جديد|شارة "?جديد/i.test(text)) bdg = { tpl: "bd-new", props: { mid: q0[0] || (ui.get().lang === "ar" ? "جديد" : "NEW") }, title: t("mate.newBadge"), which: w315 || "first" };
+  if (bdg) { const B = bdg, fx = sfxOf313(s); const fxo = fx ? SFX.find((x) => x.id === fx) : null;
+    cards.push({ title: B.title + (fxo ? " · " + (ui.get().lang === "ar" ? fxo.ar : fxo.en) : "") + (B.which === "all" ? " · " + t("mate.onAll") : B.which === "last" ? " · " + t("mate.lastClip") : ""), late: true,
+      run: async () => { const at = badges315(B.tpl, B.props, B.which); if (fx) for (const a of at) await sfxAt313At(fx, a + 0.1); } }); }
+  const qs = bdg ? [] : q0;
   const endq = qs.length === 1 && END314.test(text) && !cd;
   if (endq) cards.push({ title: t("mate.endCard", { text: qs[0].slice(0, 60) }), run: () => { endText314(qs[0].slice(0, 120)); }, late: true });
   // (v313) "top text «A»", "bottom text «B»" — for the whole video, a meme look (white with a black outline)
@@ -340,7 +377,7 @@ function understandOne(text: string, t: T): Card[] {
   const fxId = sfxOf313(s), everyCut = has(s, "every cut", "each cut", "the cuts", "all cuts", "between clips", "كل قطع", "القطعات", "كل انتقال", "بين المقاطع");
   if (has(s, "progress bar", "progress line", "شريط تقدم", "شريط التقدم", "شريط تقدّم", "شريط التقدّم")) { const top = /\btop\b|فوق|أعلى|اعلى/i.test(text);
     cards.push({ title: t(top ? "mate.progressTop" : "mate.progress"), run: () => { if (!progressBar314(top)) toast(t("mate.noClips"), "info"); }, late: true }); }
-  if (fxId && !everyCut && (SOUNDW313.test(text) || ["laugh", "applause", "impact", "heartbeat"].includes(fxId)) && !has(s, "whoosh", "woosh", "ووش")) { const where = /\b(?:at the end|in the end|ending)\b|النهاية|الأخير|آخر الفيديو/i.test(text) ? "end" : /\b(?:at the start|at the beginning|start)\b|البداية|أول الفيديو/i.test(text) ? "start" : "here";
+  if (fxId && !everyCut && !bdg && (SOUNDW313.test(text) || ["laugh", "applause", "impact", "heartbeat"].includes(fxId)) && !has(s, "whoosh", "woosh", "ووش")) { const where = /\b(?:at the end|in the end|ending)\b|النهاية|الأخير|آخر الفيديو/i.test(text) ? "end" : /\b(?:at the start|at the beginning|start)\b|البداية|أول الفيديو/i.test(text) ? "start" : "here";
     const fx = SFX.find((x) => x.id === fxId)!; cards.push({ title: t("mate.sfx", { name: ui.get().lang === "ar" ? fx.ar : fx.en, where: t("mate.at." + where) }), run: async () => { await sfxAt313(fxId, where); }, late: where === "end" }); }
   if (has(s, "delete", "remove clip", "احذف", "حذف")) cards.push({ title: t("mate.delete"), run: need(() => A.del(false)) });
   if (has(s, "undo", "تراجع")) cards.push({ title: t("act.undo"), run: A.undo });
@@ -398,7 +435,7 @@ function understandOne(text: string, t: T): Card[] {
 
 // v285: what the device can't read goes to the site's text AI (the quick tier — no credits), which rewrites it as short commands
 // from this list; those are then read here like typed ones, so the AI never runs anything the editor doesn't offer.
-export const SAY285 = ["a ding on every cut", "progress bar at the bottom", "end with \"…\"", "top text \"…\"", "bottom text \"…\"", "white text with black outline", "laugh sound at the end", "applause sound at the end", "freeze the last clip", "speed ramp bullet time on every clip", "shake on every beat", "zoom punch on every beat", "cut to the beat", "bass boost", "split here", "delete", "duplicate", "reverse", "freeze", "speed 2", "slow motion", "mute", "unmute", "louder", "quieter",
+export const SAY285 = ["sale badge \"50% OFF\" on the first clip", "price tag \"$29\" on each product", "new badge", "a ding on every cut", "progress bar at the bottom", "end with \"…\"", "top text \"…\"", "bottom text \"…\"", "white text with black outline", "laugh sound at the end", "applause sound at the end", "freeze the last clip", "speed ramp bullet time on every clip", "shake on every beat", "zoom punch on every beat", "cut to the beat", "bass boost", "split here", "delete", "duplicate", "reverse", "freeze", "speed 2", "slow motion", "mute", "unmute", "louder", "quieter",
   "clean the voice", "fade in", "fade out", "zoom in", "zoom out", "shake", "reset position", "vertical", "horizontal", "square", "title \"…\"",
   "remove pauses", "add marker", "montage", "split screen 2", "split screen 4", "captions", "music", "logo", "export", "undo", "redo"];
 export async function askAI285(text: string, t: T, req: (path: string, o: { json: unknown }) => Promise<unknown>): Promise<Card[]> {

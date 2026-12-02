@@ -296,3 +296,4 @@ echo "▶ v311: a speed ramp keeps titles, the music bed and whooshes with their
 echo "▶ v312: a photo slideshow from one sentence — the photos added, «ثانية ونصف» / one and a half seconds each, every photo, crossfade = the cross dissolve"; python3 tests/v312.py
 echo "▶ v313: a meme / POV short from one sentence — top and bottom texts for the whole video, a black outline, a laugh at the end, freeze the last clip"; python3 tests/v313.py
 echo "▶ v314: a tutorial short from one sentence — steps on their clips, a ding on every cut, a progress bar, a closing card"; python3 tests/v314.py
+echo "▶ v315: a product ad from one sentence — a sale badge with its sound, a price tag on each product, flash cuts, Shop now"; python3 tests/v315.py

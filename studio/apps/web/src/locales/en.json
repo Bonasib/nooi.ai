@@ -647,6 +647,10 @@
   "progress": "Progress bar at the bottom, a mark at every cut",
   "progressTop": "Progress bar at the top, a mark at every cut",
   "cutSfxNamed": "{{name}} on every cut",
+  "priceTag": "Price tag «{{text}}»",
+  "saleBadge": "Sale badge «{{text}}»",
+  "newBadge": "Spinning “new” badge",
+  "onAll": "on every clip",
   "cutSfx": "A whoosh on every cut",
   "noCuts": "There are no cuts yet — add two clips or more first.",
   "allClips": "on every clip"
