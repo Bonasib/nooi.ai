@@ -5,13 +5,14 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState } from "react";
 import { Btn, Icon } from "@nooi/ui";
-import { editor, toast, useUI } from "../state";
+import { editor, toast, useUI, useEditorVersion } from "../state";
 import * as A from "../actions";
 import { api } from "../api";
 import { at } from "../site";
 import { importFiles, sitePath } from "../media/library";
 import { speakerLines } from "@nooi/editor-core";
 import { scriptCaptions } from "./Auto";
+import { ClonePanel, LipsRow, useClones } from "./Voice327";   // (v327) cloned voices · lips that follow the voice
 
 type V = { id: string; name: string; gender: string; age?: string; tone?: string; sample?: string };
 type Lib = { ready: boolean; voices: V[]; per900: number; staff: boolean };
@@ -26,6 +27,9 @@ export function AiVoice() {
   const { t } = useTranslation(); const lang = useUI((s) => s.lang);
   const [lib, setLib] = useState<Lib | null>(null); const [err, setErr] = useState(""); const [text, setText] = useState("");
   const [v, setV] = useState<string[]>(["", ""]); const [busy, setBusy] = useState(""); const [caps, setCaps] = useState(true); const [dia, setDia] = useState(() => localStorage.getItem("nooi.dia326") || "najdi"); const audio = useRef<HTMLAudioElement | null>(null);
+  useEditorVersion(); const [clones, reloadClones] = useClones(); const [lastVo, setLastVo] = useState<string | null>(null);
+  const selAudio = A.selected().find((c) => c.type === "media" && editor.project.assets[(c as { asset: string }).asset]?.kind === "audio")?.id || null;
+  const voId = selAudio || (lastVo && editor.project.tracks.some((tr) => tr.clips.some((c) => c.id === lastVo)) ? lastVo : null);
   useEffect(() => { let on = true;
     if (!api.online) { setErr("off"); return; }
     api.req<Lib>("/v1/voice/natural?lang=" + (lang === "ar" ? "ar" : "en")).then((r) => { if (on) { setLib(r); if (!r.ready) setErr("engine"); } })
@@ -35,7 +39,9 @@ export function AiVoice() {
   const cost = !lib ? 0 : chars ? Math.max(1, Math.ceil(chars / 900 * (lib.per900 || 0))) : 0;
   const speakers = Math.max(1, who.length);
   const hear = async (id: string) => {
-    if (!id) return; audio.current?.pause(); setBusy("hear:" + id);
+    if (!id) return; if (id.startsWith("cv_")) { audio.current?.pause(); setBusy("hear:" + id);   // (v327) a cloned voice
+      try { const r = await api.req<{ url: string }>(`/v1/voice/clones327/${id}/sample`, { json: { lang: AR.test(text) || lang === "ar" ? "ar" : "en" } }); const el = new Audio(at(r.url)); audio.current = el; await el.play(); }
+      catch (e) { toast((lang === "ar" && (e as { errorAr?: string }).errorAr) || (e as Error).message, "warn"); } finally { setBusy(""); } return; } audio.current?.pause(); setBusy("hear:" + id);
     try { const r = await api.req<{ url: string }>("/v1/voice/sample", { json: { id, lang: AR.test(text) || lang === "ar" ? "ar" : "en", dialect: AR.test(text) || lang === "ar" ? dia : undefined } });
       const el = new Audio(at(r.url)); audio.current = el; await el.play(); }
     catch (e) { toast((lang === "ar" && (e as { errorAr?: string }).errorAr) || (e as Error).message, "warn"); } finally { setBusy(""); } };
@@ -53,6 +59,7 @@ export function AiVoice() {
         A.run("ai voice", (p) => { const x = p.assets[a.id]; if (x) { if (r.url && /^\/media\//.test(sitePath(r.url))) x.src = sitePath(r.url); x.script = said; } });   // (v300) the words kept for captions; (v301) the server's copy is the file — it isn't uploaded again when saved to the account
         A.addAsset(editor.project.assets[a.id] || a, start);
         const cl = editor.project.tracks.flatMap((tr) => tr.clips).find((c) => c.type === "media" && c.asset === a.id && Math.abs(c.start - start) < 0.01);
+        if (cl) setLastVo(cl.id);
         if (caps && cl) capMsg = await scriptCaptions((k, o) => t(k, o), cl.id); }
       toast(t("vx.added", { s: Math.round(r.dur || 0) }) + (r.cost ? " · " + t("vx.paid", { n: r.cost }) : "") + (capMsg ? " · " + capMsg : ""), "ok"); void api.refresh();
     } catch (e) { toast((lang === "ar" && (e as { errorAr?: string }).errorAr) || (e as Error).message, "warn"); } finally { setBusy(""); } };
@@ -64,6 +71,7 @@ export function AiVoice() {
       <span className="vxw">{who[i] || t("vx.voice")}</span>
       <select value={v[i] || ""} onChange={(e) => setV((o) => { const n = [...o]; n[i] = e.target.value; return n; })} data-testid={"vx-voice-" + i}>
         <option value="">{t("vx.auto")}</option>
+        {clones && clones.clones.length > 0 && <optgroup label={t("cl.title")}>{clones.clones.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</optgroup>}
         {lib.voices.map((x) => <option key={x.id} value={x.id}>{x.name} · {t("vx.g." + (x.gender === "female" ? "f" : x.gender === "male" ? "m" : "n"))}{x.tone ? " · " + t("vx.tone." + x.tone, { defaultValue: x.tone }) : ""}</option>)}
       </select>
       <Btn icon={busy === "hear:" + v[i] ? "pause" : "play"} ghost disabled={!v[i] || !!busy} label={t("vx.hear")} onClick={() => void hear(v[i])} testid={"vx-hear-" + i} />
@@ -76,5 +84,8 @@ export function AiVoice() {
     <label className="row vxcap"><input type="checkbox" checked={caps} onChange={(e) => setCaps(e.target.checked)} data-testid="vx-caps" /><span>{t("vx.caps")}</span></label>
     <div className="row"><Btn icon="mic" primary disabled={!!busy || !lines.length || err === "engine"} onClick={() => void make()} testid="vx-make">
       {busy === "make" ? t("auto.working") : t("vx.make")}{cost ? <span className="vxc"> · <Icon name="sparkle" size={14} />{cost}{lib?.staff ? " · " + t("vx.free") : ""}</span> : null}</Btn></div>
+    <span className="ns-lbl">{t("lp.title")}</span>
+    <LipsRow audioId={voId} />
+    <ClonePanel data={clones} reload={reloadClones} onMade={(id) => setV((o) => { const n = [...o]; n[0] = id; return n; })} />
   </div>;
 }

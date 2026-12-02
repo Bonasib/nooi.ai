@@ -823,3 +823,12 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .bkup325 { display: grid; gap: 6px; padding: 8px; border: 1px dashed var(--acc, #D9F43B); border-radius: var(--r2); }
 .db325 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (prefers-reduced-motion: reduce) { .idea325 canvas { animation: none; } }
+/* (v327) lips that follow the voice · cloned voices */
+.vx297 .lp327{display:flex;flex-direction:column;gap:6px}
+.vx297 .cl327{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.vx297 .cl327h{justify-content:space-between;align-items:center}
+.vx297 .cl327r{display:grid;grid-template-columns:16px minmax(0,1fr) auto auto;gap:6px;align-items:center}
+.vx297 .cl327n{font-size:13px;overflow-wrap:anywhere}
+.vx297 .cl327f{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line,#2a2d33);border-radius:12px}
+.vx297 .cl327b{display:flex;gap:8px;flex-wrap:wrap}
+.vx297 .cl327up{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
