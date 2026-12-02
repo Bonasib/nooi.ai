@@ -303,3 +303,5 @@ echo "▶ v318: a Vox / Johnny-Harris explainer from one sentence — paper, cut
 echo "▶ v319: what real footage showed — the style lands on clips added later, vertical fills the frame, route map across the date line, labels inside the frame (EN computer + AR phone)"; python3 tests/v319.py
 echo "▶ v320: product promo motion from the owner's 18 reference videos — 14 new scenes, a whole promo from one sentence, animated tiles (EN computer + AR phone)"; python3 tests/v320.py
 echo "▶ v323: with a promo after the clips, the music and the subscribe button reach the end of the film (EN computer + AR phone)"; python3 tests/v323.py
+echo "▶ v325: green-screen keyer, Remove blur, a clip that follows a tracked hand, Motion design pieces and ideas (EN + AR)"; python3 tests/v325.py
+echo "▶ v326: the AI voice-over speaks Arabic in a chosen dialect — Saudi Najdi by default; the words rewritten, spoken and captioned in it (EN computer + AR phone)"; python3 tests/v326.py
