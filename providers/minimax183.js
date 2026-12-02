@@ -75,8 +75,9 @@ const EMOTION = { excited: "happy", funny: "happy", warm: "happy", happy: "happy
 export const mmSpeech183 = () => ({ name: "MiniMax Speech", configured: configured("minimax"),
   async submit(p) {
     const c = mmCfg(), text = String(p.prompt || "").trim().slice(0, 9500); if (!text) throw Object.assign(new Error("Nothing to say"), { code: 400 });
+    if (!(mmState183().voices || []).length && Date.now() - (+mmState183().vtry327 || 0) > 6e5) { mmState183().vtry327 = Date.now(); try { await mmCheck183(); } catch {} }   // (v327: the native voices of the language, not the English fallback — read once, free)
     const lang = mmLang183(p.meta, text), emo = EMOTION[String(p.meta?.tone || "").toLowerCase()], speed = Math.min(2, Math.max(.5, +p.meta?.speed || 1));
-    const d = await call("/v1/t2a_v2", { model: c.speechModel, text, stream: false, language_boost: lang,
+    const d = await call("/v1/t2a_v2", { model: c.speechModel, text: mmText327(p.meta?.raw327 || text, c.speechModel).slice(0, 9800), stream: false, language_boost: lang,
       voice_setting: { voice_id: mmVoice183(p.meta, lang), speed, vol: 1, pitch: 0, ...(emo ? { emotion: emo } : {}) },
       audio_setting: { sample_rate: 32000, bitrate: 128000, format: "mp3", channel: 1 } });
     const a = d.data && d.data.audio; if (!a) throw new Error("MiniMax gave no voice back");
@@ -255,3 +256,27 @@ export async function mmCheck183() {
     return { state: type === "auth" || type === "quota" || type === "network" ? "down" : "degraded", type, status: c || 0, latency: Date.now() - t0, note: type === "auth" ? "Key rejected or expired" : type === "quota" ? "Balance used up — top up MiniMax" : e.message.slice(0, 160) };
   }
 }
+
+// ---- v327: speech that breathes, and the customer's own voice (voice cloning on the same MiniMax key)
+// MiniMax reads <#0.35#> as a pause of that many seconds and, on speech-2.8, sounds such as (laughs) (sighs) (breath) as the sound
+// itself; the text written for the ear (lib/voice.js) uses "…" for a thinking pause and [laughs]-style tags.
+const MM_TAGS327 = { laughs: "laughs", laugh: "laughs", chuckles: "chuckle", chuckle: "chuckle", sighs: "sighs", sigh: "sighs", breath: "breath", breathes: "breath", inhales: "inhale", exhales: "exhale", gasps: "gasps", coughs: "coughs", hmm: "emm", whispers: "" };
+export function mmText327(t, model) {
+  const tags = /speech-2\.[89]/i.test(String(model || ""));
+  return String(t || "").replace(/\[([a-z][a-z ]{1,24})\]\s*/gi, (_, w) => { const k = MM_TAGS327[String(w).toLowerCase().trim()]; return tags && k ? `(${k}) ` : ""; })
+    .replace(/\s*(…|\.\.\.)\s*/g, " <#0.35#> ").replace(/\s{2,}/g, " ").trim();
+}
+async function upload327(file) {
+  const fd = new FormData(); fd.append("purpose", "voice_clone"); fd.append("file", new Blob([fs.readFileSync(file)], { type: "audio/mpeg" }), "voice.mp3");
+  const r = await fetch(base() + "/v1/files/upload", { method: "POST", headers: { Authorization: "Bearer " + cfg("minimax").apiKey }, body: fd, signal: AbortSignal.timeout(120000) });
+  const t = await r.text(); let d = {}; try { d = JSON.parse(t); } catch {}
+  const code = d.base_resp ? +d.base_resp.status_code || 0 : r.ok ? 0 : r.status; if (!r.ok || code) throw mmErr(code || r.status, (d.base_resp && d.base_resp.status_msg) || t.slice(0, 200));
+  const id = d.file && (d.file.file_id || d.file.id); if (!id) throw new Error("MiniMax kept no file"); return id;
+}
+// a sample (mp3, 10 s – 5 min, one speaker) → a voice id on this MiniMax account that t2a_v2 speaks with
+export async function mmClone327(file, voiceId) {
+  const fileId = await upload327(file);
+  await call("/v1/voice_clone", { file_id: fileId, voice_id: voiceId, need_noise_reduction: true, need_volume_normalization: true }, 180000);
+  return voiceId;
+}
+export async function mmDropVoice327(id) { try { await call("/v1/delete_voice", { voice_type: "voice_cloning", voice_id: id }, 20000); } catch {} }
