@@ -23,7 +23,7 @@ export class Player {
   override: ((p: Project) => Project) | null = null;
 
   constructor(public editor: Editor, canvas: HTMLCanvasElement) {
-    this.comp = new Compositor(canvas);
+    this.comp = new Compositor(canvas); this.comp.preview = true;
     this.resize(); this.tick = this.tick.bind(this); this.raf = requestAnimationFrame(this.tick);
     // (v292) a title's font arrived: draw again even when paused
     if (typeof window !== "undefined") window.addEventListener("nooi-font", () => { this.drawnV = -1; });

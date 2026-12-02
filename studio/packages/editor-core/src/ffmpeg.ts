@@ -7,7 +7,18 @@
 // the editor's own export — the server is the fallback when a device can't encode).
 import { clipEnd, duration } from "./timeline";
 import type { MediaClip, Project, TextClip } from "./schema";
-import { keyOf, screenOf } from "./key";
+import { diffScreen, keyOf, rgbOf, screenAmt, screenOf, type Key } from "./key";
+/** (v325) the colour-difference key as FFmpeg filters (the same sums as the preview): the matte as grey, shrunk, softened, levelled */
+function diffMask325(k: Key): string[] {
+  const sc = diffScreen(k) as 1 | 2, [kr, kg, kb] = rgbOf(k.color), ks = Math.max(0.04, screenAmt(sc, kr, kg, kb)), lo = k.sim * 2, w = Math.max(0.02, k.soft * 4);
+  const A = sc === 1 ? "(g(X,Y)-max(r(X,Y),b(X,Y)))" : "(b(X,Y)-max(r(X,Y),g(X,Y)))", f = (v: number) => (+v.toFixed(4)).toString();
+  const e = `255*clip(((1-${A}/(255*${f(ks)}))-${f(lo)})/${f(w)},0,1)`, cb = k.clipB || 0, cw = k.clipW ?? 1;
+  const out = ["format=gbrp", `geq=r='${e}':g='${e}':b='${e}'`, "format=gray"];
+  for (let i = 0; i < Math.round((k.choke || 0) * 2); i++) out.push("erosion");
+  if ((k.edge || 0) > 0.02) out.push(`gblur=sigma=${f(0.6 + (k.edge || 0) * 1.6)}`);
+  if (cb > 0 || cw < 1) out.push(`lut=c0='clip((val-${f(cb * 255)})*255/${f(Math.max(2.55, (cw - cb) * 255))},0,255)'`);
+  return out;
+}
 
 // motions: a nooi Motion graphic drawn by the editor frame by frame into a video with its colour on top (over black) and its
 // transparency as grey below it (any codec carries it); here the two halves become one see-through layer again
@@ -76,7 +87,8 @@ export function compile(R: RenderInput): Compiled {
         if (m.lut && R.luts?.[m.lut.asset]) colour.push(`lut3d=file='${R.luts[m.lut.asset].replace(/'/g, "")}'`);
         for (const e of m.effects) { if (!e.enabled) continue; const am = +(e.params.amount ?? 0.5);
           if (e.type === "mono") colour.push(`hue=s=${n(1 - am)}`); else if (e.type === "sepia") colour.push("colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131");
-          else if (e.type === "invert") colour.push("negate"); else if (e.type === "blur") colour.push(`gblur=sigma=${n(am * 0.022 * Math.min(W, H))}`); else if (e.type === "vignette") colour.push(`vignette=angle=${n(0.3 + am * 0.6)}`); }
+          else if (e.type === "invert") colour.push("negate"); else if (e.type === "blur") colour.push(`gblur=sigma=${n(am * 0.022 * Math.min(W, H))}`); else if (e.type === "vignette") colour.push(`vignette=angle=${n(0.3 + am * 0.6)}`);
+          else if (e.type === "deblur") colour.push(`unsharp=3:3:${n(am * 1.1)}:3:3:0`, `unsharp=7:7:${n(am * 0.7)}:7:7:0`); }   // (v325) remove blur: fine + medium detail
         // (v234) a see-through part: a cut-out's mask (the bottom half), a colour key, or a picture's own transparency — made on a
         // copy of the picture beside the colour filters (which don't carry transparency), then joined back to it
         const key = keyOf(m), cut = a.alpha === "stacked" && a.kind === "video", own = a.kind === "image" && colour.length > 0;
@@ -89,7 +101,7 @@ export function compile(R: RenderInput): Compiled {
           const spill = key && key.spill > 0 && screenOf(key.color) ? [`despill=type=${screenOf(key.color) === 1 ? "green" : "blue"}:mix=0.5:${screenOf(key.color) === 1 ? "green" : "blue"}=${n(-key.spill)}`] : [];
           fv.push(`[${mk}a]${[...(cut ? ["crop=iw:ih/2:0:0"] : []), ...g2, ...spill, ...colour, "format=rgba"].join(",")}[${mk}c]`);
           const mask = cut ?   // (a cut-out uses its own mask; a key on top of it is drawn by the editor's own export)
-            ["crop=iw:ih/2:0:ih/2", ...g2, "format=gray"] : key ? ["format=yuva444p", `chromakey=0x${key.color.slice(1).toUpperCase()}:${n(key.sim)}:${n(key.soft)}`, "alphaextract"] : ["alphaextract"];
+            ["crop=iw:ih/2:0:ih/2", ...g2, "format=gray"] : key && diffScreen(key) ? diffMask325(key) : key ? ["format=yuva444p", `chromakey=0x${key.color.slice(1).toUpperCase()}:${n(key.sim)}:${n(key.soft)}`, "alphaextract"] : ["alphaextract"];
           fv.push(`[${mk}b]${mask.join(",")}[${mk}m]`, `[${mk}c][${mk}m]alphamerge[${mk}]`); from = `[${mk}]`;
         } else {
           chain.push(...time, ...geom, ...colour, "format=rgba");

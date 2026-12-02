@@ -22,6 +22,11 @@ export async function sample(a: Asset, at: number, w = 96, h = 54): Promise<Imag
 }
 const clipAt = (c: MediaClip) => c.freeze ?? c.in + (c.dur * c.speed) / 2;
 /** the screen colour behind the person in a clip (null when its edges aren't one strong colour) */
+/** (v325) the new keyer's settings for a clip (its colour found, then tuned on a bigger frame); null when there's no screen */
+export async function keyFor325(p: Project, c: MediaClip): Promise<C.Key | null> {
+  const s = await screenOfClip(p, c); if (!s) return null; const a = p.assets[c.asset]; const d = a ? await sample(a, clipAt(c), 192, 108) : null;
+  return d && C.screenOf(s.color) ? C.tuneKey325(d.data, d.width, d.height, s.color) : { ...C.KEY0, color: s.color };
+}
 export async function screenOfClip(p: Project, c: MediaClip) { const a = p.assets[c.asset]; if (!a || a.alpha === "stacked") return null; const d = await sample(a, clipAt(c), 64, 36); return d ? C.screenColor(d.data, d.width, d.height) : null; }
 
 // ---- the light: warmth (red − blue), brightness, tint (green − magenta), averaged over the person or the whole background

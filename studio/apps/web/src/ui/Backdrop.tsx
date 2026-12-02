@@ -19,7 +19,7 @@ import { editor, toast, ui, useEditorVersion, useUI } from "../state";
 import * as A from "../actions";
 import { importFiles } from "../media/library";
 import { cutoutImage, cutoutVideo } from "../media/cutout";
-import { applyLight, backdropClips, backdropLight, lightShift, personLight, screenOfClip, svgPng, type Backdrop, type BackdropLook } from "../media/backdrop";
+import { keyFor325, applyLight, backdropClips, backdropLight, lightShift, personLight, screenOfClip, svgPng, type Backdrop, type BackdropLook } from "../media/backdrop";
 import { BACKGROUNDS } from "../motion/templates4";
 import { defaultsOf } from "../motion/templates";
 import { drawTemplate } from "../motion/render";
@@ -35,9 +35,9 @@ export const separated = (c: MediaClip) => { const a = editor.project.assets[c.a
 
 /** a green / blue screen: its colour found around the picture's edges, keyed */
 export async function keyClip(t: Say, c: MediaClip): Promise<boolean> {
-  const s = await screenOfClip(editor.project, c);
-  if (!s) { toast(t("bk.noScreen"), "info"); return false; }
-  A.run("colour key", (p) => { const f = C.findClip(p, c.id); if (f?.clip.type === "media") C.setKey(f.clip, { ...C.KEY0, color: s.color }); }); toast(t("bk.keyed"), "ok"); return true;
+  const k = await keyFor325(editor.project, c);   // (v325) the colour-difference keyer, tuned to this screen
+  if (!k) { toast(t("bk.noScreen"), "info"); return false; }
+  A.run("colour key", (p) => { const f = C.findClip(p, c.id); if (f?.clip.type === "media") { C.setKey(f.clip, null); C.setKey(f.clip, k); } }); toast(t("bk.keyed"), "ok"); return true;
 }
 /** no screen: the person found on this device in every frame; the clip shows the cut-out (its sound stays, detached) */
 export async function cutClip(t: Say, c: MediaClip): Promise<boolean> {
@@ -58,17 +58,29 @@ export async function cutClip(t: Say, c: MediaClip): Promise<boolean> {
   } catch (e) { setBusy(null); if ((e as Error).name !== "AbortError") toast(t("bk.cutFail"), "warn"); return false; }
 }
 
-/** the key's colour and how it cuts (slides move as one undo step) */
+/** the key's colour and how it cuts (slides move as one undo step); (v325) the new keyer adds the edge (shrink, soften), the matte's
+ *  levels and a black-and-white view of the matte (preview only); a key from before v325 offers the new keyer in one tap */
 export function KeyControls({ c }: { c: MediaClip }) {
   const { t } = useTranslation(); const k = C.keyOf(c); const i = c.effects.findIndex((e) => e.type === "key");
   if (!k || i < 0) return null; const p = (n: string) => "effects." + i + ".params." + n, pct = (v: number) => Math.round(v * 100) + "%";
+  const pro = k.algo === "diff" && !!C.screenOf(k.color), old = k.algo !== "diff" && !!C.screenOf(k.color);
+  const setK = (o: Partial<C.Key> | null, why = "colour key") => A.run(why, (q) => { const f = C.findClip(q, c.id); if (f?.clip.type === "media") C.setKey(f.clip, o); });
   return (<div className="bkkey" data-testid="bk-keyctl">
-    <label className="ns-field bkcol"><span>{t("bk.color")}</span><span className="row"><input type="color" value={k.color} onChange={(e) => A.run("colour key", (q) => { const f = C.findClip(q, c.id); if (f?.clip.type === "media") C.setKey(f.clip, { color: e.target.value }); })} data-testid="bk-color" />
+    {old && <div className="bkup325"><p className="hint">{t("bk.oldKey")}</p><Btn primary icon="wand" onClick={() => void keyClip(t, c)} testid="bk-upgrade">{t("bk.newKey")}</Btn></div>}
+    <label className="ns-field bkcol"><span>{t("bk.color")}</span><span className="row"><input type="color" value={k.color} onChange={(e) => setK({ color: e.target.value })} data-testid="bk-color" />
       <Btn ghost icon="wand" onClick={() => void keyClip(t, c)} testid="bk-auto">{t("bk.auto")}</Btn></span></label>
-    <Slider label={t("bk.sim")} value={k.sim} min={0.01} max={0.5} step={0.005} fmt={pct} onChange={(v) => A.live.set(p("sim"), v)} onCommit={A.live.end} testid="bk-sim" />
-    <Slider label={t("bk.soft")} value={k.soft} min={0} max={0.5} step={0.005} fmt={pct} onChange={(v) => A.live.set(p("soft"), v)} onCommit={A.live.end} testid="bk-soft" />
+    {pro && <label className="chk" data-testid="bk-show325"><input type="checkbox" checked={!!k.show} onChange={(e) => setK({ show: e.target.checked }, "matte view")} data-testid="bk-show" /> {t("bk.show")}</label>}
+    <Slider label={t(pro ? "bk.sim325" : "bk.sim")} value={k.sim} min={0.01} max={0.5} step={0.005} fmt={pct} onChange={(v) => A.live.set(p("sim"), v)} onCommit={A.live.end} testid="bk-sim" />
+    <Slider label={t(pro ? "bk.soft325" : "bk.soft")} value={k.soft} min={0} max={0.5} step={0.005} fmt={pct} onChange={(v) => A.live.set(p("soft"), v)} onCommit={A.live.end} testid="bk-soft" />
+    {pro && <>
+      <Slider label={t("bk.choke")} value={k.choke || 0} min={0} max={1} step={0.01} fmt={pct} onChange={(v) => A.live.set(p("choke"), v)} onCommit={A.live.end} testid="bk-choke" />
+      <Slider label={t("bk.edge")} value={k.edge || 0} min={0} max={1} step={0.01} fmt={pct} onChange={(v) => A.live.set(p("edge"), v)} onCommit={A.live.end} testid="bk-edge" />
+      <Slider label={t("bk.clipB")} value={k.clipB || 0} min={0} max={0.6} step={0.005} fmt={pct} onChange={(v) => A.live.set(p("clipB"), v)} onCommit={A.live.end} testid="bk-clipb" />
+      <Slider label={t("bk.clipW")} value={k.clipW ?? 1} min={0.4} max={1} step={0.005} fmt={pct} onChange={(v) => A.live.set(p("clipW"), v)} onCommit={A.live.end} testid="bk-clipw" />
+    </>}
     <Slider label={t("bk.spill")} value={k.spill} min={0} max={1} step={0.01} fmt={pct} onChange={(v) => A.live.set(p("spill"), v)} onCommit={A.live.end} testid="bk-spill" />
-    <Btn ghost danger icon="trash" onClick={() => A.run("colour key", (q) => { const f = C.findClip(q, c.id); if (f?.clip.type === "media") C.setKey(f.clip, null); })} testid="bk-unkey">{t("bk.unkey")}</Btn>
+    {pro && <p className="hint">{t("bk.proHint")}</p>}
+    <Btn ghost danger icon="trash" onClick={() => setK(null)} testid="bk-unkey">{t("bk.unkey")}</Btn>
   </div>);
 }
 /** step 1, also in the clip's settings */
@@ -157,7 +169,7 @@ export function BackdropPanel() {
         toast(t("bk.added"), "ok"); return;
       }
       const c = picked.clip;
-      if (!separated(c)) { const k = await screenOfClip(editor.project, c); if (k && C.isStudioScreen(k)) A.run("colour key", (p) => { const f = C.findClip(p, c.id); if (f?.clip.type === "media") C.setKey(f.clip, { ...C.KEY0, color: k.color }); });
+      if (!separated(c)) { const k = await screenOfClip(editor.project, c); const k2 = k && C.isStudioScreen(k) ? await keyFor325(editor.project, c) : null; if (k2) A.run("colour key", (p) => { const f = C.findClip(p, c.id); if (f?.clip.type === "media") C.setKey(f.clip, k2); });
         else if (!(await cutClip(t, c))) return; }
       const now = C.findClip(editor.project, c.id)?.clip as MediaClip | undefined; if (!now) return;
       const [pl, bl] = light ? await Promise.all([personLight(editor.project, now), backdropLight(bd, lang)]) : [null, null];

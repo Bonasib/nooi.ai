@@ -20,8 +20,9 @@ export interface UI {
   safe: boolean; safePl: string | null; preview: string | null;      // an effect / transition shown on the preview before it is added
   workspace: Workspace; mate: boolean; hub: boolean; cloudOpen: boolean; fileOpen: boolean; settingsOpen: boolean; reframeOpen: boolean; speedOpen: boolean; historyOpen: boolean;
   rec: "idle" | "count" | "rec"; count: number;   // the voice-over: 3-2-1, then recording
-  pick?: { kind: "track" | "color"; clip: string } | null;   // (v277) the preview waits for a box to follow / a colour to mask
+  pick?: { kind: "track" | "color"; clip: string; hand?: "palm" | "index" | "thumb" | "wrist" } | null;   // (v325) hand: the box only says which hand   // (v277) the preview waits for a box to follow / a colour to mask
   tracking?: { clip: string; k: number } | null;
+  mateQ?: string | null;   // (v325) words to hand to the agents when they open (an example tapped in the motion gallery)
   saveErr: string;   // why the last save to the account did not go through
 }
 function createStore<T extends object>(init: T) {

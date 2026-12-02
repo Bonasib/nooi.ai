@@ -48,7 +48,8 @@ uniform vec4 uBox;            // the blur / pixelate box on the clip picture: x,
 uniform int uTr; uniform float uTrK; uniform int uTrRole;   // transition type, progress, 0 = outgoing 1 = incoming (-1 none)
 uniform bool uSrcFlipY;
 uniform vec4 uKey;            // (v234) the colour key: rgb, on
-uniform vec4 uKeyP;           // similarity, softness, spill, screen (1 green, 2 blue, 0 other)
+uniform vec4 uKeyP;           // similarity, softness, spill, screen (1 green, 2 blue, 0 other; v325: 3 green, 4 blue by colour difference)
+uniform vec4 uKeyQ;           // (v325) choke, edge softness, clip black, clip white
 uniform int uStack;           // (v234) a cut-out: the picture on the top half, its mask (grey) below
 uniform float uTexH;          // the whole source's height (px)
 uniform bool uPremul;         // (v277) the source is a picture of this compositor (colours multiplied by their alpha)
@@ -160,13 +161,38 @@ vec4 tapL(vec2 suv, float lod){
   return textureLod(uSrc, c, lod);
 }
 // (v234) the colour key, measured as FFmpeg's chromakey does (the colour part of YUV), then the screen's colour taken out of the edges
+// (v325) uKeyP.w 3 / 4: a green / blue screen keyed by colour difference (how much more of the screen's channel a pixel has than its
+// other two — clean shadows, hair and motion blur); the matte is then shrunk (choke) and softened (edge) from 8 samples around the
+// pixel, set to its levels (clip black / white), and the spill is taken out keeping the brightness. uKey.w 2 shows the matte.
 vec2 uvOf(vec3 c){ return vec2(-0.168736 * c.r - 0.331264 * c.g + 0.5 * c.b, 0.5 * c.r - 0.418688 * c.g - 0.081312 * c.b); }
-vec4 keyed(vec4 c){
+float scrAmt(vec3 c, float s){ return s > 3.5 ? c.b - max(c.r, c.g) : c.g - max(c.r, c.b); }
+float keyAOf(vec3 c){
+  if (uKeyP.w > 2.5) { float d = 1.0 - scrAmt(c, uKeyP.w) / max(scrAmt(uKey.rgb, uKeyP.w), 0.04); float lo = uKeyP.x * 2.0; return clamp((d - lo) / max(uKeyP.y * 4.0, 0.02), 0.0, 1.0); }
+  vec2 d = uvOf(c) - uvOf(uKey.rgb); float diff = sqrt(dot(d, d) / 2.0);
+  return uKeyP.y > 0.0001 ? clamp((diff - uKeyP.x) / uKeyP.y, 0.0, 1.0) : step(uKeyP.x, diff);
+}
+vec4 keyed(vec4 c, vec2 suv){
   if (uKey.w <= 0.0) return c;
-  vec2 d = uvOf(c.rgb) - uvOf(uKey.rgb); float diff = sqrt(dot(d, d) / 2.0);
-  c.a *= uKeyP.y > 0.0001 ? clamp((diff - uKeyP.x) / uKeyP.y, 0.0, 1.0) : step(uKeyP.x, diff);
-  if (uKeyP.w == 1.0) c.g -= max(c.g - (c.r + c.b) * 0.5, 0.0) * uKeyP.z;
-  else if (uKeyP.w == 2.0) c.b -= max(c.b - (c.r + c.g) * 0.5, 0.0) * uKeyP.z;
+  float a = keyAOf(c.rgb);
+  if (uKeyP.w > 2.5) {
+    float ch = uKeyQ.x, ed = uKeyQ.y;
+    if (ch > 0.0 || ed > 0.0) {
+      vec2 px = 1.0 / max(uSrcSize, vec2(2.0)); float r = 1.0 + ed * 2.5 + ch * 2.0, mn = a, sum = a;
+      for (int i = 0; i < 8; i++) { float an = float(i) * 0.7853982; float ai = keyAOf(tap(clamp(suv + vec2(cos(an), sin(an)) * r * px, 0.0, 1.0)).rgb); mn = min(mn, ai); sum += ai; }
+      a = mix(a, sum / 9.0, ed); a = mix(a, min(a, mn), ch);
+    }
+    a = clamp((a - uKeyQ.z) / max(uKeyQ.w - uKeyQ.z, 0.01), 0.0, 1.0);
+    // spill: the screen's channel brought down towards the other two, more where the edge is see-through; its brightness kept
+    float lim = uKeyP.w > 3.5 ? mix((c.r + c.g) * 0.5, max(c.r, c.g), 0.5) : mix((c.r + c.b) * 0.5, max(c.r, c.b), 0.5);
+    float sp = uKeyP.w > 3.5 ? c.b : c.g, ex = max(sp - lim, 0.0) * clamp(uKeyP.z * (1.0 + (1.0 - a) * 0.6), 0.0, 1.0);
+    if (uKeyP.w > 3.5) c.b -= ex; else c.g -= ex;
+    c.rgb += ex * (uKeyP.w > 3.5 ? 0.114 : 0.587) * 0.85;
+  } else {
+    if (uKeyP.w == 1.0) c.g -= max(c.g - (c.r + c.b) * 0.5, 0.0) * uKeyP.z;
+    else if (uKeyP.w == 2.0) c.b -= max(c.b - (c.r + c.g) * 0.5, 0.0) * uKeyP.z;
+  }
+  if (uKey.w > 1.5) return vec4(vec3(a), c.a);
+  c.a *= a;
   return c;
 }
 float hexId(vec2 p){ vec2 r = vec2(1.0, 1.7320508); vec2 h = r * 0.5; vec2 a = mod(p, r) - h, b = mod(p - h, r) - h; vec2 g = dot(a, a) < dot(b, b) ? a : b; vec2 id = p - g; return hash(floor(id * 10.0 + 0.5)); }
@@ -224,6 +250,19 @@ vec4 sampleSrc(vec2 suv){
   }
   }
   if (F(1) > 0.0) { vec4 n = tap(suv + vec2(px1.x, 0)) + tap(suv - vec2(px1.x, 0)) + tap(suv + vec2(0, px1.y)) + tap(suv - vec2(0, px1.y)); c.rgb = c.rgb + (c.rgb * 4.0 - n.rgb) * F(1) * 0.6; }
+  // (v325) remove blur: two scales of detail brought back (fine and medium, against 8-sample rings), small differences left alone
+  // (noise, compression blocks), and the result held near the 3×3 neighbourhood's range so edges get crisp without bright halos
+  float dbl = n78 ? F(FX_deblur) : 0.0;
+  if (dbl > 0.0) {
+    float r1 = max(1.0, 0.0012 * min(uSrcSize.x, uSrcSize.y)); vec3 b1 = vec3(0.0), b2 = vec3(0.0), mn = c.rgb, mx = c.rgb;
+    for (int i = 0; i < 8; i++) { float an = float(i) * 0.7853982 + 0.39; vec2 d = vec2(cos(an), sin(an)) * px1;
+      vec3 s1 = tap(clamp(suv + d * r1, 0.0, 1.0)).rgb; b1 += s1; mn = min(mn, s1); mx = max(mx, s1); b2 += tap(clamp(suv + d * r1 * 2.6, 0.0, 1.0)).rgb; }
+    b1 /= 8.0; b2 /= 8.0; vec3 d1 = c.rgb - b1, d2 = c.rgb - b2;
+    float det = dot(abs(d1), vec3(0.333)) + dot(abs(d2), vec3(0.166));
+    vec3 r = c.rgb + (d1 * 1.7 + d2 * 1.1) * dbl * smoothstep(0.008, 0.03, det);
+    float lim = 0.025 + 0.09 * dbl; c.rgb = clamp(r, mn - lim, mx + lim);
+    c.rgb = (c.rgb - 0.5) * (1.0 + 0.06 * dbl) + 0.5;   // a touch of mid-contrast (clarity)
+  }
   if (F(4) > 0.0 || F(5) > 0.0 || F(11) > 0.0 || (uTr == 33 && uTrRole >= 0) || (uTr == TR_digital && uTrRole >= 0)) {
     float a = F(5) * 0.012 + F(4) * 0.02 * step(0.7, hash(vec2(floor(suv.y * 24.0), floor(uTime * 10.0)))) + F(11) * 0.006 + ((uTr == 33 || uTr == TR_digital) && uTrRole >= 0 ? sin(uTrK * 3.14159) * 0.03 : 0.0);
     float jx = F(4) > 0.0 ? (hash(vec2(floor(suv.y * 30.0), floor(uTime * 12.0))) - 0.5) * F(4) * 0.05 : 0.0;
@@ -456,7 +495,7 @@ void main(){
   vec2 suv = place(vUv);
   vec4 src = sampleSrc(suv);
   if (uPremul) src.rgb /= max(src.a, 1e-4);
-  src = keyed(src);
+  src = keyed(src, suv);
   vec3 orig = src.rgb;
   src.rgb = grade(src.rgb, vUv);
   if (uCm.w > 0.5) {

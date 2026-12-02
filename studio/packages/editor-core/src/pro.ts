@@ -54,6 +54,25 @@ export function followOffset(p: Project, c: Clip, t: number, W: number, H: numbe
   return [A1[0] - A0[0], A1[1] - A0[1]];
 }
 
+/** (v325) a tracked hand's turn (degrees) and size at a moment of the clip — linear between samples (the turn the short way round) */
+export function handAt(tr: TrackPath | null | undefined, local: number): [number, number] | null {
+  if (!tr || !tr.rs || tr.rs.length !== tr.pts.length || !tr.pts.length) return null; const p = tr.pts, r = tr.rs;
+  if (local <= p[0][0]) return [r[0][0], r[0][1]];
+  if (local >= p[p.length - 1][0]) return [r[r.length - 1][0], r[r.length - 1][1]];
+  let i = 1; while (i < p.length && p[i][0] < local) i++;
+  const k = (local - p[i - 1][0]) / Math.max(1e-6, p[i][0] - p[i - 1][0]); let d = r[i][0] - r[i - 1][0]; d = ((d + 540) % 360) - 180;
+  return [r[i - 1][0] + d * k, r[i - 1][1] + (r[i][1] - r[i - 1][1]) * k];
+}
+/** (v325) how much a clip that follows a tracked hand turns (degrees) and grows (×) since it began — only what it asked for */
+export function followTurn(p: Project, c: Clip, t: number): { rot: number; scale: number } {
+  const o = { rot: 0, scale: 1 }; if (!c.follow || (!c.follow.rot && !c.follow.size)) return o;
+  const f = findClip(p, c.follow.clip); if (!f || f.clip.type !== "media" || !f.clip.track) return o; const m = f.clip;
+  const h0 = handAt(m.track, c.start - m.start), h1 = handAt(m.track, t - m.start); if (!h0 || !h1) return o;
+  if (c.follow.rot) { let d = h1[0] - h0[0]; d = ((d + 540) % 360) - 180; o.rot = (m.transform.flipH ? -1 : 1) * (m.transform.flipV ? -1 : 1) * d; }
+  if (c.follow.size && h0[1] > 1e-4) o.scale = Math.max(0.2, Math.min(5, h1[1] / h0[1]));
+  return o;
+}
+
 /** "lock": the tracked clip itself moved against its subject's travel, so the subject stays where it was in the first frame
  *  (a stabiliser for one subject); returns the move (frame fractions) and a little zoom that hides the edges it uncovers */
 export function lockOffset(c: MediaClip, a: Asset | undefined, local: number, W: number, H: number): { dx: number; dy: number; zoom: number } {

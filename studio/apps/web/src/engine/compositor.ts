@@ -1,6 +1,6 @@
 // WebGL2 compositor: draws a moment of the timeline into a canvas, layer by layer (bottom to top), on the user's device.
 import { BLENDS, FS_ACC, FS_COPY, FS_LAYER, FS_LAYER_LIGHT, FX, NFX, TRANS, VS } from "./shaders";
-import { HUE_BANDS, keyOf, rgbOf, screenOf } from "@nooi/editor-core";
+import { HUE_BANDS, diffScreen, keyOf, rgbOf, screenOf } from "@nooi/editor-core";
 import type { ColorAdjust, ColorMask, Effect, Transform } from "@nooi/editor-core";
 
 export type Src = TexImageSource;
@@ -35,6 +35,7 @@ export class Compositor {
   // (v277) layers drawn alone (motion blur, track matte): a scratch target, a sum, a matte, and a clear picture to draw onto
   private acc: WebGLProgram; private scr: { fb: WebGLFramebuffer; tex: WebGLTexture }[] = []; private clear1: WebGLTexture;
   fps = 30; blurN = 6;
+  preview = false;   // (v325) the editor's own preview (a key's "show the matte" is drawn only here, never exported)
 
   constructor(canvas: HTMLCanvasElement | OffscreenCanvas) {
     this.canvas = canvas;
@@ -45,7 +46,7 @@ export class Compositor {
     this.vao = gl.createVertexArray()!; gl.bindVertexArray(this.vao);
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ["uSrc", "uDst", "uLut", "uFrame", "uSrcSize", "uInv", "uCrop", "uOpacity", "uBlend", "uTime", "uC1", "uC2", "uHsl", "uLutAmt", "uLutSize", "uFxV", "uCurve", "uCurveOn", "uFx278", "uWheelOn", "uLift", "uGamma", "uGain", "uBox", "uTr", "uTrK", "uTrRole", "uSrcFlipY", "uKey", "uKeyP", "uStack", "uTexH", "uPremul", "uMatte", "uMatteM", "uCm", "uCm2", "uCm3", "uPano"]) { this.UF[n] = gl.getUniformLocation(this.layer, n); if (this.light) this.UL[n] = gl.getUniformLocation(this.light, n); }
+    for (const n of ["uSrc", "uDst", "uLut", "uFrame", "uSrcSize", "uInv", "uCrop", "uOpacity", "uBlend", "uTime", "uC1", "uC2", "uHsl", "uLutAmt", "uLutSize", "uFxV", "uCurve", "uCurveOn", "uFx278", "uWheelOn", "uLift", "uGamma", "uGain", "uBox", "uTr", "uTrK", "uTrRole", "uSrcFlipY", "uKey", "uKeyP", "uKeyQ", "uStack", "uTexH", "uPremul", "uMatte", "uMatteM", "uCm", "uCm2", "uCm3", "uPano"]) { this.UF[n] = gl.getUniformLocation(this.layer, n); if (this.light) this.UL[n] = gl.getUniformLocation(this.light, n); }
     this.U = this.UF;
     this.emptyLut = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_3D, this.emptyLut); gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, 2, 2, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(32));
     this.clear1 = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.clear1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); this.params();
@@ -147,7 +148,9 @@ export class Compositor {
     gl.uniform1i(this.U.uTr, L.trans ? Math.max(0, TRANS.indexOf(L.trans.type)) : 0); gl.uniform1f(this.U.uTrK, L.trans ? L.trans.k : 0); gl.uniform1i(this.U.uTrRole, L.trans ? (L.trans.role === "a" ? 0 : 1) : -1);
     gl.uniform1i(this.U.uSrcFlipY, L.flipY ? 1 : 0); gl.uniform1i(this.U.uPremul, L.premul ? 1 : 0);
     const k = L.effects ? keyOf({ effects: L.effects }) : null; const kc = k ? rgbOf(k.color) : [0, 0, 0];
-    gl.uniform4f(this.U.uKey, kc[0], kc[1], kc[2], k ? 1 : 0); gl.uniform4f(this.U.uKeyP, k?.sim || 0, k?.soft || 0, k?.spill || 0, k ? screenOf(k.color) : 0);
+    const ds = k ? diffScreen(k) : 0;   // (v325) the colour-difference keyer for green / blue screens; the matte shown only in the preview
+    gl.uniform4f(this.U.uKey, kc[0], kc[1], kc[2], k ? (k.show && this.preview ? 2 : 1) : 0); gl.uniform4f(this.U.uKeyP, k?.sim || 0, k?.soft || 0, k?.spill || 0, k ? (ds ? ds + 2 : screenOf(k.color)) : 0);
+    gl.uniform4f(this.U.uKeyQ, k?.choke || 0, k?.edge || 0, k?.clipB || 0, k?.clipW ?? 1);
     gl.uniform1i(this.U.uStack, L.stacked ? 1 : 0); gl.uniform1f(this.U.uTexH, L.h);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, L.matte ? L.matte.tex : this.clear1); gl.uniform1i(this.U.uMatte, 3);
     gl.uniform2f(this.U.uMatteM, L.matte ? (L.matte.mode === "luma" ? 2 : 1) : 0, L.matte?.invert ? 1 : 0);

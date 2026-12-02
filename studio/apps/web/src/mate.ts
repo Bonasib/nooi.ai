@@ -515,7 +515,16 @@ const PR320: [string, RegExp][] = [
   ["pr-dashboard", /dashboard|analytics panel|stats panel|لوحة (?:بيانات|تحكم|الإحصاءات|إحصاءات)/i],
   ["pr-inline", /pictures? between (?:the )?words|images? between (?:the )?words|صور[ةه]? بين الكلمات/i],
   ["pr-listicle", /numbered list|listicle|top \d+ list|قائمة مرقمة|ليستة|عد[ّ]? (?:الأساليب|العناصر)/i],
-  ["pr-orb", /glowing (?:orb|sphere|ball)|\borb\b|كرة (?:متوهجة|مضيئة|ملونة)/i]];
+  ["pr-orb", /glowing (?:orb|sphere|ball)|\borb\b|كرة (?:متوهجة|مضيئة|ملونة)/i],
+  // (v325) motion design pieces
+  ["pm-morph", /shape morph(?:ing|s)? (?:through|into|between) (?:ui|the ui|states|screens)|ui morph|morphing ui|one shape (?:that )?(?:morphs|becomes|changes)|button (?:that )?morphs|شكل واحد يتحول|تحول (?:بين )?(?:الواجهات|عناصر الواجهة)|زر يتحول/i],
+  ["pm-kinetic", /kinetic (?:type|typography|text)|type (?:show ?reel|animation)|bold words? (?:on|to) the beat|word per beat|طباعة حركية|كلمات (?:على|مع) الإيقاع|كلمة (?:لكل|مع كل) (?:نبضة|إيقاع)|نص حركي جريء/i],
+  ["pm-phone", /phone (?:app )?demo|app (?:demo|walkthrough) on (?:a|the) phone|mobile app (?:demo|walkthrough)|iphone mock|عرض تطبيق (?:على|في) (?:ال)?(?:هاتف|جوال|موبايل)|جوال يعرض التطبيق|شرح التطبيق على الجوال/i],
+  ["pm-race", /bar (?:chart )?race|racing bars|race chart|ranking (?:race|over time)|سباق (?:الأعمدة|الاعمدة|البيانات)|أعمدة تتسابق|اعمدة تتسابق|ترتيب يتغير مع الوقت/i],
+  ["pm-flow", /(?:flow ?chart|diagram|workflow|process|pipeline) (?:that )?(?:builds|draws|animat)|animated (?:diagram|flow ?chart|workflow)|how it works diagram|مخطط (?:يبني|يرسم|متحرك|انسيابي)|رسم (?:تخطيطي|بياني) متحرك|كيف يعمل (?:بمخطط|في مخطط)/i],
+  ["pm-particles", /particles? (?:form|forming|make|making|assemble|become|spell)|word (?:made )?(?:of|from) particles|جزيئات (?:تشك[ّ]?ل|تكو[ّ]?ن|تصنع|تتجم[ّ]?ع)|كلمة من (?:ال)?جزيئات|ذرات تشكل/i],
+  ["pm-photos", /photos? (?:land|fly|flying|thrown|stack|pile)|photo stack|polaroids?|صور (?:تهبط|تطير|تتكدس|متراكمة|بولارويد)|كومة صور/i],
+  ["pm-code", /code (?:that )?(?:types|typing|editor)|typing code|code editor|terminal (?:output|that prints)|programming (?:scene|animation)|كود (?:يكتب|يُكتب|يعمل)|محرر (?:ال)?كود|شاشة برمجة|طرفية/i]];
 const MOOD320: [string, RegExp][] = [["surprised", /surprised|shocked|متفاجئ|مندهش/i], ["curious", /curious|thinking|فضولي|يفكر/i], ["sleepy", /sleepy|tired|نعسان|متعب/i], ["angry", /angry|mad|غاضب|زعلان/i], ["love", /love|in love|حب|محب/i], ["happy", /happy|سعيد|فرحان/i]];
 /** (v320) a whole product promo from one sentence: the prompt typing, the build steps, the dashboard, the click, the success, the name */
 export function promoFilm320(name: string, ask: string, lang: string): number {
@@ -636,8 +645,25 @@ function understandOne(text: string, t: T): Card[] {
   if (has(s, "teal", "orange", "تيل", "برتقالي")) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, "teal") }), run: V(() => A.applyLook("teal")) });
   if (has(s, "warm", "دافئ")) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, "warm") }), run: V(() => A.applyLook("warm")) });
   if (has(s, "black and white", "b&w", "mono", "أبيض وأسود", "ابيض واسود")) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, "mono") }), run: V(() => A.applyEffect("mono")) });
+  // (v325) a hand followed on the device; the clips over it (or the picked overlay) ride on it — they move, turn and grow with the hand
+  if (/\b(?:track|follow)(?:s|ing)? (?:the |my |his |her |their )?(?:hand|fingers?|palm)\b|\bhand[- ]track|\bwith (?:the |my |his |her )?hand\b|\bon (?:the |my |his |her )?(?:hand|palm|finger)\b|(?:تتبع|تتبّع|يتبع|اتبع|تابع|تتابع)\s*(?:ال)?(?:يد|كف|إصبع|اصبع)|(?:يتحرك|تتحرك|حرك[هـها]*|يمشي|تمشي)\s*مع\s*(?:ال)?(?:يد|كف)|(?:على|فوق|في)\s*(?:ال)?(?:يد|كف|راحة اليد)(?![\u0621-\u064a])/i.test(s.replace(/hand[- ]?(?:held|drawn|written|made|writing)|handheld|مرسوم[ةه]? باليد|بخط اليد/gi, ""))) {
+    const point = /finger|index|إصبع|اصبع|السبابة|سبابة/i.test(s) ? "index" : /thumb|إبهام|ابهام/i.test(s) ? "thumb" : /wrist|معصم/i.test(s) ? "wrist" : "palm";
+    cards.push({ title: t("mate.hand325", { point: t("pro.hp." + point) }), run: async () => {
+      const p0 = editor.project, sel = A.sel1(), isVid = (x: C.Clip | null | undefined) => !!x && x.type === "media" && p0.assets[(x as MediaClip).asset]?.kind === "video";
+      const vids = p0.tracks.filter((k) => k.kind === "video").flatMap((k) => k.clips).filter(isVid) as MediaClip[];
+      const host = (isVid(sel) && !(sel as MediaClip).follow ? sel : null) as MediaClip | null || vids.find((x) => !x.follow) || vids[0]; if (!host) return;
+      const P = await import("./ui/Pro"); await P.trackHandOf(host.id, point as "palm" | "index" | "thumb" | "wrist");
+      const h = C.findClip(editor.project, host.id); if (h?.clip.type !== "media" || (h.clip as MediaClip).track?.kind !== "hand") return;
+      const p1 = editor.project, ti = p1.tracks.indexOf(h.track);
+      const riders = sel && sel.id !== host.id ? [sel] : p1.tracks.filter((k, i) => i < ti && k.kind !== "audio").flatMap((k) => k.clips).filter((x) => x.start < host.start + host.dur - 0.05 && x.start + x.dur > host.start + 0.05);
+      for (const r of riders) P.attachTo(host.id, r.id, true);
+    } });
+  }
+  // (v325) remove blur — never the fog effect for «الضبابية»
+  const deblur325 = /\b(?:de-?blur|un-?blur|remove (?:the )?blur|reduce (?:the )?blur|fix (?:the )?blur|blurry (?:video|clip|footage)|out of focus|make it (?:sharp|clear|crisp)(?:er)?|sharpen)\b|(?:أزل|ازل|إزالة|ازالة|شيل|قلل|خفف|اصلح|أصلح|عالج)\s*(?:ال)?(?:ضباب|ضبابية|غباش|تشويش الصورة|البلر|بلر)|(?:وضّح|وضح|اجعل[هـها]* أوضح|زد الوضوح|زِد الوضوح|حدة الصورة|زيادة الحدة)/i.test(s);
+  if (deblur325) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, "deblur") }), run: V(() => A.applyEffect("deblur")) });
   for (const [k, w] of [["rain", ["rain", "مطر"]], ["snow", ["snow", "ثلج"]], ["fog", ["fog", "ضباب"]], ["leak", ["light leak", "تسرب"]], ["sparkle", ["sparkle", "بريق", "لمعان", "لمعة"]], ["grain", ["grain", "film grain", "noise effect", "حبيبات", "تحبيب", "نويز"]], ["vhs", ["vhs", "في إتش إس", "في اتش اس", "شريط فيديو قديم"]]] as [string, string[]][])
-    if (has(s, ...w) && !(k === "fog" && /خلفي[ةه] ضبابي|blurr?(ed|y)? background/.test(s))) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, k) }), run: V(() => A.applyEffect(k)) });
+    if (has(s, ...w) && !(k === "fog" && (deblur325 || /خلفي[ةه] ضبابي|blurr?(ed|y)? background/.test(s)))) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, k) }), run: V(() => A.applyEffect(k)) });
   const beatW = has(s, "every beat", "each beat", "on the beat", "on beat", "to the beat", "with the beat", "the beats", "كل إيقاع", "كل ايقاع", "الإيقاع", "الايقاع", "كل نبضة", "كل ضربة", "مع البيت", "على البيت");
   const cutBeat = beatW && (has(s, "cut", "cuts", "قطع", "القطعات", "قص") && !has(s, "shake", "punch", "اهتزاز", "نبض", "ضربة تقريب"));
   const beatMove: "shake" | "punch" | null = beatW && !cutBeat ? (has(s, "shake", "اهتزاز", "رجة", "هز") ? "shake" : has(s, "punch", "zoom", "pulse", "bounce", "bump", "تقريب", "نبض", "نبضة", "قفزة", "زووم") ? "punch" : null) : null;
@@ -777,9 +803,17 @@ function understandOne(text: string, t: T): Card[] {
       if (tpl === "pr-blob") { props.mood = (MOOD320.find(([, r]) => r.test(s)) || ["happy"])[0]; if (q0) props.text = q0; }
       if (tpl === "pr-cards" || tpl === "pr-laptop") props.pics = imgs320().slice(0, tpl === "pr-cards" ? 6 : 1);
       if (tpl === "pr-compare") props.pics = imgs320().slice(0, 2);
+      if (tpl === "pm-kinetic" && q320.length) props.words = q320.length > 1 ? q320.join(" | ") : q0.split(/\s+/).join(" | ");
+      if ((tpl === "pm-particles") && q0) props.text = q0.slice(0, 24);
+      if (tpl === "pm-morph" && q0) props.label = q0; if (tpl === "pm-morph" && q320[1]) props.toast = q320[1];
+      if ((tpl === "pm-phone" || tpl === "pm-flow") && q320.length) { if (tpl === "pm-phone" && q320.length === 1) props.app = q0; else props.items = q320.join(" | "); }
+      if (tpl === "pm-race" && q320.length) props.items = q320.join(" | ");
+      if (tpl === "pm-code" && q320.length) props.code = q320.join(" | ");
+      if (tpl === "pm-photos") { props.pics = imgs320().slice(0, 6); if (q0) props.caption = q0; }
+      if (tpl === "pm-phone") props.pics = imgs320().slice(0, 4);
       if (tpl === "pr-inline") props.pics = imgs320().slice(0, 3);
       const whole = tpl === "pr-tabs";
-      cards.push({ title: t("mate.promoScene320", { name: nmT(tpl) }) + (props.mood && props.mood !== "happy" ? " · " + ((templateOf("pr-blob")?.fields.find((f) => f.k === "mood")?.options || []).find((o) => o[0] === props.mood)?.[ui.get().lang === "ar" ? 2 : 1] || String(props.mood)) : "") + (q0 ? " «" + q0.slice(0, 30) + "»" : ""), late: true, run: () => { if (promo320(tpl, props, whole && mainPics318().length ? "over" : w320) == null) toast(t("mate.noClips"), "info"); } }); } }
+      cards.push({ title: t(tpl.startsWith("pm-") ? "mate.design325" : "mate.promoScene320", { name: nmT(tpl) }) + (props.mood && props.mood !== "happy" ? " · " + ((templateOf("pr-blob")?.fields.find((f) => f.k === "mood")?.options || []).find((o) => o[0] === props.mood)?.[ui.get().lang === "ar" ? 2 : 1] || String(props.mood)) : "") + (q0 ? " «" + q0.slice(0, 30) + "»" : ""), late: true, run: () => { if (promo320(tpl, props, whole && mainPics318().length ? "over" : w320) == null) toast(t("mate.noClips"), "info"); } }); } }
   // (v318) a Vox-style explainer: paper, the subject cut out and followed, drawings that point at it, a slow turn, a radio voice
   { const lang = ui.get().lang, nmL = (l: { id: string; en: string; ar: string }[], id: string) => { const x = l.find((y) => y.id === id); return x ? (lang === "ar" ? x.ar : x.en) : id; };
     const place = (c: MediaClip | null) => { const i = idxOf318(c); return i === 0 ? t("mate.firstClip") : t("mate.nthClip", { n: i + 1 }); };
