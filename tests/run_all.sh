@@ -305,3 +305,4 @@ echo "▶ v320: product promo motion from the owner's 18 reference videos — 14
 echo "▶ v323: with a promo after the clips, the music and the subscribe button reach the end of the film (EN computer + AR phone)"; python3 tests/v323.py
 echo "▶ v325: green-screen keyer, Remove blur, a clip that follows a tracked hand, Motion design pieces and ideas (EN + AR)"; python3 tests/v325.py
 echo "▶ v326: the AI voice-over speaks Arabic in a chosen dialect — Saudi Najdi by default; the words rewritten, spoken and captioned in it (EN computer + AR phone)"; python3 tests/v326.py
+echo "▶ v326: the text AI keeps working when NVIDIA retires its model — swapped for a live one from NVIDIA's list, else MiniMax's text AI"; node tests/v326_textai.mjs

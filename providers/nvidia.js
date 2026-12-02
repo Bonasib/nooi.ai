@@ -101,9 +101,32 @@ export async function nvAsset(dataUrl) {
 }
 
 // ── text & vision ─────────────────────────────────────────────
-export async function nvChat(prompt, { image, images, system, maxTokens = 1500, timeoutMs = 120000, vision } = {}) {
+// (v326) NVIDIA retires its hosted models (nemotron-3-super-120b-a12b answered 410 "end of life" on 2026-10-03 and every text AI task
+// on the site failed). A model NVIDIA says is gone is swapped, for 6 hours, for one this key can run: the catalogue (GET /models) is
+// read and the strongest general chat model picked (a Nemotron Super / Ultra, then Llama-Nemotron, then a large instruct model), else
+// the vision model. Admin's model field still wins once changed (the swap is per model name).
+const GONE326 = new Map();
+const GONE_RE326 = /end of life|no longer available|not found|does not exist|deprecated|unknown model|model .* not/i;
+const SKIP326 = /embed|rerank|guard|safety|reward|retriev|parse|clip|-vl|vision|omni|ocr|nv-?embed|translate|coder|math|deplot|kosmos|paligemma|neva|fuyu|vila|cosmos|audio|asr|tts|riva|bge|e5-|arctic-embed|nemoretriever|content-safety|topic-control|jailbreak/i;
+const PREFER326 = [/nemotron.*super/i, /nemotron.*ultra/i, /llama-3\.\d-nemotron/i, /llama.*(70b|405b).*instruct/i, /qwen.*(72b|235b|397b).*instruct/i, /nemotron/i, /instruct/i];
+async function swapGone326(c, model) {
+  const k = model, hit = GONE326.get(k); if (hit && Date.now() - hit.at < 6 * 3600e3) return hit.alt;
+  let ids = []; try { const r = await fetch(c.chat + "/models", { headers: hdr(), signal: AbortSignal.timeout(15000) }); const j = await r.json(); ids = (j.data || []).map((m) => String(m.id || "")).filter(Boolean); } catch {}
+  ids = ids.filter((id) => id !== model && !SKIP326.test(id)).sort().reverse();
+  let alt = null; for (const re of PREFER326) { alt = ids.find((id) => re.test(id)); if (alt) break; }
+  if (!alt && c.vision && c.vision !== model) alt = c.vision;
+  GONE326.set(k, { at: Date.now(), alt }); console.warn("NVIDIA model " + model + " is gone → using " + (alt || "nothing found")); return alt;
+}
+export const nvGone326 = () => [...GONE326.entries()].map(([model, v]) => ({ model, alt: v.alt, at: v.at }));
+export async function nvChat(prompt, o = {}) {
+  try { return await nvChat0(prompt, o); }
+  catch (e) { const c = nvCfg(); if (/\/vlm\//.test(c.chat) || !/^NVIDIA AI (404|410)\b/.test(e.message) || !GONE_RE326.test(e.message)) throw e;
+    const imgs = o.images || (o.image ? [o.image] : []), model = imgs.length || o.vision ? c.vision : c.text, alt = await swapGone326(c, model); if (!alt) throw e;
+    return nvChat0(prompt, { ...o, model326: alt }); }
+}
+async function nvChat0(prompt, { image, images, system, maxTokens = 1500, timeoutMs = 120000, vision, model326 } = {}) {
   const c = nvCfg(), vlm = /\/vlm\//.test(c.chat), url = vlm ? c.chat : c.chat + "/chat/completions", imgs = images || (image ? [image] : []);
-  const model = vlm ? null : imgs.length || vision ? c.vision : c.text, reasoning = /reason|thinking|-r1\b/i.test(model || "");
+  const want = imgs.length || vision ? c.vision : c.text, gone = GONE326.get(want), model = vlm ? null : model326 || (gone && gone.alt && Date.now() - gone.at < 6 * 3600e3 ? gone.alt : want), reasoning = /reason|thinking|-r1\b/i.test(model || "");
   const content = imgs.length ? [{ type: "text", text: prompt }, ...imgs.map((u) => ({ type: "image_url", image_url: { url: u } }))] : prompt;
   const body = { messages: [...(system ? [{ role: "system", content: system }] : []), { role: "user", content }], max_tokens: reasoning ? maxTokens + 3072 : maxTokens, temperature: reasoning ? 0.6 : 0.3, top_p: reasoning ? 0.95 : 0.9, stream: false, ...(model ? { model } : {}), ...(reasoning ? { reasoning_budget: 2048 } : {}) };
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), timeoutMs);
