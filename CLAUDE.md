@@ -2133,3 +2133,8 @@ The owner sent the target card (two columns; media with play · sound · length;
   - v321's room-making step removed them: 100 % full → 21 %.
 - `deploy.yml` now copies `deploy/space.sh` and `deploy/update.sh` to `/tmp` and runs this package's `update.sh`, with stdin from `/dev/null`. It falls back to the installed `nooi-update` when the copy failed.
 - A good update installs this version's `nooi-update` and `nooi-backup` (the nightly cron) and the v188 `nooi-space` disk timer.
+
+## v323 The film's end includes the agents' promo scenes
+- Found with real free footage on the live /studio/ (4 Mixkit clips + a Mixkit song, one Arabic sentence with a product promo and a subscribe button): the promo scenes went after the clips (8 → 30 s), but the music stopped at 8 s and the subscribe button sat at 4–8 s — "the end" was the end of the footage.
+- `mate.ts` `filmEnd323(p)`: the end of the video clips and of the full-frame scenes the agents put after them (`promo320` marks its own scenes `scene323`). `placeMusic`, `social316` ("at the end") and `sfxAt313` use it.
+- Test: `tests/v323.py` (port 8823; EN computer + AR phone).
