@@ -258,7 +258,14 @@
   "joining": "Joining it to the clip…",
   "extendedJoined": "Extended — one clip on the timeline.",
   "joinFailed": "Couldn't join them — the new part was added right after the clip.",
-  "engineOff": "This tool isn't available right now — nothing is charged."
+  "engineOff": "This tool isn't available right now — nothing is charged.",
+  "deblur": "Remove blur",
+  "deblurHint": "Brings back the detail in a soft or slightly out-of-focus clip (also an enlarged small video). Works on this device — nothing is uploaded, no credits. Noise is left alone and edges get crisp without bright halos.",
+  "db": {"light": "Light", "medium": "Medium", "strong": "Strong"},
+  "dbAmount": "Strength",
+  "dbBefore": "Show before",
+  "dbAfter": "Show after",
+  "dbOff": "Remove"
  },
  "preview": {
   "label": "Preview",
@@ -688,7 +695,9 @@
   "promoScene320": "A product-promo scene: {{name}}",
   "cutSfx": "A whoosh on every cut",
   "noCuts": "There are no cuts yet — add two clips or more first.",
-  "allClips": "on every clip"
+  "allClips": "on every clip",
+  "hand325": "Track the hand ({{point}}) and attach the clips over it",
+  "design325": "A motion design scene: {{name}}"
  },
  "hub": {
   "title": "AI Hub",
@@ -703,7 +712,8 @@
   "montage": "Instant montage",
   "restyle": "Restyle with AI",
   "translate": "Translate captions",
-  "extend": "Extend with AI"
+  "extend": "Extend with AI",
+  "deblur": "Remove blur"
  },
  "hist": {
   "title": "History",
@@ -832,7 +842,10 @@
   "enter": "Enter",
   "exit": "Exit",
   "length": "Length",
-  "keys": "Keyframes: in the Video tab, the ◆ beside position, size, turn and opacity sets a key at the playhead."
+  "keys": "Keyframes: in the Video tab, the ◆ beside position, size, turn and opacity sets a key at the playhead.",
+  "ideas": "Ideas — describe a motion",
+  "ideasHint": "Tap an idea: the agents read it and build it on your timeline. Change the words in quotes, or write your own in the agents' box.",
+  "ideaGo": "Make it"
  },
  "mn": {
   "hint": "Type # to name one of your pictures, @ for a character (its look and voice). They go with the words as reference pictures.",
@@ -1039,7 +1052,17 @@
   "aiPic": "Making the picture…",
   "aiMove": "Making it move…",
   "aiGo": "Make the background",
-  "aiVideo": "Or change the video's own background with AI"
+  "aiVideo": "Or change the video's own background with AI",
+  "oldKey": "This key uses the older method. The new keyer cleans the screen better and keeps hair, shadows and dark clothes.",
+  "newKey": "Use the new keyer",
+  "show": "Show the matte (black = see-through, white = kept)",
+  "sim325": "Remove the screen",
+  "soft325": "Keep the person solid",
+  "choke": "Shrink the edge (no green rim)",
+  "edge": "Soften the edge",
+  "clipB": "Clean the background (clip black)",
+  "clipW": "Fill the person (clip white)",
+  "proHint": "Tip: turn on Show the matte. Raise Clean the background until the background is fully black, then lower Fill the person until the person is fully white. Then raise Shrink the edge if a green rim is still visible."
  },
  "rc": {
   "hint": "Change a filmed video two ways: keep only its motion and rebuild everything else from your references, or swap chosen elements and keep the rest of the shot. Run several versions from one setup, then make more of the one that works.",
@@ -1250,7 +1273,29 @@
   "batch": "Batch export — several platforms at once",
   "batchGo": "Export {{n}} sizes",
   "batchRun": "{{i}} of {{n}} · {{name}}",
-  "batchDone": "{{n}} videos made."
+  "batchDone": "{{n}} videos made.",
+  "trackWhat": "What to follow",
+  "trackArea": "An area",
+  "trackHand": "A hand",
+  "handPoint": "Which point",
+  "hp": {"palm": "Palm", "index": "Index fingertip", "thumb": "Thumb tip", "wrist": "Wrist"},
+  "handTrack": "Track the hand",
+  "handRetrack": "Track the hand again",
+  "handWhich": "Pick which hand",
+  "handHow": "Tap the hand to follow (or draw a box around it)",
+  "handHint": "Found on this device by a hand finder (free, nothing uploaded). With two hands in the picture, use Pick which hand. Then attach a video, picture, sticker or text below — it moves, turns and grows with the hand.",
+  "handDone": "The hand was followed through {{n}} moments.",
+  "handToast": "Hand tracked — attach a clip to it below and it will move with the hand.",
+  "noHand": "No hand was found in this clip. Try a clip where the hand is clearly visible.",
+  "attach": "Attach a clip to it",
+  "attachHand": "Attach a clip to the hand",
+  "attachBtn": "Attach",
+  "attached": "Attached",
+  "attachNone": "Put a video, picture, sticker or text on a track above, over this clip's time — then attach it here.",
+  "attachedToast": "Attached — it now moves with the tracking.",
+  "detachedToast": "Detached.",
+  "followRot": "Turn with the hand",
+  "followSize": "Grow and shrink with the hand"
  },
  "lib": {
   "search": "Search",

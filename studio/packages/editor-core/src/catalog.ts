@@ -181,8 +181,11 @@ const EFFECTS278: [string, string, string, string, number][] = [
   ["paper", "Paper texture", "ملمس ورق", "retro", 0.8],
   // a cut-out's paper border and its shadow: the picture filled with one colour (its shape kept)
   ["silWhite", "White silhouette", "ظل أبيض", "stylize", 1], ["silBlack", "Black silhouette", "ظل أسود", "stylize", 1],
+  // v325: remove blur (soft focus, a little camera shake, an enlarged small video) — shown beside Sharpen
+  ["deblur", "Remove blur", "إزالة الضبابية", "effects", 0.6],
 ];
 for (const [id, en, ar, g, amt] of EFFECTS278) { EFFECTS.push({ id, en, ar, group: g }); EFFECT_AMOUNT[id] = amt; (EFFECT_GROUPS[g] = EFFECT_GROUPS[g] || []).push(id); }
+EFFECT_GROUPS.effects.splice(EFFECT_GROUPS.effects.indexOf("deblur"), 1); EFFECT_GROUPS.effects.splice(EFFECT_GROUPS.effects.indexOf("sharpen") + 1, 0, "deblur");
 
 // transitions: id, English, Arabic, group (the drawing: the app's shader, index = position in this list)
 const TRANS278: [string, string, string, string][] = [

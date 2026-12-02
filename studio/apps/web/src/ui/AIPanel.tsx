@@ -5,7 +5,7 @@
 //  · Regenerate: the clip's shot made again from its words; it replaces the clip when it is ready
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
-import { Btn, Icon, Seg } from "@nooi/ui";
+import { Btn, Icon, Seg, Slider } from "@nooi/ui";
 import { findClip, clipEnd, mediaClip, uid } from "@nooi/editor-core";
 import type { Asset, MediaClip } from "@nooi/editor-core";
 import { api } from "../api";
@@ -100,11 +100,12 @@ export function AIPanel() {
       playerRef.current?.forgetClip(one.id); done(key); toast(t("ai.regenerated"), "ok"); api.refresh();
     } catch (e) { fail(key, e); }
   };
-  if (!api.online) return <p className="hint">{t("ai.offline")}</p>;
-  if (!me.signedIn) return <div className="empty"><Icon name="ai" size={20} /><p>{t("ai.signIn")}</p><a className="ns-btn primary" href={at("/?signin=1")}>{t("ai.signInBtn")}</a></div>;
+  if (!api.online) return <><Deblur325 /><p className="hint">{t("ai.offline")}</p></>;
+  if (!me.signedIn) return <><Deblur325 /><div className="empty"><Icon name="ai" size={20} /><p>{t("ai.signIn")}</p><a className="ns-btn primary" href={at("/?signin=1")}>{t("ai.signInBtn")}</a></div></>;
   const price = (k: string) => (cost[k] == null ? "…" : cost[k] === 0 ? t("ai.free") : t("ai.credits", { n: cost[k] }));
   return (<>
     <p className="hint">{t("ai.hint")} {me.free ? <b>{t("top.free")}</b> : me.credits != null && <b>{t("ai.balance", { n: me.credits })}</b>}</p>
+    <Deblur325 />
     {Object.entries(busy).map(([k, b]) => <div key={k} className="aibusy" role="status"><span>{b.label}</span><i style={{ width: Math.round(Math.max(0.03, b.k) * 100) + "%" }} /></div>)}
     <div className="aicard">
       <h3 className="ns-h3"><Icon name="next" size={16} />{t("ai.extend")}</h3><p className="hint">{t("ai.extendHint")}</p>
@@ -130,3 +131,26 @@ export function AIPanel() {
   </>);
 }
 export const _uid = uid;
+
+/** (v325) remove blur — on this device, free: the clip's "deblur" effect (two scales of detail brought back, noise left alone, no
+ *  halos) with its strength, three presets, and before / after (the effect switched off and on) */
+export function Deblur325() {
+  const { t } = useTranslation(); useEditorVersion(); const c = A.sel1(); const m = c?.type === "media" ? (c as MediaClip) : null;
+  const a = m ? editor.project.assets[m.asset] : undefined, ok = !!m && (a?.kind === "video" || a?.kind === "image");
+  const i = m ? m.effects.findIndex((e) => e.type === "deblur") : -1, e = i >= 0 ? m!.effects[i] : null, amt = e ? +(e.params.amount ?? 0.6) : 0;
+  const put = (v: number) => { if (!m) return; A.run("remove blur", (p) => { const f = findClip(p, m.id); if (f?.clip.type !== "media") return; const x = f.clip.effects.find((y) => y.type === "deblur");
+    if (x) { x.params.amount = v; x.enabled = true; } else f.clip.effects.push({ id: uid("e"), type: "deblur", enabled: true, params: { amount: v } }); }); };
+  return (<div className="aicard db325" data-testid="deblur">
+    <h3 className="ns-h3"><Icon name="sparkle" size={16} />{t("ai.deblur")} <small className="dim">· {t("ai.free")}</small></h3>
+    <p className="hint">{t("ai.deblurHint")}</p>
+    {!ok ? <p className="hint">{t("ai.pickVideo")}</p> : <>
+      <div className="chips">{([["light", 0.35], ["medium", 0.6], ["strong", 0.95]] as const).map(([k, v]) => <button key={k} type="button" className="chip" aria-pressed={!!e && Math.abs(amt - v) < 0.01} onClick={() => put(v)} data-testid={"db-" + k}>{t("ai.db." + k)}</button>)}</div>
+      {e && <>
+        <Slider label={t("ai.dbAmount")} value={amt} min={0.05} max={1} step={0.01} fmt={(v) => Math.round(v * 100) + "%"} onChange={(v) => A.live.set("effects." + i + ".params.amount", v)} onCommit={A.live.end} testid="db-amount" />
+        <div className="row">
+          <Btn icon={e.enabled ? "eye" : "eyeoff"} pressed={!e.enabled} onClick={() => A.run("before / after", (p) => { const f = findClip(p, m!.id); const x = f?.clip.type === "media" ? f.clip.effects.find((y) => y.type === "deblur") : null; if (x) x.enabled = !x.enabled; })} testid="db-compare">{t(e.enabled ? "ai.dbBefore" : "ai.dbAfter")}</Btn>
+          <Btn ghost danger icon="trash" onClick={() => A.run("remove blur", (p) => { const f = findClip(p, m!.id); if (f?.clip.type === "media") f.clip.effects = f.clip.effects.filter((y) => y.type !== "deblur"); })} testid="db-off">{t("ai.dbOff")}</Btn>
+        </div></>}
+    </>}
+  </div>);
+}

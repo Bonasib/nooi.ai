@@ -170,6 +170,9 @@ const EXAMPLES = ["mate.ex1", "mate.ex2", "mate.ex3", "mate.ex4", "mate.ex5"];
 export function MateDrawer() {
   const { t } = useTranslation(); const open = useUI((s) => s.mate); const [q, setQ] = useState(""); const [cards, setCards] = useState<Card[] | null>(null); const [done, setDone] = useState<Record<number, boolean>>({}); const [busy, setBusy] = useState(-1);
   const [thinking, setThinking] = useState(false); const [byAI, setByAI] = useState(false); const [missed, setMissed] = useState<string[]>([]);
+  // (v325) an idea tapped elsewhere (the motion gallery's examples) opens the agents with its words, read at once
+  const mq = useUI((s) => s.mateQ); const askRef = useRef<((s: string) => Promise<void>) | null>(null);
+  useEffect(() => { if (open && mq && askRef.current) { ui.set({ mateQ: null }); void askRef.current(mq); } }, [open, mq]);
   // v285: a floating agents button on every layout (phone, tablet, computer) — the client types what they want and the agents do it
   if (!open) return <button type="button" className="agfab285" onClick={() => ui.set({ mate: true })} aria-label={t("mate.title")} title={t("mate.title")} data-testid="mate-fab"><Icon name="sparkle" size={20} /></button>;
   const ask = async (s = q) => {
@@ -181,6 +184,7 @@ export function MateDrawer() {
       if (ai.length) { const have = new Set(local.map((c) => c.title)); setCards([...local, ...ai.filter((c) => !have.has(c.title))]); setByAI(true); setMissed([]); } } catch { /* no text AI or signed out: the local answer stands */ }
     setThinking(false);
   };
+  askRef.current = ask;
   const apply = async (c: Card, i: number) => { setBusy(i); try { await c.run(); setDone((d) => ({ ...d, [i]: true })); toast(t("mate.applied"), "ok"); } catch { toast(t("mate.failed"), "warn"); } setBusy(-1); };
   const applyAll = async () => { if (!cards) return; const order = cards.map((_c, i) => i).sort((a, b) => Number(cards[a].late === true ? 1 : cards[a].late || 0) - Number(cards[b].late === true ? 1 : cards[b].late || 0)); for (const i of order) if (!done[i]) { setBusy(i); try { await cards[i].run(); setDone((d) => ({ ...d, [i]: true })); } catch (e) { console.warn("agents: a step failed", cards[i].title, e); toast(t("mate.failed"), "warn"); break; } } setBusy(-1); toast(t("mate.applied"), "ok"); };
   return (
@@ -211,7 +215,7 @@ export function MateDrawer() {
 
 // ---------------- the AI Hub: every AI tool in one grid (320 × 280)
 const HUB: { id: string; icon: string; rail?: Rail; sub?: string; run?: () => void }[] = [
-  { id: "gen", icon: "film", rail: "stock", sub: "aigen" }, { id: "restyle", icon: "wand", rail: "stock", sub: "restyle" }, { id: "extend", icon: "speed", rail: "stock", sub: "extend" }, { id: "tools", icon: "ai", rail: "stock", sub: "aitools" },
+  { id: "gen", icon: "film", rail: "stock", sub: "aigen" }, { id: "restyle", icon: "wand", rail: "stock", sub: "restyle" }, { id: "extend", icon: "speed", rail: "stock", sub: "extend" }, { id: "tools", icon: "ai", rail: "stock", sub: "aitools" }, { id: "deblur", icon: "sparkle", rail: "stock", sub: "aitools" },
   { id: "captions", icon: "captions", rail: "titles", sub: "captions" }, { id: "mate", icon: "chat", run: () => ui.set({ mate: true }) },
   { id: "pauses", icon: "cut", run: () => ui.set({ mate: true }) }, { id: "clean", icon: "denoise", run: () => { const c = A.sel1(); if (c?.type === "media") A.setProp("denoise", true); else toast(tr("toast.pickClip"), "info"); } },
   { id: "translate", icon: "globe", rail: "titles", sub: "captions" }, { id: "sfx", icon: "audio", rail: "audio", sub: "sfx" }, { id: "montage", icon: "template", run: () => A.instantMontage() },

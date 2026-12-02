@@ -8,13 +8,23 @@ import type { Clip, Effect, Id, MediaClip, Project, Track } from "./schema";
 import { addTrack, findClip, sortTrack } from "./timeline";
 import { anchorAt, spineOf } from "./anchors";
 
-export interface Key { color: string; sim: number; soft: number; spill: number }
+// (v325) a better key for green / blue screens: `algo` "diff" measures how much more of the screen's channel a pixel has than
+// its other two (a colour-difference keyer, like Keylight / Ultra Key) instead of the YUV distance — shadows, hair, motion blur and
+// dark clothes come out cleaner. `choke` pulls the edge in (no rim of the screen), `edge` softens it, `clipB` / `clipW` are the
+// matte's levels (a background that stays a little visible → raise clipB; a person who is a little see-through → lower clipW),
+// `show` (preview only) shows the matte in black and white. Keys saved before v325 have no algo and keep their old look.
+export interface Key { color: string; sim: number; soft: number; spill: number; algo?: "diff" | "uv"; choke?: number; edge?: number; clipB?: number; clipW?: number; show?: boolean }
 export const KEY0: Key = { color: "#00ff00", sim: 0.12, soft: 0.1, spill: 0.6 };
+/** (v325) the new keyer's starting point (a studio green / blue screen) */
+export const KEY325: Key = { color: "#00ff00", sim: 0.1, soft: 0.11, spill: 0.75, algo: "diff", choke: 0.25, edge: 0.3, clipB: 0.06, clipW: 0.9 };
 export const isHex = (s: unknown): s is string => typeof s === "string" && /^#[0-9a-f]{6}$/i.test(s);
 export function keyOf(c: { effects?: Effect[] }): Key | null {
   const e = c.effects?.find((x) => x.type === "key" && x.enabled); if (!e) return null;
   const n = (v: unknown, d: number, a: number, b: number) => { const x = Number(v); return isFinite(x) ? Math.max(a, Math.min(b, x)) : d; };
-  return { color: isHex(e.params.color) ? e.params.color.toLowerCase() : KEY0.color, sim: n(e.params.sim, KEY0.sim, 0.001, 1), soft: n(e.params.soft, KEY0.soft, 0, 1), spill: n(e.params.spill, KEY0.spill, 0, 1) };
+  const k: Key = { color: isHex(e.params.color) ? e.params.color.toLowerCase() : KEY0.color, sim: n(e.params.sim, KEY0.sim, 0.001, 1), soft: n(e.params.soft, KEY0.soft, 0, 1), spill: n(e.params.spill, KEY0.spill, 0, 1) };
+  if (e.params.algo === "diff") Object.assign(k, { algo: "diff", choke: n(e.params.choke, 0, 0, 1), edge: n(e.params.edge, 0, 0, 1), clipB: n(e.params.clipB, 0, 0, 0.9), clipW: n(e.params.clipW, 1, 0.1, 1) });
+  if (e.params.show === true || e.params.show === 1) k.show = true;
+  return k;
 }
 export const rgbOf = (hex: string): [number, number, number] => { const v = parseInt(hex.slice(1), 16) || 0; return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255]; };
 export const hexOf = (r: number, g: number, b: number) => "#" + [r, g, b].map((x) => Math.round(Math.max(0, Math.min(1, x)) * 255).toString(16).padStart(2, "0")).join("");
@@ -22,10 +32,19 @@ export const hexOf = (r: number, g: number, b: number) => "#" + [r, g, b].map((x
 export const uvOf = (r: number, g: number, b: number): [number, number] => [-0.168736 * r - 0.331264 * g + 0.5 * b, 0.5 * r - 0.418688 * g - 0.081312 * b];
 /** how see-through a colour is under a key: 0 = gone, 1 = kept */
 export function keyAlpha(k: Key, r: number, g: number, b: number): number {
-  const [kr, kg, kb] = rgbOf(k.color), [u, v] = uvOf(r, g, b), [ku, kv] = uvOf(kr, kg, kb);
+  const [kr, kg, kb] = rgbOf(k.color);
+  const sc = diffScreen(k); if (sc) {   // (v325) colour difference (the same sums as the preview's shader)
+    const d = 1 - screenAmt(sc, r, g, b) / Math.max(0.04, screenAmt(sc, kr, kg, kb)), lo = k.sim * 2, hi = lo + Math.max(0.02, k.soft * 4);
+    let a = Math.max(0, Math.min(1, (d - lo) / (hi - lo))); const cb = k.clipB || 0, cw = k.clipW ?? 1; a = Math.max(0, Math.min(1, (a - cb) / Math.max(0.01, cw - cb))); return a;
+  }
+  const [u, v] = uvOf(r, g, b), [ku, kv] = uvOf(kr, kg, kb);
   const diff = Math.sqrt(((u - ku) ** 2 + (v - kv) ** 2) / 2);
   return k.soft > 1e-4 ? Math.max(0, Math.min(1, (diff - k.sim) / k.soft)) : diff > k.sim ? 1 : 0;
 }
+/** (v325) how much more of the screen's channel than the other two (green: g − max(r, b)) */
+export const screenAmt = (sc: 1 | 2, r: number, g: number, b: number) => (sc === 1 ? g - Math.max(r, b) : b - Math.max(r, g));
+/** (v325) the screen a "diff" key measures (0 = it uses the YUV distance) */
+export const diffScreen = (k: Key): 0 | 1 | 2 => (k.algo === "diff" ? screenOf(k.color) : 0);
 /** which screen the key's colour is, for taking its colour out of the edges: 1 green, 2 blue, 0 another colour */
 export function screenOf(hex: string): 0 | 1 | 2 { const [r, g, b] = rgbOf(hex); return g > r && g > b ? 1 : b > r && b > g ? 2 : 0; }
 export function keyEffect(k: Partial<Key> = {}): Effect {
@@ -102,4 +121,17 @@ export function removeBackdrop(p: Project, personId: Id): boolean {
   } else if (!t0.clips.length && t0 !== spine) p.tracks.splice(p.tracks.indexOf(t0), 1);
   p.transitions = p.transitions.filter((x) => !ids.has(x.a) && !ids.has(x.b));
   return true;
+}
+
+/** (v325) the new keyer's settings for one frame of a screen (rgba pixels): the background's own unevenness (light falloff, wrinkles,
+ *  noise) measured along the picture's edges sets where "fully see-through" stops, so the screen goes clean without eating the person */
+export function tuneKey325(px: Uint8ClampedArray | Uint8Array, w: number, h: number, color: string): Key {
+  const sc = screenOf(color); if (!sc) return { ...KEY0, color };
+  const [kr, kg, kb] = rgbOf(color), ks = Math.max(0.04, screenAmt(sc, kr, kg, kb)), band = Math.max(1, Math.round(Math.min(w, h) * 0.1)), ds: number[] = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (x >= band && x < w - band && y >= band && y < h - band) continue;
+    const i = (y * w + x) * 4, d = 1 - screenAmt(sc, px[i] / 255, px[i + 1] / 255, px[i + 2] / 255) / ks; if (d < 0.6) ds.push(d);   // the screen only (not an arm at the edge)
+  }
+  ds.sort((a, b) => a - b); const q = ds.length ? ds[Math.min(ds.length - 1, Math.floor(ds.length * 0.95))] : 0.15;
+  return { ...KEY325, color, sim: +Math.max(0.03, Math.min(0.3, (q + 0.06) / 2)).toFixed(3) };
 }

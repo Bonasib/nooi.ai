@@ -57,7 +57,7 @@ export interface Anchor { clip: Id; at: number }
 export interface ClipBase { id: Id; start: number; dur: number; name?: string; keyframes: Keyframes; transform: Transform; opacity: number; anchor?: Anchor | null;
   backdrop?: Id | null   // (v277) pro tools — motion blur (a share of one frame's time the shutter stays open, 0 = off) and following a tracked clip
   mblur?: number;
-  follow?: { clip: Id } | null;
+  follow?: { clip: Id; rot?: boolean; size?: boolean } | null;   // (v325) rot / size: turn and grow with a tracked hand
 }        // (v234) a background placed under that clip (a picked new background replaces it)
 export interface MediaClip extends ClipBase {
   type: "media"; asset: Id;
@@ -94,7 +94,10 @@ export interface TrackMatte { mode: "alpha" | "luma"; invert: boolean }
 export interface ColorMask { on: boolean; hue: number; range: number; soft: number; minSat: number; hueShift: number; sat: number; exposure: number; invert: boolean; show: boolean }
 export interface Pano { on: boolean; yaw: number; pitch: number; roll: number; fov: number; move: boolean; yaw2: number; pitch2: number; fov2: number }   // degrees
 // box: the picked part (source fractions, from the top-left: x, y, w, h); pts: [local second, centre u, centre v] (source fractions)
-export interface TrackPath { box: [number, number, number, number]; pts: [number, number, number][]; lock: number }
+export interface TrackPath { box: [number, number, number, number]; pts: [number, number, number][]; lock: number;
+  // (v325) a hand followed by the device's hand finder: which point of it, and with each sample its turn (degrees) and size (the
+  // wrist → middle-finger knuckle length, a share of the picture's width) — a clip that follows can turn and grow with it
+  kind?: "box" | "hand"; point?: "palm" | "index" | "thumb" | "wrist"; rs?: [number, number][] }
 
 export interface TextStyle {
   font: string; size: number; weight: number; italic: boolean;

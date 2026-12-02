@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Btn, Icon, Slider } from "@nooi/ui";
 import type { TextClip } from "@nooi/editor-core";
-import { useProject, useUI } from "../state";
+import { ui, useProject, useUI } from "../state";
 import * as A from "../actions";
 import { GROUPS, TEMPLATES, defaultsOf, templateOf, type Field } from "./templates";
 import { drawTemplate, propsOf, MG_ANIMS } from "./render";
@@ -13,7 +13,7 @@ import { codeErrors, codePicture, onCode, tryCode } from "./code";
 
 const TW = 320, TH = 180;
 // (v244) an icon for each group of graphics
-const GICON: Record<string, string> = { all: "template", scenes: "media", promo: "sparkle", lower: "lower", titles: "text", social: "chat", data: "chart", infographics: "checklist", "3d": "cube", drawn: "pencil", shapes: "sticker", callouts: "marker",
+const GICON: Record<string, string> = { all: "template", design: "wand", scenes: "media", promo: "sparkle", lower: "lower", titles: "text", social: "chat", data: "chart", infographics: "checklist", "3d": "cube", drawn: "pencil", shapes: "sticker", callouts: "marker",
   timers: "history", audio: "wave", intros: "film", wipes: "transitions", badges: "sparkle", frames: "fit", backgrounds: "image", code: "settings" };
 // (v320) every tile in view plays by itself (a small example of the move), on phones too: one shared clock at ~15 frames a
 // second for at most 16 tiles at once; the one under the pointer plays at full speed
@@ -39,13 +39,37 @@ function MotionTile({ id }: { id: string }) {
     data-testid={"mg-" + id} title={lang === "ar" ? tpl.ar : tpl.en}>
     <span className="mgbg"><canvas ref={ref} width={TW} height={TH} aria-hidden="true" /></span><span>{lang === "ar" ? tpl.ar : tpl.en}</span></button>;
 }
+// (v325) ideas: a motion described in words — tapped, the agents read it and build it (the pieces of "Motion design" and more)
+const IDEAS325: [string, string, string, string][] = [
+  ["pm-morph", "morph", "A shape morphing through UI states, the button says “Join now”", "شكل واحد يتحول بين الواجهات، الزر يقول «انضم الآن»"],
+  ["pm-kinetic", "kinetic", "Kinetic typography on the beat: “Create” “Edit” “Publish” “nooi”", "طباعة حركية على الإيقاع: «اصنع» «عدّل» «انشر» «نوي»"],
+  ["pm-phone", "phone", "Phone app demo for “nooi”", "عرض تطبيق على الجوال لـ «نوي»"],
+  ["pm-race", "race", "Bar chart race: “Riyadh 40 90 160” “Dubai 60 110 150” “Cairo 30 85 170” “Doha 50 70 120”", "سباق الأعمدة: «الرياض 40 90 160» «دبي 60 110 150» «القاهرة 30 85 170» «الدوحة 50 70 120»"],
+  ["pm-flow", "flow", "Animated diagram: “Idea” “Script” “Shoot” “Edit” “Publish”", "مخطط متحرك: «الفكرة» «النص» «التصوير» «المونتاج» «النشر»"],
+  ["pm-particles", "particles", "Particles forming the word “nooi”", "جزيئات تشكل كلمة «نوي»"],
+  ["pm-photos", "photos", "Photos landing on a stack: “Summer trip”", "صور تهبط على كومة: «رحلة الصيف»"],
+  ["pm-code", "code", "Code editor typing “const film = await nooi.make()” “film.export()”", "محرر كود يكتب «const film = await nooi.make()» «film.export()»"],
+  ["", "reel", "A dark motion design reel: kinetic typography “Make” “it” “move”, a shape morphing through UI states, particles forming “nooi”", "عرض تصميم حركي داكن: طباعة حركية «اصنعها» «تتحرك» «الآن»، شكل واحد يتحول بين الواجهات، جزيئات تشكل كلمة «نوي»"]];
+function Ideas325() {
+  const { t } = useTranslation(); const lang = useUI((s) => s.lang);
+  return (<div className="ideas325" data-testid="mg-ideas"><span className="ns-lbl mggl"><Icon name="sparkle" size={14} />{t("mg.ideas")}</span><p className="hint">{t("mg.ideasHint")}</p>
+    <div className="idl325">{IDEAS325.map(([tpl, k, en, ar]) => <button key={k} type="button" className="idea325" onClick={() => ui.set({ mate: true, mateQ: lang === "ar" ? ar : en })} data-testid={"idea-" + k}>
+      {tpl ? <IdeaPic id={tpl} /> : <i className="idreel325"><Icon name="film" size={18} /></i>}<span dir="auto">{lang === "ar" ? ar : en}</span><b>{t("mg.ideaGo")}</b></button>)}</div></div>);
+}
+function IdeaPic({ id }: { id: string }) {
+  const ref = useRef<HTMLCanvasElement>(null); const lang = useUI((s) => s.lang); const tpl = templateOf(id);
+  useEffect(() => { const cv = ref.current; if (!cv || !tpl) return; const x = cv.getContext("2d")!; const props = defaultsOf(tpl, lang); let live = true; const off = (id.length % 5) * 0.41;
+    const draw = (t: number) => { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 160, 90); drawTemplate(x, id, props, t, tpl.dur, 160, 90); };
+    draw(Math.min(tpl.dur * 0.55, 1.8)); live320(cv, (t) => { if (live) draw((t + off) % tpl.dur); }); return () => { live = false; live320(cv, null); }; }, [id, lang]);
+  return <canvas ref={ref} width={160} height={90} aria-hidden="true" />;
+}
 export function MotionGallery() {
   const { t } = useTranslation(); const lang = useUI((s) => s.lang); const [g, setG] = useState<string>("all");
   return (<div className="mgal" data-testid="motion-gallery">
     <p className="hint">{t("mg.hint")}</p>
     <div className="chips" role="tablist">{[["all", t("mg.all"), t("mg.all")] as [string, string, string], ...GROUPS].map(([id, en, ar]) => <button key={id} type="button" role="tab" className="chip" aria-selected={g === id} aria-pressed={g === id} onClick={() => setG(id)} data-testid={"mgg-" + id}><Icon name={GICON[id] || "template"} size={14} />{lang === "ar" ? ar : en}</button>)}</div>
     {GROUPS.filter(([id]) => g === "all" || g === id).map(([id, en, ar]) => <div key={id}><span className="ns-lbl mggl"><Icon name={GICON[id] || "template"} size={14} />{lang === "ar" ? ar : en}</span>
-      <div className="ns-grid fxg">{TEMPLATES.filter((x) => x.group === id).map((x) => <MotionTile key={x.id} id={x.id} />)}</div></div>)}
+      <div className="ns-grid fxg">{TEMPLATES.filter((x) => x.group === id).map((x) => <MotionTile key={x.id} id={x.id} />)}</div>{id === "design" && <Ideas325 />}</div>)}
   </div>);
 }
 

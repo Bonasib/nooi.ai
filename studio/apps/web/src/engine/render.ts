@@ -1,5 +1,5 @@
 // One moment of the timeline → the compositor. The preview and the export both use this; they only differ in where frames come from.
-import { followOffset, layersAt, lockOffset, panoAt, propAt, sourceTime, srcLimit, withParams } from "@nooi/editor-core";
+import { followOffset, followTurn, layersAt, lockOffset, panoAt, propAt, sourceTime, srcLimit, withParams } from "@nooi/editor-core";
 import type { Asset, MediaClip, Project } from "@nooi/editor-core";
 import type { Compositor, LayerDraw, Src } from "./compositor";
 import { textCanvas } from "./text";
@@ -22,8 +22,8 @@ export function drawMoment(comp: Compositor, p: Project, t: number, frameFor: Fr
   const build = (L: (typeof layers)[number], local0: number, dt = 0): LayerDraw | null => {
     const local = local0 + dt, at = Math.max(0, Math.min(L.clip.dur, local)), c = withParams(L.clip, at);   // (v294) keyframed colour, effect amounts, spacing
     const opacity = Math.max(0, Math.min(1, propAt(c, "opacity", at)));
-    const fo = c.follow ? followOffset(p, c, t + dt, comp.W, comp.H) : [0, 0];
-    const base = { transform: c.transform, x: propAt(c, "x", at) + fo[0], y: propAt(c, "y", at) + fo[1], scale: propAt(c, "scale", at), rotation: propAt(c, "rotation", at), trans: L.trans || null };
+    const fo = c.follow ? followOffset(p, c, t + dt, comp.W, comp.H) : [0, 0], ft = c.follow ? followTurn(p, c, t + dt) : { rot: 0, scale: 1 };   // (v325) a tracked hand turns / sizes it too
+    const base = { transform: c.transform, x: propAt(c, "x", at) + fo[0], y: propAt(c, "y", at) + fo[1], scale: propAt(c, "scale", at) * ft.scale, rotation: propAt(c, "rotation", at) + ft.rot, trans: L.trans || null };
     if (c.type === "media" && c.adjust) {   // (v278) an adjustment layer: its colour, LUT and effects on everything under it
       const lut = c.lut ? lutFor(c.lut.asset) : null;
       return { src: null as unknown as Src, w: comp.W, h: comp.H, key: "", tex: comp.current(), flipY: true, premul: false, transform: { ...c.transform, crop: [0, 0, 0, 0], flipH: false, flipV: false }, x: 0, y: 0, scale: 1, rotation: 0, trans: L.trans || null,

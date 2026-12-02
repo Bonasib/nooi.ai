@@ -807,3 +807,19 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .ns-tile .fxsw.anim320 img { width: 600%; max-width: none; object-fit: fill; animation: fxs320 1.8s steps(5) infinite alternate; will-change: transform; }
 @keyframes fxs320 { to { transform: translateX(-83.3333%); } }
 @media (prefers-reduced-motion: reduce) { .ns-tile .fxsw.anim320 img { animation: none; } }
+
+/* (v325) motion ideas, hand-tracking riders, the new keyer, remove blur */
+.ideas325 { margin: 0 0 12px; }
+.idl325 { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+.idl325 > .idea325 { flex: 0 0 min(250px, 78%); scroll-snap-align: start; }
+.idea325 { display: grid; grid-template-columns: 96px 1fr; grid-template-rows: auto auto; gap: 4px 10px; align-items: center; text-align: start; padding: 8px; border: 1px solid var(--line); border-radius: var(--r2); background: var(--panel2); color: inherit; cursor: pointer; font: inherit; }
+.idea325 canvas, .idea325 .idreel325 { grid-row: span 2; width: 96px; aspect-ratio: 16 / 9; border-radius: 6px; background: #101217; display: grid; place-items: center; }
+.idea325 span { font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+.idea325 b { font-size: 12px; color: var(--acc, #D9F43B); }
+.idea325:hover, .idea325:focus-visible { box-shadow: 0 0 0 2px var(--acc, #D9F43B) inset; }
+.riders325 { display: grid; gap: 6px; }
+.rider325 { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r2); }
+.rider325 span { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.bkup325 { display: grid; gap: 6px; padding: 8px; border: 1px dashed var(--acc, #D9F43B); border-radius: var(--r2); }
+.db325 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .idea325 canvas { animation: none; } }
