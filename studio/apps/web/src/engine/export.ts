@@ -82,7 +82,9 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
   report(0, "media"); await preparePics(p);
   // (v292) every title's font before the first frame (a font still downloading drew the first seconds in the device's font)
   { const fs = new Set<string>(); for (const t of p.tracks) for (const c of t.clips) if (c.type === "text") { fs.add(c.style.font); fs.add(fontFor292(c.style.font, c.text, c.style.weight)); }
-    await Promise.all([...fs].map((f) => loadFont(f))); }   // (v247: the pictures in motion scenes, before the first frame)
+    await Promise.all([...fs].map((f) => loadFont(f))); }
+  // (v318) an animated map's shapes before the first frame
+  if (p.tracks.some((t) => t.clips.some((c) => c.type === "text" && String((c as { motion?: { tpl?: string } }).motion?.tpl || "").startsWith("mp-")))) await (await import("../motion/maps318")).mapReady318();   // (v247: the pictures in motion scenes, before the first frame)
   for (const id of need) {
     const a = p.assets[id]; if (!a) continue; const b = await fileOf(a); if (!b) continue;
     if (a.kind === "image") { try { imgs.set(id, await createImageBitmap(b)); } catch { /* unreadable */ } }

@@ -7,7 +7,7 @@ import { NATIVE } from "./site";
 import "./app.css";
 import "./i18n";
 import { createRoot } from "react-dom/client";
-import { emptyProject, migrate, mediaClip, addClip, addTrack, textClip } from "@nooi/editor-core";
+import { emptyProject, migrate, mediaClip, addClip, addTrack, textClip, followOffset } from "@nooi/editor-core";
 import i18n from "./i18n";
 import { App } from "./App";
 import { api } from "./api";
@@ -60,4 +60,4 @@ if ("serviceWorker" in navigator && location.protocol === "https:" && !NATIVE &&
 window.addEventListener("beforeunload", (e) => { if (editor.dirty) { autosave(); e.preventDefault(); } });
 // for tests and the agents (the same named commands the AI prompt edit will use)
 initPics(async (id) => { const a = editor.project.assets[id]; return a ? (await urlOf(a)) || null : null; }, () => playerRef.current?.redraw());   // (v247) pictures in motion scenes
-(window as unknown as Record<string, unknown>).__studio = { editor, api, actions: A, pro: P278, engine: { exportProject, mixSound }, motion: { drawTemplate, defaultsOf, templateOf }, ui, core: { addTrack, textClip, addClip }, get player() { return playerRef.current; } };
+(window as unknown as Record<string, unknown>).__studio = { editor, api, actions: A, pro: P278, engine: { exportProject, mixSound }, motion: { drawTemplate, defaultsOf, templateOf }, ui, core: { addTrack, textClip, addClip, followOffset }, get player() { return playerRef.current; } };

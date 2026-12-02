@@ -349,6 +349,11 @@ vec3 grade(vec3 c, vec2 uv){
     for (int i = 0; i < 3; i++) { float lx = hash(vec2(t, float(i) + 1.0)); sc += step(0.5, hash(vec2(t, float(i) + 11.0))) * (1.0 - smoothstep(0.0, 1.2 / uFrame.x, abs(uv.x - lx))); }
     float dust = step(0.9993, hash(floor(uv * uFrame / 2.0) + t)); c = mix(c, vec3(0.95), clamp(sc * 0.55, 0.0, 1.0) * a); c = mix(c, vec3(0.05), dust * a); }
   a = F(FX_grunge); if (a > 0.0) { float g = fbm(uv * vec2(asp, 1.0) * 6.0 + 3.7); c *= 1.0 - a * 0.4 * smoothstep(0.45, 0.8, g); c = mix(c, c * vec3(1.02, 0.95, 0.82), a * 0.5); c += (hash(uv * uFrame) - 0.5) * a * 0.08; }
+  a = F(FX_paper); if (a > 0.0) { vec2 pp = uv * vec2(asp, 1.0); float f1 = fbm(pp * 4.0 + 11.3), f2 = vnoise(pp * vec2(160.0, 55.0)), fib = vnoise(rot2(0.6) * pp * vec2(380.0, 7.0));
+    vec3 pc = vec3(0.97, 0.94, 0.87) * (0.86 + 0.14 * f1) * (0.96 + 0.04 * f2) * (0.975 + 0.025 * fib); float yy = dot(c, vec3(0.299, 0.587, 0.114));
+    vec3 pr = mix(c, vec3(yy), 0.3) * 0.9 + 0.08; c = mix(c, pr * pc * (1.0 - 0.2 * smoothstep(0.5, 0.95, distance(uv, vec2(0.5)))), a); }
+  a = F(FX_silWhite); if (a > 0.0) c = mix(c, vec3(0.985, 0.98, 0.965), a);
+  a = F(FX_silBlack); if (a > 0.0) c = mix(c, vec3(0.0), a);
   // particles
   a = F(FX_bokeh); if (a > 0.0) { vec4 p = cellP(uv, 4.0, vec2(0.04, 0.07), 1.0); float rr = mix(0.18, 0.32, p.w); float disc = smoothstep(rr, rr - 0.03, length(p.xy)) * step(0.45, p.z);
     c = 1.0 - (1.0 - c) * (1.0 - clamp(hsv2rgb(vec3(0.05 + p.w * 0.12, 0.55, 1.0)) * disc * a * 0.45, 0.0, 1.0)); }

@@ -28,3 +28,23 @@ export async function trackClip(p: Project, c: MediaClip, box: [number, number, 
     return { box, pts: cs.map((q, i) => [+times[i].toFixed(3), +q[0].toFixed(5), +q[1].toFixed(5)] as [number, number, number]), lock: c.track?.lock || 0 };
   } finally { try { inp.dispose(); } catch { /* */ } }
 }
+
+/** (v318) where the person is in a clip (a box in its own picture's fractions, x y w h), found on this device in one frame
+ * by the same person finder the cut-out uses; null when no one is there (a landscape, a product, a drawing) */
+export async function subjectBox(p: Project, c: MediaClip): Promise<[number, number, number, number] | null> {
+  const a = p.assets[c.asset]; if (!a || (a.kind !== "video" && a.kind !== "image")) return null;
+  const b = await fileOf(a); if (!b) return null;
+  let cv: HTMLCanvasElement | OffscreenCanvas | null = null; let inp: Input | null = null;
+  try {
+    if (a.kind === "image") { const bm = await createImageBitmap(b); const w = 256, h = Math.max(2, Math.round(w * bm.height / Math.max(1, bm.width))); const o = new OffscreenCanvas(w, h); o.getContext("2d")!.drawImage(bm, 0, 0, w, h); cv = o; }
+    else { inp = new Input({ source: new BlobSource(b), formats: ALL_FORMATS }); const vt = await inp.getPrimaryVideoTrack(); if (!vt) return null;
+      const h = Math.max(2, Math.round((256 * (vt.displayHeight || 9)) / (vt.displayWidth || 16) / 2) * 2);
+      const sink = new CanvasSink(vt, { width: 256, height: h, fit: "fill", poolSize: 1 }); const w = await sink.getCanvas(Math.max(0, c.in + Math.min(0.5, c.dur * 0.15) * c.speed)); cv = (w?.canvas as HTMLCanvasElement | OffscreenCanvas) || null; }
+    if (!cv) return null;
+    const { finder, personConf } = await import("./cutout"); const S = await finder(); const r = personConf(S, cv as unknown as TexImageSource); if (!r) return null;
+    let x0 = r.w, y0 = r.h, x1 = -1, y1 = -1, n = 0;
+    for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) if (r.f[y * r.w + x] > 0.5) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (n < r.w * r.h * 0.006 || x1 < 0) return null;
+    return [x0 / r.w, y0 / r.h, (x1 - x0 + 1) / r.w, (y1 - y0 + 1) / r.h];
+  } catch { return null; } finally { try { inp?.dispose(); } catch { /* */ } }
+}

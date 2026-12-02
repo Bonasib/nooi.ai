@@ -69,7 +69,7 @@ async def desktop(p):
     await pg.click('.panel .subtabs button:has-text("Motion")'); n_m = await E("()=>document.querySelectorAll('.panel [data-testid^=mo-]').length")
     await pg.click('[data-testid="mo-zoomIn"]'); await pg.wait_for_timeout(200)
     kf = await E("()=>" + P + ".tracks.flatMap(t=>t.clips)[0].keyframes.scale")
-    chk("Motion presets: 13; Slow zoom in writes scale keyframes from 1 to 1.25", n_m == 13 and kf and len(kf) == 2 and kf[0]["v"] == 1 and abs(kf[1]["v"] - 1.25) < 1e-6, [n_m, kf])
+    chk("Motion presets: 15 (13 + slow rotation, handheld since v318); Slow zoom in writes scale keyframes from 1 to 1.25", n_m == 15 and kf and len(kf) == 2 and kf[0]["v"] == 1 and abs(kf[1]["v"] - 1.25) < 1e-6, [n_m, kf])
     # stickers, logo, sound effects
     await pg.click('[data-testid="rail-stickers"]'); n_s = await E("()=>document.querySelectorAll('.panel [data-testid^=stk-]').length")
     await E("()=>window.__studio.editor.select([])"); await pg.click('[data-testid="stk-star"]'); await pg.wait_for_timeout(1500)
