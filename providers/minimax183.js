@@ -222,6 +222,8 @@ const mmVideoFits = (body) => { const inp = body.inputs || {}; return !/^mc(26|3
 export const MM_TEXT237 = "MiniMax-M3";
 /** the site's text AI on MiniMax (Anthropic-compatible): its address, the key and the model */
 export const mmText237 = () => mmAll237() ? { base: base() + "/anthropic", key: cfg("minimax").apiKey, model: cfg("minimax").textModel || MM_TEXT237, provider: "minimax" } : null;
+/** (v326) MiniMax's text AI whenever its key is saved — the last text AI to try when the others fail (not only "everything on MiniMax") */
+export const mmTextAny326 = () => configured("minimax") ? { base: base() + "/anthropic", key: cfg("minimax").apiKey, model: cfg("minimax").textModel || MM_TEXT237, provider: "minimax" } : null;
 // which MiniMax engine takes a job (null = not MiniMax): the voice and music switches, and MiniMax Image picked by hand
 export function mmRoute183(cap, body) {
   body = body || {};

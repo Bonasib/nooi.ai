@@ -5,13 +5,13 @@
 import { cfg } from "../lib/settings.js";
 import { nvOn, nvChat, nvCfg } from "./nvidia.js";
 import { localOn, localChat, localInfo, localVision } from "./localtext.js";
-import { mmText237 } from "./minimax183.js";   // v237: everything on MiniMax → the text AI too
+import { mmText237, mmTextAny326 } from "./minimax183.js";   // v237: everything on MiniMax → the text AI too
 let PREF = null;
-const TXT = () => { if (PREF === "minimax") { const m = mmText237(); if (m) return m; } if (PREF === "claude") { const c = cfg("claude"); if (c.apiKey) return { base: "https://api.anthropic.com", key: c.apiKey, model: c.model, provider: "anthropic" }; } const q = cfg("qwentext"); if (q.apiKey) return { base: q.baseUrl || "https://token-plan.maas.qwencloudapi.com/apps/anthropic", key: q.apiKey, model: q.model, provider: "qwen" }; const c = cfg("claude"); if (c.apiKey) return { base: "https://api.anthropic.com", key: c.apiKey, model: c.model, provider: "anthropic" }; return null; };
+const TXT = () => { if (PREF === "minimax") { const m = mmText237() || mmTextAny326(); if (m) return m; } if (PREF === "claude") { const c = cfg("claude"); if (c.apiKey) return { base: "https://api.anthropic.com", key: c.apiKey, model: c.model, provider: "anthropic" }; } const q = cfg("qwentext"); if (q.apiKey) return { base: q.baseUrl || "https://token-plan.maas.qwencloudapi.com/apps/anthropic", key: q.apiKey, model: q.model, provider: "qwen" }; const c = cfg("claude"); if (c.apiKey) return { base: "https://api.anthropic.com", key: c.apiKey, model: c.model, provider: "anthropic" }; return null; };
 const BASE = () => TXT()?.base || (process.env.LLM_BASE_URL || "https://api.anthropic.com").replace(/\/+$/, "").replace(/\/v1\/messages$/, "");
 const KEY = () => TXT()?.key || process.env.LLM_API_KEY || process.env.ANTHROPIC_API_KEY || "";
 const claudeOrQwen = () => !!KEY() && (!!TXT()?.model || !process.env.LLM_BASE_URL || !!process.env.LLM_MODEL || TXT()?.provider === "anthropic");
-export const llmConfigured = () => !!mmText237() || localOn() || nvOn("text") || claudeOrQwen();
+export const llmConfigured = () => !!mmText237() || localOn() || nvOn("text") || claudeOrQwen() || !!mmTextAny326();
 // Claude / Qwen themselves (what llmDirect sends) — never the model name of Gemma or NVIDIA when those answer first
 const directInfo = () => ({
   provider: TXT()?.provider || process.env.LLM_PROVIDER || (process.env.LLM_BASE_URL ? (/qwen/i.test(process.env.LLM_BASE_URL) ? "qwen" : "custom") : "anthropic"),
@@ -33,7 +33,9 @@ export async function llm(prompt, opts = {}) {
   // NVIDIA AI runs the site's text & vision when it's switched on; Claude / Qwen take over if NVIDIA fails
   if (nvOn(opts.images?.length ? "vision" : "text") && !(opts.provider === "claude" || opts.provider === "qwen")) {
     try { return await nvChat(prompt, { images: opts.images, system: opts.system, maxTokens: Math.min(opts.maxTokens || 4000, 16000), timeoutMs: opts.timeoutMs || 120000 }); }
-    catch (e) { if (!claudeOrQwen()) throw e; console.warn("NVIDIA text AI failed → Claude/Qwen:", e.message.slice(0, 160)); } }
+    catch (e) { if (!claudeOrQwen() && !mmTextAny326()) throw e; console.warn("NVIDIA text AI failed → the next text AI:", e.message.slice(0, 160)); } }
+  // (v326) no Claude / Qwen: MiniMax's text AI when its key is saved (the owner's pay-as-you-go key), even without "everything on MiniMax"
+  if (!claudeOrQwen() && mmTextAny326() && !mmText237() && !(opts.provider === "claude" || opts.provider === "qwen")) return llmDirect(prompt, { ...opts, provider: "minimax" });
   return llmDirect(prompt, opts);
 }
 async function llmDirect(prompt, { maxTokens = 8000, system, timeoutMs = 120000, tier, images, provider } = {}) {
