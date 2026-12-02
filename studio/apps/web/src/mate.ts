@@ -107,13 +107,16 @@ export function eachClip(sec: number) {
       c.start = Math.round(at * 1000) / 1000; c.dur = d; at += d; } });
 }
 /** (v306) a whoosh (the library's own, else nooi's) on every cut of the main track, peaking on the cut */
-export async function cutSounds(): Promise<number> {
+export async function cutSounds(id = "whoosh"): Promise<number> {
   const p0 = editor.project, tr0 = mainTrack(p0); if (!tr0) return 0;
   const cuts = tr0.clips.map((c) => c.start).filter((t) => t > 0.05).sort((a, b) => a - b); if (!cuts.length) return 0;
-  let a = Object.values(p0.assets).find((x) => x.kind === "audio" && /whoosh|swoosh|woosh|ووش|سووش|حفيف/i.test(x.name));
-  if (!a) { const f = await sfxFile("whoosh"); if (!f) return 0; const r = await importFiles([f]); a = r.assets[0]; if (!a) return 0; }
+  // (v314) another of nooi's sounds by name on every cut ("a ding on every cut"); the whoosh may come from the library
+  const fxName = SFX.find((x) => x.id === id)?.en || id;
+  let a = id === "whoosh" ? Object.values(p0.assets).find((x) => x.kind === "audio" && /whoosh|swoosh|woosh|ووش|سووش|حفيف/i.test(x.name))
+    : Object.values(p0.assets).find((x) => x.kind === "audio" && x.name.toLowerCase().startsWith(fxName.toLowerCase()) && (x.duration || 9) < 4);
+  if (!a) { const f = await sfxFile(id); if (!f) return 0; const r = await importFiles([f]); a = r.assets[0]; if (!a) return 0; }
   const as = a;
-  A.run("whoosh on the cuts", (p) => { if (!p.assets[as.id]) p.assets[as.id] = as; const tr = C.addTrack(p, "audio"); const len = Math.min(as.duration || 0.9, 1.2), lead = Math.min(0.3, len / 2);
+  A.run(id === "whoosh" ? "whoosh on the cuts" : "sound on the cuts", (p) => { if (!p.assets[as.id]) p.assets[as.id] = as; const tr = C.addTrack(p, "audio"); const len = Math.min(as.duration || 0.9, 1.2), lead = id === "whoosh" || id === "swoosh" || id === "riser" ? Math.min(0.3, len / 2) : 0;   // (v314) a ding lands on the cut, a whoosh leads into it
     cuts.forEach((t, i) => { const at = Math.max(0, t - lead), next = (cuts[i + 1] ?? Infinity) - lead; const c = C.addAssetClip(p, p.assets[as.id], at, tr.id) as MediaClip; c.dur = Math.max(0.15, Math.min(len, next - at)); c.fadeOut = Math.min(0.2, c.dur / 3); }); });
   editor.select([]); return cuts.length;
 }
@@ -128,7 +131,29 @@ export function placeMusic(): boolean {
 }
 /** (v308) quoted words in a step («A»، "B") */
 export const quotesIn = (s: string) => [...s.matchAll(/["“«]([^"”»]+)["”»]/g)].map((m) => m[1].trim()).filter(Boolean);
-const TEXT_KW308 = /\b(?:title|titles|text|caption|write|label)\b|عنوان|عناوين|\bنص\b|نصاً|اكتب|كلمة|كلمات|تسمية/i;
+const TEXT_KW308 = /\b(?:title|titles|text|caption|write|label|labels|steps?|number|numbered)\b|عنوان|عناوين|\bنص\b|نصاً|اكتب|كلمة|كلمات|تسمية|خطوة|خطوات|رقّم|رقم/i;
+// (v314) a closing card: "end with «Follow for more»", «اختم بـ "تابعني"»
+const END314 = /\b(?:end|ends|ending|finish|close|outro)\s+(?:it\s+)?(?:with|on)\b|\bat the end\b|\bend card\b|\boutro\b|اختم|اختتم|في النهاية|بالنهاية|في الختام|بطاقة النهاية|نهاية الفيديو/i;
+/** (v314) the words over the last moments of the video (centred, big) */
+export function endText314(text: string): string | null {
+  const p0 = editor.project, clips = (mainTrack(p0)?.clips || []).filter((c) => isPic(c)); if (!clips.length) { A.addText("title", text); return null; }
+  const last = clips.reduce((x, y) => (y.start + y.dur > x.start + x.dur ? y : x)), end = last.start + last.dur, a = Math.max(last.start, end - Math.min(2.5, Math.max(1, last.dur)));
+  const T = C.TEXT_TEMPLATES.find((x) => x.id === "title") || C.TEXT_TEMPLATES[0]; let id: string | null = null;
+  A.run("end card", (p) => { const c = C.textClip(text, a, { dur: end - a, style: C.textStyle0({ ...(T.style as Partial<C.TextStyle>), size: 0.09 }), animIn: { type: T.animIn, dur: 0.4 }, animOut: { type: "fade", dur: 0.3 }, template: T.id });
+    // a text already in the middle then (a step's title) → the card sits below it, never on top of it
+    const busy = p.tracks.some((tr) => tr.kind === "text" && tr.clips.some((x) => x.type === "text" && !(x as C.TextClip & { motion?: unknown }).motion && x.start < end - 0.01 && x.start + x.dur > a + 0.01 && Math.abs(x.transform.y) < 0.15));
+    c.transform.y = busy ? 0.22 : 0; id = C.addClip(p, c, freeTextTrack(p, a, end).id).id; });
+  editor.select([]); return id;
+}
+/** (v314) the video progress bar (the Timers' motion graphic) for the whole video, a mark at every cut */
+export function progressBar314(top: boolean): boolean {
+  const p0 = editor.project, clips = (mainTrack(p0)?.clips || []).filter((c) => isPic(c)); if (!clips.length) return false;
+  const a = Math.min(...clips.map((c) => c.start)), b = Math.max(...clips.map((c) => c.start + c.dur)), len = b - a; if (len < 0.5) return false;
+  const marks = clips.map((c) => c.start).filter((x) => x > a + 0.05).map((x) => Math.round(((x - a) / len) * 1000) / 10).join(", ");
+  const c = A.addMotion("tm-bar", a); if (!c) return false;
+  A.run("progress bar", (p) => { const m = C.findClip(p, c.id)?.clip as (C.TextClip & { motion?: { props: Record<string, unknown> } }) | undefined; if (!m) return; m.dur = len; if (m.motion) { m.motion.props.marks = marks; m.motion.props.top = top; } });
+  editor.select([]); ui.set({ inspector: "clip" }); return true;
+}
 /** a text track free from `a` to `b` (a new one under the others when none is) */
 function freeTextTrack(p: C.Project, a: number, b: number) {
   const ok = (tr: C.Track) => tr.kind === "text" && !tr.locked && !tr.clips.some((c) => c.start < b - 0.01 && c.start + c.dur > a + 0.01);
@@ -296,21 +321,26 @@ function understandOne(text: string, t: T): Card[] {
   if (cd) { const ns = (s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).match(/\d+/g) || []).map(Number); const pics = picTargets307(true).length;
     const n = ns.length ? Math.max(...ns) : Math.min(10, Math.max(3, pics || 3)); cards.push({ title: t("mate.countdown", { n }), run: () => { countdown(n); } }); }
   const qs = quotesIn(text);
+  const endq = qs.length === 1 && END314.test(text) && !cd;
+  if (endq) cards.push({ title: t("mate.endCard", { text: qs[0].slice(0, 60) }), run: () => { endText314(qs[0].slice(0, 120)); }, late: true });
   // (v313) "top text «A»", "bottom text «B»" — for the whole video, a meme look (white with a black outline)
   const placed = qs.map((q) => placeOf313(text, q)); const outl = OUTLINE313.test(text);
-  if (qs.length && placed.some(Boolean) && !cd) {
+  if (endq) { /* the closing card above */ }
+  else if (qs.length && placed.some(Boolean) && !cd) {
     qs.forEach((q, i) => { const pl = placed[i]; const y = pl === "top" ? -0.36 : pl === "bottom" ? 0.36 : 0;
       cards.push({ title: t(pl === "top" ? "mate.topText" : pl === "bottom" ? "mate.bottomText" : "mate.addTitle", { text: q.slice(0, 60) }), run: () => { textSpan313(q.slice(0, 120), y, "outline"); if (outl) styleTexts313(text); }, late: true }); });
   } else if (qs.length && (TEXT_KW308.test(text) || all) && !cd) {
-    if (qs.length > 1 || all) cards.push({ title: t("mate.titlesEach", { n: qs.length > 1 ? qs.length : picTargets307(true).length || 1, text: qs.join(" · ").slice(0, 60) }), run: () => { textsOnClips(qs.map((q) => q.slice(0, 120))); } });
+    if (qs.length > 1 || all) cards.push({ title: t("mate.titlesEach", { n: qs.length > 1 ? qs.length : picTargets307(true).length || 1, text: qs.join(" · ").slice(0, 60) }), run: () => { textsOnClips(qs.map((q) => q.slice(0, 120))); }, late: true });
     else cards.push({ title: t("mate.addTitle", { text: qs[0].slice(0, 60) }), run: () => { A.addText("title", qs[0].slice(0, 120)); } });
   } else if (!qs.length && !cd && !OUTLINE313.test(text)) {
     const title = /(?:\b(?:title|text)\b|عنوان\S*|\bنص\b)\s*[:]?\s*(.+?)\s*$/i.exec(text.trim());
     if (title && title[1].length > 1) cards.push({ title: t("mate.addTitle", { text: title[1].slice(0, 60) }), run: () => { A.addText("title", title[1].slice(0, 120)); } });
   }
   if (!qs.length && OUTLINE313.test(text) && /text|title|words|caption|font|خط|نص|عنوان|كلام|الكتابة/i.test(text)) cards.push({ title: t("mate.outline"), run: () => { if (!styleTexts313(text)) toast(t("mate.noTexts"), "info"); } });
-  const fxId = sfxOf313(s);
-  if (fxId && (SOUNDW313.test(text) || ["laugh", "applause", "impact", "heartbeat"].includes(fxId)) && !has(s, "whoosh", "woosh", "ووش")) { const where = /\b(?:at the end|in the end|ending)\b|النهاية|الأخير|آخر الفيديو/i.test(text) ? "end" : /\b(?:at the start|at the beginning|start)\b|البداية|أول الفيديو/i.test(text) ? "start" : "here";
+  const fxId = sfxOf313(s), everyCut = has(s, "every cut", "each cut", "the cuts", "all cuts", "between clips", "كل قطع", "القطعات", "كل انتقال", "بين المقاطع");
+  if (has(s, "progress bar", "progress line", "شريط تقدم", "شريط التقدم", "شريط تقدّم", "شريط التقدّم")) { const top = /\btop\b|فوق|أعلى|اعلى/i.test(text);
+    cards.push({ title: t(top ? "mate.progressTop" : "mate.progress"), run: () => { if (!progressBar314(top)) toast(t("mate.noClips"), "info"); }, late: true }); }
+  if (fxId && !everyCut && (SOUNDW313.test(text) || ["laugh", "applause", "impact", "heartbeat"].includes(fxId)) && !has(s, "whoosh", "woosh", "ووش")) { const where = /\b(?:at the end|in the end|ending)\b|النهاية|الأخير|آخر الفيديو/i.test(text) ? "end" : /\b(?:at the start|at the beginning|start)\b|البداية|أول الفيديو/i.test(text) ? "start" : "here";
     const fx = SFX.find((x) => x.id === fxId)!; cards.push({ title: t("mate.sfx", { name: ui.get().lang === "ar" ? fx.ar : fx.en, where: t("mate.at." + where) }), run: async () => { await sfxAt313(fxId, where); }, late: where === "end" }); }
   if (has(s, "delete", "remove clip", "احذف", "حذف")) cards.push({ title: t("mate.delete"), run: need(() => A.del(false)) });
   if (has(s, "undo", "تراجع")) cards.push({ title: t("act.undo"), run: A.undo });
@@ -332,7 +362,7 @@ function understandOne(text: string, t: T): Card[] {
   if (has(s, "duplicate", "copy clip", "كرر", "تكرار", "نسخ")) cards.push({ title: t("mate.dup"), run: need(A.duplicate) });
   if (has(s, "reverse", "backwards", "عكس", "اعكس")) cards.push({ title: t("mate.rev"), run: V(A.reverse) });
   if (has(s, "freeze", "تجميد", "جمد", "ثبت اللقطة", "ثبّت")) { const w = which313(s); cards.push({ title: (w ? t("mate.freezeWhich", { which: t(w === "last" ? "mate.lastClip" : "mate.firstClip") }) : t("mate.freeze")), run: onPics(false, A.freeze, false, w) }); }
-  if (has(s, "unmute", "sound on", "شغل الصوت", "ارجع الصوت")) cards.push({ title: t("mate.unmute"), run: need(() => A.setProp("muted", false)) });
+  if (has(s, "unmute", "شغل الصوت", "ارجع الصوت") || (/\bsound on\b(?!\s+(?:every|each|the|all|cuts?|at)\b)/.test(s) && !sfxOf313(s))) cards.push({ title: t("mate.unmute"), run: need(() => A.setProp("muted", false)) });
   else if (has(s, "mute", "no sound", "silent", "اكتم", "كتم", "بدون صوت")) cards.push({ title: t("mate.mute"), run: need(() => A.setProp("muted", true)) });
   if (has(s, "louder", "volume up", "ارفع الصوت", "أعلى صوت")) cards.push({ title: t("mate.vol", { v: 150 }), run: need(() => A.setProp("volume", 1.5)) });
   if (has(s, "quieter", "volume down", "lower the volume", "اخفض الصوت", "خفض الصوت")) cards.push({ title: t("mate.vol", { v: 50 }), run: need(() => A.setProp("volume", 0.5)) });
@@ -349,7 +379,9 @@ function understandOne(text: string, t: T): Card[] {
   if (bass) { const db = has(s, "less bass", "cut the bass", "reduce the bass", "قلل الباص", "اخفض الباص", "خفف الباص") ? -6 : 6; cards.push({ title: t(db > 0 ? "mate.bass" : "mate.bassCut"), run: () => { if (!bass310(db)) toast(t("mate.noMusicClip"), "info"); } }); }
   if (!bass && has(s, "music", "موسيقى", "اغنية", "أغنية")) { const au = Object.values(editor.project.assets).find((x) => x.kind === "audio" && !onTimeline().has(x.id));
     cards.push(au ? { title: t("mate.musicAdd", { name: au.name }), run: () => { placeMusic(); } } : { title: t("mate.music"), run: () => ui.set({ rail: "audio", panelOpen: true }) }); }
-  if (has(s, "whoosh", "swoosh", "woosh", "ووش", "سووش", "حفيف") || ((has(s, "sound", "صوت") && has(s, "every cut", "each cut", "the cuts", "كل قطع", "القطعات", "كل انتقال")))) cards.push({ title: t("mate.cutSfx"), run: async () => { if (!(await cutSounds())) toast(t("mate.noCuts"), "info"); } });
+  { const fx314 = sfxOf313(s), ec = has(s, "every cut", "each cut", "the cuts", "all cuts", "between clips", "كل قطع", "القطعات", "كل انتقال", "بين المقاطع");
+    if (fx314 && ec && !has(s, "whoosh", "woosh", "ووش")) { const fx = SFX.find((x) => x.id === fx314)!; cards.push({ title: t("mate.cutSfxNamed", { name: ui.get().lang === "ar" ? fx.ar : fx.en }), run: async () => { if (!(await cutSounds(fx314))) toast(t("mate.noCuts"), "info"); }, late: true }); }
+    else if (has(s, "whoosh", "swoosh", "woosh", "ووش", "سووش", "حفيف") || (has(s, "sound", "صوت") && ec)) cards.push({ title: t("mate.cutSfx"), run: async () => { if (!(await cutSounds())) toast(t("mate.noCuts"), "info"); }, late: true }); }
   if (has(s, "add all", "add the clips", "add clips", "add the videos", "add my clips", "to the timeline", "all the clips", "أضف المقاطع", "اضف المقاطع", "كل المقاطع", "جميع المقاطع", "الخط الزمني", "أضف الفيديوهات", "اضف الفيديوهات", "كل الملفات")
     && has(s, "add", "put", "place", "to the timeline", "أضف", "اضف", "ضع", "حط", "ادخل", "أدخل", "الخط الزمني")
     // (v312) a slideshow of my photos: the library's pictures go on the timeline
@@ -366,7 +398,7 @@ function understandOne(text: string, t: T): Card[] {
 
 // v285: what the device can't read goes to the site's text AI (the quick tier — no credits), which rewrites it as short commands
 // from this list; those are then read here like typed ones, so the AI never runs anything the editor doesn't offer.
-export const SAY285 = ["top text \"…\"", "bottom text \"…\"", "white text with black outline", "laugh sound at the end", "applause sound at the end", "freeze the last clip", "speed ramp bullet time on every clip", "shake on every beat", "zoom punch on every beat", "cut to the beat", "bass boost", "split here", "delete", "duplicate", "reverse", "freeze", "speed 2", "slow motion", "mute", "unmute", "louder", "quieter",
+export const SAY285 = ["a ding on every cut", "progress bar at the bottom", "end with \"…\"", "top text \"…\"", "bottom text \"…\"", "white text with black outline", "laugh sound at the end", "applause sound at the end", "freeze the last clip", "speed ramp bullet time on every clip", "shake on every beat", "zoom punch on every beat", "cut to the beat", "bass boost", "split here", "delete", "duplicate", "reverse", "freeze", "speed 2", "slow motion", "mute", "unmute", "louder", "quieter",
   "clean the voice", "fade in", "fade out", "zoom in", "zoom out", "shake", "reset position", "vertical", "horizontal", "square", "title \"…\"",
   "remove pauses", "add marker", "montage", "split screen 2", "split screen 4", "captions", "music", "logo", "export", "undo", "redo"];
 export async function askAI285(text: string, t: T, req: (path: string, o: { json: unknown }) => Promise<unknown>): Promise<Card[]> {
