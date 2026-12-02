@@ -50,10 +50,10 @@ async def desktop(p):
     pg = await ctx.new_page(); errs = []; E = pg.evaluate; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     await pg.route(re.compile(r".*/v1/(jobs.*|replace136/quote)$"), mock)
     await fresh(pg)
-    await pg.click('[data-testid="rail-stock"]'); await pg.wait_for_timeout(200)
+    await pg.click('[data-testid="rail-people"]'); await pg.wait_for_timeout(200)
     tabs = await E("()=>[...document.querySelectorAll('.panel .subtabs button')].map(b=>b.textContent)")
     await pg.click('.panel .subtabs button:has-text("Recast")'); await pg.wait_for_selector('[data-testid="recast-panel"]')
-    chk("Stock & AI has Recast, second (after Make with AI)", tabs[1] == "Recast", tabs)
+    chk("Avatars (v329) has Recast, second (after AI avatars)", tabs[1] == "Recast", tabs)
     # ---- keep the motion
     await pg.click('[data-testid="rc-char-Layla"]')
     for kind, f in (("outfit", "outfit.png"), ("place", "place.png")):
@@ -109,7 +109,7 @@ async def phone(p):
     await fresh(pg)
     if await E("()=>!!document.querySelector('[data-testid=sheet-close]')"): await pg.click('[data-testid="sheet-close"]'); await pg.wait_for_timeout(300)
     await pg.click('[data-testid="lang"]'); await pg.wait_for_timeout(300); await E("()=>window.__studio.editor.select([])"); await pg.wait_for_timeout(300)
-    await pg.locator('[data-testid="rail-stock"]').scroll_into_view_if_needed(); await pg.click('[data-testid="rail-stock"]'); await pg.wait_for_timeout(300)
+    await pg.locator('[data-testid="rail-people"]').scroll_into_view_if_needed(); await pg.click('[data-testid="rail-people"]'); await pg.wait_for_timeout(300)
     await pg.click('.panel .subtabs button:has-text("إعادة التمثيل")'); await pg.wait_for_selector('[data-testid="recast-panel"]')
     await E("()=>{const s=window.__studio;s.editor.select([s.editor.project.tracks.flatMap(t=>t.clips)[0].id])}"); await pg.wait_for_timeout(500)
     v = await E("()=>({modes:[...document.querySelectorAll('.rc .ns-seg button')].slice(0,2).map(b=>b.textContent),over:document.documentElement.scrollWidth-innerWidth})")
