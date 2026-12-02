@@ -59,7 +59,7 @@ async def desktop(p):
     # ---- beat
     r = await go(pg, E, "beat"); v2 = await E(V1); beats = await E("()=>" + P + ".beats")
     near = [min((abs(c["e"] - b) for b in beats), default=9) for c in v2]
-    chk("Cut to the beat: the beats are found (every half second) and every cut lands on one", "onto the beat" in r and len(beats) >= 20 and all(x < 0.04 for x in near) and abs((beats[3] - beats[2]) - 0.5) < 0.05, [r, beats[:6], v2, near])
+    chk("Cut to the beat: the beats are found (every half second) and every cut lands on one", ("onto the beat" in r or "on the beat" in r) and len(beats) >= 20 and all(x < 0.04 for x in near) and abs((beats[3] - beats[2]) - 0.5) < 0.05, [r, beats[:6], v2, near])
     await E("()=>window.__studio.actions.undo()"); await pg.wait_for_timeout(200)
     # ---- colour, loudness, duck, soft cuts
     r = await go(pg, E, "color"); v3 = await E(V1); dark = [c for c in v3 if c["a"] == "dark"][0]

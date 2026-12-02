@@ -82,8 +82,9 @@ export function understandAll(text: string, t: T): { cards: Card[]; missed: stri
   VOX318 = { track: /\btrack|tracking|follows? the (?:subject|person)|تتب[عّ]|يتب[عّ]|تعق[بّ]/i.test(text), which: null, subj: null,   // (v318)
     border: BORDER318.test(text), shadow: SHADOW318.test(text), parallax: PARA318.test(text), sounds: SOUNDS318.test(text) };
   CLAIM318.clear();
+  THEME320 = /\bdark\b|night mode|داكن|ليلي/i.test(text) ? "dark" : /\blight (?:background|theme|mode)\b|bright background|خلفية فاتحة|فاتح/i.test(text) ? "light" : null;
   // (v319) a vertical video from wide footage fills the frame (the person kept in the picture) — unless blurred bars were asked for
-  FIT319 = /\bvertical\b|portrait|9[:/]16|\breels?\b|tiktok|\bshorts?\b|عمودي|طولي|ريلز|تيك ?توك|شورتس/i.test(text) && !/blurr?(?:ed|y)? background|black bars|fill the frame|خلفية ضبابية|خلفية مموهة|الأشرطة السوداء|الاشرطة السوداء|املأ الإطار|املأ الاطار/i.test(text);
+  FIT319 = /\bvertical\b|portrait|9[:/]16|\breels?\b|tiktok|\bshorts?\b|\bhorizontal\b|landscape|16[:/]9|\bsquare\b|1[:/]1|عمودي|طولي|ريلز|تيك ?توك|شورتس|أفقي|افقي|مربع/i.test(text) && !/blurr?(?:ed|y)? background|black bars|fill the frame|خلفية ضبابية|خلفية مموهة|الأشرطة السوداء|الاشرطة السوداء|املأ الإطار|املأ الاطار/i.test(text);
   const parts = steps285(text);
   for (const part of parts.length ? parts : [text]) { let got = understandOne(part, t);
     // (v319) "and the sound effects" alone: the pieces bring their own sounds (VOX318.sounds); with none, a whoosh on every cut
@@ -380,6 +381,7 @@ const JOHNNY318 = /johnny ?harris|جوني ?هاريس|جوني ?هارس/i;
 async function snd318(id: string, at: number) { if (VOX318.sounds) await sfxAt313At(id, at); }
 
 let FIT319 = false;
+let THEME320: string | null = null;   // (v320) "dark" / "light" said once is for every scene of the sentence
 /** (v319) an overlay (a highlight, drawn lines) goes on a shot no full-frame piece (a map, a counter, the headlines) took */
 function free319(w: Place317 | null, pref: ("first" | "second" | "last")[]): MediaClip | null {
   if (w != null) return clipAt318(w); const cs = mainPics318(); const order = [...pref.map((x) => clipAt318(null, x)), ...cs].filter(Boolean) as MediaClip[];
@@ -481,6 +483,45 @@ export async function fit319(): Promise<number> {
     const roomY = Math.max(0, (bh - 1) / 2); c.transform.y = Math.max(-roomY, Math.min(roomY, c.transform.y || 0)); } });
   return ids.length;
 }
+/** (v320) a product-promo scene: over a clip of the video (when one is named, or "over the video"), else as its own full-frame
+ * scene after everything on the timeline (scenes asked in one sentence follow each other) */
+export function promo320(tpl: string, props: Record<string, unknown>, where: Place317 | "over" | null, dur?: number): number | null {
+  const T = templateOf(tpl); if (!T) return null; const p = editor.project, pics = mainPics318();
+  if (pics.length && where != null) { const w = where === "over" ? "video" : where; const at = motionAt317(tpl, { ...props, theme: "none" }, w as Place317); return at; }
+  const at = C.duration(p), m = A.addMotion(tpl, at); if (!m) return null;
+  // its own scene never shows a black frame: a scene made to sit over the video gets the soft light background
+  const own = { ...props }; if (own.theme == null && T.fields.some((f) => f.k === "theme" && f.def === "none")) own.theme = "light";
+  A.run("promo scene", (q) => { const b = C.findClip(q, m.id)?.clip as (C.TextClip & { motion?: { props: Record<string, unknown> } }) | undefined; if (!b) return; b.dur = Math.max(1, dur || T.dur); if (b.motion) Object.assign(b.motion.props, own); });
+  editor.select([]); return at;
+}
+const imgs320 = () => Object.values(editor.project.assets).filter((a) => a.kind === "image").sort((a, b) => a.createdAt - b.createdAt).map((a) => a.id);
+const PR320: [string, RegExp][] = [
+  ["pr-prompt", /prompt (?:box|bar)|typing (?:box|prompt)|types? (?:itself|the prompt)|ai prompt|search bar types|مربع (?:الكتابة|الأوامر|البحث|ذكاء)|يكتب نفسه|مربع يكتب|شريط (?:الكتابة|الأوامر)/i],
+  ["pr-building", /building(?:\.\.\.|…)? steps|build(?:ing)? progress|loading steps|steps that tick|خطوات (?:البناء|التحميل|الإنشاء|التجهيز)|جار[يٍ] البناء/i],
+  ["pr-click", /cursor (?:clicks?|presses?|taps?)|mouse click|clicks? (?:a|the) button|مؤشر (?:يضغط|ينقر)|ضغطة (?:زر|المؤشر)|نقرة المؤشر|يضغط (?:على )?(?:ال)?زر/i],
+  ["pr-wordlist", /rolling (?:word )?list|word list|list that rolls|scrolling words|قائمة (?:كلمات|متدحرجة|تتدحرج)|كلمات تتدحرج|كلمات تمر/i],
+  ["pr-tabs", /chapter tabs|tabs (?:at|along) the bottom|section tabs|progress tabs|تبويبات|أقسام (?:أسفل|تحت) الفيديو|شريط الفصول/i],
+  ["pr-toast", /success (?:toast|message|pop-?up)|toast|تنبيه (?:نجاح|تم)|رسالة نجاح|إشعار نجاح/i],
+  ["pr-cards", /floating (?:ui )?cards|cards (?:floating|in 3d)|3d (?:ui )?cards|بطاقات (?:عائمة|تطفو|ثلاثية)/i],
+  ["pr-laptop", /laptop|macbook|monitor mock|computer screen|لابتوب|حاسوب|شاشة (?:كمبيوتر|حاسوب)/i],
+  ["pr-compare", /raw (?:vs\.?|versus|and) edited|before (?:and|&|vs\.?) after (?:the )?edit|خام (?:و|مقابل) ?معد[ّ]?ل|قبل وبعد التعديل/i],
+  ["pr-blob", /\bmascot\b|\bblob\b|cute (?:character|creature)|تميمة|فقاعة (?:لطيفة|ملونة)|شخصية لطيفة|كائن لطيف/i],
+  ["pr-dashboard", /dashboard|analytics panel|stats panel|لوحة (?:بيانات|تحكم|الإحصاءات|إحصاءات)/i],
+  ["pr-inline", /pictures? between (?:the )?words|images? between (?:the )?words|صور[ةه]? بين الكلمات/i],
+  ["pr-listicle", /numbered list|listicle|top \d+ list|قائمة مرقمة|ليستة|عد[ّ]? (?:الأساليب|العناصر)/i],
+  ["pr-orb", /glowing (?:orb|sphere|ball)|\borb\b|كرة (?:متوهجة|مضيئة|ملونة)/i]];
+const MOOD320: [string, RegExp][] = [["surprised", /surprised|shocked|متفاجئ|مندهش/i], ["curious", /curious|thinking|فضولي|يفكر/i], ["sleepy", /sleepy|tired|نعسان|متعب/i], ["angry", /angry|mad|غاضب|زعلان/i], ["love", /love|in love|حب|محب/i], ["happy", /happy|سعيد|فرحان/i]];
+/** (v320) a whole product promo from one sentence: the prompt typing, the build steps, the dashboard, the click, the success, the name */
+export function promoFilm320(name: string, ask: string, lang: string): number {
+  const ar = lang === "ar"; const out = [
+    ["pr-prompt", { text: ask || (ar ? "اصنع موقعاً حديثاً لمشروعي" : "Build a modern website for my project"), label: ar ? "ماذا سنصنع اليوم؟" : "What are we creating today?" }, 4.5],
+    ["pr-building", { title: ar ? "جارٍ البناء" : "Building" }, 4],
+    ["pr-dashboard", {}, 4.5],
+    ["pr-click", { label: ar ? "ابدأ الآن" : "Get started", after: ar ? "تم!" : "You're in" }, 3.5],
+    ["pr-toast", { text: ar ? "تم الإطلاق بنجاح" : "Launched successfully" }, 2.5],
+    ["in-logo", { brand: name || "nooi", tag: ar ? "ابدأ اليوم" : "Start today" }, 3]] as [string, Record<string, unknown>, number][];
+  let n = 0; for (const [tpl, pr, d] of out) if (promo320(tpl, pr, null, d) != null) n++; return n;
+}
 /** (v318) a rack focus: the shot starts blurred and comes into focus while it pushes in slowly */
 export function rack318(ids: string[]): number {
   let n = 0; A.run("rack focus", (p) => { for (const id of ids) { const f = C.findClip(p, id); if (f?.clip.type !== "media") continue; const c = f.clip as MediaClip, d = Math.max(0.3, c.dur), e = C.uid("e");
@@ -572,8 +613,11 @@ function byName(s: string, list: { id: string; en: string; ar: string }[]): { id
   for (const x of list) for (const n0 of [x.en.toLowerCase(), x.ar]) { const n = dz(n0); if (n.length >= 3 && n.length > len && s2.includes(n)) { best = x; len = n.length; } }
   return best;
 }
+const PROMO_RE320 = /product promo|app promo|saas (?:promo|video)|launch video|promo for my (?:app|product|website|site)|إعلان (?:تطبيق|منتج رقمي|منصة|موقع)|فيديو إطلاق|فيديو تعريفي (?:لل)?(?:تطبيق|منصة)/i;
 function understandOne(text: string, t: T): Card[] {
   const s = text.toLowerCase().trim(); const cards: Card[] = []; if (!s) return cards;
+  // (v320) words inside quotes are what the client wants written or typed — never commands ("find your desk", "Open the map", "Paper")
+  const bareQ = s.replace(/["“«][^"”»]*["”»]/g, " "), pr320hit = PROMO_RE320.test(bareQ) || PR320.some(([, re]) => re.test(bareQ));
   const all = has(s, ...PLURAL307), wch = whichAny317(s), V = (f: () => unknown) => onPics(all, f, false, wch), VT = (f: () => unknown) => onPics(all || has(s, "every cut", "each cut", "all cuts", "all the cuts", "كل قطع", "كل القطعات", "جميع القطعات"), f, true, wch);   // (v317) "on the last / second clip"
   const flip0 = /\bflip(?:ped)?\b|mirror (?:every|each|the|all|it|this|my)\b|\bmirrored\b|اعكس\S*\s+(?:\S+\s+){0,3}?[أا]فقي|اقلب|قلب أفقي|انعكاس أفقي/i.test(s);
   const loop0 = /\bloop(?:s|ing)?\b|seamless(?! transitions?)|يتكرر|تكرار لا نهائي|حلقة متكررة|حلقة لا نهائية|فيديو حلقة|(?<![\u0600-\u06FF])لوب(?![\u0600-\u06FF])|يعيد نفسه/i.test(s);
@@ -608,8 +652,8 @@ function understandOne(text: string, t: T): Card[] {
     cards.push({ title: t("mate.speed", { v }), run: V(() => A.speed(v)) });
   }
   if (has(s, "vertical", "9:16", "tiktok", "reels", "shorts", "عمودي", "طولي")) cards.push({ title: t("mate.format", { f: "9:16" }), late: -3, run: async () => { A.format("9:16"); if (FIT319) await fit319(); } });
-  if (has(s, "horizontal", "16:9", "youtube", "أفقي") && !flip0) cards.push({ title: t("mate.format", { f: "16:9" }), late: -3, run: () => A.format("16:9") });
-  if (has(s, "square", "1:1", "مربع")) cards.push({ title: t("mate.format", { f: "1:1" }), late: -3, run: () => A.format("1:1") });
+  if (has(s, "horizontal", "16:9", "youtube", "أفقي") && !flip0) cards.push({ title: t("mate.format", { f: "16:9" }), late: -3, run: async () => { A.format("16:9"); if (FIT319) await fit319(); } });
+  if (has(s, "square", "1:1", "مربع")) cards.push({ title: t("mate.format", { f: "1:1" }), late: -3, run: async () => { A.format("1:1"); if (FIT319) await fit319(); } });
   // (v308) a countdown; quoted words → titles (one per clip when there are several, or "on each clip"); unquoted → one title
   const cd = has(s, "countdown", "count down", "عد تنازلي", "عداً تنازلياً", "عدا تنازليا", "العد التنازلي");
   if (cd) { const ns = (s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).match(/\d+/g) || []).map(Number); const pics = picTargets307(true).length;
@@ -640,7 +684,7 @@ function understandOne(text: string, t: T): Card[] {
   const gwhere = (w: Place317) => w === "video" ? t("mate.wholeVideo") : typeof w === "number" ? t("mate.nthClip", { n: w + 1 }) : w === "first" ? t("mate.firstClip") : w === "last" ? t("mate.lastClip") : t("mate.at." + w);
   const gcard = (id: string, props: Record<string, unknown>, w: Place317, extra = "", y?: number) => { g317 = true; cards.push({ title: gname(id) + (extra ? " «" + extra.slice(0, 40) + "»" : "") + " · " + gwhere(w), late: true, run: () => { if (motionAt317(id, props, w, y) == null) toast(t("mate.noClips"), "info"); } }); };
   const endW = END314.test(bare) || /\bat the end\b|النهاية|الختام/i.test(bare), startW = /\b(?:at the start|at the beginning|intro)\b|البداية|أول الفيديو/i.test(bare);
-  if (!bdg && !soc && q0.length && /\b(?:ingredients?|list|checklist|points|bullet)\b|قائمة|المكونات|مكونات|نقاط/i.test(bare)) {
+  if (!bdg && !soc && !pr320hit && q0.length && /\b(?:ingredients?|list|checklist|points|bullet)\b|قائمة|المكونات|مكونات|نقاط/i.test(bare)) {
     const items = q0.flatMap((q) => q.split(/\s*[,،|]\s*/)).filter(Boolean).slice(0, 6).join(" | "), ing = /ingredient|مكونات|المكونات/i.test(bare);
     gcard("ig-checklist", { items, title: ing ? (lang317 === "ar" ? "المكونات" : "Ingredients") : "" }, w317 ?? (endW ? "end" : "first"), items.replace(/ \| /g, " · ")); }
   else if (!bdg && !soc && /\b(?:timer|stopwatch)\b|مؤقت|مؤقّت|ساعة إيقاف|ساعة توقيت/i.test(s) && !/countdown|count down|عد تنازلي|عداً تنازلياً|العد التنازلي/i.test(s))
@@ -681,7 +725,7 @@ function understandOne(text: string, t: T): Card[] {
   else if (qs.length && placed.some(Boolean) && !cd) {
     qs.forEach((q, i) => { const pl = placed[i]; const y = pl === "top" ? -0.36 : pl === "bottom" ? 0.36 : 0;
       cards.push({ title: t(pl === "top" ? "mate.topText" : pl === "bottom" ? "mate.bottomText" : "mate.addTitle", { text: q.slice(0, 60) }), run: () => { textSpan313(q.slice(0, 120), y, "outline"); if (outl) styleTexts313(text); }, late: true }); });
-  } else if (qs.length && (TEXT_KW308.test(text) || all) && !cd) {
+  } else if (qs.length && (TEXT_KW308.test(text) || all) && !cd && !pr320hit) {
     // (v316) time stamps / dates / places on each clip are small, in the top corner — not big titles over the middle
     const tag316 = /\btime ?stamps?\b|\bclock\b|\btime of day\b|\bdates?\b|\blocations?\b|\bplace names?\b|توقيت|الوقت|وقت|الساعة|تاريخ|التاريخ|الموقع|المكان|اسم المكان/i.test(bare);
     if (qs.length > 1 || all) cards.push({ title: t(tag316 ? "mate.tagsEach" : "mate.titlesEach", { n: qs.length > 1 ? qs.length : picTargets307(true).length || 1, text: qs.join(" · ").slice(0, 60) }), run: () => { textsOnClips(qs.map((q) => q.slice(0, 120)), "title", tag316 ? { y: -0.38, size: 0.05, label: "time stamps" } : {}); }, late: true });
@@ -699,7 +743,7 @@ function understandOne(text: string, t: T): Card[] {
     const fx = SFX.find((x) => x.id === fxId)!; cards.push({ title: t("mate.sfx", { name: ui.get().lang === "ar" ? fx.ar : fx.en, where: t("mate.at." + where) }), run: async () => { await sfxAt313(fxId, where); }, late: where === "end" }); }
   if (has(s, "delete", "remove clip", "احذف", "حذف")) cards.push({ title: t("mate.delete"), run: need(() => A.del(false)) });
   if (has(s, "undo", "تراجع")) cards.push({ title: t("act.undo"), run: A.undo });
-  const find = /(?:find|search|ابحث عن|ابحث)\s+(.+)/i.exec(text.trim());
+  const find = /(?:find|search|ابحث عن|ابحث)\s+(.+)/i.exec(bareQ.trim()) && /(?:find|search|ابحث عن|ابحث)\s+(.+)/i.exec(text.trim());
   // (v309) the black bars of clips of another shape: a blurred copy behind them, or the clip enlarged to fill the frame
   const fillW = has(s, "fill the frame", "fill frame", "املأ الإطار", "املأ الاطار", "ملء الإطار");
   if (fillW || has(s, "blurred background", "blur background", "blurry background", "black bars", "no bars", "خلفية ضبابية", "خلفية مموهة", "خلفية مغبشة", "الأشرطة السوداء", "الاشرطة السوداء", "بدون أشرطة", "أزل الأشرطة", "ازل الاشرطة")) {
@@ -708,10 +752,32 @@ function understandOne(text: string, t: T): Card[] {
   }
   if (find) { const q = find[1].toLowerCase(); const hits = Object.values(editor.project.assets).filter((a) => a.name.toLowerCase().includes(q));
     cards.push({ title: t("mate.found", { n: hits.length, q: find[1] }), run: () => { ui.set({ rail: "media", panelOpen: true }); if (hits[0] && hits[0].kind !== "lut") A.addAsset(hits[0], playerRef.current?.clock.t); } }); }
+  // (v320) the product-promo moves (prompt that types, build steps, cursor click, word list, tabs, toast, cards, laptop, raw vs edited,
+  // a mascot, a dashboard, pictures between words, a numbered list, a glowing orb) — over a named clip, else as their own scenes
+  { const q320 = quotesIn(text), bare320 = text.replace(/["“«][^"”»]*["”»]/g, " "), ar = ui.get().lang === "ar" || /[\u0600-\u06FF]/.test(text), w320: Place317 | "over" | null = wch != null ? wch : /over the video|on the video|فوق الفيديو|على الفيديو/i.test(s) ? "over" : null;
+    const nmT = (id: string) => { const x = templateOf(id); return x ? (ui.get().lang === "ar" ? x.ar : x.en) : id; };
+    if (/product promo|app promo|saas (?:promo|video)|launch video|promo for my (?:app|product|website|site)|إعلان (?:تطبيق|منتج رقمي|منصة|موقع)|فيديو إطلاق|فيديو تعريفي (?:لل)?(?:تطبيق|منصة)/i.test(bare320)) {
+      const name = q320.find((q) => q.length <= 24) || ""; const ask = q320.find((q) => q !== name) || "";
+      cards.push({ title: t("mate.promo320", { name: name || "nooi" }), run: () => { if (!promoFilm320(name, ask, ar ? "ar" : "en")) toast(t("mate.noClips"), "info"); } }); }
+    else for (const [tpl, re] of PR320) { if (!re.test(bare320)) continue; const props: Record<string, unknown> = {}, q0 = q320[0] || "";
+      const th = /\bdark\b|night mode|داكن|ليلي|أسود الخلفية/i.test(text) ? "dark" : /\blight\b|bright|فاتح|أبيض الخلفية/i.test(text) ? "light" : THEME320; if (th) props.theme = th;
+      if (tpl === "pr-prompt" && q0) props.text = q0; if (tpl === "pr-toast" && q0) props.text = q0; if (tpl === "pr-laptop" && q0) props.text = q0;
+      if (tpl === "pr-click" && q0) { props.label = q0; if (q320[1]) props.after = q320[1]; }
+      if ((tpl === "pr-wordlist" || tpl === "pr-tabs" || tpl === "pr-orb") && q320.length) props.items = q320.join(" | ");
+      if (tpl === "pr-listicle") { if (q320.length > 1) props.items = q320.join(" | "); props.pics = imgs320().slice(0, 10); }
+      if (tpl === "pr-inline" && q320.length) props.text = q320.length > 1 ? q320.join(" | ") : q0.split(/\s+/).join(" | ");
+      if (tpl === "pr-building" && q320.length) { if (q320.length > 1) props.items = q320.join(" | "); else props.title = q0; }
+      if (tpl === "pr-dashboard" && q320.length) props.items = q320.join(" | ");
+      if (tpl === "pr-blob") { props.mood = (MOOD320.find(([, r]) => r.test(s)) || ["happy"])[0]; if (q0) props.text = q0; }
+      if (tpl === "pr-cards" || tpl === "pr-laptop") props.pics = imgs320().slice(0, tpl === "pr-cards" ? 6 : 1);
+      if (tpl === "pr-compare") props.pics = imgs320().slice(0, 2);
+      if (tpl === "pr-inline") props.pics = imgs320().slice(0, 3);
+      const whole = tpl === "pr-tabs";
+      cards.push({ title: t("mate.promoScene320", { name: nmT(tpl) }) + (props.mood && props.mood !== "happy" ? " · " + ((templateOf("pr-blob")?.fields.find((f) => f.k === "mood")?.options || []).find((o) => o[0] === props.mood)?.[ui.get().lang === "ar" ? 2 : 1] || String(props.mood)) : "") + (q0 ? " «" + q0.slice(0, 30) + "»" : ""), late: true, run: () => { if (promo320(tpl, props, whole && mainPics318().length ? "over" : w320) == null) toast(t("mate.noClips"), "info"); } }); } }
   // (v318) a Vox-style explainer: paper, the subject cut out and followed, drawings that point at it, a slow turn, a radio voice
   { const lang = ui.get().lang, nmL = (l: { id: string; en: string; ar: string }[], id: string) => { const x = l.find((y) => y.id === id); return x ? (lang === "ar" ? x.ar : x.en) : id; };
     const place = (c: MediaClip | null) => { const i = idxOf318(c); return i === 0 ? t("mate.firstClip") : t("mate.nthClip", { n: i + 1 }); };
-    const vox = /\bvox\b|فوكس|فوكز/i.test(s), paper = vox || (/\bpaper\b|newspaper|\bnewsprint\b|(?<![؀-ۿ])(?:ال)?ورق(?:ي|ية)?(?![؀-ۿ])|جريدة|صحيفة/i.test(s) && !/cut paper|paper cut|ورق مقصوص/i.test(s) && !BORDER318.test(s));
+    const vox = /\bvox\b|فوكس|فوكز/i.test(s), paper = vox || (/\bpaper\b|newspaper|\bnewsprint\b|(?<![؀-ۿ])(?:ال)?ورق(?:ي|ية)?(?![؀-ۿ])|جريدة|صحيفة/i.test(bareQ) && !/cut paper|paper cut|ورق مقصوص/i.test(s) && !BORDER318.test(s));
     if (paper) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, "paper") }), run: onPics(vox || all, () => A.applyEffect("paper"), false, vox ? null : wch) });
     if (vox) cards.push({ title: t("mate.trans", { name: nm(C.TRANSITIONS, "pushL") }), run: onPics(true, () => A.applyTransition("pushL"), true) });
     // the subject: cut out of its background, followed through its clip
@@ -759,7 +825,7 @@ function understandOne(text: string, t: T): Card[] {
     if (/rack focus|lens blur|focus pull|pull focus|out of focus|blurr?(?:ed|y)? to sharp|تمويه عدسي|ضبط البؤرة|سحب البؤرة|من ضبابي إلى واضح|ضبابي[ةه]? ثم (?:يتضح|وضوح|واضح)|تركيز تدريجي/i.test(s))
       cards.push({ title: t("mate.rack") + (all ? "" : " · " + place(clipAt318(wch))), run: () => { const ids = picTargets307(all, false, wch ?? (all ? null : "first")); if (!rack318(ids)) toast(t("mate.noClips"), "info"); } });
     // an animated map: a route between two places, or a zoom to one
-    if (/\bmaps?\b|\bglobe\b|خريط[ةه]|خرائط|الخريطة/i.test(s)) { const pl = placesIn318(text), ar = /[؀-ۿ]/.test(text), note = q318[0] || "";
+    if (/\bmaps?\b|\bglobe\b|خريط[ةه]|خرائط|الخريطة/i.test(bareQ)) { const pl = placesIn318(text), ar = /[؀-ۿ]/.test(text), note = q318[0] || "";
       const mw: "first" | "second" | "last" | null = wch != null ? null : /\b(?:at the end|ending)\b|النهاية|الختام/i.test(s) ? "last" : /\b(?:at the start|opening|intro)\b|البداية|أول الفيديو/i.test(s) ? "first" : null;
       const mc = wch != null ? clipAt318(wch) : clipAt318(null, mw || "second");
       const nmP = (x: { en: string; ar: string }) => (ar && x.ar ? x.ar : x.en);
@@ -822,7 +888,7 @@ function understandOne(text: string, t: T): Card[] {
   const each = secondsIn(s);
   if (each != null && each > 0 && has(s, "each clip", "every clip", "each shot", "every shot", "كل مقطع", "كل لقطة", "كل فيديو", "المقاطع", "اللقطات", "each photo", "every photo", "each picture", "every picture", "each slide", "per photo", "كل صورة", "الصور", "كل شريحة"))
     cards.push({ title: t("mate.each", { s: each }), late: -1, run: () => eachClip(Math.min(60, each)) });
-  if (has(s, "export", "download", "صدّر", "صدر", "تصدير", "حمّل الفيديو", "تحميل")) cards.push({ title: t("mate.export"), run: () => ui.set({ exportOpen: true }) });
+  if (has(bareQ, "export", "download", "صدّر", "صدر", "تصدير", "حمّل الفيديو", "تحميل")) cards.push({ title: t("mate.export"), run: () => ui.set({ exportOpen: true }) });
   for (const c of cards) if (ON_ALL.has(c.run as () => void)) c.title += " · " + t("mate.allClips");
   return cards;
 }

@@ -37,22 +37,31 @@ const ID: Transform = { x: 0, y: 0, scale: 1, rotation: 0, flipH: false, flipV: 
 function layer(src: HTMLCanvasElement, key: string, extra: Partial<LayerDraw>): LayerDraw {
   return { src, w: src.width, h: src.height, key, transform: ID, x: 0, y: 0, scale: 1, rotation: 0, opacity: 1, blend: "normal", fit: "cover", color: null, effects: [], lut: null, trans: null, ...extra };
 }
+/** (v320) every tile is a short loop: six frames side by side (an effect growing in as time runs, a transition from start to end,
+ * a look from a touch to full) — the tile slides through them (CSS steps), so it moves like the real thing */
+export const FRAMES = 6;
+function frame(k: string, i: number) {
+  const c = comp!, [kind, id] = k.split(":"), f = i / (FRAMES - 1);
+  c.time = 0.4 + i * 0.32; c.begin("#000000");
+  if (kind === "fx") { const amt = BOX_EFFECTS.has(id) ? 1 : Math.max(0.5, effectAmount(id)) * (0.3 + 0.7 * f);
+    c.draw(layer(A!, "A", { effects: [{ id: "t", type: id, enabled: true, params: BOX_EFFECTS.has(id) ? { amount: 1, x: 0.2, y: 0.2, w: 0.35, h: 0.45 } : { amount: amt } }] })); }
+  else if (kind === "tr") { const kk = 0.06 + 0.88 * f; c.draw(layer(A!, "A", { trans: { type: id, k: kk, role: "a" } })); c.draw(layer(B!, "B", { trans: { type: id, k: kk, role: "b" } })); }
+  else { const l = LOOKS.find((x) => x.id === id), set: Record<string, unknown> = {}; for (const [q, v] of Object.entries(l?.set || {})) set[q] = typeof v === "number" ? v * (0.3 + 0.7 * f) : v;
+    c.draw(layer(A!, "A", { color: { ...color0(), ...set } as LayerDraw["color"] })); }
+  c.present();
+}
 function drawOne(k: string): string {
   if (!comp) { const cv = document.createElement("canvas"); cv.width = W; cv.height = H; comp = new Compositor(cv); comp.resize(W, H); A = sample(false); B = sample(true); }
-  const c = comp; const [kind, id] = k.split(":");
-  c.time = 1.3; c.begin("#000000");
-  if (kind === "fx") c.draw(layer(A!, "A", { effects: [{ id: "t", type: id, enabled: true, params: BOX_EFFECTS.has(id) ? { amount: 1, x: 0.2, y: 0.2, w: 0.35, h: 0.45 } : { amount: Math.max(0.5, effectAmount(id)) } }] }));
-  else if (kind === "tr") { c.draw(layer(A!, "A", { trans: { type: id, k: 0.5, role: "a" } })); c.draw(layer(B!, "B", { trans: { type: id, k: 0.5, role: "b" } })); }
-  else { const l = LOOKS.find((x) => x.id === id); c.draw(layer(A!, "A", { color: { ...color0(), ...(l?.set || {}) } as LayerDraw["color"] })); }
-  c.present();
-  return (c.canvas as HTMLCanvasElement).toDataURL("image/jpeg", 0.82);
+  const strip = document.createElement("canvas"); strip.width = W * FRAMES; strip.height = H; const g = strip.getContext("2d")!;
+  for (let i = 0; i < FRAMES; i++) { frame(k, i); g.drawImage(comp.canvas as HTMLCanvasElement, i * W, 0, W, H); }
+  return strip.toDataURL("image/jpeg", 0.8);
 }
 function pump() {
   if (busy || !queue.length) return; busy = true;
   const idle = (cb: () => void) => ("requestIdleCallback" in window ? (window as unknown as { requestIdleCallback: (f: () => void, o?: object) => void }).requestIdleCallback(cb, { timeout: 300 }) : setTimeout(cb, 16));
   idle(() => {
     const t0 = performance.now();
-    while (queue.length && performance.now() - t0 < 12) {
+    while (queue.length && performance.now() - t0 < 14) {
       const k = queue.shift()!; let u = "";
       try { if (!failed) u = drawOne(k); } catch { failed = true; }
       cache.set(k, u); for (const f of waiting.get(k) || []) f(u); waiting.delete(k);
