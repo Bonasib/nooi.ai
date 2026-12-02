@@ -15,7 +15,8 @@ import { scriptCaptions } from "./Auto";
 import { ClonePanel, LipsRow, useClones } from "./Voice327";   // (v327) cloned voices · lips that follow the voice
 
 type V = { id: string; name: string; gender: string; age?: string; tone?: string; sample?: string };
-type Lib = { ready: boolean; voices: V[]; per900: number; staff: boolean };
+type DV = { id: string; name: string; nameAr: string; gender: string; age: string; dialect: string; sample: string | null };
+type Lib = { ready: boolean; voices: V[]; per900: number; staff: boolean; dialectVoices?: DV[] };
 const AR = /[؀-ۿ]/;
 // (v326) the Arabic dialect the words are written and spoken in — server lib/voice.js DIALECTS
 const DIALECTS = ["najdi", "hijazi", "gulf", "egy", "lev", "msa"];
@@ -38,8 +39,12 @@ export function AiVoice() {
   const { lines, who } = linesOf(text); const chars = lines.reduce((s, x) => s + x.text.length, 0);
   const cost = !lib ? 0 : chars ? Math.max(1, Math.ceil(chars / 900 * (lib.per900 || 0))) : 0;
   const speakers = Math.max(1, who.length);
+  const arab = AR.test(text) || (!text && lang === "ar"), dvs = arab && dia !== "msa" ? (lib?.dialectVoices || []).filter((x) => x.dialect === dia) : [];   // (v328)
   const hear = async (id: string) => {
-    if (!id) return; if (id.startsWith("cv_")) { audio.current?.pause(); setBusy("hear:" + id);   // (v327) a cloned voice
+    if (!id) return; if (id.startsWith("dz:")) { audio.current?.pause(); setBusy("hear:" + id);   // (v328) a native voice of the dialect (made once the first time)
+      try { const r = await api.req<{ url: string }>("/v1/voice/sample", { json: { d328: id } }); const el = new Audio(at(r.url)); audio.current = el; await el.play(); }
+      catch (e) { toast((lang === "ar" && (e as { errorAr?: string }).errorAr) || (e as Error).message, "warn"); } finally { setBusy(""); } return; }
+    if (id.startsWith("cv_")) { audio.current?.pause(); setBusy("hear:" + id);   // (v327) a cloned voice
       try { const r = await api.req<{ url: string }>(`/v1/voice/clones327/${id}/sample`, { json: { lang: AR.test(text) || lang === "ar" ? "ar" : "en" } }); const el = new Audio(at(r.url)); audio.current = el; await el.play(); }
       catch (e) { toast((lang === "ar" && (e as { errorAr?: string }).errorAr) || (e as Error).message, "warn"); } finally { setBusy(""); } return; } audio.current?.pause(); setBusy("hear:" + id);
     try { const r = await api.req<{ url: string }>("/v1/voice/sample", { json: { id, lang: AR.test(text) || lang === "ar" ? "ar" : "en", dialect: AR.test(text) || lang === "ar" ? dia : undefined } });
@@ -70,14 +75,15 @@ export function AiVoice() {
     {lib && Array.from({ length: speakers }, (_, i) => <div className="row vxr" key={i}>
       <span className="vxw">{who[i] || t("vx.voice")}</span>
       <select value={v[i] || ""} onChange={(e) => setV((o) => { const n = [...o]; n[i] = e.target.value; return n; })} data-testid={"vx-voice-" + i}>
-        <option value="">{t("vx.auto")}</option>
+        <option value="">{dvs.length ? t("vx.autoDia") : t("vx.auto")}</option>
+        {dvs.length > 0 && <optgroup label={t("vx.diaVoices")}>{dvs.map((x) => <option key={x.id} value={x.id}>{lang === "ar" ? x.nameAr : x.name} · {t("vx.g." + (x.gender === "female" ? "f" : "m"))}{x.age === "young" ? " · " + t("vx.young") : ""}</option>)}</optgroup>}
         {clones && clones.clones.length > 0 && <optgroup label={t("cl.title")}>{clones.clones.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</optgroup>}
         {lib.voices.map((x) => <option key={x.id} value={x.id}>{x.name} · {t("vx.g." + (x.gender === "female" ? "f" : x.gender === "male" ? "m" : "n"))}{x.tone ? " · " + t("vx.tone." + x.tone, { defaultValue: x.tone }) : ""}</option>)}
       </select>
       <Btn icon={busy === "hear:" + v[i] ? "pause" : "play"} ghost disabled={!v[i] || !!busy} label={t("vx.hear")} onClick={() => void hear(v[i])} testid={"vx-hear-" + i} />
     </div>)}
     {lib && (AR.test(text) || (!text && lang === "ar")) && <div className="row vxr"><span className="vxw">{t("vx.dialect")}</span>
-      <select value={dia} onChange={(e) => { setDia(e.target.value); localStorage.setItem("nooi.dia326", e.target.value); }} data-testid="vx-dialect">
+      <select value={dia} onChange={(e) => { setDia(e.target.value); localStorage.setItem("nooi.dia326", e.target.value); setV((o) => o.map((x) => (x.startsWith("dz:") ? "" : x))); }} data-testid="vx-dialect">
         {DIALECTS.map((d) => <option key={d} value={d}>{t("vx.d." + d)}</option>)}</select></div>}
     {lib && AR.test(text) && <p className="hint">{t("vx.dhint")}</p>}
     <p className="hint">{t("vx.hint")}</p>

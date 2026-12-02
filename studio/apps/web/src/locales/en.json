@@ -61,6 +61,7 @@
   "auto": "Auto"
  },
  "sub": {
+  "avatars": "AI avatars",
   "files": "Your files",
   "nooi": "Made on nooi",
   "effects": "Effects",
@@ -865,6 +866,19 @@
   "cancel": "Cancel"
  },
  "rp": {
+  "avatar": "An AI avatar",
+  "picture": "A picture",
+  "picAdd": "Add a picture",
+  "picChange": "Change the picture",
+  "picUp": "Sending…",
+  "picHint": "A product, an object or a person — it is put in exactly where the picked thing is, the same size, moving the same way.",
+  "picWords": "Optional: say what it is (e.g. my perfume bottle)",
+  "versions": "Versions",
+  "versionsHint": "{{n}} versions made at the same time — keep the one you like",
+  "goN": "Make {{n}} versions",
+  "makingN": "Making {{n}} versions…",
+  "doneN": "{{n}} versions are on the timeline — the first in place, the others above it to compare",
+  "tapPick": "Tap what to change",
   "hint": "Change a person (their face and look), a thing or a voice in the picked clip. It is looked at first; the price shows before anything is made; only the seconds the change is seen in are made again.",
   "pick": "Pick a video or picture clip on the timeline first.",
   "look": "Look at the clip",
@@ -1398,6 +1412,9 @@
   "wheelsHint": "Drag a dot towards a colour to tint the shadows, midtones or highlights; the slider under it makes that range brighter or darker. Double-click a wheel to reset it."
  },
  "vx": {
+  "autoDia": "Auto · a native voice of this dialect",
+  "diaVoices": "Native voices of this dialect",
+  "young": "young",
   "title": "AI voice-over",
   "ph": "Type what is said. Two people? Write each line as  Name: words",
   "voice": "Voice",
@@ -1453,5 +1470,6 @@
   "filled_other": "{{count}} clips fill the frame"
  },
   "lp": {"title": "Lips that follow the voice", "why": "A voice-over is a new sound over a video whose person says other words — the mouth only moves to it after the lip-sync step. Pick the voice-over (or make one), then Match the lips: the seconds of video under it are redrawn so the mouth says these words.", "noVideo": "There's no video of a person under this voice-over — put it over the shot whose lips should move.", "speed": "Set the video and the voice-over to normal speed first (1×).", "upload": "Sign in and save the project to your account so the video and the voice can go to the server.", "go": "Match the lips ({{s}} s)", "done": "Lips matched — the new shot is on the track above, for exactly the voice's time.", "fail": "The lip sync couldn't be made — nothing was charged.", "st": {"up": "Sending the video and the voice…", "send": "Starting the lip sync…", "wait": "Matching the lips… (a minute or two)"}},
-  "cl": {"title": "Your cloned voices", "new": "Clone a voice", "cancel": "Cancel", "off": "Voice cloning isn't connected on this site yet.", "how": "10 seconds to 5 minutes of ONE person speaking clearly, no music. The more natural the recording (a real conversation in the dialect), the more natural the clone sounds.", "name": "Name of the voice", "g": "Voice of a…", "file": "Upload a recording", "rec": "Record", "stop": "Stop · {{s}} s", "recorded": "Recorded · {{s}} s", "mic": "The microphone can't be used here.", "consent": "This is my voice, or the speaker agreed to have it cloned.", "make": "Clone the voice", "mine": "My voice", "done": "«{{n}}» is ready — it is picked for the voice-over.", "del": "Delete", "full": "Your plan keeps {{n}} cloned voice(s) — delete one to clone another."}
+  "cl": {"title": "Your cloned voices", "new": "Clone a voice", "cancel": "Cancel", "off": "Voice cloning isn't connected on this site yet.", "how": "10 seconds to 5 minutes of ONE person speaking clearly, no music. The more natural the recording (a real conversation in the dialect), the more natural the clone sounds.", "name": "Name of the voice", "g": "Voice of a…", "file": "Upload a recording", "rec": "Record", "stop": "Stop · {{s}} s", "recorded": "Recorded · {{s}} s", "mic": "The microphone can't be used here.", "consent": "This is my voice, or the speaker agreed to have it cloned.", "make": "Clone the voice", "mine": "My voice", "done": "«{{n}}» is ready — it is picked for the voice-over.", "del": "Delete", "full": "Your plan keeps {{n}} cloned voice(s) — delete one to clone another."},
+ "av": {"loading": "Loading the avatars…", "hint": "The site's AI avatars — each has a face and a voice. Pick one, type what it says and it talks on your video.", "gatos": "The Gatos", "people": "Ready avatars", "say": "What it says", "sayPh": "Type the words… (Arabic is spoken in the dialect you pick)", "where": "Where", "corner": "In a corner", "full": "Full frame", "talk": "Make it talk", "talkVo": "Say the picked voice-over ({{s}} s)", "voHint": "Tip: pick a voice-over on the timeline and the avatar can say it with its lips.", "pic": "Put its picture on the timeline", "talks": "talking", "words": "Type what the avatar says", "upload": "Couldn't send the voice-over", "fail": "The talking avatar couldn't be made — nothing was charged", "done": "{{name}} is talking on your video", "st": {"up": "Sending the voice…", "voice": "Making the voice…", "face": "Moving the lips… (1–3 min)", "place": "Placing it…"}}
 }
