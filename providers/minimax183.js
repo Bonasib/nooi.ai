@@ -77,9 +77,12 @@ export const mmSpeech183 = () => ({ name: "MiniMax Speech", configured: configur
     const c = mmCfg(), text = String(p.prompt || "").trim().slice(0, 9500); if (!text) throw Object.assign(new Error("Nothing to say"), { code: 400 });
     if (!(mmState183().voices || []).length && Date.now() - (+mmState183().vtry327 || 0) > 6e5) { mmState183().vtry327 = Date.now(); try { await mmCheck183(); } catch {} }   // (v327: the native voices of the language, not the English fallback — read once, free)
     const lang = mmLang183(p.meta, text), emo = EMOTION[String(p.meta?.tone || "").toLowerCase()], speed = Math.min(2, Math.max(.5, +p.meta?.speed || 1));
-    const d = await call("/v1/t2a_v2", { model: c.speechModel, text: mmText327(p.meta?.raw327 || text, c.speechModel).slice(0, 9800), stream: false, language_boost: lang,
-      voice_setting: { voice_id: mmVoice183(p.meta, lang), speed, vol: 1, pitch: 0, ...(emo ? { emotion: emo } : {}) },
+    const t2a = (vid) => call("/v1/t2a_v2", { model: c.speechModel, text: mmText327(p.meta?.raw327 || text, c.speechModel).slice(0, 9800), stream: false, language_boost: lang,
+      voice_setting: { voice_id: vid, speed, vol: 1, pitch: 0, ...(emo ? { emotion: emo } : {}) },
       audio_setting: { sample_rate: 32000, bitrate: 128000, format: "mp3", channel: 1 } });
+    let d; try { d = await t2a(mmVoice183(p.meta, lang)); }
+    catch (e) { if (!p.meta?.d328 || e.mmCode !== 2054) throw e;   // (v328) a designed dialect voice MiniMax no longer has → designed again once
+      const { designed328 } = await import("../lib/saudi328.js"); d = await t2a((await designed328(p.meta.d328, true)).id); }
     const a = d.data && d.data.audio; if (!a) throw new Error("MiniMax gave no voice back");
     return { done: true, url: await keep(a, ".mp3") };
   },
@@ -280,3 +283,13 @@ export async function mmClone327(file, voiceId) {
   return voiceId;
 }
 export async function mmDropVoice327(id) { try { await call("/v1/delete_voice", { voice_type: "voice_cloning", voice_id: id }, 20000); } catch {} }
+
+// v328: a voice designed from a description (MiniMax Voice Design, POST /v1/voice_design {prompt, preview_text} → voice_id +
+// trial_audio as hex; platform.minimax.io/docs/api-reference/voice-design-design). Used for voices that sound like a native
+// speaker of a dialect (a Riyadh man speaking Najdi…), which the general library voices don't. The preview costs about $30 per
+// 1M characters on the owner's MiniMax balance; the voice id is then spoken with t2a_v2 like any other.
+export async function mmDesign328(prompt, preview) {
+  const d = await call("/v1/voice_design", { prompt: String(prompt).slice(0, 1000), preview_text: String(preview).slice(0, 500) }, 120000);
+  if (!d.voice_id) throw new Error("MiniMax designed no voice");
+  return { id: String(d.voice_id), sample: d.trial_audio ? await keep(d.trial_audio, ".mp3") : null };
+}

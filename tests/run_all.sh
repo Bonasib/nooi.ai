@@ -307,3 +307,4 @@ echo "▶ v325: green-screen keyer, Remove blur, a clip that follows a tracked h
 echo "▶ v326: the AI voice-over speaks Arabic in a chosen dialect — Saudi Najdi by default; the words rewritten, spoken and captioned in it (EN computer + AR phone)"; python3 tests/v326.py
 echo "▶ v326: the text AI keeps working when NVIDIA retires its model — swapped for a live one from NVIDIA's list, else MiniMax's text AI"; node tests/v326_textai.mjs
 echo "▶ v327: lips that follow a voice-over · a cloned voice (MiniMax, consent, plan limits) · MiniMax pauses, sounds and native Arabic voices (EN computer + AR phone)"; python3 tests/v327.py
+echo "▶ v328: native-sounding dialect voices (MiniMax Voice Design) · Najdi words kept Najdi · AI avatars in the studio · Replace: tap on the picture, an avatar, a picture, 1–3 versions (EN computer + AR phone)"; python3 tests/v328.py

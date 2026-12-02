@@ -1,5 +1,6 @@
 // The rail and its panels: Media (the library), Audio, Text, Captions, Effects (+ transitions), Color, AI.
 import { AiVoice } from "./Voice297";
+import { AvatarsPanel } from "./Avatars328";   // (v328) the AI avatars
 import { useTranslation } from "react-i18next";
 import { CodeMusic } from "./Music";
 import { useEffect, useRef, useState } from "react";
@@ -185,10 +186,10 @@ function TextPanel() {
 
 // ---------------- Effects (+ transitions): see one on the preview by pointing at it; tap to add
 // Audio: music & voice · sound effects;  Text: text · stickers & graphics · logo
-function AudioTabs() { const sub = useUI((s) => s.sub.audio) || "audio"; return (<><Sub rail="audio" tabs={["audio", "sfx"]} />{sub === "sfx" ? <SfxPanel /> : <AudioPanel />}</>); }
+function AudioTabs() { const sub = useUI((s) => s.sub.audio) || "audio"; return (<><Sub rail="audio" tabs={["audio", "avatars", "sfx"]} />{sub === "sfx" ? <SfxPanel /> : sub === "avatars" ? <AvatarsPanel /> : <AudioPanel />}</>); }
 function TitleTabs() { const sub = useUI((s) => s.sub.titles) || "text"; return (<><Sub rail="titles" tabs={["text", "mgfx", "captions"]} />{sub === "captions" ? <CaptionsPanel /> : sub === "mgfx" ? <MotionGallery /> : <TextPanel />}</>); }
 function StickerTabs() { const sub = useUI((s) => s.sub.stickers) || "stickers"; return (<><Sub rail="stickers" tabs={["stickers", "logo"]} />{sub === "logo" ? <LogoPanel /> : <StickersPanel />}</>); }
-function StockTabs() { const sub = useUI((s) => s.sub.stock) || "aigen"; return (<><Sub rail="stock" tabs={["aigen", "recast", "extend", "restyle", "replace", "background", "aitools"]} />{sub === "aitools" ? <AIPanel /> : sub === "recast" ? <RecastPanel /> : sub === "extend" ? <ExtendPanel /> : sub === "restyle" ? <RestylePanel /> : sub === "replace" ? <ReplacePanel /> : sub === "background" ? <BackdropPanel /> : <AiGenPanel />}</>); }
+function StockTabs() { const sub = useUI((s) => s.sub.stock) || "aigen"; return (<><Sub rail="stock" tabs={["aigen", "avatars", "recast", "extend", "restyle", "replace", "background", "aitools"]} />{sub === "avatars" ? <AvatarsPanel /> : sub === "aitools" ? <AIPanel /> : sub === "recast" ? <RecastPanel /> : sub === "extend" ? <ExtendPanel /> : sub === "restyle" ? <RestylePanel /> : sub === "replace" ? <ReplacePanel /> : sub === "background" ? <BackdropPanel /> : <AiGenPanel />}</>); }
 function EffectsPanel() {
   const { t } = useTranslation(); const sub = useUI((s) => s.sub.effects) || "effects"; const lang = useUI((s) => s.lang);
   const hover = (id: string | null) => ui.set({ preview: id });

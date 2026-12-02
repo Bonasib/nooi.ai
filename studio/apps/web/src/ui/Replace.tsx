@@ -16,6 +16,8 @@ import { assetFromJob, serverPath, urlOf } from "../media/library";
 import * as A from "../actions";
 import { at } from "../site";
 import { ensureOnServer, waitJob } from "./AIPanel";
+import { useCast } from "./Avatars328";   // (v328) the site's AI avatars as replacements
+import { frameOf } from "./Restyle";
 import { VOICES231, charsNow, type Char } from "./Mentions";
 
 interface Item { id: string; kind: string; name: string; en?: string; where?: string; thumb?: string | null; face?: string | null; at?: number | null }
@@ -49,24 +51,59 @@ function useRun(picked: ReturnType<typeof usePicked>, body: () => Record<string,
   useEffect(() => { const b = body(); setCost(null); setWhy(""); if (!b) return; let live = true; const tm = setTimeout(() => {
     api.req<{ total: number; ready?: boolean }>("/v1/replace136/quote", { json: b }).then((q) => { if (!live) return; setCost(q.total); if (q.ready === false) setWhy(t("rp.notReady")); })
       .catch((e: { message?: string; errorAr?: string }) => live && setWhy((lang === "ar" && e.errorAr) || e.message || "")); }, 350); return () => { live = false; clearTimeout(tm); }; }, deps);
-  const go = async (title: string, mode: "replace" | "above") => {
+  // (v328) n versions made at the same time: the first in the place picked, the others on tracks above it to compare (keep the best, delete the rest)
+  const go = async (title: string, mode: "replace" | "above", n = 1) => {
     const b = body(); if (!b || !picked) return;
-    try { setBusy({ step: t("rp.starting"), k: 0.05 }); const j = await api.startJob({ kind: picked.asset.kind === "image" ? "image" : "video", title, meta: { replace136: b } });
-      const r = await waitJob(j.id, (x) => setBusy({ step: t("rp.making"), k: 0.1 + 0.85 * (x.progress || 0.1) })); if (r.status !== "done") throw new Error(r.error || t("ai.failed"));
-      if (!place(picked.clip.id, r, title, mode)) throw new Error(t("ai.failed")); setBusy(null); toast(t("rp.done"), "ok"); api.refresh();
+    try { setBusy({ step: t("rp.starting"), k: 0.05 }); const prog: number[] = Array(n).fill(0.1);
+      const jobs = await Promise.all(Array.from({ length: n }, (_, i) => api.startJob({ kind: picked.asset.kind === "image" ? "image" : "video", title: n > 1 ? `${title} · ${i + 1}` : title, meta: { replace136: b, ...(n > 1 ? { version328: i + 1 } : {}) } })));
+      const res = await Promise.all(jobs.map((j, i) => waitJob(j.id, (x) => { prog[i] = x.progress || 0.1; setBusy({ step: n > 1 ? t("rp.makingN", { n }) : t("rp.making"), k: 0.1 + 0.85 * Math.min(...prog) }); })));
+      const ok = res.filter((r) => r.status === "done"); if (!ok.length) throw new Error(res[0].error || t("ai.failed"));
+      ok.forEach((r, i) => { place(picked.clip.id, r, n > 1 ? `${title} · ${i + 1}` : title, i === 0 ? mode : "above"); });
+      setBusy(null); toast(n > 1 ? t("rp.doneN", { n: ok.length }) : t("rp.done"), "ok"); api.refresh();
     } catch (e) { setBusy(null); const er = e as { message?: string; errorAr?: string }; toast((lang === "ar" && er.errorAr) || er.message || t("ai.failed"), "warn"); }
   };
   return { cost, why, busy, go };
+}
+
+// (v328) tap what to change on the picture itself: the frame where the picked thing is clearest, every thing the analysis found
+// outlined with its name; a tap picks it (the same as picking its tile)
+type Boxed = Item & { box?: number[] | null };
+function PickFrame({ clip, kind, items, sel, onPick }: { clip: MediaClip; kind: string; items: Boxed[]; sel: string; onPick: (id: string) => void }) {
+  const { t } = useTranslation(); const [src, setSrc] = useState<string | null>(null); const boxed = items.filter((i) => Array.isArray(i.box) && i.box.length >= 4);
+  const cur = boxed.find((i) => i.id === sel) || boxed[0]; const at0 = cur && cur.at != null ? cur.at : clip.in + 0.05;
+  useEffect(() => { let on = true, u: string | null = null;
+    (async () => { try { if (kind === "image") { const a = editor.project.assets[clip.asset]; const x = a && await urlOf(a, false); if (on && x) setSrc(x); return; }
+      const b = await frameOf(clip, at0); u = URL.createObjectURL(b); if (on) setSrc(u); } catch { if (on) setSrc(null); } })();
+    return () => { on = false; if (u) URL.revokeObjectURL(u); }; }, [clip.id, Math.round(at0 * 10)]);
+  if (!boxed.length || !src) return null;
+  return <div data-testid="rp-frame"><span className="ns-lbl">{t("rp.tapPick")}</span>
+    <div className="rpfr"><img src={src} alt="" />{boxed.map((i) => { const [x, y, w, h] = i.box as number[]; return <button key={i.id} type="button" className={"rpbx" + (sel === i.id ? " on" : "")} aria-pressed={sel === i.id}
+      style={{ left: x * 100 + "%", top: y * 100 + "%", width: w * 100 + "%", height: h * 100 + "%" }} onClick={() => onPick(i.id)} data-testid={"rpb-" + i.id}><span dir="auto">{i.name}</span></button>; })}</div></div>;
+}
+// (v328) a few ready replacements for the kind of thing picked
+function ideasFor(kind: string | undefined, what: string, lang: string): string[] {
+  const ar = lang === "ar", w = what.toLowerCase();
+  if (kind === "person") return ar ? ["امرأة أنيقة ببدلة عمل", "شاب سعودي بثوب أبيض وشماغ", "رجل كبير في السن بلحية بيضاء", "طفلة صغيرة بفستان أصفر", "روبوت لامع على شكل إنسان"]
+    : ["an elegant woman in a business suit", "a young Saudi man in a white thobe and shemagh", "an old man with a white beard", "a little girl in a yellow dress", "a shiny humanoid robot"];
+  if (/car|vehicle|سيار/.test(w)) return ar ? ["سيارة رياضية حمراء", "سيارة كلاسيكية قديمة", "سيارة كهربائية بيضاء حديثة", "شاحنة صغيرة"] : ["a red sports car", "a classic vintage car", "a modern white electric car", "a small pickup truck"];
+  if (/cup|mug|bottle|كوب|زجاج|فنجان/.test(w)) return ar ? ["فنجان قهوة عربية", "علبة مشروب غازي", "كوب قهوة مثلّجة", "قارورة عطر فاخرة"] : ["an Arabic coffee cup", "a soda can", "an iced coffee cup", "a luxury perfume bottle"];
+  if (/phone|laptop|هاتف|جوال|حاسوب/.test(w)) return ar ? ["هاتف ذكي حديث", "جهاز لوحي", "ساعة ذكية", "كاميرا قديمة"] : ["a modern smartphone", "a tablet", "a smartwatch", "a vintage camera"];
+  if (kind === "place" || /sky|wall|background|سماء|جدار|خلفية/.test(w)) return ar ? ["سماء غروب برتقالية", "جدار من الطوب الأحمر", "خلفية بيضاء نظيفة", "شاطئ استوائي"] : ["an orange sunset sky", "a red brick wall", "a clean white backdrop", "a tropical beach"];
+  if (kind === "text" || /sign|logo|text|لافتة|شعار|نص/.test(w)) return ar ? ["شعار علامتي التجارية", "لافتة مكتوب عليها «تخفيضات»", "لافتة نيون"] : ["my brand's logo", "a sign that says “SALE”", "a neon sign"];
+  return ar ? ["نسخة ذهبية منه", "نفس الشيء بلون أحمر", "نسخة خشبية", "نبتة خضراء في أصيص"] : ["a golden version of it", "the same thing in red", "a wooden version", "a green plant in a pot"];
 }
 
 // ---------------- a person, a face, a look, a voice
 export function ReplacePanel() { return <Gate><ReplaceInner /></Gate>; }
 function ReplaceInner() {
   const { t } = useTranslation(); const lang = useUI((s) => s.lang); const picked = usePicked(); const me = useMe();
-  const [scan, setScan] = useState<Scan | null>(null); const [looking, setLooking] = useState(false); const [sel, setSel] = useState<string>(""); const [mode, setMode] = useState<"char" | "words" | "remove">("char");
+  const [scan, setScan] = useState<Scan | null>(null); const [looking, setLooking] = useState(false); const [sel, setSel] = useState<string>(""); const [mode, setMode] = useState<"char" | "avatar" | "pic" | "words" | "remove">("char");
+  const cast = useCast(); const [avId, setAvId] = useState(""); const [up, setUp] = useState<{ pic?: string; busy?: boolean; name?: string }>({}); const [nVer, setNVer] = useState<"1" | "2" | "3">("1");   // (v328)
   const [to, setTo] = useState(""); const [char, setChar] = useState<string>(""); const [voice, setVoice] = useState("woman"); const [say, setSay] = useState(""); const [pic, setPic] = useState<string | undefined>(); const [placeAt, setPlaceAt] = useState<"replace" | "above">("replace");
   const chars = charsNow(); const ch = chars.find((c) => c.id === char); const [faces, setFaces] = useState<Record<string, NewFace>>({});
-  useEffect(() => { setScan(null); setSel(""); setFaces({}); }, [picked?.clip.id]);
+  useEffect(() => { setScan(null); setSel(""); setFaces({}); setUp({}); }, [picked?.clip.id]);
+  const upPic = async (file?: File) => { if (!file) return; setUp({ busy: true, name: file.name }); try { setUp({ pic: rel(await api.upload(file, file.name || "picture.jpg")), name: file.name }); } catch { setUp({}); toast(t("rp.upload"), "warn"); } };
+  const av = cast?.find((x) => x.id === avId) || null;
   const faceSet = (id: string, f: NewFace | null) => setFaces((o) => { const n = { ...o }; if (f) n[id] = f; else delete n[id]; return n; });
   const facePhoto = async (id: string, file?: File) => { if (!file) return; faceSet(id, { busy: true }); try { faceSet(id, { pic: rel(await api.upload(file, file.name || "face.jpg")) }); } catch { faceSet(id, null); toast(t("rp.upload"), "warn"); } };
   const faceChar = async (id: string, cid: string) => { const c = chars.find((x) => x.id === cid); if (!c) return faceSet(id, null); faceSet(id, { char: cid, busy: true }); const u = await charPic(c); if (u) faceSet(id, { char: cid, pic: u }); else { faceSet(id, null); toast(t("rp.upload"), "warn"); } };
@@ -80,16 +117,19 @@ function ReplaceInner() {
   const change = (): Change | null => { if (!sel) return null; if (mode === "remove") return { id: sel, remove: true };
     if (isSound) return { id: sel, voice, ...(say.trim() ? { say: say.trim() } : {}) };
     if (mode === "char") return ch ? { id: sel, char: { name: ch.name, look: ch.look || "" }, ...(pic ? { pic } : {}) } : null;
+    if (mode === "avatar") return av && av.face ? { id: sel, char: { name: av.name[0], look: av.who + ", wearing " + av.outfit }, pic: rel(av.face) } : null;   // (v328) one of the site's AI avatars
+    if (mode === "pic") return up.pic ? { id: sel, pic: up.pic, ...(to.trim() ? { to: to.trim() } : {}) } : null;   // (v328) a picture: a product, an object, a person
     return to.trim() ? { id: sel, to: to.trim() } : null; };
   const faceList = (): Change[] => Object.entries(faces).filter(([, f]) => f.pic && !f.busy).map(([id, f]) => { const c = f.char ? chars.find((x) => x.id === f.char) : undefined; return { id, face: true, pic: f.pic, ...(c ? { char: { name: c.name, look: c.look || "" } } : {}) }; });
   const body = () => { const c = change(), fl = faceList(), all = [...fl, ...(c && !faces[c.id] ? [c] : [])]; return scan && all.length ? { ...(scan.job ? { job: scan.job } : { src: scan.src }), changes: all, lang } : null; };
-  const run = useRun(picked, body, [scan?.src, sel, mode, to, char, voice, say, pic, JSON.stringify(faces)]);
-  const maxFaces = scan?.image ? 3 : 6, nFaces = faceList().length;
+  const run = useRun(picked, body, [scan?.src, sel, mode, to, char, voice, say, pic, JSON.stringify(faces), avId, up.pic]);
+  const maxFaces = scan?.image ? 3 : 6, nFaces = faceList().length, nv = mode === "remove" || isSound ? 1 : +nVer;
   const people = (scan?.items || []).filter((i) => i.kind === "person"), things = (scan?.items || []).filter((i) => i.kind !== "person"), speech = (scan?.sounds || []).filter((s) => s.kind === "speech" || s.kind === "music");
   return (<div className="rp" data-testid="replace-panel">
     <p className="hint">{t("rp.hint")}</p>
     {!picked ? <p className="hint warnline">{t("rp.pick")}</p> : !scan ? <Btn icon="search" primary disabled={looking} onClick={() => void look()} testid="rp-look">{looking ? t("rp.looking") : t("rp.look")}</Btn> : <>
       {scan.failed && <p className="hint warnline">{t("rp.basic")}</p>}
+      <PickFrame clip={picked.clip} kind={picked.asset.kind} items={scan.items || []} sel={sel} onPick={(id) => { setSel(id); setMode((m) => (m === "remove" ? "char" : m)); }} />
       {people.some((i) => i.face) && <div data-testid="rp-faces"><span className="ns-lbl">{t("rp.faces")}</span><p className="hint">{t("rp.facesHint")}</p>
         <div className="rpfaces">{people.filter((i) => i.face).map((i) => { const f = faces[i.id], c = f?.char ? chars.find((x) => x.id === f.char) : undefined; return <div key={i.id} className={"rpface" + (f ? " on" : "")} data-testid={"rpf-" + i.id}>
           <div className="rpfp"><img src={at(i.face!)} alt="" />{f && <><span className="rpfar"><Icon name="chevron" size={14} /></span>{f.pic ? <img src={at(f.pic)} alt="" /> : <span className="rpph"><Icon name="image" size={14} /></span>}</>}</div>
@@ -116,17 +156,26 @@ function ReplaceInner() {
           <label className="ns-field"><span>{t("rp.say")}</span><textarea className="ns-input" rows={2} dir="auto" value={say} onChange={(e) => setSay(e.target.value)} placeholder={t("rp.sayPh")} /></label>
           <Btn ghost icon="trash" pressed={mode === "remove"} onClick={() => setMode(mode === "remove" ? "char" : "remove")}>{t("rp.removeSound")}</Btn>
         </> : <>
-          <Seg label={t("rp.with")} value={mode} onChange={setMode} options={[{ v: "char", label: t("rp.char") }, { v: "words", label: t("rp.words") }, { v: "remove", label: t("rp.remove") }]} />
+          <Seg label={t("rp.with")} value={mode} onChange={setMode} options={[{ v: "char", label: t("rp.char") }, { v: "avatar", label: t("rp.avatar") }, { v: "pic", label: t("rp.picture") }, { v: "words", label: t("rp.words") }, { v: "remove", label: t("rp.remove") }]} />
+          {mode === "avatar" && (cast && cast.length ? <div className="rpgrid av328g">{cast.map((a) => <button key={a.id} type="button" className="ns-tile rpt" aria-pressed={avId === a.id} title={a.who} onClick={() => setAvId(a.id)} data-testid={"rpa-" + a.id}>
+            {a.thumb ? <img src={at(a.thumb)} alt="" loading="lazy" /> : <span className="rpph"><Icon name="users" size={18} /></span>}<span dir="auto">{lang === "ar" ? a.name[1] : a.name[0]}</span></button>)}</div> : <p className="hint">{t("av.loading")}</p>)}
+          {mode === "pic" && <div className="rpup">
+            <label className="ns-btn" data-testid="rp-pic-lbl"><Icon name="upload" size={16} />{up.busy ? t("rp.picUp") : up.pic ? t("rp.picChange") : t("rp.picAdd")}<input type="file" accept="image/*" hidden onChange={(e) => { void upPic(e.target.files?.[0]); e.target.value = ""; }} data-testid="rp-pic" /></label>
+            {up.pic && <img className="rpupi" src={at(up.pic)} alt="" />}
+            <p className="hint">{t("rp.picHint")}</p>
+            <textarea className="ns-input" rows={2} dir="auto" value={to} onChange={(e) => setTo(e.target.value)} placeholder={t("rp.picWords")} data-testid="rp-pic-to" /></div>}
           {mode === "char" && (chars.length ? <div className="rpgrid">{chars.map((c) => <button key={c.id} type="button" className="ns-tile rpt" aria-pressed={char === c.id} onClick={() => setChar(c.id)} data-testid={"rpc-" + c.name}>
             {c.photo ? <img src={c.photo} alt="" /> : <span className="rpph"><Icon name="users" size={18} /></span>}<span dir="auto">@{c.name}</span></button>)}</div>
             : <p className="hint">{t("rp.noChars")} <a href={at("/?view=chars")}>{t("mn.sitechars")}</a></p>)}
-          {mode === "words" && <textarea className="ns-input" rows={2} dir="auto" value={to} onChange={(e) => setTo(e.target.value)} placeholder={t("rp.toPh")} data-testid="rp-to" />}
+          {mode === "words" && <><textarea className="ns-input" rows={2} dir="auto" value={to} onChange={(e) => setTo(e.target.value)} placeholder={t("rp.toPh")} data-testid="rp-to" />
+            <div className="rpideas">{ideasFor(item?.kind, item?.en || item?.name || "", lang).map((x) => <button key={x} type="button" className="ns-chip" dir="auto" onClick={() => setTo(x)}>{x}</button>)}</div></>}
           {item?.where && <p className="hint" dir="auto">{item.en || item.name} · {item.where}</p>}
         </>}
         <Seg label={t("rs2.place")} value={placeAt} onChange={setPlaceAt} options={[{ v: "replace", label: t("rs2.replace") }, { v: "above", label: t("rs2.above") }]} />
-        <p className="hint" data-testid="rp-price">{run.why ? run.why : run.cost == null ? t("rs2.pricing") : run.cost === 0 ? t("ai.free") : t("ai.credits", { n: run.cost })}</p>
+        {mode !== "remove" && !isSound && <Seg label={t("rp.versions")} value={nVer} onChange={setNVer} options={[{ v: "1", label: "1" }, { v: "2", label: "2" }, { v: "3", label: "3" }]} />}
+        <p className="hint" data-testid="rp-price">{run.why ? run.why : run.cost == null ? t("rs2.pricing") : run.cost === 0 ? t("ai.free") : t("ai.credits", { n: run.cost * nv })}{nv > 1 && run.cost ? " · " + t("rp.versionsHint", { n: nv }) : ""}</p>
         {run.busy ? <div className="aibusy" role="status"><span>{run.busy.step}</span><i style={{ width: Math.round(run.busy.k * 100) + "%" }} /></div>
-          : <Btn icon="sparkle" primary disabled={run.cost == null || !!run.why || (!me.free && me.credits != null && run.cost > me.credits)} onClick={() => void run.go(picked.asset.name + " · " + t("rp.replaced"), placeAt)} testid="rp-go">{t("rp.go")}{run.cost ? " · " + t("ai.credits", { n: run.cost }) : ""}</Btn>}
+          : <Btn icon="sparkle" primary disabled={run.cost == null || !!run.why || (!me.free && me.credits != null && run.cost > me.credits)} onClick={() => void run.go(picked.asset.name + " · " + t("rp.replaced"), placeAt, nv)} testid="rp-go">{nv > 1 ? t("rp.goN", { n: nv }) : t("rp.go")}{run.cost ? " · " + t("ai.credits", { n: run.cost * nv }) : ""}</Btn>}
       </div>}
     </>}
   </div>);
