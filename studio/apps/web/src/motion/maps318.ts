@@ -130,8 +130,9 @@ function drawMap(m: MCtx, view: (t: number) => [number, number, number], marks: 
     const borders = ease.easeOut(cl((m.t - 0.15) / 1.2));
     for (const c of DATA) {
       const hi = hiCountries.includes(c.name); x.fillStyle = hi ? S.hi : S.land;
-      for (const pl of c.polys) { if (pl.b[2] < lon0 || pl.b[0] > lon1 || pl.b[3] < lat0 || pl.b[1] > lat1) continue;
-        x.beginPath(); for (let i = 0; i < pl.n; i++) { const q = P(pl.xs[i], pl.ys[i]); if (i) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); } x.closePath(); x.fill();
+      // (v319) the world repeats across the date line: a view over the Pacific shows Asia on its left and the Americas on its right
+      for (const pl of c.polys) for (const o of [-360, 0, 360]) { if (pl.b[2] + o < lon0 || pl.b[0] + o > lon1 || pl.b[3] < lat0 || pl.b[1] > lat1) continue;
+        x.beginPath(); for (let i = 0; i < pl.n; i++) { const q = P(pl.xs[i] + o, pl.ys[i]); if (i) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); } x.closePath(); x.fill();
         if (borders > 0) { x.save(); x.globalAlpha = k * borders * (hi ? 1 : 0.75); x.strokeStyle = S.ink; x.lineWidth = Math.max(1, u * (hi ? 0.0035 : 0.002)); x.setLineDash(hi ? [] : [u * 0.008, u * 0.006]); x.stroke(); x.restore(); } }
     }
   }
@@ -162,11 +163,14 @@ export const MAPS318: Template[] = [
   { id: "mp-route", en: "Map · route between places", ar: "خريطة · مسار بين مكانين", group: "maps", dur: 6, fields: [T("from", "text", "From", "من", ["Shanghai", "شنغهاي"]), T("to", "text", "To", "إلى", ["Riyadh", "الرياض"]), T("note", "text", "Note", "ملاحظة", ["", ""]), STYLE_F(), BG({ def: "#d7261e" })], draw(m0) {
     const m = fit318(m0, 6), A = place318(m.p.from) || { en: "?", ar: "", lon: 0, lat: 20, country: "", kind: "city" as const }, B = place318(m.p.to) || { en: "?", ar: "", lon: 40, lat: 25, country: "", kind: "city" as const };
     const path = arc([A.lon, A.lat], [B.lon, B.lat], 96), lons = path.map((p) => p[0]), lats = path.map((p) => p[1]);
-    const cx = (Math.min(...lons) + Math.max(...lons)) / 2, cy = (Math.min(...lats) + Math.max(...lats)) / 2, near = Math.max(8, (Math.max(...lons) - Math.min(...lons)) * 1.5, (Math.max(...lats) - Math.min(...lats)) * 2.2) * (m.W > m.H ? 1 : 1.6);
-    const view = (t: number): [number, number, number] => { const a = smooth(cl(t / 1.4)), z = near * (0.92 - 0.06 * cl((t - 1.4) / (m.dur - 1.4))); return [cx, cy, Math.exp(Math.log(Math.min(320, near * 3.2)) * (1 - a) + Math.log(z) * a)]; };
+    const cx = (Math.min(...lons) + Math.max(...lons)) / 2, cy = (Math.min(...lats) + Math.max(...lats)) / 2;
+    // (v319) the camera ends with the whole route in the frame, in a tall frame too: the span that fits its width and its height, with room for the names
+    const kx0 = Math.cos(Math.max(-70, Math.min(70, cy)) * rad), L = Math.max(m.W, m.H), dLon = Math.max(...lons) - Math.min(...lons), dLat = Math.max(...lats) - Math.min(...lats);
+    const near = Math.max(8, (dLon * kx0 * L) / (m.W * 0.72), (dLat * L) / (m.H * 0.55));
+    const view = (t: number): [number, number, number] => { const a = smooth(cl(t / 1.4)), z = near * (0.92 - 0.06 * cl((t - 1.4) / (m.dur - 1.4))); return [cx, cy, Math.exp(Math.log(Math.min(360, Math.max(near * 1.05, near * 3.2))) * (1 - a) + Math.log(z) * a)]; };
     drawMap(m, view, (P, S, k) => {
       const x = m.ctx, u = m.u, grow = ease.easeInOut(cl((m.t - 1.1) / 1.9)), n = Math.max(1, Math.round(grow * (path.length - 1)));
-      const pa = P(A.lon, A.lat), pb = P(B.lon, B.lat);
+      const pa = P(path[0][0], path[0][1]), pb = P(path[path.length - 1][0], path[path.length - 1][1]);   // (v319) the route's own ends (past the date line too)
       x.save(); x.globalAlpha = k; x.fillStyle = m.p.accent; for (const p of [pa]) { x.beginPath(); x.arc(p[0], p[1], u * 0.011, 0, 7); x.fill(); }
       if (m.t > 1.1) { x.strokeStyle = m.p.accent; x.lineWidth = u * 0.0075; x.lineCap = "round"; x.setLineDash([u * 0.022, u * 0.014]); x.lineDashOffset = -m.t * u * 0.04; x.beginPath();
         for (let i = 0; i <= n; i++) { const q = P(path[i][0], path[i][1]); if (i) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); } x.stroke(); x.setLineDash([]);

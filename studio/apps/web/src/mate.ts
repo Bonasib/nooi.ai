@@ -9,7 +9,7 @@ import { SFX, sfxFile } from "./media/sfx";
 import { templateOf } from "./motion/templates";
 import { placesIn318 } from "./motion/maps318";
 
-export interface Card { title: string; detail?: string; run: () => void | Promise<void>; /** (v313) runs after the cards that change the video's length ("Do all") */ late?: boolean }
+export interface Card { title: string; detail?: string; run: () => void | Promise<void>; /** (v313) runs after the cards that change the video's length ("Do all") */ late?: boolean | number }
 const num = (s: string, d: number) => { const m = /(\d+(?:[.,]\d+)?)/.exec(s); return m ? +m[1].replace(",", ".") : d; };
 const esc317 = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // (v317) a Latin word matches from a word start only ("grain" isn't "rain", "rewind" isn't "wind", "unmute" isn't "mute"); Arabic as before
@@ -82,8 +82,13 @@ export function understandAll(text: string, t: T): { cards: Card[]; missed: stri
   VOX318 = { track: /\btrack|tracking|follows? the (?:subject|person)|تتب[عّ]|يتب[عّ]|تعق[بّ]/i.test(text), which: null, subj: null,   // (v318)
     border: BORDER318.test(text), shadow: SHADOW318.test(text), parallax: PARA318.test(text), sounds: SOUNDS318.test(text) };
   CLAIM318.clear();
+  // (v319) a vertical video from wide footage fills the frame (the person kept in the picture) — unless blurred bars were asked for
+  FIT319 = /\bvertical\b|portrait|9[:/]16|\breels?\b|tiktok|\bshorts?\b|عمودي|طولي|ريلز|تيك ?توك|شورتس/i.test(text) && !/blurr?(?:ed|y)? background|black bars|fill the frame|خلفية ضبابية|خلفية مموهة|الأشرطة السوداء|الاشرطة السوداء|املأ الإطار|املأ الاطار/i.test(text);
   const parts = steps285(text);
-  for (const part of parts.length ? parts : [text]) { const got = understandOne(part, t); if (!got.length) missed.push(part); for (const c of got) if (!seen.has(c.title)) { seen.add(c.title); out.push(c); } }
+  for (const part of parts.length ? parts : [text]) { let got = understandOne(part, t);
+    // (v319) "and the sound effects" alone: the pieces bring their own sounds (VOX318.sounds); with none, a whoosh on every cut
+    if (!got.length && SOUNDS318.test(part) && part.replace(SOUNDS318, "").replace(/[\s,.،و]|and|with|add|أضف|اضف|مع/gi, "").length < 4) got = [{ title: t("mate.sounds319"), late: 3, run: async () => { if (!editor.project.tracks.some((x) => x.kind === "audio" && x.clips.some((c) => c.type === "media" && /^sfx-/.test(editor.project.assets[(c as MediaClip).asset]?.name || "")))) await cutSounds(); } }];
+    if (!got.length) missed.push(part); for (const c of got) if (!seen.has(c.title)) { seen.add(c.title); out.push(c); } }
   return { cards: out, missed };
 }
 // (v305) "2 seconds" / "ثانيتين" / "ثلاث ثوان" → seconds
@@ -374,6 +379,12 @@ const JOHNNY318 = /johnny ?harris|جوني ?هاريس|جوني ?هارس/i;
 /** (v318) a sound at a moment, only when the sentence asks for the sounds (or a style that has them) */
 async function snd318(id: string, at: number) { if (VOX318.sounds) await sfxAt313At(id, at); }
 
+let FIT319 = false;
+/** (v319) an overlay (a highlight, drawn lines) goes on a shot no full-frame piece (a map, a counter, the headlines) took */
+function free319(w: Place317 | null, pref: ("first" | "second" | "last")[]): MediaClip | null {
+  if (w != null) return clipAt318(w); const cs = mainPics318(); const order = [...pref.map((x) => clipAt318(null, x)), ...cs].filter(Boolean) as MediaClip[];
+  return order.find((c) => !CLAIM318.has(c.id)) || order[0] || null;
+}
 const w317for318 = (w: Place317 | null): Place317 => w ?? "here";
 /** (v318) full-frame pieces (a map, a headline montage, a counter) each take a shot of their own when none was named */
 const CLAIM318 = new Set<string>();
@@ -444,6 +455,26 @@ export async function cutout318(t: T): Promise<boolean> {
   });
   await snd318("thud", copy.start + 0.05);
   return true;
+}
+/** (v319) a vertical video from wide footage: every clip that would leave black bars is enlarged to fill the frame, and moved so the
+ * person in it (found on the device) stays in the picture — a short is never a strip between two black bars. A clip that moves
+ * (a hand-held camera, a slow zoom) keeps its move, a little bigger so its edges never show. */
+export async function fit319(): Promise<number> {
+  const p0 = editor.project, ids = A.barClips(p0, null); if (!ids.length) return 0; const { subjectBox } = await import("./media/track");
+  const cx: Record<string, number> = {};
+  for (const id of ids) { const f = C.findClip(editor.project, id); if (f?.clip.type !== "media") continue; try { const b = await subjectBox(editor.project, f.clip as MediaClip); if (b && b[2] * b[3] > 0.02) cx[id] = b[0] + b[2] / 2; } catch { /* the middle */ } }
+  A.run("fill the frame", (q) => { for (const id of ids) { const f = C.findClip(q, id); if (!f || f.clip.type !== "media") continue; const c = f.clip as MediaClip, a = q.assets[c.asset]; if (!a) continue;
+    const aw = a.w || q.width, ah = a.h || q.height, cw = aw * (1 - c.transform.crop[0] - c.transform.crop[2]), ch = ah * (1 - c.transform.crop[1] - c.transform.crop[3]);
+    const k = Math.min(q.width / cw, q.height / ch), rw = q.width / cw, rh = q.height / ch, moving = !!(c.keyframes.x?.length || c.keyframes.y?.length || c.keyframes.rotation?.length);
+    const need = Math.max(rw, rh) / Math.min(rw, rh) * (moving ? 1.06 : 1.0);
+    const ks = c.keyframes.scale, lo = ks?.length ? Math.min(...ks.map((z) => z.v)) : c.transform.scale || 1, f2 = Math.max(1, need / lo);
+    if (ks?.length) for (const z of ks) z.v = Math.round(z.v * f2 * 1000) / 1000; c.transform.scale = Math.round((ks?.length ? (c.transform.scale || 1) * f2 : need) * 1000) / 1000;
+    const s = ks?.length ? Math.min(...ks.map((z) => z.v)) : c.transform.scale, bw = (cw * k * s) / q.width, bh = (ch * k * s) / q.height;
+    // the person in the middle, as far as the picture still covers the frame
+    const room = Math.max(0, (bw - 1) / 2 - (moving ? 0.02 : 0)), want = cx[id] != null ? -(cx[id] - 0.5) * bw : 0, dx = Math.max(-room, Math.min(room, want)) - (c.transform.x || 0);
+    c.transform.x = Math.round(((c.transform.x || 0) + dx) * 1000) / 1000; if (c.keyframes.x?.length) for (const z of c.keyframes.x) z.v = Math.round((z.v + dx) * 1000) / 1000;
+    const roomY = Math.max(0, (bh - 1) / 2); c.transform.y = Math.max(-roomY, Math.min(roomY, c.transform.y || 0)); } });
+  return ids.length;
 }
 /** (v318) a rack focus: the shot starts blurred and comes into focus while it pushes in slowly */
 export function rack318(ids: string[]): number {
@@ -545,7 +576,8 @@ function understandOne(text: string, t: T): Card[] {
     const min = num(s, 0.4);
     cards.push({ title: t("mate.pauses", { s: min }), run: async () => { const r = await quietRanges(min); if (!r.length) return; A.run("remove pauses", (p) => { for (const [x, y] of r) C.cutRange(p, x, y); }); } });
   }
-  if ((has(s, "split", "cut here") || word(s, "قص", "اقطع", "قصّ")) && !has(s, "split screen", "شاشة مقسومة", "تقسيم الشاشة") && !/beat|الإيقاع|الايقاع|إيقاع|ايقاع/.test(s)) cards.push({ title: t("mate.split"), run: need(A.split) });
+  const cutOut319 = /\bcut (?:out|the person|him|her|them)\b|\bcut-?out\b|(?:قص|اقطع|قصّ)\s+(?:ال)?(?:شخص|متحدث|مقدم|خلفية|الخلفية)/i.test(s);
+  if ((has(s, "split", "cut here") || word(s, "قص", "اقطع", "قصّ")) && !cutOut319 && !has(s, "split screen", "شاشة مقسومة", "تقسيم الشاشة") && !/beat|الإيقاع|الايقاع|إيقاع|ايقاع/.test(s)) cards.push({ title: t("mate.split"), run: need(A.split) });
   if (has(s, "teal", "orange", "تيل", "برتقالي")) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, "teal") }), run: V(() => A.applyLook("teal")) });
   if (has(s, "warm", "دافئ")) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, "warm") }), run: V(() => A.applyLook("warm")) });
   if (has(s, "black and white", "b&w", "mono", "أبيض وأسود", "ابيض واسود")) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, "mono") }), run: V(() => A.applyEffect("mono")) });
@@ -570,9 +602,9 @@ function understandOne(text: string, t: T): Card[] {
     const v = has(s, "slow", "أبطأ", "ابطأ", "بطيء", "بطيئ", "سلو") && !/\d/.test(s) ? 0.5 : /ثلاث مرات|ثلاثة أضعاف|\bthree times\b|\btriple\b/i.test(s) ? 3 : /مرتين|ضعفين|الضعف|\btwice\b|\bdouble\b/i.test(s) && !/\d/.test(s) ? 2 : Math.max(0.1, Math.min(10, num(s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))), 2)));
     cards.push({ title: t("mate.speed", { v }), run: V(() => A.speed(v)) });
   }
-  if (has(s, "vertical", "9:16", "tiktok", "reels", "shorts", "عمودي")) cards.push({ title: t("mate.format", { f: "9:16" }), run: () => A.format("9:16") });
-  if (has(s, "horizontal", "16:9", "youtube", "أفقي") && !flip0) cards.push({ title: t("mate.format", { f: "16:9" }), run: () => A.format("16:9") });
-  if (has(s, "square", "1:1", "مربع")) cards.push({ title: t("mate.format", { f: "1:1" }), run: () => A.format("1:1") });
+  if (has(s, "vertical", "9:16", "tiktok", "reels", "shorts", "عمودي", "طولي")) cards.push({ title: t("mate.format", { f: "9:16" }), late: -3, run: async () => { A.format("9:16"); if (FIT319) await fit319(); } });
+  if (has(s, "horizontal", "16:9", "youtube", "أفقي") && !flip0) cards.push({ title: t("mate.format", { f: "16:9" }), late: -3, run: () => A.format("16:9") });
+  if (has(s, "square", "1:1", "مربع")) cards.push({ title: t("mate.format", { f: "1:1" }), late: -3, run: () => A.format("1:1") });
   // (v308) a countdown; quoted words → titles (one per clip when there are several, or "on each clip"); unquoted → one title
   const cd = has(s, "countdown", "count down", "عد تنازلي", "عداً تنازلياً", "عدا تنازليا", "العد التنازلي");
   if (cd) { const ns = (s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).match(/\d+/g) || []).map(Number); const pics = picTargets307(true).length;
@@ -678,7 +710,7 @@ function understandOne(text: string, t: T): Card[] {
     if (paper) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, "paper") }), run: onPics(vox || all, () => A.applyEffect("paper"), false, vox ? null : wch) });
     if (vox) cards.push({ title: t("mate.trans", { name: nm(C.TRANSITIONS, "pushL") }), run: onPics(true, () => A.applyTransition("pushL"), true) });
     // the subject: cut out of its background, followed through its clip
-    const cut = /\bcut (?:out|the person|him|her|them)\b|\bremove bg\b|\bisolate\b|remove (?:the )?background|background removal|\bcut-?out\b|اعزل|عزل|افصل|فصل الشخص|إزالة الخلفية|ازالة الخلفية|أزل الخلفية|ازل الخلفية|احذف الخلفية|قص الشخص/i.test(s) && !/pause|silence|صمت|سكوت/i.test(s);
+    const cut = /\bcut (?:out|the person|him|her|them)\b|\bremove bg\b|\bisolate\b|remove (?:the )?background|background removal|\bcut-?out\b|اعزل|عزل|افصل|فصل الشخص|إزالة الخلفية|ازالة الخلفية|أزل الخلفية|ازل الخلفية|احذف الخلفية|قص الشخص|اقطع الشخص|قص الخلفية|اقطع الخلفية|قص المتحدث|اقطع المتحدث/i.test(s) && !/pause|silence|صمت|سكوت/i.test(s);
     const subjW = /subject|person|people|him\b|her\b|speaker|presenter|الشخص|الشخصية|المتحدث|المقدم|الإنسان|حوله|حولها/i.test(s);
     if ((cut || /\btrack|تتب[عّ]|تعق[بّ]/i.test(s)) && wch != null && VOX318.which == null) VOX318.which = wch;
     const cutX = (VOX318.border ? " · " + t("mate.paperBorder") : VOX318.shadow ? " · " + t("mate.shadow") : "") + (VOX318.parallax ? " · " + t("mate.parallax") : "");
@@ -698,11 +730,11 @@ function understandOne(text: string, t: T): Card[] {
       const size = Math.max(0.3, Math.min(3, (Math.abs(y1 - y0) / 100 * editor.project.height * 0.6) / (u * 0.16))); mo318("co-circle", { tx, ty, size, color: "#ff3b30" }, c, S.tracked); await snd318("scribble", c.start + 0.05); } });
     // a marker highlight (a word or two, yellow pen) — never a timeline marker
     const hl = q318.length > 0 && !trk && /highlight|highlighter|marker|ظلل|ظلّل|تظليل|هايلايت|قلم تحديد|قلم فسفوري|فسفوري|بالقلم/i.test(bare318);
-    const hlClip = () => clipAt318(wch, "second");
-    if (hl) cards.push({ title: t("mate.highlight", { text: q318[0].slice(0, 40), which: place(hlClip()) }), late: true, run: async () => { const c = hlClip(); if (!c) { toast(t("mate.noClips"), "info"); return; } mo318("ti-marker", { text: q318[0].slice(0, 60), color: /\bblue\b|أزرق|ازرق/i.test(s) ? "#7cc4ff" : "#ffe600" }, c); await snd318("scribble", c.start + 0.15); } });
+    const hlClip = () => free319(wch, ["second", "last", "first"]);
+    if (hl) cards.push({ title: t("mate.highlight", { text: q318[0].slice(0, 40), which: place(hlClip()) }), late: 2, run: async () => { const c = hlClip(); if (!c) { toast(t("mate.noClips"), "info"); return; } mo318("ti-marker", { text: q318[0].slice(0, 60), color: /\bblue\b|أزرق|ازرق/i.test(s) ? "#7cc4ff" : "#ffe600" }, c); await snd318("scribble", c.start + 0.15); } });
     // hand-drawn lines (an underline that draws itself) and arrows
-    if (/hand[- ]?drawn lines?|drawn lines?|animated lines?|\blines?\b(?! transition)|scribble|underline|doodle|خطوط|خط تحت|تحته خط|شخبط/i.test(s) && !/انتقال|transition/i.test(s)) cards.push({ title: t("mate.lines", { which: place(clipAt318(wch, "second")) }), late: true,
-      run: async () => { const c = clipAt318(wch, "second"); if (!c) { toast(t("mate.noClips"), "info"); return; } mo318("co-scribble", { tx: 50, ty: 62, w: 40, color: "#ff3b30" }, c); await snd318("scribble", c.start + 0.5); } });
+    if (/hand[- ]?drawn lines?|drawn lines?|animated lines?|\blines?\b(?! transition)|scribble|underline|doodle|خطوط|خط تحت|تحته خط|شخبط/i.test(s) && !/انتقال|transition/i.test(s)) cards.push({ title: t("mate.lines", { which: place(clipAt318(wch, "second")) }), late: 2,
+      run: async () => { const c = free319(wch, ["second", "last", "first"]); if (!c) { toast(t("mate.noClips"), "info"); return; } mo318("co-scribble", { tx: 50, ty: 62, w: 40, color: "#ff3b30" }, c); await snd318("scribble", c.start + 0.5); } });
     if (/\barrows?\b|سهم|أسهم|اسهم|الأسهم/i.test(s) && !lab) cards.push({ title: t("mate.arrow", { which: place(clipAt318(wch, "last")) }), late: true, run: async () => {
       const c = clipAt318(wch, "last"); if (!c) { toast(t("mate.noClips"), "info"); return; } const S = await subj318(); const on = !!S && S.clip === c.id;
       const [tx, ty] = on && S ? subjPt318(S, 0.5, 0.2) : [62, 42]; mo318("co-arrow", { label: "", tx, ty, color: "#ffe600" }, c, on && !!S && S.tracked); await snd318("scribble", c.start + 0.1); } });
@@ -781,10 +813,10 @@ function understandOne(text: string, t: T): Card[] {
     // (v312) a slideshow of my photos: the library's pictures go on the timeline
     || has(s, "slideshow", "slide show", "photo montage", "my photos", "my pictures", "عرض صور", "عرض شرائح", "من صوري", "صوري", "سلايد شو", "سلايدشو")
     || (has(s, "add", "put", "أضف", "اضف", "ضع") && has(s, "the photos", "the pictures", "photos", "الصور")))   // (v310) "a ramp on all the clips" isn't "add them"
-    cards.push({ title: t("mate.addClips"), run: () => { if (!addLibraryClips()) toast(t("mate.noClips"), "info"); } });
+    cards.push({ title: t("mate.addClips"), late: -2, run: async () => { if (!addLibraryClips()) { toast(t("mate.noClips"), "info"); return; } if (FIT319) await fit319(); } });   // (v319) first: the looks and moves asked before it need the clips
   const each = secondsIn(s);
   if (each != null && each > 0 && has(s, "each clip", "every clip", "each shot", "every shot", "كل مقطع", "كل لقطة", "كل فيديو", "المقاطع", "اللقطات", "each photo", "every photo", "each picture", "every picture", "each slide", "per photo", "كل صورة", "الصور", "كل شريحة"))
-    cards.push({ title: t("mate.each", { s: each }), run: () => eachClip(Math.min(60, each)) });
+    cards.push({ title: t("mate.each", { s: each }), late: -1, run: () => eachClip(Math.min(60, each)) });
   if (has(s, "export", "download", "صدّر", "صدر", "تصدير", "حمّل الفيديو", "تحميل")) cards.push({ title: t("mate.export"), run: () => ui.set({ exportOpen: true }) });
   for (const c of cards) if (ON_ALL.has(c.run as () => void)) c.title += " · " + t("mate.allClips");
   return cards;

@@ -39,7 +39,7 @@ async def run(b, w, lang):
     cards, missed = await ask(pg, q)
     chk(f"[{lang} {w}] one sentence → seven steps in order (format, clips, each 2 s, music, slow zoom, whoosh, title) — no speed or transition read from 'slow zoom'", len(cards) == 7 and ("9:16" in cards[0]) and ("2" in cards[2]) and not any(("0.5" in c) or ("×" in c) for c in cards), cards)
     chk(f"[{lang} {w}] the step it couldn't read is said, not dropped", ("روبوت" if lang == "ar" else "robot") in missed, missed)
-    await pg.click('[data-testid="mate-all"]'); await pg.wait_for_timeout(1500)
+    await pg.click('[data-testid="mate-all"]'); await pg.wait_for_function("(()=>{const c=[...document.querySelectorAll('.mate .mcard')];return c.length&&c.every(x=>x.classList.contains('done'))})()", timeout=60000); await pg.wait_for_timeout(500)
     cl = await E(CL); p = await E("()=>({w:" + P + ".width,h:" + P + ".height})")
     vid = sorted([c for c in cl if c["k"] == "video" and c["ty"] == "media"], key=lambda c: c["s"])
     chk(f"[{lang} {w}] vertical", p["h"] > p["w"], p)
