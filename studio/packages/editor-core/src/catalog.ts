@@ -123,7 +123,7 @@ export const TEXT_FX: (Item & { style: Record<string, unknown>; font?: string })
 export const MOTIONS: Item[] = [
   ["zoomIn", "Slow zoom in", "تقريب بطيء"], ["zoomOut", "Slow zoom out", "إبعاد بطيء"], ["panL", "Pan left", "تحريك لليسار"], ["panR", "Pan right", "تحريك لليمين"],
   ["panU", "Pan up", "تحريك للأعلى"], ["panD", "Pan down", "تحريك للأسفل"], ["popIn", "Pop in", "ظهور بارز"], ["dropIn", "Drop in", "سقوط للداخل"],
-  ["spinIn", "Spin in", "دوران للداخل"], ["shake", "Shake", "اهتزاز"], ["pulse", "Pulse", "نبض"], ["fadeInOut", "Fade in & out", "ظهور واختفاء"], ["none", "No motion", "بدون حركة"],
+  ["spinIn", "Spin in", "دوران للداخل"], ["shake", "Shake", "اهتزاز"], ["pulse", "Pulse", "نبض"], ["fadeInOut", "Fade in & out", "ظهور واختفاء"], ["drift", "Slow rotation", "دوران بطيء"], ["handheld", "Handheld camera", "كاميرا محمولة"], ["none", "No motion", "بدون حركة"],
 ].map(([id, en, ar]) => ({ id, en, ar }));
 export function motionKeyframes(id: string, c: Pick<Clip, "dur" | "transform" | "opacity">): Keyframes {
   const d = Math.max(0.2, c.dur), s = c.transform.scale || 1, x = c.transform.x || 0, y = c.transform.y || 0, r = c.transform.rotation || 0, o = c.opacity ?? 1, e = Math.min(0.5, d / 3);
@@ -140,6 +140,11 @@ export function motionKeyframes(id: string, c: Pick<Clip, "dur" | "transform" | 
     case "spinIn": return { rotation: k([[0, r - 180], [e * 1.4, r]], "easeOut"), scale: k([[0, s * 0.3], [e * 1.4, s]], "easeOut") };
     case "shake": { const pts: [number, number][] = []; for (let t = 0, i = 0; t <= Math.min(d, 1.2); t += 0.06, i++) pts.push([t, x + (i % 2 ? 0.012 : -0.012) * (1 - t / 1.3)]); pts.push([Math.min(d, 1.26), x]); return { x: k(pts, "linear") }; }
     case "pulse": { const pts: [number, number][] = []; for (let t = 0, i = 0; t <= d; t += 0.5, i++) pts.push([t, i % 2 ? s * 1.06 : s]); return { scale: k(pts) }; }
+    // (v318) an explainer's drift: a slow turn with a gentle push, enlarged so no corner ever shows
+    case "drift": return { scale: k([[0, s * 1.12], [d, s * 1.18]], "linear"), rotation: k([[0, r - 2.5], [d, r + 2.5]], "linear") };
+    // (v318) a hand-held camera: a gentle wander that never stops (enlarged so no edge shows)
+    case "handheld": { const xs: [number, number][] = [], ys: [number, number][] = [], rs: [number, number][] = []; for (let t = 0, i = 0; t <= d + 1e-6; t += 0.35, i++) { xs.push([t, x + 0.006 * Math.sin(i * 1.7 + 0.4) + 0.004 * Math.sin(i * 0.63)]); ys.push([t, y + 0.005 * Math.sin(i * 1.3 + 2.1) + 0.003 * Math.sin(i * 0.51)]); rs.push([t, r + 0.35 * Math.sin(i * 0.9 + 1)]); }
+      return { scale: k([[0, s * 1.06], [d, s * 1.06]]), x: k(xs), y: k(ys), rotation: k(rs) }; }
     case "fadeInOut": return { opacity: k([[0, 0], [e, o], [d - e, o], [d, 0]]) };
     default: return {};
   }
@@ -172,6 +177,10 @@ const EFFECTS278: [string, string, string, string, number][] = [
   ["embers", "Fire sparks", "شرر النار", "particles", 0.6], ["smoke", "Smoke", "دخان", "particles", 0.5], ["lightning", "Lightning", "برق", "particles", 0.7],
   // frames
   ["letterbox", "Cinema bars", "أشرطة سينمائية", "frames", 1], ["frameWhite", "Photo frame", "إطار صورة", "frames", 1], ["roundFrame", "Rounded corners", "زوايا مستديرة", "frames", 1],
+  // v318: newspaper / explainer paper (added at the end — the shader numbers effects by position)
+  ["paper", "Paper texture", "ملمس ورق", "retro", 0.8],
+  // a cut-out's paper border and its shadow: the picture filled with one colour (its shape kept)
+  ["silWhite", "White silhouette", "ظل أبيض", "stylize", 1], ["silBlack", "Black silhouette", "ظل أسود", "stylize", 1],
 ];
 for (const [id, en, ar, g, amt] of EFFECTS278) { EFFECTS.push({ id, en, ar, group: g }); EFFECT_AMOUNT[id] = amt; (EFFECT_GROUPS[g] = EFFECT_GROUPS[g] || []).push(id); }
 

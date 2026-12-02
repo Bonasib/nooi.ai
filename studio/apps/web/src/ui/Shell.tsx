@@ -182,7 +182,7 @@ export function MateDrawer() {
     setThinking(false);
   };
   const apply = async (c: Card, i: number) => { setBusy(i); try { await c.run(); setDone((d) => ({ ...d, [i]: true })); toast(t("mate.applied"), "ok"); } catch { toast(t("mate.failed"), "warn"); } setBusy(-1); };
-  const applyAll = async () => { if (!cards) return; const order = cards.map((_c, i) => i).sort((a, b) => Number(!!cards[a].late) - Number(!!cards[b].late)); for (const i of order) if (!done[i]) { setBusy(i); try { await cards[i].run(); setDone((d) => ({ ...d, [i]: true })); } catch { toast(t("mate.failed"), "warn"); break; } } setBusy(-1); toast(t("mate.applied"), "ok"); };
+  const applyAll = async () => { if (!cards) return; const order = cards.map((_c, i) => i).sort((a, b) => Number(!!cards[a].late) - Number(!!cards[b].late)); for (const i of order) if (!done[i]) { setBusy(i); try { await cards[i].run(); setDone((d) => ({ ...d, [i]: true })); } catch (e) { console.warn("agents: a step failed", cards[i].title, e); toast(t("mate.failed"), "warn"); break; } } setBusy(-1); toast(t("mate.applied"), "ok"); };
   return (
     <aside className="mate" role="complementary" aria-label={t("mate.title")} data-testid="mate">
       <div className="mhead"><span className="aibadge" aria-hidden="true"><Icon name="sparkle" size={14} /></span><h2 className="ns-h2">{t("mate.title")}</h2><span className="sp" /><Btn icon="close" ghost label={t("insp.close")} onClick={() => ui.set({ mate: false })} testid="mate-close" /></div>
