@@ -18,8 +18,10 @@ let lmk: Promise<Landmarker> | null = null;
 export function handFinder(): Promise<Landmarker> {
   if (!lmk) lmk = (async () => {
     const V = await import(/* @vite-ignore */ abs("vision_bundle.mjs"));
-    return (await V.HandLandmarker.createFromOptions({ wasmLoaderPath: abs("vision_wasm_internal.js"), wasmBinaryPath: abs("vision_wasm_internal.wasm") },
-      { baseOptions: { modelAssetPath: abs("hand_landmarker.task"), delegate: "CPU" }, runningMode: "VIDEO", numHands: 2, minHandDetectionConfidence: 0.4, minHandPresenceConfidence: 0.4, minTrackingConfidence: 0.4 })) as Landmarker;
+    const make = (delegate: "GPU" | "CPU") => V.HandLandmarker.createFromOptions({ wasmLoaderPath: abs("vision_wasm_internal.js"), wasmBinaryPath: abs("vision_wasm_internal.wasm") },
+      { baseOptions: { modelAssetPath: abs("hand_landmarker.task"), delegate }, runningMode: "VIDEO", numHands: 2, minHandDetectionConfidence: 0.4, minHandPresenceConfidence: 0.4, minTrackingConfidence: 0.4 }) as Promise<Landmarker>;
+    // (v325b) the graphics card when the browser gives one (several times faster), else the processor
+    try { const g = await make("GPU"); const t = new OffscreenCanvas(64, 64); t.getContext("2d")!.fillRect(0, 0, 64, 64); g.detectForVideo(t as unknown as TexImageSource, (clock += 40)); return g; } catch { return await make("CPU"); }
   })().catch((e) => { lmk = null; throw e; });
   return lmk;
 }
@@ -49,9 +51,11 @@ export function fillSmooth(raw: (S | null)[]): S[] | null {
     return { ...out[i], x: x / n, y: y / n, a: a / n, s: s / n }; });
 }
 /** the hand to keep in one frame: near the box first (or the biggest), then the one nearest where it was (same side preferred) */
-export function chooseHand(c: S[], prev: S | null, hint: [number, number, number, number] | null): S | null {
+export function chooseHand(c: S[], prev: S | null, hint: [number, number, number, number] | null, side = ""): S | null {
   if (!c.length) return null;
-  if (prev) { let best: S | null = null, bd = 1e9; for (const h of c) { const d = Math.hypot(h.cx - prev.cx, h.cy - prev.cy) + (h.side && prev.side && h.side !== prev.side ? 0.08 : 0); if (d < bd) { bd = d; best = h; } } return bd < 0.35 ? best : null; }
+  // (v325b) the hand keeps its side (left / right as the finder reads it): the other hand is never taken, even when this one is hidden
+  if (side) c = c.filter((h) => !h.side || h.side === side); if (!c.length) return null;
+  if (prev) { let best: S | null = null, bd = 1e9; for (const h of c) { const d = Math.hypot(h.cx - prev.cx, h.cy - prev.cy); if (d < bd) { bd = d; best = h; } } return bd < 0.3 ? best : null; }
   if (hint) { const hx = hint[0] + hint[2] / 2, hy = hint[1] + hint[3] / 2; let best: S | null = null, bd = 1e9; for (const h of c) { const d = Math.hypot(h.cx - hx, h.cy - hy); if (d < bd) { bd = d; best = h; } } return bd < Math.max(0.25, Math.hypot(hint[2], hint[3])) ? best : null; }
   return c.reduce((a, b) => (b.s > a.s ? b : a));
 }
@@ -66,8 +70,8 @@ export async function trackHand(p: Project, c: MediaClip, point: HandPoint, hint
     const vt = await inp.getPrimaryVideoTrack(); if (!vt) throw new Error("No picture in this file.");
     const W = 512, H = Math.max(2, Math.round((W * (vt.displayHeight || 9)) / (vt.displayWidth || 16) / 2) * 2);
     const sink = new CanvasSink(vt, { width: W, height: H, fit: "fill", poolSize: 1 });
-    const secs = Math.min(180, c.dur), step = secs <= 20 ? 1 / 15 : 0.1; const times: number[] = []; for (let s = 0; s <= secs + 1e-6; s += step) times.push(+s.toFixed(4));
-    const raw: (S | null)[] = []; let prev: S | null = null, miss = 0;
+    const secs = Math.min(180, c.dur), step = secs <= 20 ? 1 / 12 : 0.1; const times: number[] = []; for (let s = 0; s <= secs + 1e-6; s += step) times.push(+s.toFixed(4));
+    const raw: (S | null)[] = []; let prev: S | null = null, last: S | null = null, miss = 0, side = "";
     for (let i = 0; i < times.length; i++) {
       if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
       const local = times[i]; const src = c.reverse ? c.in + (c.dur - local) * c.speed : c.in + local * c.speed;
@@ -75,8 +79,9 @@ export async function trackHand(p: Project, c: MediaClip, point: HandPoint, hint
       let got: S | null = null;
       if (cv) { const r = L.detectForVideo(cv as unknown as TexImageSource, (clock += 40));
         const hs = (r.landmarks || []).map((l, k) => handSample(l, W, H, point, r.handedness?.[k]?.[0]?.categoryName || ""));
-        got = chooseHand(hs, prev, prev ? null : hint); }
-      if (got) { prev = got; miss = 0; } else if (++miss > 20) prev = null;   // lost for 2 s: find it again near where it was asked
+        got = chooseHand(hs, prev, prev ? null : hint, side);
+        if (!got && !prev && side && last) got = chooseHand(hs, last, null, side) || chooseHand(hs, null, null, side); }   // found again after being lost: the same side, nearest where it was
+      if (got) { prev = got; last = got; miss = 0; if (!side && got.side) side = got.side; } else if (++miss > 20) prev = null;
       raw.push(got); onProgress?.(0.04 + ((i + 1) / times.length) * 0.94);
     }
     const sm = fillSmooth(raw); if (!sm) throw Object.assign(new Error("No hand was found in this clip."), { code: "NO_HAND" });

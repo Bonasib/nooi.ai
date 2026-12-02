@@ -43,6 +43,7 @@ export async function keyClip(t: Say, c: MediaClip): Promise<boolean> {
 export async function cutClip(t: Say, c: MediaClip): Promise<boolean> {
   const a = editor.project.assets[c.asset]; if (!a || busy) return false;
   if (a.alpha === "stacked" || a.alpha === "own") { toast(t("bk.already"), "info"); return true; }
+  { const sc = await screenOfClip(editor.project, c).catch(() => null); if (sc && C.isStudioScreen(sc)) return keyClip(t, c); }   // (v325b) a studio screen: the key is cleaner than a cut-out
   const ctrl = new AbortController(); setBusy({ clip: c.id, k: 0.01, ctrl });
   try {
     if (a.kind === "image") { const n = { ...(await cutoutImage(a)), alpha: "own" as const };
