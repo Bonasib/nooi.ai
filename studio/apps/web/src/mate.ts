@@ -462,7 +462,12 @@ export async function cutout318(t: T): Promise<boolean> {
 export async function fit319(): Promise<number> {
   const p0 = editor.project, ids = A.barClips(p0, null); if (!ids.length) return 0; const { subjectBox } = await import("./media/track");
   const cx: Record<string, number> = {};
-  for (const id of ids) { const f = C.findClip(editor.project, id); if (f?.clip.type !== "media") continue; try { const b = await subjectBox(editor.project, f.clip as MediaClip); if (b && b[2] * b[3] > 0.02) cx[id] = b[0] + b[2] / 2; } catch { /* the middle */ } }
+  // (v319) where the person is, every clip at once, each given at most 8 s (a clip the device can't read stays centred)
+  const t0 = performance.now();
+  await Promise.all(ids.map(async (id) => { const f = C.findClip(editor.project, id); if (f?.clip.type !== "media") return; try {
+    const b = await Promise.race([subjectBox(editor.project, f.clip as MediaClip), new Promise<null>((r) => setTimeout(() => r(null), 8000))]);
+    if (b && b[2] * b[3] > 0.02) cx[id] = b[0] + b[2] / 2; } catch { /* the middle */ } }));
+  console.info("agents: fill the frame", ids.length, "clips,", Object.keys(cx).length, "people found,", Math.round(performance.now() - t0), "ms");
   A.run("fill the frame", (q) => { for (const id of ids) { const f = C.findClip(q, id); if (!f || f.clip.type !== "media") continue; const c = f.clip as MediaClip, a = q.assets[c.asset]; if (!a) continue;
     const aw = a.w || q.width, ah = a.h || q.height, cw = aw * (1 - c.transform.crop[0] - c.transform.crop[2]), ch = ah * (1 - c.transform.crop[1] - c.transform.crop[3]);
     const k = Math.min(q.width / cw, q.height / ch), rw = q.width / cw, rh = q.height / ch, moving = !!(c.keyframes.x?.length || c.keyframes.y?.length || c.keyframes.rotation?.length);
