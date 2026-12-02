@@ -28,7 +28,7 @@ import { ExtendPanel } from "./Extend";   // v242: Extend with AI
 import { AutoPanel } from "./Auto";
 import { EffectLibrary, TransitionLibrary, LookTiles } from "./Lib278";
 
-export const RAILS: [Rail, string][] = [["media", "media"], ["stock", "stock"], ["auto", "wand"], ["audio", "audio"], ["titles", "text"], ["transitions", "transitions"], ["effects", "effects"], ["stickers", "sticker"], ["templates", "template"]];
+export const RAILS: [Rail, string][] = [["media", "media"], ["stock", "stock"], ["people", "users"], ["auto", "wand"], ["audio", "audio"], ["titles", "text"], ["transitions", "transitions"], ["effects", "effects"], ["stickers", "sticker"], ["templates", "template"]];
 export function RailBar({ mobile, toggle }: { mobile?: boolean; toggle?: boolean }) {
   const { t } = useTranslation(); const rail = useUI((s) => s.rail); const open = useUI((s) => s.panelOpen);
   return (
@@ -47,16 +47,18 @@ export function Panel() {
     <section className="panel" aria-label={t("rail." + rail)}>
       <h2 className="ns-h2 phead">{t("rail." + rail)}</h2>
       <div className="pbody">
-        {rail === "media" && <MediaPanel />}{rail === "stock" && <StockTabs />}{rail === "auto" && <AutoPanel />}{rail === "audio" && <AudioTabs />}{rail === "titles" && <TitleTabs />}
+        {rail === "media" && <MediaPanel />}{rail === "stock" && <StockTabs />}{rail === "people" && <PeopleTabs />}{rail === "auto" && <AutoPanel />}{rail === "audio" && <AudioTabs />}{rail === "titles" && <TitleTabs />}
         {rail === "transitions" && <TransitionsPanel />}{rail === "effects" && <EffectsPanel />}{rail === "stickers" && <StickerTabs />}{rail === "templates" && <TemplatesPanel />}
       </div>
     </section>
   );
 }
 function Sub({ rail, tabs }: { rail: Rail; tabs: string[] }) {
-  const { t } = useTranslation(); const cur = useUI((s) => s.sub[rail]) || tabs[0];
+  const { t } = useTranslation(); const cur = subOf(useUI((s) => s.sub[rail]), tabs);
   return <div className="subtabs" role="tablist">{tabs.map((x) => <button key={x} role="tab" type="button" aria-selected={cur === x} onClick={() => ui.set((s) => ({ sub: { ...s.sub, [rail]: x } }))}>{t("sub." + x)}</button>)}</div>;
 }
+// (v329) a tab saved before a move (e.g. "avatars" under Audio) falls back to the first tab
+const subOf = (v: string | undefined, tabs: string[]) => (v && tabs.includes(v) ? v : tabs[0]);
 export const dragAsset = (e: DragEvent, a: Asset) => { e.dataTransfer.setData("application/x-nooi-asset", a.id); e.dataTransfer.effectAllowed = "copy"; };
 
 // ---------------- Media: upload, drop, folders, "made on nooi"
@@ -186,10 +188,12 @@ function TextPanel() {
 
 // ---------------- Effects (+ transitions): see one on the preview by pointing at it; tap to add
 // Audio: music & voice · sound effects;  Text: text · stickers & graphics · logo
-function AudioTabs() { const sub = useUI((s) => s.sub.audio) || "audio"; return (<><Sub rail="audio" tabs={["audio", "avatars", "sfx"]} />{sub === "sfx" ? <SfxPanel /> : sub === "avatars" ? <AvatarsPanel /> : <AudioPanel />}</>); }
+function AudioTabs() { const tabs = ["audio", "sfx"]; const sub = subOf(useUI((s) => s.sub.audio), tabs); return (<><Sub rail="audio" tabs={tabs} />{sub === "sfx" ? <SfxPanel /> : <AudioPanel />}</>); }
+// (v329) the people tools have their own place: ready AI avatars and Recast (a person → your character)
+function PeopleTabs() { const tabs = ["avatars", "recast"]; const sub = subOf(useUI((s) => s.sub.people), tabs); return (<><Sub rail="people" tabs={tabs} />{sub === "recast" ? <RecastPanel /> : <AvatarsPanel />}</>); }
 function TitleTabs() { const sub = useUI((s) => s.sub.titles) || "text"; return (<><Sub rail="titles" tabs={["text", "mgfx", "captions"]} />{sub === "captions" ? <CaptionsPanel /> : sub === "mgfx" ? <MotionGallery /> : <TextPanel />}</>); }
 function StickerTabs() { const sub = useUI((s) => s.sub.stickers) || "stickers"; return (<><Sub rail="stickers" tabs={["stickers", "logo"]} />{sub === "logo" ? <LogoPanel /> : <StickersPanel />}</>); }
-function StockTabs() { const sub = useUI((s) => s.sub.stock) || "aigen"; return (<><Sub rail="stock" tabs={["aigen", "avatars", "recast", "extend", "restyle", "replace", "background", "aitools"]} />{sub === "avatars" ? <AvatarsPanel /> : sub === "aitools" ? <AIPanel /> : sub === "recast" ? <RecastPanel /> : sub === "extend" ? <ExtendPanel /> : sub === "restyle" ? <RestylePanel /> : sub === "replace" ? <ReplacePanel /> : sub === "background" ? <BackdropPanel /> : <AiGenPanel />}</>); }
+function StockTabs() { const tabs = ["aigen", "extend", "restyle", "replace", "background", "aitools"]; const sub = subOf(useUI((s) => s.sub.stock), tabs); return (<><Sub rail="stock" tabs={tabs} />{sub === "aitools" ? <AIPanel /> : sub === "extend" ? <ExtendPanel /> : sub === "restyle" ? <RestylePanel /> : sub === "replace" ? <ReplacePanel /> : sub === "background" ? <BackdropPanel /> : <AiGenPanel />}</>); }
 function EffectsPanel() {
   const { t } = useTranslation(); const sub = useUI((s) => s.sub.effects) || "effects"; const lang = useUI((s) => s.lang);
   const hover = (id: string | null) => ui.set({ preview: id });

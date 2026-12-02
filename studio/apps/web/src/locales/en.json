@@ -58,7 +58,8 @@
   "transitions": "Transitions",
   "stickers": "Stickers",
   "templates": "Templates",
-  "auto": "Auto"
+  "auto": "Auto",
+  "people": "Avatars"
  },
  "sub": {
   "avatars": "AI avatars",
@@ -701,6 +702,8 @@
   "design325": "A motion design scene: {{name}}"
  },
  "hub": {
+  "avatars": "AI avatars",
+  "recast": "Recast a person",
   "title": "AI Hub",
   "gen": "Make video or picture",
   "tools": "AI tools",

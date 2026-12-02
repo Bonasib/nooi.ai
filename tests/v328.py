@@ -110,7 +110,7 @@ async def page_run(b, w, lang):
     auto = await E("()=>document.querySelector('[data-testid=vx-voice-0] option').textContent")
     chk(f"[{lang} {w}] Auto says it picks a native voice of the dialect", ("native" in auto) or ("أصيل" in auto), auto)
     # avatars tab
-    await E("()=>window.__studio.ui.set(s=>({sub:{...s.sub,audio:'avatars'}}))")
+    await E("()=>window.__studio.ui.set(s=>({rail:'people',panelOpen:true,sub:{...s.sub,people:'avatars'}}))")
     await pg.wait_for_selector('[data-testid="avatars-panel"] [data-testid^="av-cast-"]', timeout=15000)
     n = await E("()=>document.querySelectorAll('[data-testid=avatars-panel] .av328t').length")
     chk(f"[{lang} {w}] the avatars tab shows all 40 (The Gatos first)", n == 40 and (await E("()=>document.querySelector('.av328t').dataset.testid")) == "av-cast-grumpo", n)
