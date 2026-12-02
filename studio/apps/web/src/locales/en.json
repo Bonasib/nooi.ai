@@ -1436,7 +1436,10 @@
    "expressive": "expressive",
    "calm": "calm"
   },
-  "caps": "Captions from these words (free)"
+  "caps": "Captions from these words (free)",
+  "dialect": "Dialect",
+  "d": {"auto": "From the words", "msa": "Standard Arabic (Fusha)", "najdi": "Saudi — Najdi (Riyadh)", "hijazi": "Saudi — Hijazi (Jeddah)", "gulf": "Gulf", "egy": "Egyptian", "lev": "Levantine"},
+  "dhint": "The words are rewritten the way people say them in that dialect, then spoken."
  },
  "bars": {
   "note_one": "This clip leaves black bars",
