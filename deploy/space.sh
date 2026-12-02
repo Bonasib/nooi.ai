@@ -38,6 +38,9 @@ clear_space() {   # what nooi doesn't need; FREED says what was done
   for d in $TMPS; do find "$d" -mindepth 1 -maxdepth 1 -mmin +1440 -exec rm -rf {} + 2>/dev/null; done
   find /tmp -maxdepth 1 -name 'nooi-*' -mmin +1440 -exec rm -rf {} + 2>/dev/null
   [ "$n" -gt 0 ] && FREED="$FREED temporary files: $n;"; say "✓ $n old temporary files of the site removed"
+  # v321: the folders a failed update unpacked the package into (mktemp -d → /tmp/tmp.XXXX/nooi-server) — each a whole copy of the site
+  n=0; for d in /tmp/tmp.*; do [ -d "$d/nooi-server" ] && [ -n "$(find "$d" -maxdepth 0 -mmin +20 2>/dev/null)" ] && { rm -rf "$d"; n=$((n + 1)); }; done
+  [ "$n" -gt 0 ] && { FREED="$FREED unpacked packages: $n;"; say "✓ $n packages left unpacked by failed updates removed"; }
   # 3. crash dumps, the copies a deploy makes (made again by the next one), old copies of .env (the newest 5 kept)
   n=$(find /var/crash /var/lib/systemd/coredump -type f -mmin +1440 2>/dev/null | wc -l)
   find /var/crash /var/lib/systemd/coredump -type f -mmin +1440 -delete 2>/dev/null
