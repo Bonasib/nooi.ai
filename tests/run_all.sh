@@ -298,3 +298,4 @@ echo "▶ v313: a meme / POV short from one sentence — top and bottom texts fo
 echo "▶ v314: a tutorial short from one sentence — steps on their clips, a ding on every cut, a progress bar, a closing card"; python3 tests/v314.py
 echo "▶ v315: a product ad from one sentence — a sale badge with its sound, a price tag on each product, flash cuts, Shop now"; python3 tests/v315.py
 echo "▶ v316: a vlog from one sentence — time stamps at the top, a camera shutter on every cut, a subscribe button at the end"; python3 tests/v316.py
+echo "▶ v317: the trend gauntlet — 19 viral formats from one sentence each (EN computer + AR phone), the hard ones checked in the export, 30-clip stress"; python3 tests/v317.py

@@ -146,7 +146,13 @@ export class Player {
     return e.el.src ? e : null;
   }
   private miss = 0;
+  private held = new Map<string, { s: number; cv: HTMLCanvasElement }>();
   private frame(c: MediaClip, a: Asset, _s: number): Frame | null {
+    // (v317) stop motion: the picture is copied once per step and held until the next one (the element keeps playing for the sound)
+    if (c.choppy && c.choppy > 0 && a.kind !== "image") { const h = this.held.get(c.id); if (h && Math.abs(h.s - _s) < 1e-4) return { src: h.cv, w: h.cv.width, h: h.cv.height, key: "v:" + c.id, dynamic: true, fid: Math.round(_s * 1000) };
+      const r0 = this.frame0(c, a); if (!r0) return h ? { src: h.cv, w: h.cv.width, h: h.cv.height, key: "v:" + c.id, dynamic: true, fid: Math.round(h.s * 1000) } : null;
+      const cv = h?.cv || document.createElement("canvas"); if (cv.width !== r0.w || cv.height !== r0.h) { cv.width = r0.w; cv.height = r0.h; } cv.getContext("2d")!.drawImage(r0.src as CanvasImageSource, 0, 0);
+      this.held.set(c.id, { s: _s, cv }); return { src: cv, w: cv.width, h: cv.height, key: "v:" + c.id, dynamic: true, fid: Math.round(_s * 1000) }; }
     const r = this.frame0(c, a); if (!r && !(this.els.get(c.id)?.el as HTMLMediaElement | undefined)?.error && !(a.kind === "image" && this.imgs.get(a.id)?.complete && !this.imgs.get(a.id)?.naturalWidth && this.imgs.get(a.id)?.src)) this.miss++; return r;
   }
   private frame0(c: MediaClip, a: Asset): Frame | null {

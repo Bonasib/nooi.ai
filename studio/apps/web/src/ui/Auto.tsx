@@ -130,9 +130,12 @@ export async function autoCaptions(t: Say, lang: string): Promise<string> {
   placeCaps(t, lines); api.refresh(); return t("auto.r.captions", { n: lines.length });
 }
 /** caption lines {s, e, text} (timeline seconds) → one new caption track */
+/** (v317) the look new captions get: plain (a box) or karaoke (the words come in one by one, lit) */
+let capStyle317: "plain" | "karaoke" = "plain";
+export function setCapStyle317(v: "plain" | "karaoke") { capStyle317 = v; }
 export function placeCaps(t: Say, lines: { s: number; e: number; text: string }[]) {
   A.run("auto: captions", (q) => { const tr = addTrack(q, "text", 0); tr.name = t("cap.track");
-    for (const l of lines) C.addClip(q, textClip(l.text.trim(), l.s, { template: "caption", dur: Math.max(0.3, l.e - l.s), style: textStyle0({ size: 0.055, box: { color: "#000000", opacity: 0.55, pad: 0.25, radius: 0.2 } }), animIn: { type: "fade", dur: 0.12 }, animOut: { type: "fade", dur: 0.12 } }), tr.id); });
+    for (const l of lines) C.addClip(q, textClip(l.text.trim(), l.s, { template: "caption", dur: Math.max(0.3, l.e - l.s), style: textStyle0({ size: 0.055, box: { color: "#000000", opacity: 0.55, pad: 0.25, radius: 0.2 }, ...(capStyle317 === "karaoke" ? { color: "#FFE14D" } : {}) }), animIn: capStyle317 === "karaoke" ? { type: "wordByWord", dur: Math.max(0.2, (l.e - l.s) * 0.85) } : { type: "fade", dur: 0.12 }, animOut: { type: "fade", dur: 0.12 } }), tr.id); });
 }
 /** (v300) the clips whose sound is an AI voice-over with its words kept */
 export function scriptClips(p: Project, only?: string) {

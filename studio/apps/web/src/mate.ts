@@ -10,7 +10,9 @@ import { templateOf } from "./motion/templates";
 
 export interface Card { title: string; detail?: string; run: () => void | Promise<void>; /** (v313) runs after the cards that change the video's length ("Do all") */ late?: boolean }
 const num = (s: string, d: number) => { const m = /(\d+(?:[.,]\d+)?)/.exec(s); return m ? +m[1].replace(",", ".") : d; };
-const has = (s: string, ...w: string[]) => w.some((x) => s.includes(x));
+const esc317 = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// (v317) a Latin word matches from a word start only ("grain" isn't "rain", "rewind" isn't "wind", "unmute" isn't "mute"); Arabic as before
+const has = (s: string, ...w: string[]) => w.some((x) => /^[a-z0-9]/i.test(x) ? new RegExp("(?<![a-z0-9])" + esc317(x), "i").test(s) : s.includes(x));
 // (v305) a short Arabic word as a whole word (with و/ف/ب/ل in front) — "قص" must not match "يرقص", "المقاطع" isn't "اقطع"
 const word = (s: string, ...w: string[]) => w.some((x) => new RegExp("(?:^|[\\s،,.؛:!?«»\"])(?:[وفبل])?" + x + "(?:$|[\\s،,.؛:!?«»\"])").test(s));
 const nm = (list: { id: string; en: string; ar: string }[], id: string) => { const x = list.find((y) => y.id === id); return x ? (ui.get().lang === "ar" ? x.ar : x.en) : id; };
@@ -56,8 +58,9 @@ const PLURAL307 = ["the clips", "all clips", "all the clips", "every clip", "eac
   // (v312) photos are clips too
   "all photos", "all the photos", "every photo", "each photo", "the photos", "all pictures", "all the pictures", "every picture", "each picture", "the pictures", "الصور", "كل صورة", "جميع الصور"];
 const isPic = (c?: { type: string; asset?: string } | null) => !!c && c.type === "media" && (() => { const a = editor.project.assets[(c as MediaClip).asset]; return !!a && (a.kind === "video" || a.kind === "image"); })();
-export function picTargets307(all: boolean, skipLast = false, which: "first" | "last" | null = null): string[] {
+export function picTargets307(all: boolean, skipLast = false, which: "first" | "last" | number | null = null): string[] {
   const p = editor.project, tr = mainTrack(p), main = (tr?.clips || []).filter((c) => isPic(c)).sort((a, b) => a.start - b.start);
+  if (typeof which === "number") return main[which] ? [main[which].id] : main.length ? [main[main.length - 1].id] : [];   // (v317) "the second clip"
   if (which && main.length) return [(which === "last" ? main[main.length - 1] : main[0]).id];   // (v313) "the last clip" / «المقطع الأول»
   if (all) return main.slice(0, skipLast ? Math.max(0, main.length - 1) : main.length).map((c) => c.id);
   const picked = A.selected().filter((c) => isPic(c)); if (picked.length) return picked.map((c) => c.id);
@@ -65,9 +68,9 @@ export function picTargets307(all: boolean, skipLast = false, which: "first" | "
   return main[0] ? [main[0].id] : [];
 }
 const ON_ALL = new WeakSet<() => void>();
-const onPics = (all: boolean, f: () => unknown, skipLast = false, which: "first" | "last" | null = null) => { const g = () => { const ids = picTargets307(all, skipLast, which); for (const id of ids) { editor.select([id]);
+const onPics = (all: boolean, f: () => unknown, skipLast = false, which: "first" | "last" | number | null = null) => { const g = () => { const ids = picTargets307(all, skipLast, which); for (const id of ids) { editor.select([id]);
   // (v313) "the last/first clip": the playhead moves into it (a freeze takes its last / first moment)
-  if (which) { const c = C.findClip(editor.project, id)?.clip; if (c) playerRef.current?.seek(which === "last" ? c.start + Math.max(0, c.dur - 0.05) : c.start + 0.02); }
+  if (which != null) { const c = C.findClip(editor.project, id)?.clip; if (c) playerRef.current?.seek(which === "last" ? c.start + Math.max(0, c.dur - 0.05) : c.start + 0.02); }
   f(); } }; if (all) ON_ALL.add(g); return g; };
 export function understand(text: string, t: T): Card[] { return understandAll(text, t).cards; }
 // (v305) the steps the device couldn't read are kept, so the agents ask the text AI about those — and say which stayed unread —
@@ -132,7 +135,7 @@ export function placeMusic(): boolean {
 }
 /** (v308) quoted words in a step («A»، "B") */
 export const quotesIn = (s: string) => [...s.matchAll(/["“«]([^"”»]+)["”»]/g)].map((m) => m[1].trim()).filter(Boolean);
-const TEXT_KW308 = /\b(?:title|titles|text|caption|write|label|labels|steps?|number|numbered)\b|عنوان|عناوين|\bنص\b|نصاً|اكتب|كلمة|كلمات|تسمية|خطوة|خطوات|رقّم|رقم/i;
+const TEXT_KW308 = /\b(?:title|titles|text|caption|write|label|labels|steps?|number|numbered)\b|عنوان|عناوين|(?<![\u0600-\u06FF])نص(?![\u0600-\u06FF])|نصاً|اكتب|كلمة|كلمات|تسمية|خطوة|خطوات|رقّم|رقم/i;
 // (v314) a closing card: "end with «Follow for more»", «اختم بـ "تابعني"»
 const END314 = /\b(?:end|ends|ending|finish|close|outro)\s+(?:it\s+)?(?:with|on)\b|\bat the end\b|\bend card\b|\boutro\b|اختم|اختتم|في النهاية|بالنهاية|في الختام|بطاقة النهاية|نهاية الفيديو/i;
 /** (v314) the words over the last moments of the video (centred, big) */
@@ -236,6 +239,11 @@ export function bass310(db = 6): number {
 }
 // (v313) a meme / POV short: top and bottom texts for the whole video, an outline look, a sound by name at the end
 export const which313 = (s: string): "first" | "last" | null => /\b(?:the )?last (?:clip|shot|photo|picture|video)\b|آخر (?:مقطع|لقطة|صورة)|(?:المقطع|اللقطة|الصورة) الأخير/i.test(s) ? "last" : /\b(?:the )?first (?:clip|shot|photo|picture|video)\b|أول (?:مقطع|لقطة|صورة)|(?:المقطع|اللقطة|الصورة) الأول/i.test(s) ? "first" : null;
+/** (v317) "the second / third … clip", «المقطع الثاني» → its index (0-based) */
+export const nth317 = (s: string): number | null => { const N = "(?:clip|shot|photo|picture|video)", A = "(?:المقطع|اللقطة|الصورة|الفيديو)";
+  const W: [string, string, number][] = [["second|2nd", "الثاني|الثانية", 1], ["third|3rd", "الثالث|الثالثة", 2], ["fourth|4th", "الرابع|الرابعة", 3], ["fifth|5th", "الخامس|الخامسة", 4]];
+  for (const [e, a, i] of W) if (new RegExp("\\b(?:" + e + ")\\s+" + N + "\\b", "i").test(s) || new RegExp(A + "\\s+(?:" + a + ")(?![\\u0600-\\u06FF])").test(s)) return i; return null; };
+const whichAny317 = (s: string) => which313(s) ?? nth317(s);
 const TOP313 = /\b(?:top|upper|above)\b|فوق|أعلى|اعلى/i, BOT313 = /\b(?:bottom|lower|below|under)\b|تحت|أسفل|اسفل/i;
 /** where a quoted text goes: the last top/bottom word before it (since the quote before) */
 export function placeOf313(text: string, q: string): "top" | "bottom" | null {
@@ -265,12 +273,12 @@ export function styleTexts313(s: string): number {
 const SFXW313: [string, string[]][] = [["laugh", ["laugh", "laughing", "haha", "ضحك", "ضحكة", "قهقهة"]], ["applause", ["applause", "clapping", "clap", "تصفيق"]], ["impact", ["impact", "boom", "vine boom", "bass drop", "ارتطام", "بوم"]],
   ["swoosh", ["swoosh", "سووش"]], ["pop", ["pop", "فرقعة"]], ["ding", ["ding", "bell", "رنين", "جرس"]], ["click", ["click", "نقرة"]],
   ["riser", ["riser", "تصاعد"]], ["glitch", ["glitch", "تشويش"]], ["beep", ["beep", "censor", "bleep", "صفارة"]], ["shutter", ["shutter", "camera click", "camera sound", "غالق", "صوت كاميرا", "صوت الكاميرا", "صوت التصوير", "تصوير كاميرا"]],
-  ["typing", ["typing", "keyboard", "كيبورد"]], ["coin", ["coin", "cash", "عملة"]], ["success", ["success", "win", "نجاح", "فوز"]], ["error", ["error", "fail", "خطأ", "فشل"]], ["heartbeat", ["heartbeat", "heart beat", "نبض القلب", "دقات القلب"]]];
+  ["typing", ["typing", "keyboard", "كيبورد", "صوت كتابة", "صوت الكتابة", "صوت الكيبورد", "طباعة"]], ["scratch", ["record scratch", "scratch", "vinyl scratch", "خدش أسطوانة", "خدش", "سكراتش"]], ["rewind", ["rewind", "tape rewind", "ترجيع", "إرجاع الشريط", "ريوايند"]], ["coin", ["coin", "cash", "عملة"]], ["success", ["success", "win", "نجاح", "فوز"]], ["error", ["error", "fail", "خطأ", "فشل"]], ["heartbeat", ["heartbeat", "heart beat", "نبض القلب", "دقات القلب"]]];
 export const sfxOf313 = (s: string) => SFXW313.find(([, w]) => w.some((x) => /^[a-z ]+$/i.test(x) ? new RegExp("\\b" + x + "\\b", "i").test(s) : s.includes(x)))?.[0] || null;
 const SOUNDW313 = /\b(?:sound|sfx|sound effect)\b|صوت|مؤثر صوتي/i;
 /** (v316) the Social motion graphics asked for by name — a subscribe button, a follow card, a like burst… — at the end, the start
  *  or the playhead; a quoted word fills the graphic's own text. Returns where it starts. */
-const SOC316: [string, RegExp, string | null][] = [["so-subscribe", /\bsubscribe\b|اشتراك|اشترك/i, "label"], ["so-follow", /\bfollow (?:card|button|me)\b|بطاقة متابعة|زر (?:ال)?متابعة|تابعني/i, "name"],
+const SOC316: [string, RegExp, string | null][] = [["so-chat", /\bchat (?:messages?|bubbles?)\b|\btext messages?\b|\bdms?\b|رسائل دردشة|رسائل|محادثة|دردشة/i, "m"], ["so-subscribe", /\bsubscribe\b|اشتراك|اشترك/i, "label"], ["so-follow", /\bfollow (?:card|button|me)\b|بطاقة متابعة|زر (?:ال)?متابعة|تابعني/i, "name"],
   ["so-like", /\blike (?:burst|button|animation)\b|\blikes\b|زر (?:ال)?إعجاب|زر (?:ال)?اعجاب|لايك/i, null], ["so-comment", /\bcomment (?:bubble|box)\b|فقاعة تعليق|تعليق/i, "text"],
   ["so-swipe", /\bswipe up\b|اسحب للأعلى|اسحب للاعلى/i, "label"], ["so-notify", /\bnotification\b|إشعار|اشعار/i, "title"],
   ["so-live", /\blive (?:badge|sign|tag)\b|شارة (?:بث )?مباشر|بث مباشر/i, "label"], ["so-handle", /\b(?:my )?handle\b|\busername\b|اسم الحساب|حسابي|يوزر/i, "handle"],
@@ -283,6 +291,62 @@ export function social316(tpl: string, props: Record<string, unknown>, where: "e
   A.run("social", (q) => { const b = C.findClip(q, m.id)?.clip as (C.TextClip & { motion?: { props: Record<string, unknown> } }) | undefined; if (!b) return; b.dur = d; if (b.motion) Object.assign(b.motion.props, props); });
   editor.select([]); return at;
 }
+/** (v317) one text over one clip (the first, the last, the second…), lasting that clip */
+export function textOnClip317(text: string, which: "first" | "last" | number): string | null {
+  const clips = (mainTrack(editor.project)?.clips || []).filter((c) => isPic(c)).sort((a, b) => a.start - b.start); if (!clips.length) { A.addText("title", text); return null; }
+  const c0 = typeof which === "number" ? clips[Math.min(which, clips.length - 1)] : which === "last" ? clips[clips.length - 1] : clips[0];
+  const T = C.TEXT_TEMPLATES.find((x) => x.id === "title") || C.TEXT_TEMPLATES[0]; let id: string | null = null;
+  A.run("text on a clip", (p) => { const c = C.textClip(text, c0.start, { dur: c0.dur, style: C.textStyle0(T.style as Partial<C.TextStyle>), animIn: { type: T.animIn, dur: 0.35 }, animOut: { type: T.animOut, dur: 0.25 }, template: T.id }); id = C.addClip(p, c, freeTextTrack(p, c0.start, c0.start + c0.dur).id).id; });
+  editor.select([]); return id;
+}
+/** (v317) a motion graphic over one clip (its whole length), the whole video, the start, the end or the playhead; props fill it */
+export type Place317 = "start" | "end" | "here" | "video" | "first" | "last" | number;
+export function motionAt317(tpl: string, props: Record<string, unknown>, where: Place317, y?: number): number | null {
+  const T = templateOf(tpl); if (!T) return null; const p = editor.project, clips = (mainTrack(p)?.clips || []).filter((c) => isPic(c)).sort((a, b) => a.start - b.start);
+  const vis = Math.max(0, ...p.tracks.filter((tr) => tr.kind === "video").flatMap((tr) => tr.clips).map((c) => c.start + c.dur));
+  let at = A.now(), d = T.dur;
+  const clip = typeof where === "number" ? clips[Math.min(where, clips.length - 1)] : where === "first" ? clips[0] : where === "last" ? clips[clips.length - 1] : null;
+  if (clip) { at = clip.start; d = clip.dur; } else if (where === "video") { at = clips.length ? clips[0].start : 0; d = vis > at ? vis - at : T.dur; }
+  else if (where === "start") { at = 0; d = vis > 0 ? Math.min(T.dur, vis) : T.dur; } else if (where === "end" && vis > 0) { d = Math.min(T.dur, vis); at = Math.max(0, vis - d); }
+  const m = A.addMotion(tpl, at); if (!m) return null;
+  A.run("graphic", (q) => { const b = C.findClip(q, m.id)?.clip as (C.TextClip & { motion?: { props: Record<string, unknown> } }) | undefined; if (!b) return; b.dur = Math.max(0.5, d); if (y != null) b.transform.y = y; if (b.motion) Object.assign(b.motion.props, props); });
+  editor.select([]); return at;
+}
+const MON317 = [["january", "jan", "يناير"], ["february", "feb", "فبراير"], ["march", "mar", "مارس"], ["april", "apr", "أبريل"], ["may", "may", "مايو"], ["june", "jun", "يونيو"], ["july", "jul", "يوليو"], ["august", "aug", "أغسطس"], ["september", "sep", "سبتمبر"], ["october", "oct", "أكتوبر"], ["november", "nov", "نوفمبر"], ["december", "dec", "ديسمبر"]];
+/** (v317) "12.12.2026", "12/12/2026", "December 12, 2026", «12 ديسمبر 2026» → the date stamp's day, month and year */
+export function date317(q: string, lang: string): Record<string, unknown> | null {
+  const x = q.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).toLowerCase(); const mi = MON317.findIndex((m) => m.some((w) => x.includes(w)));
+  const nums = (x.match(/\d+/g) || []).map(Number); let day = 0, mon = mi, year = 0;
+  if (mi >= 0) { day = nums.find((n) => n >= 1 && n <= 31) ?? 1; year = nums.find((n) => n > 1900) ?? new Date().getFullYear(); }
+  else if (nums.length >= 3) { if (nums[0] > 1900) { year = nums[0]; mon = nums[1] - 1; day = nums[2]; } else { day = nums[0]; mon = nums[1] - 1; year = nums[2] < 100 ? 2000 + nums[2] : nums[2]; } }
+  if (mon < 0 || mon > 11 || !day) return null; const M = MON317[mon]; return { day, month: lang === "ar" ? M[2] : M[0].toUpperCase(), year };
+}
+/** (v317) a clip as a picture-in-picture in a corner over the rest (a reaction video): it leaves the main track for its own track above */
+export function pip317(which: "first" | "last" | number | null, corner: { top: boolean; left: boolean }): boolean {
+  const p0 = editor.project, clips = (mainTrack(p0)?.clips || []).filter((c) => isPic(c)).sort((a, b) => a.start - b.start); if (clips.length < 2) return false;
+  const c0 = typeof which === "number" ? clips[Math.min(which, clips.length - 1)] : which === "first" ? clips[0] : clips[clips.length - 1] === clips[0] ? clips[1] : which === "last" ? clips[clips.length - 1] : clips[1];
+  A.run("picture in picture", (p) => { const f = C.findClip(p, c0.id); if (!f) return; const copy = JSON.parse(JSON.stringify(f.clip)) as MediaClip; C.deleteClips(p, [c0.id], true);
+    const sp = (mainTrack(p)?.clips || []).filter((c) => c.type === "media").sort((a, b) => a.start - b.start); const start = sp.length ? sp[0].start : 0;
+    const tr = C.addTrack(p, "video"); copy.start = start; copy.transform = { ...copy.transform, scale: 0.36, x: corner.left ? -0.29 : 0.29, y: corner.top ? -0.3 : 0.3 }; delete (copy as { keyframes?: unknown }).keyframes; (copy as MediaClip).keyframes = {} as MediaClip["keyframes"];
+    C.addClip(p, copy, tr.id); });
+  editor.select([]); return true;
+}
+/** (v317) a seamless loop: the start of the first clip again at the end, dissolving in, so the last frame meets the first */
+const LOOP317 = new Set<string>();
+export function loop317(): boolean {
+  const p0 = editor.project, clips = (mainTrack(p0)?.clips || []).filter((c) => isPic(c)).sort((a, b) => a.start - b.start); if (!clips.length) return false;
+  const first = clips[0] as MediaClip, last = clips[clips.length - 1], tail = Math.min(0.8, Math.max(0.3, first.dur / 3)); let id = "";
+  A.run("seamless loop", (p) => { const tr = mainTrack(p); if (!tr) return; const copy = JSON.parse(JSON.stringify(C.findClip(p, first.id)!.clip)) as MediaClip; copy.id = C.uid("c");
+    copy.start = last.start + last.dur; copy.dur = tail; copy.keyframes = {} as MediaClip["keyframes"]; copy.fadeOut = 0; C.addClip(p, copy, tr.id); id = copy.id; });
+  if (id) { LOOP317.add(id); editor.select([last.id]); A.applyTransition("fade"); editor.select([]); }
+  return !!id;
+}
+/** (v317) karaoke captions: each caption's words come in one by one, lit */
+export function karaoke317(): number {
+  let n = 0; A.run("karaoke captions", (p) => { for (const tr of p.tracks) for (const c of tr.clips) { if (c.type !== "text") continue; const tc = c as C.TextClip & { template?: string; motion?: unknown };
+    if (tc.motion || (tc.template !== "caption" && !/caption|subtitle|ترجم/i.test(tr.name || ""))) continue; tc.animIn = { type: "wordByWord", dur: Math.max(0.2, c.dur * 0.85) } as C.TextClip["animIn"]; (tc.style as C.TextStyle).color = "#FFE14D"; n++; } });
+  return n;
+}
 /** (v315) a sound effect at a given second */
 export async function sfxAt313At(id: string, at: number): Promise<boolean> {
   const fx = SFX.find((x) => x.id === id); if (!fx) return false; const f = await sfxFile(id); if (!f) return false;
@@ -292,7 +356,9 @@ export async function sfxAt313At(id: string, at: number): Promise<boolean> {
 export async function sfxAt313(id: string, where: "end" | "start" | "here"): Promise<boolean> {
   const fx = SFX.find((x) => x.id === id); if (!fx) return false; const f = await sfxFile(id); if (!f) return false;
   const p = editor.project, vis = Math.max(0, ...p.tracks.filter((tr) => tr.kind === "video").flatMap((tr) => tr.clips).map((c) => c.start + c.dur));
-  const at = where === "start" ? 0 : where === "end" && vis > 0 ? Math.max(0, vis - fx.sec) : A.now();
+  let at = where === "start" ? 0 : where === "end" && vis > 0 ? Math.max(0, vis - fx.sec) : A.now();
+  // (v317) a rewind lands where the backwards clip starts, a record scratch where the frame freezes
+  if (where === "here") { const mc = (mainTrack(p)?.clips || []) as MediaClip[]; const k = id === "rewind" ? mc.find((c) => c.reverse) : id === "scratch" ? mc.find((c) => c.freeze != null) : null; if (k) at = Math.max(0, k.start - (id === "scratch" ? 0.05 : 0)); }
   await A.addMade(f, { kind: "sound", dur: fx.sec, at }); return true;
 }
 /** (v315) a product ad's badges — the Badges' motion graphics (sale burst, price tag, spinning "new") on the clips:
@@ -316,7 +382,7 @@ export function saleParts315(q: string): { big: string; small: string } {
   return { big: m[1].replace(/\s+/g, ""), small: q.replace(m[1], "").replace(/\s+/g, " ").trim().slice(0, 14) };
 }
 // (v312) the everyday words for the common transitions (the catalogue's names are longer: «تلاشي متداخل», "Cross dissolve")
-const TR_SYN312: [string, string[]][] = [["black", ["dip to black", "fade to black", "through black", "بالأسود", "للأسود", "عبر الأسود"]], ["white", ["dip to white", "fade to white", "بالأبيض", "للأبيض"]],
+const TR_SYN312: [string, string[]][] = [["zoomIn", ["zoom transition", "zoom cut", "zoom-in transition", "انتقال تقريب", "انتقال زووم", "انتقال بالتقريب", "انتقال بالزووم"]], ["black", ["dip to black", "fade to black", "through black", "بالأسود", "للأسود", "عبر الأسود"]], ["white", ["dip to white", "fade to white", "بالأبيض", "للأبيض"]],
   ["fade", ["crossfade", "cross fade", "cross-fade", "dissolve", "fade", "mix", "تلاشي", "تلاشٍ", "ذوبان", "مزج", "تداخل", "اختفاء"]]];
 function trSyn312(s: string) { const id = TR_SYN312.find(([, w]) => has(s, ...w))?.[0]; return id ? C.TRANSITIONS.find((x) => x.id === id) || null : null; }
 function byName(s: string, list: { id: string; en: string; ar: string }[]): { id: string; en: string; ar: string } | null {
@@ -326,7 +392,9 @@ function byName(s: string, list: { id: string; en: string; ar: string }[]): { id
 }
 function understandOne(text: string, t: T): Card[] {
   const s = text.toLowerCase().trim(); const cards: Card[] = []; if (!s) return cards;
-  const all = has(s, ...PLURAL307), V = (f: () => unknown) => onPics(all, f), VT = (f: () => unknown) => onPics(all, f, true);
+  const all = has(s, ...PLURAL307), wch = whichAny317(s), V = (f: () => unknown) => onPics(all, f, false, wch), VT = (f: () => unknown) => onPics(all || has(s, "every cut", "each cut", "all cuts", "all the cuts", "كل قطع", "كل القطعات", "جميع القطعات"), f, true, wch);   // (v317) "on the last / second clip"
+  const flip0 = /\bflip(?:ped)?\b|mirror (?:every|each|the|all|it|this|my)\b|\bmirrored\b|اعكس\S*\s+(?:\S+\s+){0,3}?[أا]فقي|اقلب|قلب أفقي|انعكاس أفقي/i.test(s);
+  const loop0 = /\bloop(?:s|ing)?\b|seamless|يتكرر|تكرار لا نهائي|حلقة متكررة|حلقة لا نهائية|فيديو حلقة|(?<![\u0600-\u06FF])لوب(?![\u0600-\u06FF])|يعيد نفسه/i.test(s);
   if (has(s, "pause", "silence", "dead air", "صمت", "الصمت", "سكوت", "توقف")) {
     const min = num(s, 0.4);
     cards.push({ title: t("mate.pauses", { s: min }), run: async () => { const r = await quietRanges(min); if (!r.length) return; A.run("remove pauses", (p) => { for (const [x, y] of r) C.cutRange(p, x, y); }); } });
@@ -335,27 +403,29 @@ function understandOne(text: string, t: T): Card[] {
   if (has(s, "teal", "orange", "تيل", "برتقالي")) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, "teal") }), run: V(() => A.applyLook("teal")) });
   if (has(s, "warm", "دافئ")) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, "warm") }), run: V(() => A.applyLook("warm")) });
   if (has(s, "black and white", "b&w", "mono", "أبيض وأسود", "ابيض واسود")) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, "mono") }), run: V(() => A.applyEffect("mono")) });
-  for (const [k, w] of [["rain", ["rain", "مطر"]], ["snow", ["snow", "ثلج"]], ["fog", ["fog", "ضباب"]], ["leak", ["light leak", "تسرب"]], ["sparkle", ["sparkle", "بريق"]]] as [string, string[]][])
+  for (const [k, w] of [["rain", ["rain", "مطر"]], ["snow", ["snow", "ثلج"]], ["fog", ["fog", "ضباب"]], ["leak", ["light leak", "تسرب"]], ["sparkle", ["sparkle", "بريق", "لمعان", "لمعة"]], ["grain", ["grain", "film grain", "noise effect", "حبيبات", "تحبيب", "نويز"]], ["vhs", ["vhs", "في إتش إس", "في اتش اس", "شريط فيديو قديم"]]] as [string, string[]][])
     if (has(s, ...w) && !(k === "fog" && /خلفي[ةه] ضبابي|blurr?(ed|y)? background/.test(s))) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, k) }), run: V(() => A.applyEffect(k)) });
   const beatW = has(s, "every beat", "each beat", "on the beat", "on beat", "to the beat", "with the beat", "the beats", "كل إيقاع", "كل ايقاع", "الإيقاع", "الايقاع", "كل نبضة", "كل ضربة", "مع البيت", "على البيت");
   const cutBeat = beatW && (has(s, "cut", "cuts", "قطع", "القطعات", "قص") && !has(s, "shake", "punch", "اهتزاز", "نبض", "ضربة تقريب"));
   const beatMove: "shake" | "punch" | null = beatW && !cutBeat ? (has(s, "shake", "اهتزاز", "رجة", "هز") ? "shake" : has(s, "punch", "zoom", "pulse", "bounce", "bump", "تقريب", "نبض", "نبضة", "قفزة", "زووم") ? "punch" : null) : null;
-  if (has(s, "zoom in", "تقريب") && !beatMove) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, "zoomIn") }), run: V(() => A.applyMotion("zoomIn")) });
+  if ((has(s, "zoom in", "تقريب") || /\b(?:slow|smooth|gentle|soft|subtle|ken burns) zoom\b|\bzoom(?:ing)? on\b/i.test(s)) && !beatMove && !/zoom transition|transition[^,]*zoom|انتقال (?:بال)?تقريب|انتقال زووم/i.test(s)) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, "zoomIn") }), run: V(() => A.applyMotion("zoomIn")) });
   if (has(s, "zoom out", "إبعاد", "ابعاد")) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, "zoomOut") }), run: V(() => A.applyMotion("zoomOut")) });
   if (beatMove) cards.push({ title: t(beatMove === "shake" ? "mate.beatShake" : "mate.beatPunch"), run: async () => { const n = await onBeats310(beatMove); if (!n) toast(t("mate.noBeats"), "info"); } });
   if (cutBeat) cards.push({ title: t("mate.cutBeat"), run: async () => { const { autoBeat } = await import("./ui/Auto"); toast(await autoBeat(t as unknown as Parameters<typeof autoBeat>[0]), "ok"); } });
   if (has(s, "shake", "اهتزاز") && !beatMove) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, "shake") }), run: V(() => A.applyMotion("shake")) });
-  if (has(s, "fade in", "ظهور تدريجي")) cards.push({ title: t("mate.fadeIn"), run: V(() => A.setProp("fadeIn", 0.6)) });
-  if (has(s, "fade out", "اختفاء تدريجي")) cards.push({ title: t("mate.fadeOut"), run: V(() => A.setProp("fadeOut", 0.6)) });
+  const endF = /\b(?:at|in) the end\b|\bending\b|النهاية|الختام|آخر الفيديو/i.test(s), startF = /\b(?:at the start|at the beginning)\b|البداية|أول الفيديو/i.test(s);
+  if (has(s, "fade in", "ظهور تدريجي")) cards.push({ title: t("mate.fadeIn"), run: onPics(all, () => A.setProp("fadeIn", 0.6), false, wch ?? (startF ? "first" : null)) });
+  if (has(s, "fade out", "اختفاء تدريجي") || (endF && /\bfade\b|تلاش|اختفاء|fade to black/i.test(s) && !/cross ?fade|crossfade|transition|انتقال|متداخل/i.test(s)))
+    cards.push({ title: endF ? t("mate.fadeOutEnd") : t("mate.fadeOut"), run: () => { const ids = picTargets307(all, false, wch ?? (endF ? "last" : null)); if (ids.some((id) => LOOP317.has(id))) return; onPics(all, () => A.setProp("fadeOut", 0.6), false, wch ?? (endF ? "last" : null))(); } });
   const moving = has(s, "zoom", "pan", "تقريب", "إبعاد", "ابعاد", "تحريك");   // (v306) "a slow zoom" is a motion, not a speed ("حركة بطيئة" alone stays slow motion)
   const ramp = isRamp310(s);
   if (ramp) { const r = rampOf310(s); cards.push({ title: t("mate.ramp", { name: ui.get().lang === "ar" ? r.ar : r.en }), run: () => { if (!rampClips310(all, r)) toast(t("rmp.cant"), "warn"); } }); }
-  if (!ramp && has(s, "speed", "faster", "slower", "slow motion", "slow-mo", "slowmo", "سرعة", "أسرع", "اسرع", "أبطأ", "ابطأ", "سلو موشن") || (!moving && has(s, "بطيء", "بطيئ", "slow"))) {
-    const v = has(s, "slow", "أبطأ", "ابطأ", "بطيء", "بطيئ", "سلو") && !/\d/.test(s) ? 0.5 : Math.max(0.1, Math.min(10, num(s, 2)));
+  if (!ramp && has(s, "speed", "faster", "slower", "slow motion", "slow-mo", "slowmo", "سرعة", "أسرع", "اسرع", "أبطأ", "ابطأ", "سلو موشن", "سرّع", "سرع", "تسريع") || (!moving && has(s, "بطيء", "بطيئ", "slow"))) {
+    const v = has(s, "slow", "أبطأ", "ابطأ", "بطيء", "بطيئ", "سلو") && !/\d/.test(s) ? 0.5 : /ثلاث مرات|ثلاثة أضعاف|\bthree times\b|\btriple\b/i.test(s) ? 3 : /مرتين|ضعفين|الضعف|\btwice\b|\bdouble\b/i.test(s) && !/\d/.test(s) ? 2 : Math.max(0.1, Math.min(10, num(s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))), 2)));
     cards.push({ title: t("mate.speed", { v }), run: V(() => A.speed(v)) });
   }
   if (has(s, "vertical", "9:16", "tiktok", "reels", "shorts", "عمودي")) cards.push({ title: t("mate.format", { f: "9:16" }), run: () => A.format("9:16") });
-  if (has(s, "horizontal", "16:9", "youtube", "أفقي")) cards.push({ title: t("mate.format", { f: "16:9" }), run: () => A.format("16:9") });
+  if (has(s, "horizontal", "16:9", "youtube", "أفقي") && !flip0) cards.push({ title: t("mate.format", { f: "16:9" }), run: () => A.format("16:9") });
   if (has(s, "square", "1:1", "مربع")) cards.push({ title: t("mate.format", { f: "1:1" }), run: () => A.format("1:1") });
   // (v308) a countdown; quoted words → titles (one per clip when there are several, or "on each clip"); unquoted → one title
   const cd = has(s, "countdown", "count down", "عد تنازلي", "عداً تنازلياً", "عدا تنازليا", "العد التنازلي");
@@ -376,12 +446,48 @@ function understandOne(text: string, t: T): Card[] {
   // (v316) a subscribe button, a follow card, a like burst… by name — the vlog's ending
   const soc = bdg ? null : SOC316.find(([, re]) => re.test(bare)) || null;
   if (soc) { const [tpl, re, key] = soc, nm316 = templateOf(tpl), fx = sfxOf313(s);
-    const where: "end" | "start" | "here" = END314.test(bare) || /\bend\b|النهاية|الختام|آخر الفيديو/i.test(bare) ? "end" : /\b(?:start|beginning|intro)\b|البداية|أول الفيديو/i.test(bare) ? "start" : /subscribe|follow|اشتراك|اشترك|متابعة|تابعني/i.test(bare) ? "end" : "here";
-    const props: Record<string, unknown> = key && q0.length ? { [key]: q0[0].slice(0, 40) } : {}; void re;
+    const where: "end" | "start" | "here" = END314.test(bare) || /\bend\b|النهاية|الختام|آخر الفيديو/i.test(bare) ? "end" : /\b(?:start|beginning|intro)\b|البداية|أول الفيديو/i.test(bare) ? "start" : /subscribe|follow|اشتراك|اشترك|متابعة|تابعني/i.test(bare) ? "end" : tpl === "so-chat" ? "start" : "here";
+    const props: Record<string, unknown> = key === "m" ? Object.fromEntries(q0.slice(0, 3).map((q, i) => ["m" + (i + 1), q.slice(0, 60)])) : key && q0.length ? { [key]: q0[0].slice(0, 40) } : {}; void re;
     const fxo = fx ? SFX.find((x) => x.id === fx) : null, lang = ui.get().lang;
     cards.push({ title: (nm316 ? (lang === "ar" ? nm316.ar : nm316.en) : tpl) + " " + t("mate.at." + where) + (fxo ? " · " + (lang === "ar" ? fxo.ar : fxo.en) : ""), late: where === "end",
       run: async () => { const at = social316(tpl, props, where); if (at == null) return; if (fx) await sfxAt313At(fx, at + (tpl === "so-subscribe" ? 1.6 : 0.2)); } }); }
-  const qs = bdg || (soc && q0.length) ? [] : q0;
+  // (v317) the trends' graphics by name: an ingredients list, a timer, a location pin, a date stamp, a sound wave, lanterns, confetti
+  const w317 = whichAny317(s), lang317 = ui.get().lang; let g317 = false;
+  const gname = (id: string) => { const T = templateOf(id); return T ? (lang317 === "ar" ? T.ar : T.en) : id; };
+  const gwhere = (w: Place317) => w === "video" ? t("mate.wholeVideo") : typeof w === "number" ? t("mate.nthClip", { n: w + 1 }) : w === "first" ? t("mate.firstClip") : w === "last" ? t("mate.lastClip") : t("mate.at." + w);
+  const gcard = (id: string, props: Record<string, unknown>, w: Place317, extra = "", y?: number) => { g317 = true; cards.push({ title: gname(id) + (extra ? " «" + extra.slice(0, 40) + "»" : "") + " · " + gwhere(w), late: true, run: () => { if (motionAt317(id, props, w, y) == null) toast(t("mate.noClips"), "info"); } }); };
+  const endW = END314.test(bare) || /\bat the end\b|النهاية|الختام/i.test(bare), startW = /\b(?:at the start|at the beginning|intro)\b|البداية|أول الفيديو/i.test(bare);
+  if (!bdg && !soc && q0.length && /\b(?:ingredients?|list|checklist|points|bullet)\b|قائمة|المكونات|مكونات|نقاط/i.test(bare)) {
+    const items = q0.flatMap((q) => q.split(/\s*[,،|]\s*/)).filter(Boolean).slice(0, 6).join(" | "), ing = /ingredient|مكونات|المكونات/i.test(bare);
+    gcard("ig-checklist", { items, title: ing ? (lang317 === "ar" ? "المكونات" : "Ingredients") : "" }, w317 ?? (endW ? "end" : "first"), items.replace(/ \| /g, " · ")); }
+  else if (!bdg && !soc && /\b(?:timer|stopwatch)\b|مؤقت|مؤقّت|ساعة إيقاف|ساعة توقيت/i.test(s) && !/countdown|count down|عد تنازلي|عداً تنازلياً|العد التنازلي/i.test(s))
+    gcard(/stopwatch|إيقاف/i.test(s) ? "tm-stopwatch" : "tm-clock", {}, w317 ?? (endW ? "end" : startW ? "start" : "video"));
+  else if (!bdg && !soc && q0.length === 1 && !all && /\b(?:location|place|map pin|pin|address)\b|الموقع|موقع|المكان|دبوس|العنوان على الخريطة/i.test(bare))
+    gcard("co-pin", { place: q0[0].slice(0, 40) }, w317 ?? (endW ? "end" : "first"), q0[0]);
+  else if (!bdg && !soc && q0.length === 1 && !all && /\bdate\b|التاريخ|تاريخ|موعد/i.test(bare) && date317(q0[0], lang317))
+    gcard("tm-date", date317(q0[0], lang317)!, w317 ?? (startW ? "start" : "end"), q0[0]);
+  if (/\b(?:sound ?wave|audio wave|waveform|audio visuali[sz]er|equali[sz]er)\b|موجة صوتية|موجات صوتية|موجة الصوت|معادل صوت/i.test(s)) gcard(/equali|معادل/i.test(s) ? "au-bars" : "au-wave", {}, "video", "", 0.36);
+  if (/\blanterns?\b|فوانيس|فانوس|زينة رمضان|زينة العيد|زينة/i.test(s)) gcard("sh-lanterns", {}, "video");
+  if (/\bconfetti\b|قصاصات|احتفال/i.test(s) && !bdg) gcard("sh-confetti", {}, w317 ?? (startW ? "start" : "end"));
+  // a quote typed out letter by letter (a motivational quote over the video)
+  const tw317 = q0.length === 1 && /type ?writer|typing text|typed out|letter by letter|آلة كاتبة|الة كاتبة|حرف حرف|حرفاً حرفاً|كتابة متتابعة/i.test(bare);
+  if (tw317) { const q = q0[0]; cards.push({ title: t("mate.typeText", { text: q.slice(0, 60) }), late: true,
+    run: () => { const id = textSpan313(q.slice(0, 160), 0, "type"); if (id) A.run("typewriter", (p) => { const c = C.findClip(p, id)?.clip as C.TextClip | undefined; if (c) c.animIn = { type: "typewriter", dur: Math.min(3, Math.max(0.8, q.length * 0.06)) } as C.TextClip["animIn"]; }); } }); }
+  // picture in picture: a clip in a corner over the rest (a reaction)
+  const pip = /picture[- ]in[- ]picture|\bpip\b|صورة داخل صورة|صورة في صورة|نافذة صغيرة/i.test(s);
+  if (pip) cards.push({ title: t("mate.pip", { which: t(w317 == null ? "mate.nthClip" : typeof w317 === "number" ? "mate.nthClip" : w317 === "last" ? "mate.lastClip" : "mate.firstClip", { n: (typeof w317 === "number" ? w317 : 1) + 1 }) }),
+    run: () => { if (!pip317(w317, { top: !BOT313.test(s), left: /\bleft\b|يسار|اليسار/i.test(s) })) toast(t("mate.noClips"), "info"); } });
+  // a seamless loop; karaoke captions; stop motion; a flipped (mirrored) picture
+  const loopW = /\bloop(?:s|ing)?\b|seamless|يتكرر|تكرار لا نهائي|حلقة متكررة|حلقة لا نهائية|فيديو حلقة|(?<![\u0600-\u06FF])لوب(?![\u0600-\u06FF])|يعيد نفسه/i.test(s) && !/\bloop the music\b/i.test(s);
+  if (/(?:cross ?fade|crossfade|cross dissolve|تلاشي متداخل)\s*(?:at|in|into)?\s*(?:the )?end|(?:at|in) the end[^,]*cross ?fade/i.test(s)) cards.push({ title: t("mate.xfadeEnd"), late: true,
+    run: () => { const c = (mainTrack(editor.project)?.clips || []).filter((x) => isPic(x)).sort((a, b) => a.start - b.start); if (c.length < 2) { toast(t("mate.noCuts"), "info"); return; } editor.select([c[c.length - 2].id]); A.applyTransition("fade"); editor.select([]); } });
+  if (loopW) cards.push({ title: t("mate.loop"), run: () => { if (!loop317()) toast(t("mate.noClips"), "info"); } });
+  if (/karaoke|كاريوكي|كاريوكى/i.test(s)) cards.push({ title: t("mate.karaoke"), late: true, run: async () => { const { setCapStyle317 } = await import("./ui/Auto"); setCapStyle317("karaoke"); karaoke317(); } });
+  const stopM = /stop[- ]?motion|frame ?drop|choppy|low fps|ستوب موشن|إيقاف الحركة|تقطيع الإطارات|حركة متقطعة|متقطع/i.test(s);
+  if (stopM) cards.push({ title: t("mate.stopMotion"), run: onPics(all || !w317, () => A.setProp("choppy", 8), false, w317) });
+  const flipW = /\bflip(?:ped)?\b|mirror (?:every|each|the|all|it|this|my)\b|\bmirrored\b|اعكس\S*\s+(?:\S+\s+){0,3}?أفقي|اعكس\S*\s+(?:\S+\s+){0,3}?افقي|اقلب|قلب أفقي|انعكاس أفقي|مرآة أفقية/i.test(s);
+  if (flipW) cards.push({ title: t("mate.flip"), run: onPics(all, () => A.setProp("transform.flipH", true), false, w317) });
+  const qs = bdg || (soc && q0.length) || g317 || tw317 ? [] : q0;
   const endq = qs.length === 1 && END314.test(text) && !cd;
   if (endq) cards.push({ title: t("mate.endCard", { text: qs[0].slice(0, 60) }), run: () => { endText314(qs[0].slice(0, 120)); }, late: true });
   // (v313) "top text «A»", "bottom text «B»" — for the whole video, a meme look (white with a black outline)
@@ -394,9 +500,10 @@ function understandOne(text: string, t: T): Card[] {
     // (v316) time stamps / dates / places on each clip are small, in the top corner — not big titles over the middle
     const tag316 = /\btime ?stamps?\b|\bclock\b|\btime of day\b|\bdates?\b|\blocations?\b|\bplace names?\b|توقيت|الوقت|وقت|الساعة|تاريخ|التاريخ|الموقع|المكان|اسم المكان/i.test(bare);
     if (qs.length > 1 || all) cards.push({ title: t(tag316 ? "mate.tagsEach" : "mate.titlesEach", { n: qs.length > 1 ? qs.length : picTargets307(true).length || 1, text: qs.join(" · ").slice(0, 60) }), run: () => { textsOnClips(qs.map((q) => q.slice(0, 120)), "title", tag316 ? { y: -0.38, size: 0.05, label: "time stamps" } : {}); }, late: true });
+    else if (wch != null) cards.push({ title: t("mate.addTitle", { text: qs[0].slice(0, 60) }) + " · " + (typeof wch === "number" ? t("mate.nthClip", { n: wch + 1 }) : t(wch === "last" ? "mate.lastClip" : "mate.firstClip")), late: true, run: () => { textOnClip317(qs[0].slice(0, 120), wch); } });
     else cards.push({ title: t("mate.addTitle", { text: qs[0].slice(0, 60) }), run: () => { A.addText("title", qs[0].slice(0, 120)); } });
-  } else if (!qs.length && !cd && !OUTLINE313.test(text)) {
-    const title = /(?:\b(?:title|text)\b|عنوان\S*|\bنص\b)\s*[:]?\s*(.+?)\s*$/i.exec(text.trim());
+  } else if (!qs.length && !q0.length && !cd && !OUTLINE313.test(text)) {
+    const title = /(?:\b(?:title|text)\b|عنوان\S*|(?<![\u0600-\u06FF])نص(?![\u0600-\u06FF]))\s*[:]?\s*(.+?)\s*$/i.exec(text.trim());
     if (title && title[1].length > 1) cards.push({ title: t("mate.addTitle", { text: title[1].slice(0, 60) }), run: () => { A.addText("title", title[1].slice(0, 120)); } });
   }
   if (!qs.length && OUTLINE313.test(text) && /text|title|words|caption|font|خط|نص|عنوان|كلام|الكتابة/i.test(text)) cards.push({ title: t("mate.outline"), run: () => { if (!styleTexts313(text)) toast(t("mate.noTexts"), "info"); } });
@@ -417,13 +524,16 @@ function understandOne(text: string, t: T): Card[] {
   if (find) { const q = find[1].toLowerCase(); const hits = Object.values(editor.project.assets).filter((a) => a.name.toLowerCase().includes(q));
     cards.push({ title: t("mate.found", { n: hits.length, q: find[1] }), run: () => { ui.set({ rail: "media", panelOpen: true }); if (hits[0] && hits[0].kind !== "lut") A.addAsset(hits[0], playerRef.current?.clock.t); } }); }
   if (!cards.length || /look|effect|transition|motion|لون|مؤثر|انتقال|حركة|فلتر|filter/.test(s)) {
-    const lk = byName(s, C.LOOKS); if (lk && !cards.some((c) => c.title.includes(nm(C.LOOKS, lk.id)))) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, lk.id) }), run: V(() => A.applyLook(lk.id)) });
-    const fx = byName(s, C.EFFECTS); if (fx && !cards.some((c) => c.title.includes(nm(C.EFFECTS, fx.id)))) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, fx.id) }), run: V(() => A.applyEffect(fx.id)) });
+    const sN = s.replace(/glow[- ]?ups?|قلو ?اب/g, " ").replace(/(?:sound|audio) ?waves?|waveform|موجة صوتية|موجات صوتية|موجة الصوت/g, " ").replace(/(?:soft|smooth|gentle) (?:fade|crossfade|cross fade|dissolve|transition)s?|تلاش[يٍ] ناعم|تلاش[يٍ] هادئ/g, "fade");
+    const sF = flip0 ? sN.replace(/mirror|مرآة/g, " ") : sN;
+    const lk = byName(sN, C.LOOKS); if (lk && !cards.some((c) => c.title.includes(nm(C.LOOKS, lk.id)))) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, lk.id) }), run: V(() => A.applyLook(lk.id)) });
+    const tr0 = trSyn312(s) || byName(s, C.TRANSITIONS), trAsk = tr0 && has(s, "transition", "انتقال", "between", "بين ");
+    const fx = byName(sF, C.EFFECTS); if (fx && !(trAsk && tr0 && (tr0.en.toLowerCase() === fx.en.toLowerCase() || tr0.ar === fx.ar || fx.id === "glitch" && /glitch|تشويش/i.test(tr0.en + tr0.ar))) && !cards.some((c) => c.title.includes(nm(C.EFFECTS, fx.id)))) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, fx.id) }), run: V(() => A.applyEffect(fx.id)) });
     const tr = trSyn312(s) || byName(s, C.TRANSITIONS); if (tr && (has(s, "transition", "انتقال", "between", "بين ") || (!cards.length && has(s, tr.en.toLowerCase(), tr.ar)))) cards.push({ title: t("mate.trans", { name: nm(C.TRANSITIONS, tr.id) }), run: VT(() => A.applyTransition(tr.id)) });
     const mo = byName(s, C.MOTIONS); if (mo && !cards.some((c) => c.title.includes(nm(C.MOTIONS, mo.id)))) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, mo.id) }), run: V(() => A.applyMotion(mo.id)) });
   }
-  if (has(s, "duplicate", "copy clip", "كرر", "تكرار", "نسخ")) cards.push({ title: t("mate.dup"), run: need(A.duplicate) });
-  if (has(s, "reverse", "backwards", "عكس", "اعكس")) cards.push({ title: t("mate.rev"), run: V(A.reverse) });
+  if (has(s, "duplicate", "copy clip", "كرر", "تكرار", "نسخ") && !loop0) cards.push({ title: t("mate.dup"), run: need(A.duplicate) });
+  if (has(s, "reverse", "backwards", "عكس", "اعكس") && !flip0) cards.push({ title: t("mate.rev"), run: V(A.reverse) });
   if (has(s, "freeze", "تجميد", "جمد", "ثبت اللقطة", "ثبّت")) { const w = which313(s); cards.push({ title: (w ? t("mate.freezeWhich", { which: t(w === "last" ? "mate.lastClip" : "mate.firstClip") }) : t("mate.freeze")), run: onPics(false, A.freeze, false, w) }); }
   if (has(s, "unmute", "شغل الصوت", "ارجع الصوت") || (/\bsound on\b(?!\s+(?:every|each|the|all|cuts?|at)\b)/.test(s) && !sfxOf313(s))) cards.push({ title: t("mate.unmute"), run: need(() => A.setProp("muted", false)) });
   else if (has(s, "mute", "no sound", "silent", "اكتم", "كتم", "بدون صوت")) cards.push({ title: t("mate.mute"), run: need(() => A.setProp("muted", true)) });
@@ -433,17 +543,17 @@ function understandOne(text: string, t: T): Card[] {
   if (has(s, "reset position", "center it", "centre it", "وسط", "إعادة الموضع")) cards.push({ title: t("mate.reset"), run: V(A.resetTransform) });
   if (has(s, "redo", "إعادة", "اعادة")) cards.push({ title: t("act.redo"), run: A.redo });
   if (has(s, "marker", "علامة")) cards.push({ title: t("mate.marker"), run: A.marker });
-  if (has(s, "montage", "مونتاج", "جمّع", "اجمع")) cards.push({ title: t("mate.montage"), run: A.instantMontage });
+  if (has(s, "instant montage", "quick montage", "make a montage", "montage of", "مونتاج سريع", "اعمل مونتاج", "سوي مونتاج", "جمّع", "اجمع") || /^\s*montage\s*$/i.test(s)) cards.push({ title: t("mate.montage"), run: A.instantMontage });
   if (has(s, "split screen", "شاشة مقسومة", "تقسيم الشاشة")) { const n = num(s, 2) >= 4 ? 2 : 1, pr = editor.project, tall = pr.height > pr.width * 1.05;   // (v303) two in a tall frame: one above the other
     cards.push({ title: t("mate.grid", { n: n * 2 }), run: () => (n === 1 && tall ? A.splitScreen(1, 2) : A.splitScreen(2, n)) }); }
-  if (has(s, "logo", "شعار")) cards.push({ title: t("mate.logo"), run: () => ui.set({ rail: "titles", panelOpen: true }) });
+  if (/\blogo\b|(?<![\u0600-\u06FF])(?:ال)?شعار/i.test(s)) cards.push({ title: t("mate.logo"), run: () => ui.set({ rail: "titles", panelOpen: true }) });
   if (has(s, "caption", "subtitle", "ترجمة", "كابشن", "نص الكلام")) cards.push({ title: t("mate.caps"), run: () => ui.set({ rail: "titles", panelOpen: true }) });
   const bass = has(s, "bass", "باص", "البيس", "بيس", "الجهير");
   if (bass) { const db = has(s, "less bass", "cut the bass", "reduce the bass", "قلل الباص", "اخفض الباص", "خفف الباص") ? -6 : 6; cards.push({ title: t(db > 0 ? "mate.bass" : "mate.bassCut"), run: () => { if (!bass310(db)) toast(t("mate.noMusicClip"), "info"); } }); }
   if (!bass && has(s, "music", "موسيقى", "اغنية", "أغنية")) { const au = Object.values(editor.project.assets).find((x) => x.kind === "audio" && !onTimeline().has(x.id));
     cards.push(au ? { title: t("mate.musicAdd", { name: au.name }), run: () => { placeMusic(); } } : { title: t("mate.music"), run: () => ui.set({ rail: "audio", panelOpen: true }) }); }
   { const fx314 = sfxOf313(s), ec = has(s, "every cut", "each cut", "the cuts", "all cuts", "between clips", "كل قطع", "القطعات", "كل انتقال", "بين المقاطع");
-    if (fx314 && ec && !has(s, "whoosh", "woosh", "ووش")) { const fx = SFX.find((x) => x.id === fx314)!; cards.push({ title: t("mate.cutSfxNamed", { name: ui.get().lang === "ar" ? fx.ar : fx.en }), run: async () => { if (!(await cutSounds(fx314))) toast(t("mate.noCuts"), "info"); }, late: true }); }
+    if (fx314 && ec && !(has(s, "transition", "انتقال") && !SOUNDW313.test(text)) && !has(s, "whoosh", "woosh", "ووش")) { const fx = SFX.find((x) => x.id === fx314)!; cards.push({ title: t("mate.cutSfxNamed", { name: ui.get().lang === "ar" ? fx.ar : fx.en }), run: async () => { if (!(await cutSounds(fx314))) toast(t("mate.noCuts"), "info"); }, late: true }); }
     else if (has(s, "whoosh", "swoosh", "woosh", "ووش", "سووش", "حفيف") || (has(s, "sound", "صوت") && ec)) cards.push({ title: t("mate.cutSfx"), run: async () => { if (!(await cutSounds())) toast(t("mate.noCuts"), "info"); }, late: true }); }
   if (has(s, "add all", "add the clips", "add clips", "add the videos", "add my clips", "to the timeline", "all the clips", "أضف المقاطع", "اضف المقاطع", "كل المقاطع", "جميع المقاطع", "الخط الزمني", "أضف الفيديوهات", "اضف الفيديوهات", "كل الملفات")
     && has(s, "add", "put", "place", "to the timeline", "أضف", "اضف", "ضع", "حط", "ادخل", "أدخل", "الخط الزمني")

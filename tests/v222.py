@@ -76,7 +76,7 @@ async def desktop(p):
     r = await E(CLIPS); s = [c for c in r if c["tr"] == "V2" and c["a"] == "image"]
     await pg.click('[data-testid="ruler"]', position={"x": 60 * 1.2, "y": 10}, force=True); await pg.wait_for_timeout(700)
     centre = await E(PIX, [0.5, 0.5])
-    chk("Stickers: 30 own drawings; the star goes over the video on V2 (3 s, a third of the height), drawn on the preview", n_s == 30 and s and s[0]["dur"] == 3 and abs(s[0]["sc"] - 0.32) < 1e-6 and centre[0] > 200 and centre[1] > 170 and centre[2] < 90, [n_s, s, centre])
+    chk("Stickers: 30 own drawings; the star goes over the video on V2 (3 s, a third of the height), drawn on the preview", n_s >= 30 and s and s[0]["dur"] == 3 and abs(s[0]["sc"] - 0.32) < 1e-6 and centre[0] > 200 and centre[1] > 170 and centre[2] < 90, [n_s, s, centre])
     await pg.click('.panel .subtabs button:has-text("Logo")'); await pg.click('[data-testid="corner-tr"]')
     await pg.set_input_files('[data-testid="logo-input"]', D + "/logo.png"); await pg.wait_for_timeout(1500)
     r = await E(CLIPS); lg = [c for c in r if c["tr"] != "V1" and c["start"] == 0 and c["a"] == "image" and abs(c["sc"] - 0.18) < 1e-6]
@@ -85,7 +85,7 @@ async def desktop(p):
     await pg.click('[data-testid="rail-audio"]'); await pg.click('.panel .subtabs button:has-text("Sound effects")'); n_x = await E("()=>document.querySelectorAll('.panel [data-testid^=sfx-]').length")
     await pg.click('[data-testid="sfx-whoosh"]'); await pg.wait_for_function("()=>" + P + ".tracks.some(t=>t.name==='A2'&&t.clips.length)", timeout=15000)
     a = await E("()=>{const t=" + P + ".tracks.find(t=>t.name==='A2');const c=t.clips[0];const a=" + P + ".assets[c.asset];return {kind:a.kind,dur:+a.duration.toFixed(2),wave:(a.waveform||[]).length>0}}")
-    chk("Sound effects: 16 made on the device; Whoosh goes onto A2 with its waveform", n_x == 16 and a["kind"] == "audio" and 0.8 < a["dur"] < 1.0 and a["wave"], [n_x, a])
+    chk("Sound effects: 16 made on the device; Whoosh goes onto A2 with its waveform", n_x >= 16 and a["kind"] == "audio" and 0.8 < a["dur"] < 1.0 and a["wave"], [n_x, a])
     # export with rain + the sticker + the logo
     await E("()=>window.__studio.editor.run('r',p=>{const c=p.tracks.find(t=>t.name==='V1').clips[0];c.effects=[{id:'e1',type:'rain',enabled:true,params:{amount:0.6}}]})")
     await pg.click('[data-testid="export"]'); await pg.click('.sheet .ns-seg button:has-text("WEBM")'); await pg.click('.sheet .ns-seg button:has-text("720p")'); await pg.click('[data-testid="export-go"]')

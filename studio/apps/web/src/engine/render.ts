@@ -31,7 +31,7 @@ export function drawMoment(comp: Compositor, p: Project, t: number, frameFor: Fr
     }
     if (c.type === "media") {
       const a = p.assets[c.asset]; if (!a || a.kind === "audio") return null;
-      const f = frameFor(c, a, sourceTime(c, local0, srcLimit(p, c))); if (!f) return null;
+      const lq = c.choppy && c.choppy > 0 ? Math.floor(local0 * c.choppy + 1e-6) / c.choppy : local0, f = frameFor(c, a, sourceTime(c, lq, srcLimit(p, c))); if (!f) return null;   // (v317) stop motion holds each picture
       if (c.track?.lock) { const lk = lockOffset(c, a, at, comp.W, comp.H); base.x += lk.dx; base.y += lk.dy; base.scale *= lk.zoom; }
       const lut = c.lut ? lutFor(c.lut.asset) : null; const pa = panoAt(c, at); const r = Math.PI / 180;
       return { ...f, ...base, opacity, blend: c.blend, color: c.color, effects: c.effects, lut: lut ? { ...lut, amount: c.lut!.amount } : null, fit: pa ? "frame" : "contain", stacked: a.alpha === "stacked" && a.kind === "video",

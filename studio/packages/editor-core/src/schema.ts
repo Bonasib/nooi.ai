@@ -64,6 +64,7 @@ export interface MediaClip extends ClipBase {
   in: number;                  // source seconds at the clip's first frame (before reverse)
   speed: number;               // 0.1 … 10
   fillBg?: "blur" | null;      // (v298) the empty bars of a picture of another shape filled with the same picture, enlarged and blurred
+  choppy?: number;            // (v317) stop motion: the picture changes only this many times a second (sound untouched)
   smooth?: boolean;            // (v295) slow motion mixed from neighbouring frames in the export (default on below 0.8×)
   reverse: boolean;
   freeze?: number | null;      // source second shown for the whole clip (a frozen frame)
