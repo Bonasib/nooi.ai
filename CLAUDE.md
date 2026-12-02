@@ -2138,3 +2138,9 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Found with real free footage on the live /studio/ (4 Mixkit clips + a Mixkit song, one Arabic sentence with a product promo and a subscribe button): the promo scenes went after the clips (8 → 30 s), but the music stopped at 8 s and the subscribe button sat at 4–8 s — "the end" was the end of the footage.
 - `mate.ts` `filmEnd323(p)`: the end of the video clips and of the full-frame scenes the agents put after them (`promo320` marks its own scenes `scene323`). `placeMusic`, `social316` ("at the end") and `sfxAt313` use it.
 - Test: `tests/v323.py` (port 8823; EN computer + AR phone).
+
+## v324 The owner's logo — the lime wave, no dot, no background
+- The owner sent the logo (a lime #C1FF72 wave) and asked for it without the dot and without a background. Traced from the owner's file as one stroke (`NOOI_PATH`, viewBox `120 576 1760 848`, stroke 153, flat ends; 98.8 % pixel match).
+- `public/brand/`: `nooi-logo.svg` (wide), `nooi-mark.svg` (square, padded — favicon and app icons), `nooi-glyph.svg` (currentColor), `nooi-logo-animated.svg` / `nooi-logo-loop.svg` (the line draws), transparent PNGs 180–4096, `nooi-app-icon-1024.png`, `favicon.ico` (also `public/favicon.ico`); the old animated GIF removed.
+- Page: `nooiMark()` draws the lime line on nothing (the dot and halo stay as hidden elements so `playMark` still runs: the line draws, no dot); the top menu, the first picture and the home hero use `nooi-logo.svg`; the SVG favicon is `/brand/nooi-mark.svg`; `LOGO_SRC.nooi` is the new mark; phone top bar logo 30 px.
+- /studio: the site bar's logo (`TILE` in `SiteBar.tsx`) is the lime wave with no tile; `icon.svg` = the mark.

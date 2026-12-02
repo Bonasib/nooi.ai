@@ -34,7 +34,7 @@ export function useSiteBar() { const [on, setOn] = useState(siteBarOn); useEffec
 export const pageHref = (id: string) => (id === "studio" || id === "edit" ? at("/studio/") : at("/?view=" + id));   // (v232: home too — "/" alone could reopen the page the site remembered)
 const svgOf = (s?: string) => (s && s.startsWith("<svg") ? { __html: s } : undefined);
 
-const TILE = <svg viewBox="405 600 690 270" aria-hidden="true"><path d="M443.3 783.6V726A77.5 77.5 0 0 1 598.3 726V805.6A76.7 76.7 0 0 0 751.7 805.6V771.6A76.1 76.1 0 0 1 903.9 771.6V795.7A76.6 76.6 0 0 0 1057.1 795.7V706.3" fill="none" stroke="#0b0c0e" strokeWidth="59.5" strokeLinecap="round" strokeLinejoin="round" /><circle cx="1057" cy="640" r="30" fill="#0b0c0e" /></svg>;
+const TILE = <svg viewBox="120 576 1760 848" aria-hidden="true"><path d="M205 1367V861A200.5 200.5 0 0 1 606 861V1138A199 199 0 0 0 1004 1138V1056A197.5 197.5 0 0 1 1399 1056V1114A198.5 198.5 0 0 0 1796 1114V889" fill="none" stroke="#C1FF72" strokeWidth="153" /></svg>;
 export function SiteBar() {
   const { i18n, t } = useTranslation(); const ar = i18n.language === "ar"; const wide = useSiteBar(); const theme = useUI((s) => s.theme); const lang = useUI((s) => s.lang);
   const [me, setMe] = useState(api.me); useEffect(() => api.on(() => setMe({ ...api.me })), []);
