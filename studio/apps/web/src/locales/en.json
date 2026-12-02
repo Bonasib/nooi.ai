@@ -643,6 +643,10 @@
   "lastClip": "the last clip",
   "firstClip": "the first clip",
   "freezeWhich": "Freeze {{which}} for 2 s",
+  "endCard": "Closing card «{{text}}» at the end",
+  "progress": "Progress bar at the bottom, a mark at every cut",
+  "progressTop": "Progress bar at the top, a mark at every cut",
+  "cutSfxNamed": "{{name}} on every cut",
   "cutSfx": "A whoosh on every cut",
   "noCuts": "There are no cuts yet — add two clips or more first.",
   "allClips": "on every clip"
