@@ -27424,7 +27424,10 @@ if(typeof tnSecs279==="function"){
     const it=STUDIOS336.filter(x=>on336(x[0])).map(x=>{const t=tool82(x[0]);return[x[0],t[3],t[4]]});if(!it.length)return out;
     const a=out.findIndex(x=>x[0]==="video"),i=a>=0?a+1:out.findIndex(x=>x[0]==="apps");   /* right after Video, as on the reference site; narrower bars fold it into More like any section */
     out.splice(i<0?out.length:i,0,["studios336","studio336","Studios","الاستوديوهات",it]);return out})(tnSecs279);
-  tnPanelHTML279=(o=>function(id){if(id!=="studios336")return o.apply(this,arguments);
+  if(typeof TNDESC279!=="undefined")TNDESC279.studios336=["Ready-made studios for what you're making","استوديوهات جاهزة لما تصنعه"];
+  tnPanelHTML279=(o=>function(id){if(id==="__more"){const h=o.apply(this,arguments),k='<i class="tnti279" data-sec90="brand">'+ic("studio336");   /* in More, Studios opens its own panel (it has no page) */
+      return h.split('data-go="'+(typeof tnFirst279==="function"?tnFirst279(tnSecs279().find(x=>x[0]==="studios336")||["",""]):"")+'">'+k).join('data-studios336="1">'+k)}
+    if(id!=="studios336")return o.apply(this,arguments);
     return'<div class="tnph279"><i class="tnti279">'+ic("studio336")+"</i><span><b>"+esc(L("Studios","الاستوديوهات"))+"</b><small>"+esc(L("Ready-made studios for what you're making","استوديوهات جاهزة لما تصنعه"))+"</small></span></div>"+studiosHTML336()})(tnPanelHTML279);
   // the section's label opens the panel (there is no single page called "Studios")
   tn279=(o=>function(){const r=o.apply(this,arguments);const it=document.querySelector('#main>.topm .tni279[data-tn279sec="studios336"]');
@@ -27465,6 +27468,7 @@ document.addEventListener("click",e=>{const el=e.target.closest?e.target:null;if
   const b=el.closest("[data-pop336]");if(b){e.preventDefault();e.stopPropagation();POP336=POP336===b.dataset.pop336?"":b.dataset.pop336;
     if(POP336==="drops"){/* opening the panel marks them seen; the count goes on the next header draw */S.drops336=[...new Set([...(S.drops336||[]),...DROPS336.map(dropKey336)])].slice(-80);persist();const n=document.querySelector(".drops336 .n336");if(n)n.remove()}
     popDraw336();return}
+  const sm=el.closest("#tnp279 [data-studios336]");if(sm){e.preventDefault();e.stopPropagation();const tr=document.querySelector('#main>.topm .more279 .tnm279')||document.querySelector('#main>.topm .tnr279');tnOpen279("studios336",tr);return}
   const c=el.closest("[data-stc336]");if(c){e.stopPropagation();ST336().cat=c.dataset.stc336;persist();const tp=document.getElementById("tnp279");if(tp&&!tp.hidden&&TN279.open==="studios336"){tp.innerHTML=tnPanelHTML279("studios336");const f=tp.querySelector('[data-stc336="'+ST336().cat+'"]');if(f)f.focus()}return}
   if(el.closest("#pop336 [data-go]")){POP336="";setTimeout(popDraw336,0);return}
   if(POP336&&!el.closest("#pop336")&&!el.closest("[data-pop336]")){POP336="";popDraw336()}},true);
