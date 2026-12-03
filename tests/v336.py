@@ -38,11 +38,10 @@ async def main():
                 await pg.click(".drops336"); await pg.wait_for_timeout(200); await pg.click("#pop336 .dr336 >> nth=3"); await pg.wait_for_timeout(500)
                 ok(await pg.evaluate("()=>S.view==='motion'&&!document.getElementById('pop336')"), f"{tag}: a drop opens its tool")
                 await pg.evaluate("()=>{go('home')}"); await pg.wait_for_timeout(500)
-                await pg.click(".tni279[data-tn279sec=studios336] .tnb279"); await pg.wait_for_timeout(300)
+                await pg.mouse.move(W // 2, 860); await pg.wait_for_timeout(300)   # (the pointer away from the bar: its hover open/close timers stay out of the checks)
+                await pg.evaluate("()=>document.querySelector('.tni279[data-tn279sec=studios336] .tnb279').click()"); await pg.wait_for_timeout(300)
                 st = await pg.evaluate("()=>({open:TN279.open,hidden:document.getElementById('tnp279')?.hidden})")
                 ok(st["open"] == "studios336" and st["hidden"] is False, f"{tag}: the Studios label opens its panel {st}")
-                if st["open"] != "studios336": await pg.evaluate("()=>tnOpen279('studios336',document.querySelector('.tni279[data-tn279sec=studios336] .tnb279'))")
-                await pg.hover("#tnp279 .tnph279"); await pg.wait_for_timeout(300)   # the mouse rests on the panel, as a person's does
                 n_all = await pg.evaluate("()=>document.querySelectorAll('#tnp279:not([hidden]) .stcard336').length")
                 await pg.evaluate("()=>document.querySelector('#tnp279 [data-stc336=shop]').click()")  # (a pointer jump from the label to the panel can fire the bar's 220 ms hover-close on a slow runner; a person's mouse passes over the panel); await pg.wait_for_timeout(250)
                 n_shop = await pg.evaluate("()=>document.querySelectorAll('#tnp279:not([hidden]) .stcard336').length")
