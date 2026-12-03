@@ -1,6 +1,8 @@
 # v333: the classic and cinema shapes — 4:3, 3:2 and 21:9 beside 9:16, 1:1, 4:5 and 16:9. Found remaking the owner's "This is
 # Nia" reference (a 3:2 film) in nooi Studio: the project was 1620×1080 but the export snapped to the nearest of the four shapes
 # and made a 1920×1080 file with black bars at the sides. Now the picker, the export, the reframe and the agents know them.
+# Also found in the same rebuilds: a font with one weight (Great Vibes) was drawn in the fallback font for good — the loader
+# waited for weight 700 only, said "ready" before the face arrived, and the title was cached that way (preview and export).
 import asyncio, json, os, subprocess, tempfile
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT = 8833; B = f"http://localhost:{PORT}"
@@ -46,6 +48,18 @@ async def run(b, w, lang):
       const g=document.createElement('canvas');g.width=v.videoWidth;g.height=v.videoHeight;const q=g.getContext('2d');q.drawImage(v,0,0);
       return {w:v.videoWidth,h:v.videoHeight,edge:[...q.getImageData(4,Math.floor(g.height/2),1,1).data].slice(0,3)}}""")
     chk(f"[{lang} {w}] a 3:2 edit exports 1080×720 at 720p and its side is the picture, not a black bar", x["w"] == 1080 and x["h"] == 720 and x["edge"][0] > 180 and x["edge"][1] < 90, x)
+    # a one-weight font: the "font arrived" signal comes only once its face is really loaded (served here with a delay)
+    async def css(route):
+        u = route.request.url
+        if "wght@" in u: await route.fulfill(status=400, body="no")
+        else: await route.fulfill(status=200, content_type="text/css", body="@font-face{font-family:'Testy One';font-style:normal;font-weight:400;src:url(https://fonts.gstatic.com/testy.ttf) format('truetype');}")
+    async def ttf(route):
+        await asyncio.sleep(1.5); await route.fulfill(status=200, content_type="font/ttf", body=open("/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", "rb").read())
+    await pg.route("https://fonts.googleapis.com/css2?family=Testy*", css); await pg.route("https://fonts.gstatic.com/testy.ttf", ttf)
+    st = await E("""async()=>{const S=window.__studio;let at=null;const got=new Promise(r=>window.addEventListener('nooi-font',()=>{const f=[...document.fonts].find(x=>x.family.replace(/["']/g,'')==='Testy One');r(f?f.status:'none')},{once:true}));
+      S.actions.run('t',(q)=>{const tt=q.tracks.find(t=>t.kind==='text');tt.clips=[S.core.textClip('Hello there',0,{dur:3,style:{...S.core.textClip('x',0).style,font:'Testy One',weight:400,size:0.1}})];});S.player.seek(0.3);
+      return await Promise.race([got,new Promise(r=>setTimeout(()=>r('timeout'),9000))])}""")
+    chk(f"[{lang} {w}] a one-weight font says it has arrived only once its face is loaded", st == "loaded", st)
     # the agents change to the new shapes by name
     for text, f, wh in [("make it 21:9", "21:9", [2520, 1080]), ("اجعله بشكل سينما سكوب", "21:9", [2520, 1080]), ("make it 4:3 classic tv", "4:3", [1440, 1080]), ("make it 3:2", "3:2", [1620, 1080])]:
         await E("()=>window.__studio.actions.format('16:9')")
