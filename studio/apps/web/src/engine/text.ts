@@ -74,19 +74,36 @@ export function textCanvas(c: TextClip, local: number, W: number, H: number): { 
   (ctx as CanvasRenderingContext2D & { direction: CanvasDirection }).direction = rtl ? "rtl" : "ltr";
   ctx.textBaseline = "middle";
   const lines = text.split("\n");
+  // (v332) accent words: *word* drawn in the accent colour; widths and the fitting below use the text without the stars
+  const mk332 = !!s.accent && /\*[^*\n]+\*/.test(c.text);
+  const plain = (l: string) => (mk332 ? l.replace(/\*/g, "") : l);
   // (v292) a title never runs past the frame: the full text's widest line (measured once, not the typing-in part) must fit
   // 90 % of the width with its box — a tall 9:16 frame made sizes chosen on 16:9 overflow
-  { const pad = s.box ? s.box.pad * 2 : 0, full = c.text.split("\n"), wid = Math.max(1, ...full.map((l) => ctx.measureText(l).width)) + pad * px;
+  { const pad = s.box ? s.box.pad * 2 : 0, full = c.text.split("\n").map(plain), wid = Math.max(1, ...full.map((l) => ctx.measureText(l).width)) + pad * px;
     if (wid > W * 0.9) { px = Math.max(4, px * (W * 0.9) / wid); setFont(); } }
   const lh = px * s.lineHeight;
-  const widths = lines.map((l) => ctx.measureText(l).width), maxW = Math.max(1, ...widths);
-  const top = H / 2 - (lines.length * lh) / 2 + lh / 2, left = W / 2 - maxW / 2, right = W / 2 + maxW / 2;
+  const widths = lines.map((l) => ctx.measureText(plain(l)).width), maxW = Math.max(1, ...widths);
+  // (v332) anchored by its start / end edge: the block moves so that edge (with its box) sits on the clip's place, kept on the canvas
+  let mid = W / 2; const pad0 = s.box ? s.box.pad * px : 0;
+  if (s.anchor === "start" || s.anchor === "end") { const atLeft = (s.anchor === "start") !== rtl, half = maxW / 2 + pad0;
+    mid = atLeft ? Math.min(W / 2 + half, W - half) : Math.max(W / 2 - half, half); }
+  const top = H / 2 - (lines.length * lh) / 2 + lh / 2, left = mid - maxW / 2, right = mid + maxW / 2;
   const startIsLeft = !rtl; const al = s.align;
   ctx.textAlign = al === "center" ? "center" : ((al === "start") === startIsLeft ? "left" : "right");
-  const xFor = () => (al === "center" ? W / 2 : ctx.textAlign === "left" ? left : right);
+  const xFor = () => (al === "center" ? mid : ctx.textAlign === "left" ? left : right);
   if (look.blur > 0) ctx.filter = `blur(${look.blur * H}px)`;
   lines.forEach((l, i) => {
     const y = top + i * lh, x = xFor(), w = widths[i];
+    // (v332) the line as runs of plain / accent words, drawn one after another from the line's start edge (the right edge in RTL)
+    const segs = mk332 && l.includes("*") ? l.split("*").map((t, k) => ({ t, acc: k % 2 === 1 })).filter((q) => q.t) : null;
+    const runs = (fn: (t: string, xx: number, acc: boolean) => void) => {
+      if (!segs) { fn(plain(l), x, false); return; }
+      const al0 = ctx.textAlign, tw = segs.reduce((a, q) => a + ctx.measureText(q.t).width, 0);
+      let cur = rtl ? (al0 === "center" ? x + tw / 2 : al0 === "left" ? x + tw : x) : (al0 === "center" ? x - tw / 2 : al0 === "left" ? x : x - tw);
+      ctx.textAlign = rtl ? "right" : "left";
+      for (const q of segs) { fn(q.t, cur, q.acc); cur += (rtl ? -1 : 1) * ctx.measureText(q.t).width; }
+      ctx.textAlign = al0;
+    };
     if (s.box) {
       const pad = s.box.pad * px, bx = ctx.textAlign === "center" ? x - w / 2 - pad : ctx.textAlign === "left" ? x - pad : x - w - pad;
       ctx.save(); ctx.globalAlpha = s.box.opacity; ctx.fillStyle = s.box.color; ctx.beginPath();
@@ -94,14 +111,14 @@ export function textCanvas(c: TextClip, local: number, W: number, H: number): { 
     }
     ctx.lineJoin = "round";
     // (v226) a glow under everything, a 3D extrusion behind the letters, a second outline outside the first
-    if (s.glow && s.glow.blur > 0) { ctx.save(); ctx.shadowColor = s.glow.color; ctx.shadowBlur = s.glow.blur * H; ctx.fillStyle = s.glow.color; ctx.fillText(l, x, y); ctx.fillText(l, x, y); ctx.restore(); }
+    if (s.glow && s.glow.blur > 0) { ctx.save(); ctx.shadowColor = s.glow.color; ctx.shadowBlur = s.glow.blur * H; ctx.fillStyle = s.glow.color; runs((t, xx) => { ctx.fillText(t, xx, y); ctx.fillText(t, xx, y); }); ctx.restore(); }
     if (s.extrude && s.extrude.depth > 0) { const steps = Math.max(1, Math.min(24, Math.round(s.extrude.depth * 40))), d = (s.extrude.depth * px) / steps; ctx.save(); ctx.fillStyle = s.extrude.color; if (s.stroke) { ctx.strokeStyle = s.extrude.color; ctx.lineWidth = s.stroke.width * H * 2; }
-      for (let k = steps; k >= 1; k--) { if (s.stroke) ctx.strokeText(l, x + k * d, y + k * d); ctx.fillText(l, x + k * d, y + k * d); } ctx.restore(); }
+      for (let k = steps; k >= 1; k--) runs((t, xx) => { if (s.stroke) ctx.strokeText(t, xx + k * d, y + k * d); ctx.fillText(t, xx + k * d, y + k * d); }); ctx.restore(); }
     if (s.shadow) { ctx.shadowColor = s.shadow.color; ctx.shadowBlur = s.shadow.blur * H; ctx.shadowOffsetX = s.shadow.x * H; ctx.shadowOffsetY = s.shadow.y * H; }
-    if (s.outline2 && s.outline2.width > 0) { ctx.strokeStyle = s.outline2.color; ctx.lineWidth = ((s.stroke?.width || 0) + s.outline2.width) * H * 2; ctx.strokeText(l, x, y); ctx.shadowColor = "transparent"; }
-    if (s.stroke && s.stroke.width > 0) { ctx.strokeStyle = s.stroke.color; ctx.lineWidth = s.stroke.width * H * 2; ctx.strokeText(l, x, y); ctx.shadowColor = "transparent"; }
+    if (s.outline2 && s.outline2.width > 0) { ctx.strokeStyle = s.outline2.color; ctx.lineWidth = ((s.stroke?.width || 0) + s.outline2.width) * H * 2; runs((t, xx) => ctx.strokeText(t, xx, y)); ctx.shadowColor = "transparent"; }
+    if (s.stroke && s.stroke.width > 0) { ctx.strokeStyle = s.stroke.color; ctx.lineWidth = s.stroke.width * H * 2; runs((t, xx) => ctx.strokeText(t, xx, y)); ctx.shadowColor = "transparent"; }
     if (s.gradient) { const g = ctx.createLinearGradient(0, y - px * 0.55, 0, y + px * 0.55); g.addColorStop(0, s.gradient[0]); g.addColorStop(1, s.gradient[1]); ctx.fillStyle = g; } else ctx.fillStyle = s.color;
-    ctx.fillText(l, x, y); ctx.shadowColor = "transparent";
+    const fill0 = ctx.fillStyle; runs((t, xx, acc) => { ctx.fillStyle = acc ? s.accent! : fill0; ctx.fillText(t, xx, y); }); ctx.shadowColor = "transparent";
   });
   ctx.filter = "none";
   return { cv: e.cv, look, changed: true };

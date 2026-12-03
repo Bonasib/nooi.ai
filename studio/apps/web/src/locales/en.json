@@ -150,7 +150,11 @@
   "animDur": "Length",
   "effects": "Text effects",
   "fontsHint2": "{{n}} fonts for Arabic, English, Spanish, French, Russian, Japanese, Korean, Chinese, Hindi, Hebrew and Thai — in each title's settings (Font), each shown in its own letters.",
-  "spacing": "Letter spacing"
+  "spacing": "Letter spacing",
+  "accent": "Accent words",
+  "accentColor": "Accent colour",
+  "accentHint": "Write *words* between stars to colour them",
+  "anchor": "Place by"
  },
  "cap": {
   "hint": "Write one caption per line (or bring an .srt / .vtt file). Each line becomes a caption from the playhead.",

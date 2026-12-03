@@ -194,6 +194,9 @@ const EFFECTS278: [string, string, string, string, number][] = [
   ["silWhite", "White silhouette", "ظل أبيض", "stylize", 1], ["silBlack", "Black silhouette", "ظل أسود", "stylize", 1],
   // v325: remove blur (soft focus, a little camera shake, an enlarged small video) — shown beside Sharpen
   ["deblur", "Remove blur", "إزالة الضبابية", "effects", 0.6],
+  // v332: a picture placed small (a card, a photo in a collage) gets rounded corners and a soft shadow under it — drawn on the
+  // clip's own picture, so they follow its move, size and turn (rounded: share of the picture's shorter side; shadow: strength)
+  ["roundPic", "Rounded picture", "صورة بزوايا مستديرة", "frames", 0.25], ["dropShadow", "Drop shadow", "ظل تحت الصورة", "frames", 0.6],
 ];
 for (const [id, en, ar, g, amt] of EFFECTS278) { EFFECTS.push({ id, en, ar, group: g }); EFFECT_AMOUNT[id] = amt; (EFFECT_GROUPS[g] = EFFECT_GROUPS[g] || []).push(id); }
 EFFECT_GROUPS.effects.splice(EFFECT_GROUPS.effects.indexOf("deblur"), 1); EFFECT_GROUPS.effects.splice(EFFECT_GROUPS.effects.indexOf("sharpen") + 1, 0, "deblur");
