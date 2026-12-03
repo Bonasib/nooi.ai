@@ -151,7 +151,8 @@ export function kieInput(model, p) {
   const m = String(model).toLowerCase(), kind = p.kind || "video", inp = p.inputs || {};
   if (/^elevenlabs\/text-to-speech/.test(m)) return drop({ text: p.prompt, voice: ttsVoice(p), language_code: ttsLang(m, p), ...ttsFeel(p) });
   if (/^elevenlabs\/audio-isolation/.test(m)) return { audio_url: absUrl(inp.voice) };   // v117: the voice alone, for the lips to follow
-  if (/^elevenlabs\/sound-effect/.test(m)) return drop({ text: p.prompt, loop: p.meta?.loop || undefined });
+  // (v336) the sound library asks for its length and keeps close to its words (dropped again if the engine refuses them)
+  if (/^elevenlabs\/sound-effect/.test(m)) return drop({ text: p.prompt, loop: p.meta?.loop || undefined, duration_seconds: p.meta?.secs336 || undefined, prompt_influence: p.meta?.secs336 ? 0.6 : undefined });
   if (MUSIC_KINDS.has(kind)) return drop({ prompt: p.prompt, custom_mode: false, instrumental: p.meta?.instrumental ?? kind === "sfx" });
   if (/^recraft\/remove-background/.test(m)) return { image: absUrl(inp.bgFg || refImg(p)) };
   if (/^topaz\/image-upscale/.test(m)) return { image_url: absUrl(inp.fin || refImg(p)), upscale_factor: TOOL_SCALE(p) };
@@ -311,6 +312,8 @@ export const kie = (model) => {
       catch (e) {   // v96: a voice whose tone / speed settings the engine refuses → the same voice without them
         // v105: a resolution the engine refuses (e.g. "2K") → the same request at the engine's own default
         const res = input.resolution != null && [400, 422].includes(e.status) && /resolution/i.test(e.message);
+        const sx = /^elevenlabs\/sound-effect/.test(apiModel) && (input.duration_seconds != null || input.prompt_influence != null) && [400, 422].includes(e.status);   // (v336)
+        if (sx) { delete input.duration_seconds; delete input.prompt_influence; } else
         if (!res && !(/^elevenlabs\/text-to-speech/.test(apiModel) && (input.stability != null || input.speed != null) && [400, 422].includes(e.status))) throw e;
         if (res) delete input.resolution; else for (const k of ["stability", "style", "speed"]) delete input[k];
         d = await call("/api/v1/jobs/createTask", { method: "POST", body: JSON.stringify(drop({ model: apiModel, callBackUrl: p.callbackUrl, input })) });

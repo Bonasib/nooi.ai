@@ -116,6 +116,12 @@ export function ProClip({ c }: { c: MediaClip }) {
   return (<>
     {c.nested ? <><p className="hint">{t("pro2.nestedHint", { n: c.nested.tracks.reduce((s, x) => s + x.clips.length, 0) })}</p><Btn icon="package" onClick={() => P.unnest(c.id)} testid="unnest">{t("pro2.unnest")}</Btn></> : null}
     {a?.kind === "video" && <>
+      {/* (v336) 120 Hz motion: real in-between frames made on the server */}
+      <span className="ns-lbl">{t("hz.title")}</span>
+      {c.hzOf ? <><p className="hint" data-testid="hz-on">{t("hz.on", { fps: c.hz || 120 })}</p><Btn icon="undo" ghost onClick={() => P.unHz336(c.id)} testid="hz-back">{t("hz.back")}</Btn></> : <>
+        <div className="row hz336"><Btn icon="sparkle" primary onClick={() => void P.hz336(120)} disabled={P.hzBusy336(c.id)} testid="hz-120">{P.hzBusy336(c.id) ? t("hz.making") : t("hz.go", { fps: 120 })}</Btn>
+          <Btn icon="sparkle" onClick={() => void P.hz336(60)} disabled={P.hzBusy336(c.id)} testid="hz-60">{t("hz.go", { fps: 60 })}</Btn></div>
+        <p className="hint">{t("hz.hint")}</p></>}
       <span className="ns-lbl">{t("pro2.stab")}</span>
       {c.steadyOf ? <><p className="hint">{t("pro2.steadyHint")}</p><Btn icon="undo" ghost onClick={() => P.unstabilise(c.id)} testid="unstab">{t("pro2.unstab")}</Btn></> : <>
         <Slider label={t("pro2.stabStrength")} value={sv} min={1} max={3} step={1} fmt={(v) => t("pro2.stabS" + v)} onChange={setSv} testid="stab-strength" />

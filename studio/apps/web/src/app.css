@@ -873,3 +873,7 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .sfxg335 + .sfxg335 { margin-top: 10px; }
 .sfxh335 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--dim); }
 .sfxh335:empty { display: none; }
+/* (v336) the library of real sounds */
+@media (max-width: 720px) { .chips.sfxc336 { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .chips.sfxc336 .chip { flex: none; } }
+.sfxi.todo336 .sfxn { color: var(--dim); }
+.sfxw336 { margin: 0; font-size: 12px; white-space: nowrap; }

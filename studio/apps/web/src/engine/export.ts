@@ -1,7 +1,7 @@
 // Export on this device: frames decoded with WebCodecs (mediabunny), drawn by the same compositor as the preview at full size,
 // encoded to MP4 (H.264/AAC), WebM (VP9/Opus) or MOV; GIF and WAV/MP3 too. Nothing is uploaded and no credits are used.
 import {
-  ALL_FORMATS, AudioBufferSource, BlobSource, BufferTarget, CanvasSink, CanvasSource, Input, MovOutputFormat, Mp3OutputFormat, Mp4OutputFormat, Output,
+  ALL_FORMATS, AudioBufferSource, BlobSource, UrlSource, BufferTarget, CanvasSink, CanvasSource, Input, MovOutputFormat, Mp3OutputFormat, Mp4OutputFormat, Output,
   WebMOutputFormat, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec, canEncodeAudio,
 } from "mediabunny";
 import { PRESETS, PLATFORMS, lufs as lufsOf, loudGain, peakDb, clipEnd, duckGain, duckOf, denoise278, duration, frameSize, gainAt, aspectOf, layersAt, srcLimit, sourceTime } from "@nooi/editor-core";
@@ -12,7 +12,8 @@ import { drawMoment, type Frame } from "./render";
 import { prepareCode } from "../motion/code";
 import { preparePics } from "../motion/pics";
 import { barsAt, levelAt } from "../motion/render";
-import { decodeSound, fileOf } from "../media/library";
+import { at } from "../site";
+import { decodeSound, fileOf, sitePath } from "../media/library";
 import { encodeGif } from "./gif";
 import { encodeWav } from "./wav";
 import { fontFor292, loadFont } from "./text";
@@ -78,15 +79,24 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
   const canvas = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(w, h) : Object.assign(document.createElement("canvas"), { width: w, height: h });
   const comp = new Compositor(canvas); comp.resize(w, h); comp.fps = fps; comp.blurN = 10;
   const mixes = new Map<string, OffscreenCanvas>(); const inputs = new Map<string, Input>(), sinks = new Map<string, CanvasSink>(), cursors = new Map<string, Cursor>(), imgs = new Map<string, ImageBitmap>(), luts = new Map<string, { tex: WebGLTexture; size: number }>();
-  const need = new Set<string>(); for (const t of p.tracks) for (const c of t.clips) if (c.type === "media") need.add(c.asset);
+  // (v335) only the pictures and videos seen in the exported range (sounds are read by the mix; a 57 MB video outside the range was
+  // downloaded whole before the first frame — the export sat at "Reading media · 0%" for minutes)
+  const need = new Set<string>(); for (const t of p.tracks) for (const c of t.clips) if (c.type === "media" && c.start < t1 + 0.05 && clipEnd(c) > t0 - 0.05 && p.assets[c.asset]?.kind !== "audio") need.add(c.asset);
   report(0, "media"); await preparePics(p);
   // (v292) every title's font before the first frame (a font still downloading drew the first seconds in the device's font)
   { const fs = new Set<string>(); for (const t of p.tracks) for (const c of t.clips) if (c.type === "text") { fs.add(c.style.font); fs.add(fontFor292(c.style.font, c.text, c.style.weight)); }
     await Promise.all([...fs].map((f) => loadFont(f))); }
   // (v318) an animated map's shapes before the first frame
   if (p.tracks.some((t) => t.clips.some((c) => c.type === "text" && String((c as { motion?: { tpl?: string } }).motion?.tpl || "").startsWith("mp-")))) await (await import("../motion/maps318")).mapReady318();   // (v247: the pictures in motion scenes, before the first frame)
+  let nRead = 0; const nNeed = Math.max(1, need.size);
   for (const id of need) {
-    const a = p.assets[id]; if (!a) continue; const b = await fileOf(a); if (!b) continue;
+    report(nRead++ / nNeed, "media"); if (o.signal?.aborted) throw new DOMException("cancelled", "AbortError");
+    const a = p.assets[id]; if (!a) continue;
+    // (v335) a video on the server is read by ranges (only the bytes the frames need), not downloaded whole first
+    if (a.kind === "video" && !a.src.startsWith("local:") && !a.src.startsWith("blob:") && !a.src.startsWith("data:")) {
+      try { const inp = new Input({ source: new UrlSource(at(sitePath(a.src))), formats: ALL_FORMATS }); const vt = await inp.getPrimaryVideoTrack(); if (vt) { inputs.set(id, inp); sinks.set(id, new CanvasSink(vt, { poolSize: 3 })); continue; } } catch { /* read it whole below */ }
+    }
+    const b = await fileOf(a); if (!b) continue;
     if (a.kind === "image") { try { imgs.set(id, await createImageBitmap(b)); } catch { /* unreadable */ } }
     if (a.kind === "video") { const inp = new Input({ source: new BlobSource(b), formats: ALL_FORMATS }); inputs.set(id, inp); const vt = await inp.getPrimaryVideoTrack(); if (vt) sinks.set(id, new CanvasSink(vt, { poolSize: 3 })); }
     if (a.kind === "lut") { try { const { size, data } = parseCube(await b.text()); luts.set(id, { tex: comp.makeLut(data, size), size }); } catch { /* bad lut */ } }

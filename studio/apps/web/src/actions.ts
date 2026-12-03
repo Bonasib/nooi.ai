@@ -166,6 +166,14 @@ export function pictureBox(p: Project, c: Clip, local = 0): { cx: number; cy: nu
 // sound track (A2) at the playhead, with a size / place / length of its own
 export async function addMade(file: File, o: { kind: "overlay" | "sound"; dur?: number; scale?: number; x?: number; y?: number; at?: number }) {
   const r = await importFiles([file]); const a = r.assets[0]; if (!a) return null;
+  return placeMade(a, o);
+}
+// (v336) a sound from nooi's library of real sounds: it stays on the server (its /media address), nothing is uploaded again
+export function addLibrarySound(url: string, name: string, dur: number, at?: number) {
+  const id = "sl_" + C.uid(), a = { id, kind: "audio" as const, name: name.slice(0, 80), src: url, duration: dur, hasAudio: true, createdAt: Date.now() };
+  return placeMade(a as unknown as C.Asset, { kind: "sound", dur, at });
+}
+function placeMade(a: C.Asset, o: { kind: "overlay" | "sound"; dur?: number; scale?: number; x?: number; y?: number; at?: number }) {
   const c = run(o.kind === "sound" ? "sound effect" : "sticker", (p) => {
     p.assets[a.id] = a;
     // the preferred track (V2 / A2) if it is free for that time, else another free one (never the main V1 for an overlay), else a

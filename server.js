@@ -50,6 +50,7 @@ import { newCode, checkCode } from "./lib/otp.js";
 import { isStaff, requireAdmin, audit } from "./lib/admin.js";
 import { registerStudio219, proxyRender219, proxyRenderUpgrade219 } from "./lib/studio219.js";
 import { registerShowcase } from "./lib/showcase.js";
+import { registerSfxLib336 } from "./lib/sfxlib336.js";   // v336: the library of real sounds
 import { registerCast273 } from "./lib/cast273.js";   // v273: the ready cast (30 characters with a face, a sheet and a voice)
 import { registerScenes } from "./lib/scenes.js";
 import { registerLearn } from "./lib/learn.js";
@@ -61,6 +62,7 @@ import { registerV88 } from "./lib/v88.js";   // v88: prompts in English for the
 import { registerScrub131 } from "./lib/scrub131.js";
 import { registerEdit145 } from "./lib/edit145.js";
 import { registerEdit147 } from "./lib/edit147.js";
+import { registerHz336 } from "./lib/hz336.js";   // v336: clips made 60 / 120 Hz on the server
 import { registerEdit148 } from "./lib/edit148.js";   // v145: the editor's Reverse (a clip's part backwards, made here, free)   // v131: a light copy of a clip for dragging the editor's playhead
 import { registerEdit149 } from "./lib/edit149.js";   // v149: captions translated on the server, the price of sound for a whole edit
 import { registerCaptions169 } from "./lib/captions169.js";   // v169: the editor's exact captions (every word and when it is said), priced per minute
@@ -412,10 +414,10 @@ registerMotion(app);
 registerSketch(app);
 registerWorld(app); registerWorld287(app, requireUser);
 registerV88(app, requireUser); startKeepMedia(); registerScrub131(app, requireUser); registerEdit145(app, requireUser); registerProxy196(app, requireUser); registerExport202(app);
-registerEdit147(app, requireUser);
+registerEdit147(app, requireUser); registerHz336(app, requireUser);
 registerEdit148(app, requireUser); registerEdit149(app, requireUser, isStaff); registerCaptions169(app, requireUser, isStaff); registerMotion150(app, requireUser);
 registerIngest(app);
-registerExplore(app); registerExplore200(app); registerSocial204(app); registerShowcase(app); registerCast273(app); registerGifts(app); registerInvoices(app); registerRefer173(app); registerLaunch182(app, requireUser);
+registerExplore(app); registerExplore200(app); registerSocial204(app); registerShowcase(app); registerSfxLib336(app); registerCast273(app); registerGifts(app); registerInvoices(app); registerRefer173(app); registerLaunch182(app, requireUser);
 registerDownload187(app, requireUser);   // v187: the Download menu — MP4, MP3 (when there is sound), a PNG of a frame
 registerMoyasar190(app, requireUser, requireAdmin, audit, wrap);   // v190: GET /v1/admin/pay190/moyasar · POST …/webhook · …/ip · …/mark
 registerSpace188(app, requireUser, isStaff);   // v188: GET /v1/admin/space188 · POST /v1/admin/space188/free
