@@ -136,15 +136,19 @@ export function fontFor292(font: string, text: string, weight = 700): string {
   if (!loaded.has(f)) void loadFont(f).then(() => { fontV292++; if (typeof window !== "undefined") window.dispatchEvent(new Event("nooi-font")); });
   return f;
 }
-// load a Google font by name (for the preview and the export); resolves when ready or after 4 s
+// load a Google font by name (for the preview and the export); resolves when ready or after 6 s
+// (v333) it waited for the 700 weight only: a font with one weight (Great Vibes, Pacifico, Lobster…) resolved before its face had
+// arrived, the title was drawn in the fallback font, cached under that key — and stayed so in the preview and in the export.
+// Now the stylesheet is waited for (the plain request when the weights request is refused), then the faces that exist.
 const loaded = new Set<string>();
+const sheet333 = (href: string) => new Promise<boolean>((res) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; l.onload = () => res(true); l.onerror = () => res(false); document.head.appendChild(l); });
 export function loadFont(name: string): Promise<void> {
   if (loaded.has(name) || typeof document === "undefined") return Promise.resolve(); loaded.add(name);
-  const l = document.createElement("link"); l.rel = "stylesheet";
   const fam = encodeURIComponent(name).replace(/%20/g, "+");
-  l.href = "https://fonts.googleapis.com/css2?family=" + fam + ":wght@400;700;900&display=swap";
   // (v226) Google refuses the whole request when a font lacks one of these weights (Pacifico, Lobster…): then it is asked for as it is
-  l.onerror = () => { const k = document.createElement("link"); k.rel = "stylesheet"; k.href = "https://fonts.googleapis.com/css2?family=" + fam + "&display=swap"; document.head.appendChild(k); };
-  document.head.appendChild(l);
-  return Promise.race([document.fonts.load(`700 32px "${name}"`).then(() => undefined), new Promise<void>((r) => setTimeout(r, 4000))]).catch(() => undefined);
+  const ready = (async () => {
+    if (!(await sheet333("https://fonts.googleapis.com/css2?family=" + fam + ":wght@400;700;900&display=swap"))) await sheet333("https://fonts.googleapis.com/css2?family=" + fam + "&display=swap");
+    await Promise.all([400, 700].map((w) => document.fonts.load(`${w} 32px "${name}"`).catch(() => [])));
+  })();
+  return Promise.race([ready, new Promise<void>((r) => setTimeout(r, 6000))]).catch(() => undefined);
 }

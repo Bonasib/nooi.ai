@@ -182,7 +182,7 @@ export function AutoPanel() {
       <div className={"autodemo ad-" + k} aria-hidden="true"><i /><i /><i /><i /><i /><b /></div>
       <div className="autot"><Icon name={ICON[k]} size={16} /><b>{t("auto." + k)}</b></div>
       <p className="hint">{t("auto." + k + "D")}</p>
-      {k === "reframe" && <><Seg label={t("auto.shape")} value={aspect} onChange={(v) => setAspect(v as Aspect)} options={(["9:16", "1:1", "4:5", "16:9"] as Aspect[]).map((v) => ({ v, label: v }))} />
+      {k === "reframe" && <><Seg label={t("auto.shape")} value={aspect} onChange={(v) => setAspect(v as Aspect)} options={(["9:16", "1:1", "4:5", "16:9", "4:3", "21:9"] as Aspect[]).map((v) => ({ v, label: v }))} />
         <Seg label={t("fp.how")} value={follow} onChange={(v) => setFollow(v as "middle" | "follow")} options={[{ v: "follow", label: t("fp.follow") }, { v: "middle", label: t("fp.middle") }]} /></>}
       {k === "beat" && <><Seg label={t("auto.grid")} value={grid} onChange={(v) => setGrid(v as C.Grid)} options={(["beats", "bars", "8ths"] as C.Grid[]).map((v) => ({ v, label: t("auto.g." + v) }))} />
         <Seg label={t("auto.each")} value={each} onChange={(v) => setEach(v as "step" | "fit")} options={[{ v: "step", label: t("auto.e.step") }, { v: "fit", label: t("auto.e.fit") }]} /></>}
