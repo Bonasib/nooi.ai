@@ -27589,6 +27589,48 @@ cineWords93=(o=>function(){const c=cine93(),base=o.apply(this,arguments),w=[];
 .own337 input[type=color]{width:36px;height:28px;border:0;padding:0;background:none;border-radius:8px;cursor:pointer}
 `;document.head.appendChild(st)})();
 
+/* ================= v338: MY LOOKS · BADGES ON THE TOOL CARDS (phase 2 of the Higgsfield parity, part 2) =================
+   · My looks — save the whole set-up of nooi Studio's box (camera, lens, focal length, aperture, light, directing, era,
+     genre, tempo, palette, camera moves) under a name; one tap puts it back. Kept on the device and with the account (S).
+   · Tool cards (Home, All tools) carry a small badge: New (a tool in New drops) or Top (the most used ones). */
+const LOOK338_MAX=12,LK338=["cam","lens","focal","ap","light","shot","angle","pace","comp","dstyle","era","genre","tempo","pal","own337","moves"];
+const looks338=()=>(Array.isArray(S.looks338)?S.looks338:(S.looks338=[]));
+const lookNow338=()=>{const c=cine93(),o={};for(const k of LK338){const v=c[k];if(v===undefined||v===""||(k==="focal"&&!+v)||(Array.isArray(v)&&!v.length))continue;if(k==="own337"&&c.pal!=="own")continue;o[k]=Array.isArray(v)?v.slice():v}return o};
+const lookSame338=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const myLooks338=()=>{const L0=looks338(),now=lookNow338(),empty=!Object.keys(now).length;
+  return'<div class="ml338"><span class="lbl">'+esc(L("My looks","مظاهري"))+"</span>"+
+   (L0.length?'<div class="chips">'+L0.map((l,i)=>'<span class="mlc338'+(lookSame338(l.v,now)?" on":"")+'"><button class="chip" data-act="look338" data-i="'+i+'" aria-pressed="'+lookSame338(l.v,now)+'">'+esc(l.n)+'</button><button class="x338" data-act="look338-del" data-i="'+i+'" aria-label="'+esc(L("Delete ","احذف ")+l.n)+'">'+ic("x")+"</button></span>").join("")+"</div>":'<p class="small mute" style="margin:0">'+L("Set the camera, lens, light and the rest, then save them here to use again with one tap.","اضبط الكاميرا والعدسة والإضاءة وغيرها، ثم احفظها هنا لتستخدمها مرة أخرى بلمسة.")+"</p>")+
+   '<div class="mls338"><input id="ml338n" maxlength="28" placeholder="'+esc(L("Name this look","سمِّ هذا المظهر"))+'"'+(empty||L0.length>=LOOK338_MAX?" disabled":"")+'><button class="btn sm" data-act="look338-save"'+(empty||L0.length>=LOOK338_MAX?" disabled":"")+'>'+ic("plus")+esc(L("Save look","احفظ المظهر"))+"</button></div>"+
+   (L0.length>=LOOK338_MAX?'<p class="small mute" style="margin:4px 0 0">'+L("12 looks at most — delete one to save another.","12 مظهراً كحد أقصى — احذف واحداً لتحفظ آخر.")+"</p>":"")+"</div>"};
+box93=(o=>function(panel,spec){if(Array.isArray(spec)){const it=spec.find(x=>x.key==="look");if(it&&!it.v338){const h=it.html,v=it.value;it.v338=1;
+    it.html=()=>(h?h():"")+myLooks338();
+    it.value=()=>{const now=lookNow338(),m=looks338().find(l=>lookSame338(l.v,now));return m?m.n:(v?v():"")}}}
+  return o.apply(this,arguments)})(box93);
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest('[data-act="look338"],[data-act="look338-del"],[data-act="look338-save"]');if(!t)return;e.preventDefault();e.stopPropagation();
+  const L0=looks338(),a=t.dataset.act;
+  if(a==="look338-save"){const now=lookNow338();if(!Object.keys(now).length||L0.length>=LOOK338_MAX)return;const inp=document.getElementById("ml338n"),n=(inp&&inp.value||"").trim().slice(0,28)||L("Look ","مظهر ")+(L0.length+1);
+    const same=L0.findIndex(l=>l.n===n);if(same>=0)L0[same].v=now;else L0.push({n,v:now});toast(L("Look saved: ","حُفظ المظهر: ")+n,{type:"ok"})}
+  else if(a==="look338-del"){const i=+t.dataset.i,gone=L0[i];if(!gone)return;L0.splice(i,1);toast(L("Look deleted: ","حُذف المظهر: ")+gone.n,{type:"info",action:L("Undo","تراجع"),onAction:()=>{L0.splice(i,0,gone);persist();renderView()}})}
+  else{const l=L0[+t.dataset.i];if(!l)return;cine93();const c=S.draft.cine93;for(const k of LK338)delete c[k];c.cam=c.lens=c.ap=c.light="";c.focal="";Object.assign(c,JSON.parse(JSON.stringify(l.v)))}
+  persist();renderView()},true);
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target&&e.target.id==="ml338n"){e.preventDefault();const b=document.querySelector('[data-act="look338-save"]');if(b)b.click()}});
+// badges on the tool cards
+const TOP338=["video","image","edit"];
+const badge338=k=>DROPS336.some(d=>d[0]===k)?["new",L("New","جديد")]:TOP338.includes(k)?["top",L("Top","الأكثر استخداماً")]:null;
+toolGrid=(o=>function(keys){let h=o.apply(this,arguments);return h.replace(/<button class="panel tool" data-go="([^"]+)">/g,(m,k)=>{const b=badge338(k);return b?m+'<span class="bd338 '+b[0]+'">'+esc(b[1])+"</span>":m})})(toolGrid);
+(()=>{const st=document.createElement("style");st.textContent=`
+.ml338{margin-top:14px;padding-top:12px;border-top:1px solid var(--line2);display:grid;gap:8px}
+.mlc338{display:inline-flex;align-items:center;gap:2px}
+.mlc338 .x338{border:0;background:none;color:var(--mute);width:24px;height:24px;display:grid;place-items:center;border-radius:8px;cursor:pointer}
+.mlc338 .x338 svg{width:14px;height:14px}.mlc338 .x338:hover{color:var(--text);background:var(--panel2)}
+.mls338{display:flex;gap:8px;align-items:center}.mls338 input{flex:1;min-width:0}
+.mls338 .btn svg{width:14px;height:14px}
+.tool{position:relative}
+.bd338{position:absolute;top:10px;inset-inline-end:10px;font:700 11.5px var(--sans,inherit);padding:2px 8px;border-radius:999px;line-height:1.5}
+.bd338.new{background:var(--lime);color:#0b0d08}.bd338.top{background:var(--panel3);color:var(--text);border:1px solid var(--line2)}
+`;document.head.appendChild(st)})();
+if(!DROPS336.some(d=>d[2]==="Film setup, palettes & camera moves"))DROPS336.unshift(["video",0,"Film setup, palettes & camera moves","إعداد الفيلم ولوحات الألوان وحركات الكاميرا","Genre and tempo, 12 colour palettes or your own, up to three camera moves in order.","النوع والإيقاع، 12 لوحة ألوان أو ألوانك، وحتى ثلاث حركات كاميرا بالترتيب."]);
+
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){

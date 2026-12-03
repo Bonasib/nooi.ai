@@ -2248,3 +2248,10 @@ The owner sent the target card (two columns; media with play · sound · length;
 - `cineWords93` wrapper adds the genre, tempo, palette ("colour palette built from these colours: #…") and "camera moves in this order: first …, then …" (`MVW337`); `makeVideo` already puts them in the prompt and `meta.cinema`.
 - `cine93()` replaces `S.draft.cine93` with a copy on every call — read the live object with `C337()` (`S.draft.cine93`) after calling it once, or a change is lost.
 - Test: `tests/v337.py` (port 8837; EN computer + AR phone). Suite line after v336.
+
+## v338 My looks · New / Top badges on the tool cards (phase 2 of the Higgsfield parity, part 2)
+- nooi Studio's Look section (a `box93` wrapper on the `look` spec item: `html` + `value`) ends with **My looks** (`myLooks338`): the whole set-up (`LK338`: camera, lens, focal, aperture, light, directing, era, genre, tempo, palette + own colours, moves) saved under a name (`#ml338n`, `look338-save`, Enter saves; same name overwrites), up to 12 in `S.looks338` (saved with S); a tap (`look338`) clears those keys and puts the look back; × (`look338-del`) deletes with Undo. The Look chip shows the name of the saved look that matches the current set-up.
+- Tool cards (`toolGrid` wrapper): `.bd338` badge — **New** when the tool has an entry in `DROPS336`, else **Top** for `TOP338` (video, image, edit).
+- `DROPS336` gets the v337 drop (film setup, palettes, camera moves) at the top; `tests/v336.py` counts `DROPS336.length` instead of a fixed 6.
+- "#" for camera moves in the prompt is not done: "#" already names the # pictures (v130).
+- Test: `tests/v338.py` (port 8839; EN computer + AR phone).

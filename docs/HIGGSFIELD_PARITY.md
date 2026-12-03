@@ -19,7 +19,7 @@ name, logo, colours, drawings, words, pictures and code. Nothing from the refere
 ## 2. Home · الرئيسية
 | Reference | nooi | Status |
 |---|---|---|
-| Feature tiles with badges (NEW, 4K, FREE TRIAL) | Home tools grid, "What's new" | ⚠ badges per tile — phase 2 |
+| Feature tiles with badges (NEW, 4K, FREE TRIAL) | Home tools grid, "What's new"; **v338** New / Top badges on the tool cards | ✅ |
 | Big showcase banners (contest, MCP) | Showroom / Explore | ✅ |
 | Community galleries per model/studio with views/likes/remix counts and "View all" | Explore feed (likes, Recreate) | ⚠ remix count + per-model galleries — phase 2 |
 | Mega footer (Create · Video models · Image models · Studios · Platform · Resources · Company) | footer | ⚠ phase 2 |
@@ -41,7 +41,7 @@ Audio: Text to speech · Voice change · Translate; upload up to 3 voices/audio/
 | Camera / lens / focal length / aperture / light / moves | nooi Studio box (v93), picture sheets (v84/v86) | ✅ (wheel picker look — phase 2) |
 | Film setup: genre · era · tempo | **v337** Film setup chip: genre (12) · tempo (4); era dial since v254/v284 | ✅ |
 | Colour palettes (named, own palette) | **v337** Palette chip: 12 named palettes drawn as colours + your own three colours | ✅ |
-| Lighting presets with pictures + own preset | light chip | ⚠ own presets — phase 2 |
+| Lighting presets with pictures + own preset | light chip; **v338** My looks: save the whole set-up (light included) under a name, one tap back | ✅ |
 | @ Elements: characters, **locations, props** | @ characters (v87) | ⏭ locations & props — phase 2 |
 | Several camera moves in order per shot, "#" in prompt | **v337** Camera moves chip: up to 3 moves in tap order, words "first … then …" | ✅ ("#" in the prompt: later) |
 | Audio references in the video box, sound on/off | sound toggle | ⚠ audio reference — phase 2 |

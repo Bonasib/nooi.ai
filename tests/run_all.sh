@@ -317,3 +317,4 @@ echo "▶ v334: the reference ads' transitions, effects, text motions and sounds
 echo "▶ v335: grouped, searchable sounds · arched text · photos burst toward the camera · the agents (EN computer + AR phone)"; python3 tests/v335.py
 echo "▶ v336: New drops icon (unseen count, panel, opens a tool) · the Studios section with category tabs (EN + AR computer, tablet)"; python3 tests/v336.py
 echo "▶ v337: nooi Studio box — Film setup (genre · tempo), colour palette (named + your own), camera moves in order; the words reach the engine (EN computer + AR phone)"; python3 tests/v337.py
+echo "▶ v338: My looks in nooi Studio (save, put back, delete with undo) · New / Top badges on tool cards (EN computer + AR phone)"; python3 tests/v338.py
