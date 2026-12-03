@@ -8,9 +8,19 @@ import { parseSubs } from "../src/subs";
 
 const flat = (o: Record<string, unknown>, p = ""): string[] => Object.entries(o).flatMap(([k, v]) => (v && typeof v === "object" ? flat(v as Record<string, unknown>, p + k + ".") : [p + k]));
 const files = (d: string): string[] => readdirSync(d).flatMap((f) => { const x = join(d, f); return statSync(x).isDirectory() ? files(x) : /\.tsx?$/.test(f) ? [x] : []; });
+// plural forms: i18next picks "x_one", "x_few"… from t("x", { count }). Languages need different forms
+// (English: one/other; Arabic: zero/one/two/few/many/other), so compare keys with the form removed.
+const PLURAL = /_(zero|one|two|few|many|other)$/;
+const base = (k: string) => k.replace(PLURAL, "");
+const plurals = (keys: string[]) => new Set(keys.filter((k) => PLURAL.test(k)).map(base));
 describe("translations", () => {
-  const E = new Set(flat(en)), A = new Set(flat(ar));
+  const E = new Set(flat(en).map(base)), A = new Set(flat(ar).map(base));
   it("English and Arabic have the same keys", () => { expect([...E].filter((k) => !A.has(k))).toEqual([]); expect([...A].filter((k) => !E.has(k))).toEqual([]); });
+  it("every plural key has the forms each language needs", () => {
+    const need = (keys: string[], forms: string[]) => [...plurals(keys)].flatMap((b) => forms.map((f) => `${b}_${f}`)).filter((k) => !keys.includes(k));
+    expect(need(flat(en), ["one", "other"])).toEqual([]);
+    expect(need(flat(ar), ["zero", "one", "two", "few", "many", "other"])).toEqual([]);
+  });
   it("every fixed key used in the code exists", () => {
     const used = new Set<string>();
     const prefixes = new Set<string>();   // t("pro2.eq_" + k): a key built from parts, so only its start must exist
