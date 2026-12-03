@@ -58,7 +58,7 @@ Audio: Text to speech · Voice change · Translate; upload up to 3 voices/audio/
 | Cinema Studio | nooi Studio (camera, lens, light, agents) | ✅ |
 | Ads / Marketing studio | UGC ads | ✅ |
 | Shorts studio, Content factory | Hook lab, Content plan, Schedule & publish | ✅ |
-| Short Drama (script → a season) | Chapter story + film crew | ⚠ "season" batch — phase 3 |
+| Short Drama (script → a season) | Short drama (v346) | ✅ — **v346** one idea → a season (3–10 episodes) written by the text AI, every line editable, the cast's faces kept, made one episode after another |
 | Genjutsu (recast a motion with your character/product) | Motion Control · Character Swap | ✅ |
 | Isekai (photo → animated greeting) | Animated greeting (v342) | ✅ — **v342** photo + occasion + look → a picture in the scene, then a video from it, the message laid over its end |
 | Soul ID character, AI influencer | Characters (one real face) | ⚠ influencer studio — phase 3 |
@@ -76,6 +76,6 @@ Audio: Text to speech · Voice change · Translate; upload up to 3 voices/audio/
 1. **Done (v336):** New drops, Studios menu.
 2. Prompt box parity: film setup (genre · era · tempo), colour palettes, lighting presets, @ locations & props, several camera
    moves per shot, wheel picker for camera/lens/aperture, badges on home tiles, model spec pills.
-3. New studios: photo → animated greeting (✅ v342), short-drama season, picture face swap (✅ v343), relight/inpaint (✅ v344), visual canvas + moodboard,
+3. New studios: photo → animated greeting (✅ v342), short-drama season (✅ v346), picture face swap (✅ v343), relight/inpaint (✅ v344), visual canvas + moodboard,
    AI influencer.
 4. Platform: plugins, Telegram/CLI connect page, agent workspace, academy and prompt guide, mega footer.
