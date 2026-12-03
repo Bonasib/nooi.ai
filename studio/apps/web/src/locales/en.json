@@ -154,6 +154,8 @@
   "effects": "Text effects",
   "fontsHint2": "{{n}} fonts for Arabic, English, Spanish, French, Russian, Japanese, Korean, Chinese, Hindi, Hebrew and Thai — in each title's settings (Font), each shown in its own letters.",
   "spacing": "Letter spacing",
+  "arc": "Arch",
+  "arcNone": "Straight",
   "accent": "Accent words",
   "accentColor": "Accent colour",
   "accentHint": "Write *words* between stars to colour them",
@@ -191,7 +193,8 @@
   }
  },
  "tr": {
-  "hint": "Select the clip before a cut and tap a transition — or drag one onto the cut."
+  "hint": "Select the clip before a cut and tap a transition — or drag one onto the cut.",
+  "sound": "Add its sound — each transition brings a matching sound on the cut"
  },
  "color": {
   "hint": "Point at a look to see it; tap to use it on the selected clip. Fine-tune in the clip's Color tab.",
@@ -512,7 +515,10 @@
  "sfx": {
   "hint": "Made on this device — tap ▶ to listen, + to add at the playhead.",
   "listen": "Listen",
-  "add": "Add"
+  "add": "Add",
+  "search": "Find a sound",
+  "none": "No sound by that name.",
+  "g": { "move": "Moves & transitions", "hits": "Hits & drops", "ui": "Clicks & screens", "magic": "Magic & sparkle", "paper": "Desk & paper", "amb": "Ambience", "people": "People" }
  },
  "cb": {
   "label": "Clip tools",
@@ -665,6 +671,7 @@
   "bottomText": "Bottom text «{{text}}» for the whole video",
   "outline": "White text with a black outline",
   "noTexts": "There are no texts to style yet.",
+  "arc": "Bend the titles on an arch",
   "sfx": "Sound: {{name}} {{where}}",
   "at": { "end": "at the end", "start": "at the start", "here": "at the playhead" },
   "lastClip": "the last clip",

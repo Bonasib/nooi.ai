@@ -16,7 +16,7 @@ export const BLENDS = ["normal", "multiply", "screen", "overlay", "darken", "lig
 // (v278) the effect and transition lists come from the catalogue, in its order; the shader gets a #define for each (FX_<id>, TR_<id>)
 export const TRANS = TRANSITIONS.map((x) => x.id);
 export const FX = EFFECTS.map((x) => x.id);
-export const NFX = 96;   // effect slots (packed four to a vec4)
+export const NFX = 112;   // effect slots (packed four to a vec4) — (v334) 112: the catalogue has 99
 const DEFS = FX.map((id, i) => `#define FX_${id} ${i}`).concat(TRANS.map((id, i) => `#define TR_${id} ${i}`)).join("\n");
 
 // (v278) two builds of the layer shader: the full one, and a light one where the new effects, transitions, curves and wheels are
@@ -40,7 +40,7 @@ uniform vec4 uC1;             // exposure contrast saturation temperature
 uniform vec4 uC2;             // tint highlights shadows vibrance
 uniform vec3 uHsl[8];
 uniform float uLutAmt; uniform float uLutSize;
-uniform vec4 uFxV[24];        // effect amounts (0 = off), order = FX, four to a vec4
+uniform vec4 uFxV[28];        // effect amounts (0 = off), order = FX, four to a vec4
 uniform float uCurve[20];     // (v278) curves: master, red, green, blue — five points each (at 0, ¼, ½, ¾, 1)
 uniform int uCurveOn; uniform int uFx278; uniform int uWheelOn;   // (v278) any of the new effects on · colour wheels on
 uniform vec3 uLift; uniform vec3 uGamma; uniform vec3 uGain;   // (v278) colour wheels
@@ -66,6 +66,9 @@ float rrSd(vec2 p, vec2 h, float r){ vec2 q = abs(p) - h + r; return length(max(
 vec2 gUv; float gCut = 1.0;       // (v278) the output pixel (0..1, y up) and a cut for pictures moved off their own place
 mat2 rot2(float a){ return mat2(cos(a), -sin(a), sin(a), cos(a)); }
 float eo(float k){ return 1.0 - pow(1.0 - clamp(k, 0.0, 1.0), 3.0); }
+// (v334) the coin flip: how wide the turning disc looks (|cos| of its turn), opening flat at the end; and its size
+float spin334(float k){ return mix(abs(cos(k * 3.14159 * 3.5)), 1.0, smoothstep(0.62, 0.95, k)); }
+float discR334(float k, float asp){ return mix(0.2, length(vec2(asp, 1.0)) * 0.52, smoothstep(0.55, 0.97, k)) * smoothstep(0.0, 0.14, k); }
 float bounceOut(float k){ k = clamp(k, 0.0, 1.0); if (k < 1.0 / 2.75) return 7.5625 * k * k; if (k < 2.0 / 2.75) { k -= 1.5 / 2.75; return 7.5625 * k * k + 0.75; } if (k < 2.5 / 2.75) { k -= 2.25 / 2.75; return 7.5625 * k * k + 0.9375; } k -= 2.625 / 2.75; return 7.5625 * k * k + 0.984375; }
 // (v278) the distort effects, in frame space (u: 0..1, y up)
 vec2 distort(vec2 u){
@@ -85,6 +88,10 @@ vec2 distort(vec2 u){
   a = F(FX_underwater); if (a > 0.0) u += vec2(sin(u.y * 15.0 + uTime * 1.5), cos(u.x * 12.0 + uTime * 1.3)) * 0.007 * a;
   a = F(FX_jitter); if (a > 0.0) u += (vec2(hash(vec2(floor(uTime * 12.0), 3.0)), hash(vec2(floor(uTime * 12.0), 5.0))) - 0.5) * 0.012 * a;
   a = F(FX_crt); if (a > 0.0) { vec2 d = u - 0.5; u = 0.5 + d * (1.0 + a * 0.12 * dot(d, d) * 4.0); if (u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0) gCut = 0.0; }
+  // (v334) paint that flows (a slow current through the picture, like a living painting); an old film gate's weave
+  a = F(FX_paintFlow); if (a > 0.0) { vec2 q = u * vec2(asp, 1.0) * 2.6; vec2 fl = vec2(fbm(q + vec2(uTime * 0.11, 0.0)), fbm(q + vec2(5.2, -uTime * 0.09))) - 0.5;
+    vec2 sw = vec2(fbm(q * 1.7 + fl * 2.0 + 9.1), fbm(q * 1.7 - fl * 2.0 + 3.3)) - 0.5; u = 0.5 + (u - 0.5) * (1.0 - 0.09 * a) + (fl * 0.075 + sw * 0.04) * a; }
+  a = F(FX_filmGate); if (a > 0.0) u += vec2(sin(uTime * 7.3) * 0.0012 + (hash(vec2(floor(uTime * 24.0), 1.0)) - 0.5) * 0.0016, sin(uTime * 3.1) * 0.0022) * a;
   return u;
 }
 // (v278) the transitions that move or bend the picture (frame space; out-of-frame parts are cut)
@@ -130,6 +137,12 @@ vec2 place(vec2 uv){
     if (uTr == TR_rotateIn && inc) px = rot2((1.0 - e) * 1.5708) * px / (0.6 + 0.4 * e);
     if (uTr == TR_zoomSpin && inc) px = rot2((1.0 - e) * 3.14159) * px / max(e, 0.02);
     if (uTr == TR_zoomThrough) px /= inc ? 0.3 + 0.7 * k : 1.0 + k * 3.0;
+    // (v334) the reference ads' cuts
+    if (uTr == TR_blurSlideU || uTr == TR_blurSlideD) { float g = uTr == TR_blurSlideU ? 1.0 : -1.0; float m = inc ? -(1.0 - eo(k)) * 0.22 : eo(k) * 0.22; px.y -= g * m * uFrame.y; }
+    if (uTr == TR_focusPull) px /= inc ? 1.0 + 0.07 * (1.0 - k) : 1.0 + 0.07 * k;
+    if (uTr == TR_punchCut) px /= inc ? 1.0 + 0.28 * (1.0 - eo(clamp((k - 0.5) * 2.0, 0.0, 1.0))) : 1.0 + 0.09 * k;
+    if (uTr == TR_discFlip && inc) { px.x /= max(spin334(k), 0.04); }
+    if (uTr == TR_filmStrip) { float gp = 0.07, sh = smoothstep(0.0, 1.0, k) * (1.0 + gp), z = 1.0 - 0.13 * sin(k * 3.14159); px /= z; px.x += (inc ? -(1.0 + gp - sh) : sh) * uFrame.x; }
   }
   if (uTrRole >= 0) {
     float k = uTrK; float s = uTrRole == 1 ? 1.0 - k : -k;   // incoming comes in; outgoing goes out
@@ -214,6 +227,7 @@ vec4 sampleSrc(vec2 suv){
   if (inBox) { fxPix = max(fxPix, F(23) * 0.5); fxBlur = max(fxBlur, F(22) * 2.4); }
   float ts = n78 ? F(FX_tiltShift) : 0.0; if (ts > 0.0) fxBlur = max(fxBlur, ts * 1.2 * smoothstep(0.12, 0.42, abs(gUv.y - 0.5)));
   if (t78 && uTr == TR_dreamyT) fxBlur = max(fxBlur, sin(uTrK * 3.14159) * 0.9);
+  if (t78 && uTr == TR_focusPull) fxBlur = max(fxBlur, (uTrRole == 1 ? 1.0 - smoothstep(0.5, 1.0, uTrK) : smoothstep(0.0, 0.5, uTrK)) * 1.8);
   if (fxPix > 0.0) { float b = mix(1.0, 64.0, fxPix) / uSrcSize.x; suv = floor(suv / b) * b + b * 0.5; }
   float hx = n78 ? F(FX_hexPixel) : 0.0; if (hx > 0.0) { float n = mix(80.0, 14.0, hx); vec2 sc = vec2(uSrcSize.x / uSrcSize.y, 1.0) * n; suv = hexCenter(suv * sc) / sc; }
   float dm = n78 ? F(FX_dotMatrix) : 0.0; vec2 dmf = vec2(0.5); if (dm > 0.0) { vec2 sc = vec2(uSrcSize.x / uSrcSize.y, 1.0) * 70.0; dmf = fract(suv * sc); suv = (floor(suv * sc) + 0.5) / sc; }
@@ -239,6 +253,8 @@ vec4 sampleSrc(vec2 suv){
   float zb = F(FX_zoomBlur) + (uTr == TR_crossZoom && uTrRole >= 0 ? sin(uTrK * 3.14159) * 0.8 : 0.0);
   float hb = F(FX_motionBlurH), vb = 0.0;
   if (uTrRole >= 0 && uTr >= TR_whipL && uTr <= TR_whipD) { float s = sin(uTrK * 3.14159); if (uTr <= TR_whipR) hb = max(hb, s); else vb = s; }
+  if (uTrRole >= 0 && (uTr == TR_blurSlideU || uTr == TR_blurSlideD)) vb = max(vb, (uTrRole == 1 ? 1.0 - smoothstep(0.35, 1.0, uTrK) : smoothstep(0.0, 0.65, uTrK)) * 1.1);
+  if (uTrRole >= 0 && uTr == TR_filmStrip) hb = max(hb, sin(uTrK * 3.14159) * 0.35);
   float sb = F(FX_spinBlur);
   if (zb > 0.0 || hb > 0.0 || vb > 0.0 || sb > 0.0) {
     vec4 acc = vec4(0.0);
@@ -322,6 +338,16 @@ float cv(int k, float x){ x = clamp(x, 0.0, 1.0); float f = x * 4.0; int i = int
 vec4 cellP(vec2 uv, float sc, vec2 vel, float seed){ float asp = uFrame.x / uFrame.y; vec2 q = vec2(uv.x * asp, uv.y) * sc + vel * uTime; vec2 id = floor(q);
   vec2 f = fract(q) - 0.5; float r = hash(id + seed); vec2 o = (vec2(hash(id + seed + 1.7), hash(id + seed + 3.1)) - 0.5) * 0.5; return vec4(f - o, r, hash(id + seed + 5.3)); }
 float heartF(vec2 p){ p.y = -p.y + 0.25; p *= 1.2; float a = p.x * p.x + p.y * p.y - 1.0; return a * a * a - p.x * p.x * p.y * p.y * p.y; }
+// (v334) a set of looks for the style cycle and the style flicker (one every few frames): pop print, duotone, hard black &
+// white, thermal, cyanotype, sepia ink
+vec3 styleOf(vec3 c, int i){ float y = luma(c);
+  if (i == 1) { vec3 q = floor(clamp(c, 0.0, 1.0) * 3.0 + 0.5) / 3.0; return clamp(mix(vec3(luma(q)), q, 1.8), 0.0, 1.0); }
+  if (i == 2) return mix(vec3(0.16, 0.05, 0.42), vec3(1.0, 0.55, 0.62), smoothstep(0.1, 0.9, y));
+  if (i == 3) return vec3(smoothstep(0.38, 0.62, y));
+  if (i == 4) return hsv2rgb(vec3(fract(0.7 - 0.75 * clamp(y, 0.0, 1.0)), 1.0, 0.55 + 0.45 * clamp(y, 0.0, 1.0)));
+  if (i == 5) return mix(vec3(0.02, 0.15, 0.4), vec3(0.85, 0.95, 1.0), smoothstep(0.05, 0.95, y));
+  if (i == 6) return vec3(y * 1.07, y * 0.8, y * 0.52) + vec3(0.06, 0.03, 0.0);
+  return c; }
 vec3 grade(vec3 c, vec2 uv){
   c *= pow(2.0, uC1.x * 2.0);
   c = (c - 0.5) * (1.0 + uC1.y) + 0.5;
@@ -394,6 +420,20 @@ vec3 grade(vec3 c, vec2 uv){
     vec3 pr = mix(c, vec3(yy), 0.3) * 0.9 + 0.08; c = mix(c, pr * pc * (1.0 - 0.2 * smoothstep(0.5, 0.95, distance(uv, vec2(0.5)))), a); }
   a = F(FX_silWhite); if (a > 0.0) c = mix(c, vec3(0.985, 0.98, 0.965), a);
   a = F(FX_silBlack); if (a > 0.0) c = mix(c, vec3(0.0), a);
+  // (v334) style cycle: a different look every two frames (the picture stays the same — as a painting restyled while you watch)
+  a = F(FX_styleCycle); if (a > 0.0) { float f = floor(uTime * 12.0); int si = 1 + int(mod(f * 5.0 + floor(f / 6.0), 6.0)); c = mix(c, styleOf(c, si), a); }
+  // (v334) an old film gate: rounded corners in black, burnt edges, a little flicker and warmth
+  a = F(FX_filmGate); if (a > 0.0) { vec2 q = (uv - 0.5) * vec2(asp, 1.0); float sd = rrSd(q, vec2(asp * 0.5 - 0.035, 0.5 - 0.035), 0.085);
+    c *= 1.0 - a * 0.09 * hash(vec2(floor(uTime * 24.0), 4.0)); c = mix(c, c * vec3(1.05, 0.98, 0.88), a * 0.5);
+    c *= mix(1.0, smoothstep(0.004, -0.035, sd) * (1.0 - 0.55 * smoothstep(-0.16, 0.0, sd)), a); }
+  // (v334) the eye slit: only a soft-edged band across the middle stays lit
+  a = F(FX_slit); if (a > 0.0) { vec2 q = (uv - 0.5) * vec2(asp, 1.0); float hh = mix(0.42, 0.11, clamp(a, 0.0, 1.0)), sd = rrSd(q, vec2(asp * 0.5 * (1.0 - 0.28 * a), hh), hh * 0.9);
+    c *= smoothstep(0.045, -0.02, sd); }
+  // (v334) aurora: soft colour light drifting across the lower part (screened over the picture)
+  a = F(FX_aurora); if (a > 0.0) { vec3 au = vec3(0.0);
+    for (int i = 0; i < 4; i++) { float fi = float(i); vec2 cc = vec2(0.15 + 0.25 * fi + 0.12 * sin(uTime * (0.21 + fi * 0.05) + fi * 2.0), 0.08 + 0.1 * sin(uTime * 0.17 + fi * 1.3));
+      vec3 hc = hsv2rgb(vec3(fract(0.83 + fi * 0.13 + uTime * 0.02), 0.7, 1.0)); au += hc * exp(-pow(length((uv - cc) * vec2(asp * 0.75, 1.6)), 2.0) * 6.0); }
+    c = 1.0 - (1.0 - c) * (1.0 - clamp(au * a * 0.85, 0.0, 1.0)); }
   // particles
   a = F(FX_bokeh); if (a > 0.0) { vec4 p = cellP(uv, 4.0, vec2(0.04, 0.07), 1.0); float rr = mix(0.18, 0.32, p.w); float disc = smoothstep(rr, rr - 0.03, length(p.xy)) * step(0.45, p.z);
     c = 1.0 - (1.0 - c) * (1.0 - clamp(hsv2rgb(vec3(0.05 + p.w * 0.12, 0.55, 1.0)) * disc * a * 0.45, 0.0, 1.0)); }
@@ -416,6 +456,8 @@ vec3 grade(vec3 c, vec2 uv){
   }
   return c;
 }
+// (v334) the arch wipe's top edge (y up): it rises from below, curved like a doorway
+float trArch334(vec2 uv, float k){ return mix(-0.1, 1.55, smoothstep(0.0, 1.0, k)) - pow(abs(uv.x - 0.5) * 2.0, 2.0) * 0.5; }
 float trMask(vec2 uv, vec4 src){
   if (uTrRole < 0) return 1.0;
   float k = uTrK; bool inc = uTrRole == 1;
@@ -474,6 +516,16 @@ float trMask(vec2 uv, vec4 src){
   if (uTr == TR_softWipeR) return smoothstep(1.0 - k * 1.4, 1.4 - k * 1.4, uv.x);
   if (uTr == TR_bars) return step(uv.y, k * 1.4 - hash(vec2(floor(uv.x * 10.0), 5.0)) * 0.4);
   if (uTr == TR_blindsV) return step(fract(uv.x * 10.0), k);
+  // (v334)
+  if (uTr == TR_blurSlideU || uTr == TR_blurSlideD) return smoothstep(0.3, 0.85, k);
+  if (uTr == TR_focusPull) return smoothstep(0.42, 0.58, k);
+  if (uTr == TR_passBy) { float cx = mix(-0.75, 1.75, k); return smoothstep(cx + 0.06, cx - 0.06, uv.x); }
+  if (uTr == TR_flareBurst || uTr == TR_filmFlash || uTr == TR_smokeT) return smoothstep(0.46, 0.54, k);
+  if (uTr == TR_punchCut || uTr == TR_styleFlick) return step(0.5, k);
+  if (uTr == TR_discFlip) { vec2 dq = q; dq.x /= max(spin334(k), 0.04); float R = discR334(k, asp); return k > 0.995 ? 1.0 : 1.0 - smoothstep(R - 0.003, R + 0.003, length(dq)); }
+  if (uTr == TR_archUp) { float e3 = trArch334(uv, k); return smoothstep(e3 + 0.004, e3 - 0.004, uv.y); }
+  if (uTr == TR_filmStrip) return 1.0;
+  if (uTr == TR_glowWipe) { float dc = uv.x * 0.8 + (1.0 - uv.y) * 0.2, x0 = k * 1.7 - 0.35; return smoothstep(x0 + 0.06, x0 - 0.06, dc); }
   return 1.0;
 }
 vec3 blendOp(vec3 d, vec3 s){
@@ -520,7 +572,28 @@ void main(){
     if (uTr == TR_colorFlash) src.rgb = mix(src.rgb, vec3(0.85, 0.95, 0.23), pow(1.0 - abs(k - 0.5) * 2.0, 2.0));
     if (uTr == TR_dreamyT) src.rgb += sk * 0.15;
     if ((uTr == TR_page || uTr == TR_stackUp) && uTrRole == 0) src.rgb *= 1.0 - 0.4 * k;
-    if (uTr == TR_zoomThrough && uTrRole == 0) a *= 1.0 - smoothstep(0.5, 0.9, k); }
+    if (uTr == TR_zoomThrough && uTrRole == 0) a *= 1.0 - smoothstep(0.5, 0.9, k);
+    // (v334)
+    float asp = uFrame.x / uFrame.y; vec2 qq = (vUv - 0.5) * vec2(asp, 1.0);
+    if ((uTr == TR_blurSlideU || uTr == TR_blurSlideD) && uTrRole == 0) a *= 1.0 - smoothstep(0.15, 0.7, k);
+    if (uTr == TR_passBy) { float cx = mix(-0.75, 1.75, k), d = length((vUv - vec2(cx, 0.42 + 0.12 * sin(k * 3.0))) * vec2(asp * 0.62, 1.0));
+      float bl = smoothstep(0.8, 0.2, length((vUv - vec2(cx, 0.4 + 0.12 * sin(k * 3.0))) * vec2(asp * 1.25, 0.62))) * 0.97 + 0.12 * sk; bl += 0.0 * d; src.rgb *= 1.0 - clamp(bl, 0.0, 1.0); }
+    if (uTr == TR_flareBurst) { float I = pow(sk, 1.4); vec2 fp = (vUv - vec2(0.62, 0.58)) * vec2(asp, 1.0);
+      vec3 fl = vec3(1.0, 0.9, 0.75) * exp(-length(fp) * mix(9.0, 1.1, I)) * (0.6 + 2.6 * I) + vec3(0.55, 0.75, 1.0) * exp(-abs(fp.y) * mix(90.0, 14.0, I)) * exp(-abs(fp.x) * 1.4) * I * 1.6;
+      src.rgb = 1.0 - (1.0 - src.rgb) * (1.0 - clamp(fl, 0.0, 1.0)); src.rgb = mix(src.rgb, vec3(1.0, 0.98, 0.94), smoothstep(0.55, 1.0, I) * 0.97); }
+    if (uTr == TR_filmFlash) { float ex = pow(1.0 - abs(k - 0.5) * 2.0, 1.6); vec3 cloth = vec3(1.0, 0.97, 0.93) * (0.82 + 0.18 * fbm(qq * 2.4 + vec2(k * 1.5, 0.3)));
+      src.rgb = mix(min(src.rgb * (1.0 + 3.0 * ex), vec3(1.0)), cloth, smoothstep(0.3, 0.95, ex)); }
+    if (uTr == TR_smokeT) { float S = fbm(qq * 2.4 + vec2(k * 0.35, -k * 0.9)), cov = sk * 1.9 - 0.95, m = clamp((S - 0.5) * 3.0 + cov, 0.0, 1.0);
+      src.rgb = mix(src.rgb, mix(vec3(0.1, 0.11, 0.12), vec3(0.62, 0.64, 0.66), smoothstep(0.3, 0.75, fbm(qq * 4.0 - k))), m); }
+    if (uTr == TR_styleFlick && k > 0.08 && k < 0.92) src.rgb = styleOf(src.rgb, 1 + int(mod(floor(k * 14.0) * 5.0, 6.0)));
+    if (uTr == TR_glowWipe) { float dc = vUv.x * 0.8 + (1.0 - vUv.y) * 0.2, x0 = k * 1.7 - 0.35, g = exp(-pow((dc - x0) / 0.13, 2.0));
+      src.rgb = 1.0 - (1.0 - src.rgb) * (1.0 - clamp(hsv2rgb(vec3(fract(vUv.y * 0.6 + k * 0.4 + 0.75), 0.6, 1.0)) * g * 1.1, 0.0, 1.0)); }
+    if (uTr == TR_discFlip) { if (uTrRole == 0) src.rgb *= 1.0 - 0.25 * smoothstep(0.0, 0.5, k);
+      else { vec2 dq = qq; dq.x /= max(spin334(k), 0.04); float R = discR334(k, asp), dd = length(dq), rim = smoothstep(R - 0.022, R - 0.012, dd) * (1.0 - step(0.999, k));
+        float sh = 0.55 + 0.45 * cos(atan(dq.y, dq.x) * 2.0 + k * 9.0); src.rgb = mix(src.rgb, mix(vec3(0.5, 0.36, 0.1), vec3(1.0, 0.86, 0.48), sh), rim); } }
+    if (uTr == TR_filmStrip) { vec2 ps = uSrcSize * vec2(1.0 - uCrop.x - uCrop.z, 1.0 - uCrop.y - uCrop.w); float sd = rrSd((suv - 0.5) * ps, ps * 0.5, min(ps.x, ps.y) * 0.045 * sk);
+      a *= 1.0 - smoothstep(-0.5, 0.5, sd / max(fwidth(sd), 1e-3)); }
+    if (uTr == TR_archUp && uTrRole == 1) { float e3 = trArch334(vUv, k); src.rgb += vec3(0.9, 1.0, 0.85) * exp(-abs(vUv.y - e3) * 140.0) * 0.35 * sk; } }
   }
   // (v332) rounded corners on the clip's own picture, and a soft shadow under it (outside the picture too: the pass covers the frame)
   if (N78) { float rp = F(FX_roundPic), ds = F(FX_dropShadow);
@@ -530,7 +603,21 @@ void main(){
       if (rp > 0.0) { float sd = rrSd(p, hp, r); a *= 1.0 - smoothstep(-0.5, 0.5, sd / max(fwidth(sd), 1e-3)); }
       if (ds > 0.0) { float bl = 0.07 * m, sd2 = rrSd(p + vec2(0.0, 0.035 * m), hp, max(r, 0.02 * m));
         float sh = clamp(ds, 0.0, 1.0) * 0.55 * (1.0 - smoothstep(-bl, bl, sd2)) * uOpacity * gCut * (1.0 - a);
-        dst = vec4(dst.rgb * (1.0 - sh), sh + dst.a * (1.0 - sh)); } } }
+        dst = vec4(dst.rgb * (1.0 - sh), sh + dst.a * (1.0 - sh)); } }
+    // (v334) a gilded frame round the clip's own picture (so it hugs a small card too), and a glowing colour border around it
+    float gf = F(FX_goldFrame), ge = F(FX_glowEdge);
+    if (gf > 0.0 || ge > 0.0) {
+      vec2 ps = uSrcSize * vec2(1.0 - uCrop.x - uCrop.z, 1.0 - uCrop.y - uCrop.w), hp = ps * 0.5, p = (suv - 0.5) * ps; float m = min(ps.x, ps.y);
+      if (gf > 0.0) { float w = 0.085 * m * clamp(gf, 0.3, 1.5), sd = rrSd(p, hp, 0.004 * m);
+        if (sd < 0.0 && sd > -w) { float tt = -sd / w, orn = fbm(p / w * 1.6), v = 0.5 + 0.5 * sin(tt * 3.14159 * 3.0 + 0.6) * (0.75 + 0.25 * orn);
+          vec3 gold = mix(vec3(0.36, 0.22, 0.05), vec3(1.0, 0.84, 0.44), v) * (0.78 + 0.34 * orn); gold += vec3(1.0, 0.95, 0.8) * pow(max(0.0, sin(tt * 3.14159 * 3.0 + 1.9)), 12.0) * 0.35;
+          gold *= mix(0.55, 1.0, smoothstep(0.0, 0.12, tt)) * mix(1.0, 0.6, smoothstep(0.85, 1.0, tt)); src.rgb = mix(src.rgb, gold, clamp(gf, 0.0, 1.0)); }
+        else if (sd <= -w) src.rgb *= 1.0 - 0.4 * clamp(gf, 0.0, 1.0) * exp((sd + w) / (0.025 * m)); }
+      if (ge > 0.0) { float rr = max(m * 0.5 * clamp(F(FX_roundPic), 0.0, 1.0), 0.05 * m), sd = rrSd(p, hp, rr), bw = 0.045 * m;
+        vec3 hc = hsv2rgb(vec3(fract(atan(p.y, p.x) / 6.28318 + uTime * 0.12), 0.72, 1.0)) * clamp(ge, 0.0, 1.5);
+        float rim = (smoothstep(-0.012 * m, 0.0, sd) + 0.75 * exp(sd / bw)) * step(sd, 0.0), gl = exp(-max(sd, 0.0) / bw) * step(0.0, sd) * gCut * uOpacity;
+        src.rgb = 1.0 - (1.0 - src.rgb) * (1.0 - clamp(hc * rim * 1.2, 0.0, 1.0));
+        dst = vec4(1.0 - (1.0 - dst.rgb) * (1.0 - clamp(hc * gl * 0.9, 0.0, 1.0)), max(dst.a, clamp(gl * 0.9, 0.0, 1.0))); } } }
   a *= gCut;
   vec3 outc = mix(dst.rgb, blendOp(dst.rgb, clamp(src.rgb, 0.0, 1.0)), a);
   o = vec4(outc, a + dst.a * (1.0 - a));

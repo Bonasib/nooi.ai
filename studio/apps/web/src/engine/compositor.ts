@@ -121,7 +121,7 @@ export class Compositor {
     gl.bindFramebuffer(gl.FRAMEBUFFER, to.fb); gl.viewport(0, 0, this.W, this.H); gl.useProgram(full ? this.layer : this.light!); gl.bindVertexArray(this.vao);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(this.U.uSrc, 0);
     // (v293) a layer that blurs reads a smaller mip level of its picture (a smooth blur of any size for a few taps)
-    const soft = (L.effects || []).some((e) => e.enabled && (e.type === "blur" || e.type === "blurBox" || e.type === "tiltShift")) || L.trans?.type === "blur" || L.trans?.type === "dreamyT";
+    const soft = (L.effects || []).some((e) => e.enabled && (e.type === "blur" || e.type === "blurBox" || e.type === "tiltShift")) || L.trans?.type === "blur" || L.trans?.type === "dreamyT" || L.trans?.type === "focusPull";
     if (soft) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, from.tex); gl.uniform1i(this.U.uDst, 1);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_3D, L.lut ? L.lut.tex : this.emptyLut); gl.uniform1i(this.U.uLut, 2);

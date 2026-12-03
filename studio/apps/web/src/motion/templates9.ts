@@ -296,4 +296,26 @@ export const PROMO: Template[] = [
         text(m, s, sx + px * 0.15, sy, { px, weight: 700, color: "#111", align: "center" }); x.restore(); });
       x.restore();
     } },
+  // (v335) photos burst toward the camera — the move of the AI website builder ad: your pictures fly out of the depth past the lens,
+  // white-bordered cards turning a little, far ones first; the words land in the middle at the end
+  { id: "pr-burst", en: "Photos burst toward the camera", ar: "صور تندفع نحو الكاميرا", group: "promo", dur: 5,
+    fields: [T("pics", "pics", "Pictures (up to 12)", "الصور (حتى 12)", null, { max: 12 }), T("text", "text", "Words at the end", "كلمات في النهاية", ["Made in seconds", "تُصنع في ثوانٍ"]), BG({ def: "#c1ff72" }), BGF()],
+    draw(m) {
+      glow(m); const x = m.ctx, u = m.u, W = m.W, H = m.H, ps = Array.isArray(m.p.pics) ? m.p.pics : [], N = 24, life = 1.8, gap = Math.max(0.1, (m.dur * 0.72 - life * 0.5) / N);
+      const cards: { d: number; X: number; Y: number; i: number; rot: number; a: number }[] = [];
+      for (let i = 0; i < N; i++) { const t0 = i * gap, k = (m.t - t0) / life; if (k <= 0 || k >= 1) continue;
+        const ang = i * 2.399 + 0.6, rad = 0.35 + ((i * 37) % 10) / 10 * 0.55, d = mix(7, 0.42, Math.pow(k, 1.6));
+        cards.push({ d, X: W / 2 + (Math.cos(ang) * rad * u * 0.9) / d, Y: H / 2 + (Math.sin(ang) * rad * u * 0.62) / d, i, rot: Math.sin(i * 2.1) * 0.22 * (1 - k * 0.5), a: Math.min(cl(k / 0.12), cl((d - 0.42) / 0.5)) }); }
+      cards.sort((p, q) => q.d - p.d);
+      x.save(); x.globalAlpha = life9(m, 0.2, 0.3);
+      for (const c of cards) { const cw = (u * 0.34) / c.d, ch = cw * 1.25, b = cw * 0.045; x.save(); x.globalAlpha *= c.a; x.translate(c.X, c.Y); x.rotate(c.rot);
+        card(m, -cw / 2 - b, -ch / 2 - b, cw + 2 * b, ch + 2 * b, cw * 0.035, "#ffffff", Math.min(2.5, 0.6 / c.d + 0.4));
+        pic(m, ps.length ? ps[c.i % ps.length] : null, -cw / 2, -ch / 2, cw, ch, cw * 0.025, c.i); x.restore(); }
+      if (m.p.text) { const k = sp(m, Math.round(m.dur * 0.62 * m.fps), { damping: 13, stiffness: 120 }); if (k > 0.001) { x.save(); x.globalAlpha *= cl(k);
+        x.translate(W / 2, H / 2); x.scale(0.7 + 0.3 * k, 0.7 + 0.3 * k);
+        const px = Math.min(u * 0.11, (W * 0.84) / Math.max(4, String(m.p.text).length * 0.55)); const w = Math.min(W * 0.9, measure(m, String(m.p.text), px, 800) + px * 1.2);
+        card(m, -w / 2, -px * 0.85, w, px * 1.7, px * 0.85, String(m.p.accent), 1.2);
+        text(m, String(m.p.text), 0, 0, { px, weight: 800, color: "#111214", align: "center", maxW: W * 0.86 }); x.restore(); } }
+      x.restore();
+    } },
 ];

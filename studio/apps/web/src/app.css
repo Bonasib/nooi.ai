@@ -259,6 +259,9 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .mo-shake::after { animation: shk 0.2s infinite; } .mo-pulse::after { animation: moZ 0.5s ease-in-out infinite alternate; } .mo-fadeInOut::after { animation: twk 1s ease-in-out infinite alternate; } .mo-none::after { opacity: 0.4; }
 .mo-drift::after { animation: moDr 3s linear infinite alternate; } @keyframes moDr { 0% { transform: rotate(-4deg) scale(1.1); } 100% { transform: rotate(4deg) scale(1.18); } }
 .mo-handheld::after { animation: moHh 1.4s ease-in-out infinite; } @keyframes moHh { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(1.5px, -1px) rotate(0.6deg); } 50% { transform: translate(-1px, 1.5px) rotate(-0.4deg); } 75% { transform: translate(-1.5px, -0.5px) rotate(0.5deg); } }
+.mo-marqueeL::after { animation: moMq 1.8s linear infinite; } .mo-marqueeR::after { animation: moMq 1.8s linear infinite reverse; } @keyframes moMq { from { transform: translateX(160%); } to { transform: translateX(-160%); } }
+/* (v334) a transition brings its sound */
+.trsnd334 { display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin: 2px 0 8px; cursor: pointer; } .trsnd334 input { width: 16px; height: 16px; accent-color: var(--lime); }
 
 /* stickers, logo corners, sound effects */
 .stkg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
@@ -865,3 +868,8 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .mo-dollyIn::after { animation: moDi 2s ease-in-out infinite alternate; } @keyframes moDi { to { transform: scale(1.6); } }
 .mo-crashZoom::after { animation: moCz 1.6s cubic-bezier(.2,.9,.2,1) infinite; } @keyframes moCz { 0%, 10% { transform: scale(1); } 30%, 100% { transform: scale(1.9); } }
 .mo-reveal::after { animation: moRv 2s ease-out infinite; } @keyframes moRv { from { transform: scale(2); } to { transform: scale(1); } }
+/* (v335) sound effects in groups */
+.sfxq335 { width: 100%; margin: 4px 0 8px; }
+.sfxg335 + .sfxg335 { margin-top: 10px; }
+.sfxh335 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--dim); }
+.sfxh335:empty { display: none; }

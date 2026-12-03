@@ -87,7 +87,7 @@ export function Timeline() {
     const asset = e.dataTransfer.getData("application/x-nooi-asset"), tpl = e.dataTransfer.getData("application/x-nooi-text"), tr = e.dataTransfer.getData("application/x-nooi-transition");
     if (asset) { const a = editor.project.assets[asset]; if (a) A.addAsset(a, at, laneId); }
     else if (tpl) { playerRef.current?.seek(at); A.addText(tpl); }
-    else if (tr) { const lane = editor.project.tracks.find((x) => x.id === laneId); const cut = lane?.clips.find((c) => Math.abs(C.clipEnd(c) - at) < 1.5 / Math.max(0.1, zoom / 60)) || lane?.clips.find((c) => at >= c.start && at < C.clipEnd(c)); if (cut) A.applyTransition(tr, cut.id); }
+    else if (tr) { const lane = editor.project.tracks.find((x) => x.id === laneId); const cut = lane?.clips.find((c) => Math.abs(C.clipEnd(c) - at) < 1.5 / Math.max(0.1, zoom / 60)) || lane?.clips.find((c) => at >= c.start && at < C.clipEnd(c)); if (cut) A.applyTransition(tr, cut.id, { sound: ui.get().trSound }); }
     else if (e.dataTransfer.files.length) toast(t("tl.dropToLibrary"), "info");
   };
   const allow = (e: DragEvent) => { const ty = e.dataTransfer.types; if (ty.includes("application/x-nooi-asset") || ty.includes("application/x-nooi-text") || ty.includes("application/x-nooi-transition")) { e.preventDefault(); setDropX(xToT(e.clientX) * zoom); } };

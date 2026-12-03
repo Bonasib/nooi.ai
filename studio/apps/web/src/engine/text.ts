@@ -6,11 +6,11 @@ import { FONTS } from "@nooi/editor-core";
 export function firstStrongRtl(t: string): boolean { const m = /[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u0900-\u0DFF\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]|[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.exec(t); return !!m && /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(m[0]); }
 const AR = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
 const FALLBACK = '"IBM Plex Sans Arabic","Noto Sans Arabic","Geist",system-ui,sans-serif';
-export interface TextLook { opacity: number; dx: number; dy: number; scale: number; blur: number; chars: number; rot: number }
+export interface TextLook { opacity: number; dx: number; dy: number; scale: number; blur: number; chars: number; rot: number; track: number; words?: number }   // (v334) track: extra letter spacing (em); words: the words-rise progress
 
 // how the in / out animations change the text at `local` seconds
 export function textLook(c: TextClip, local: number): TextLook {
-  const L: TextLook = { opacity: 1, dx: 0, dy: 0, scale: 1, blur: 0, chars: Infinity, rot: 0 };
+  const L: TextLook = { opacity: 1, dx: 0, dy: 0, scale: 1, blur: 0, chars: Infinity, rot: 0, track: 0 };
   const kin = c.animIn.dur > 0 ? Math.min(1, Math.max(0, local / c.animIn.dur)) : 1;
   const kout = c.animOut.dur > 0 ? Math.min(1, Math.max(0, (c.dur - local) / c.animOut.dur)) : 1;
   const ease = (k: number) => 1 - Math.pow(1 - k, 3);
@@ -37,6 +37,10 @@ export function textLook(c: TextClip, local: number): TextLook {
       case "wordByWord": if (!out) { const words = c.text.split(/(\s+)/); const n = Math.ceil(k * words.filter((w) => w.trim()).length); let seen = 0, cut = 0; for (const w of words) { if (w.trim()) { if (seen >= n) break; seen++; } cut += [...w].length; } L.chars = k >= 1 ? Infinity : cut; } else L.opacity *= e; break;
       case "flicker": { const f = Math.floor(local * 20); L.opacity *= k >= 0.9 ? 1 : ((f * 7919) % 5 > 1 ? 1 : 0.15) * Math.max(0.3, k); break; }
       case "slideR": L.dx += (1 - e) * (out ? 0.15 : -0.15); L.opacity *= e; break;
+      // (v334) letters close in from wide apart, blurred to sharp (Arabic letters stay joined: it grows in instead of spreading)
+      case "trackIn": if (AR.test(c.text)) L.scale *= 1 + (1 - e) * (out ? 0.15 : 0.3); else L.track += (1 - e) * (out ? 0.5 : 0.85); L.opacity *= Math.min(1, k * 2.2); L.blur = Math.max(L.blur, (1 - e) * 0.009); break;
+      // (v334) each word in turn rises from below the line, small and faded, and grows into its place
+      case "wordRise": if (!out) L.words = k; else { L.opacity *= e; L.dy += (1 - e) * -0.03; } break;
       default: break;
     }
   };
@@ -53,7 +57,7 @@ export function textCanvas(c: TextClip, local: number, W: number, H: number): { 
   const look = textLook(c, local);
   const chars = look.chars === Infinity ? -1 : look.chars;
   const font = fontFor292(c.style.font, c.text, c.style.weight);
-  const key = [c.text, JSON.stringify(c.style), W, H, chars, Math.round(look.blur * 1000), font, fontV292].join("|");
+  const key = [c.text, JSON.stringify(c.style), W, H, chars, Math.round(look.blur * 1000), font, fontV292, Math.round(look.track * 400), look.words == null ? -1 : Math.round(look.words * 300)].join("|");
   let e = cache.get(c.id);
   if (e && e.key === key) return { cv: e.cv, look, changed: false };
   if (!e || e.cv.width !== W || e.cv.height !== H) { e = { cv: mk(W, H), key: "" }; cache.set(c.id, e); }
@@ -65,10 +69,11 @@ export function textCanvas(c: TextClip, local: number, W: number, H: number): { 
   // (v294) "auto" follows the first strong letter (Unicode's rule, as dir="auto" does on a page): "Day 1 · اليوم الأول" starts in
   // English and reads left to right — it was drawn right to left (Arabic first) because it contained any Arabic at all
   const rtl = s.dir === "rtl" || (s.dir === "auto" && arabic && firstStrongRtl(c.text));
+  let trk = 0;   // (v334) the tracking-in's extra spacing — left out while the size is fitted, so the title doesn't shrink as it closes in
   const setFont = () => {
     ctx.font = `${s.italic ? "italic " : ""}${s.weight} ${px}px "${font}",${FALLBACK}`;
     // (v292) letter spacing pulls joined Arabic letters apart — none for Arabic-script text
-    try { (ctx as unknown as { letterSpacing: string }).letterSpacing = (arabic ? 0 : s.letterSpacing * px) + "px"; } catch { /* older browsers */ }
+    try { (ctx as unknown as { letterSpacing: string }).letterSpacing = (arabic ? 0 : (s.letterSpacing + trk) * px) + "px"; } catch { /* older browsers */ }
   };
   setFont();
   (ctx as CanvasRenderingContext2D & { direction: CanvasDirection }).direction = rtl ? "rtl" : "ltr";
@@ -81,6 +86,7 @@ export function textCanvas(c: TextClip, local: number, W: number, H: number): { 
   // 90 % of the width with its box — a tall 9:16 frame made sizes chosen on 16:9 overflow
   { const pad = s.box ? s.box.pad * 2 : 0, full = c.text.split("\n").map(plain), wid = Math.max(1, ...full.map((l) => ctx.measureText(l).width)) + pad * px;
     if (wid > W * 0.9) { px = Math.max(4, px * (W * 0.9) / wid); setFont(); } }
+  if (look.track > 0 && !arabic) { trk = look.track; setFont(); }
   const lh = px * s.lineHeight;
   const widths = lines.map((l) => ctx.measureText(plain(l)).width), maxW = Math.max(1, ...widths);
   // (v332) anchored by its start / end edge: the block moves so that edge (with its box) sits on the clip's place, kept on the canvas
@@ -97,6 +103,18 @@ export function textCanvas(c: TextClip, local: number, W: number, H: number): { 
     // (v332) the line as runs of plain / accent words, drawn one after another from the line's start edge (the right edge in RTL)
     const segs = mk332 && l.includes("*") ? l.split("*").map((t, k) => ({ t, acc: k % 2 === 1 })).filter((q) => q.t) : null;
     const runs = (fn: (t: string, xx: number, acc: boolean) => void) => {
+      // (v334) words rise: the line drawn word by word from its start edge, each with its own rise, size and fade
+      if (look.words != null && !segs && look.words < 1) {
+        const toks = plain(l).split(/(\s+)/).filter((q) => q.length), n = Math.max(1, toks.filter((q) => q.trim()).length), al0 = ctx.textAlign, tw = ctx.measureText(plain(l)).width, ga = ctx.globalAlpha;
+        let cur = rtl ? (al0 === "center" ? x + tw / 2 : al0 === "left" ? x + tw : x) : (al0 === "center" ? x - tw / 2 : al0 === "left" ? x : x - tw), wi = 0;
+        ctx.textAlign = rtl ? "right" : "left";
+        for (const q of toks) { const ww = ctx.measureText(q).width;
+          if (q.trim()) { const kw = Math.min(1, Math.max(0, (look.words - (wi / n) * 0.62) / 0.38)), e = 1 - Math.pow(1 - kw, 3), sc = 0.5 + 0.5 * e;
+            if (kw > 0) { ctx.save(); ctx.globalAlpha = ga * Math.min(1, kw * 1.7); ctx.translate(cur, y + (1 - e) * 0.5 * px); ctx.scale(sc, sc); ctx.translate(-cur, -y); fn(q, cur, false); ctx.restore(); }
+            wi++; }
+          cur += (rtl ? -1 : 1) * ww; }
+        ctx.textAlign = al0; return;
+      }
       if (!segs) { fn(plain(l), x, false); return; }
       const al0 = ctx.textAlign, tw = segs.reduce((a, q) => a + ctx.measureText(q.t).width, 0);
       let cur = rtl ? (al0 === "center" ? x + tw / 2 : al0 === "left" ? x + tw : x) : (al0 === "center" ? x - tw / 2 : al0 === "left" ? x : x - tw);
@@ -121,6 +139,9 @@ export function textCanvas(c: TextClip, local: number, W: number, H: number): { 
     const fill0 = ctx.fillStyle; runs((t, xx, acc) => { ctx.fillStyle = acc ? s.accent! : fill0; ctx.fillText(t, xx, y); }); ctx.shadowColor = "transparent";
   });
   ctx.filter = "none";
+  // (v335) arched text: the finished line is cut into thin upright strips laid along an arc (its length kept) — every script works,
+  // Arabic letters stay joined because the words are shaped before they bend
+  if (s.arc && Math.abs(s.arc) > 0.01) arc335(e.cv, ctx, Math.max(-1, Math.min(1, s.arc)), mid, H / 2, maxW + 2 * pad0 + px * 0.6, lines.length * lh + px);
   return { cv: e.cv, look, changed: true };
 }
 export function forgetText(id: string) { cache.delete(id); }
@@ -151,4 +172,21 @@ export function loadFont(name: string): Promise<void> {
     await Promise.all([400, 700].map((w) => document.fonts.load(`${w} 32px "${name}"`).catch(() => [])));
   })();
   return Promise.race([ready, new Promise<void>((r) => setTimeout(r, 6000))]).catch(() => undefined);
+}
+
+let tmp335: HTMLCanvasElement | OffscreenCanvas | null = null;
+function arc335(cv: HTMLCanvasElement | OffscreenCanvas, ctx: CanvasRenderingContext2D, b: number, mid: number, cy: number, tw: number, th: number) {
+  const W = cv.width, H = cv.height;
+  if (!tmp335 || tmp335.width !== W || tmp335.height !== H) tmp335 = mk(W, H);
+  const tc = tmp335.getContext("2d") as CanvasRenderingContext2D; tc.clearRect(0, 0, W, H); tc.drawImage(cv as CanvasImageSource, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const maxA = Math.abs(b) * 1.22, R = tw / 2 / maxA, up = b > 0 ? 1 : -1, sw = 2;
+  const x0 = Math.max(0, Math.floor(mid - tw / 2)), x1 = Math.min(W, Math.ceil(mid + tw / 2)), y0 = Math.max(0, Math.floor(cy - th)), hh = Math.min(H, Math.ceil(cy + th)) - y0;
+  // the bend's height is shared up and down, so the arched line stays where the straight one was
+  const lift = up * R * (1 - Math.cos(maxA)) * 0.5;
+  for (let x = x0; x < x1; x += sw) {
+    const u = x + sw / 2 - mid, th0 = u / R;
+    ctx.save(); ctx.translate(mid + R * Math.sin(th0), cy + up * R * (1 - Math.cos(th0)) - lift); ctx.rotate(up * th0);
+    ctx.drawImage(tmp335 as CanvasImageSource, x, y0, sw + 1, hh, -sw / 2, y0 - cy, sw + 1, hh); ctx.restore();
+  }
 }

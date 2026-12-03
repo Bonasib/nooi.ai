@@ -39,18 +39,19 @@ export function EffectLibrary() {
 
 /** the Transitions panel: in groups, with search */
 export function TransitionLibrary() {
-  const { t } = useTranslation(); const lang = useUI((s) => s.lang); const [q, setQ] = useState("");
+  const { t } = useTranslation(); const lang = useUI((s) => s.lang); const trSound = useUI((s) => s.trSound); const [q, setQ] = useState("");
   const hover = (id: string | null) => ui.set({ preview: id });
   const nq = norm(q.trim());
   const groups = TRANSITION_GROUPS.map((g) => [g, TRANSITIONS.filter((x) => x.group === g && (!nq || norm(x.en).includes(nq) || norm(x.ar).includes(nq)))] as const).filter(([, l]) => l.length);
   return (<>
     <p className="hint">{t("tr.hint")}</p>
+    <label className="trsnd334"><input type="checkbox" checked={trSound} onChange={(e) => ui.set({ trSound: e.target.checked })} data-testid="tr-sound" /> {t("tr.sound")}</label>
     <Search q={q} set={setQ} testid="tr-search" />
     {groups.map(([g, list]) => (<section key={g} className="lib278s" data-group={g}>
       <span className="ns-lbl">{t("lib.tr." + g)} <small>{list.length}</small></span>
       <div className="ns-grid fxg">{list.map((x) => (
         <button key={x.id} type="button" className="ns-tile" onPointerEnter={(e) => { if (e.pointerType !== "touch") hover("tr:" + x.id); }} onPointerLeave={() => hover(null)}
-          onClick={() => { hover(null); A.applyTransition(x.id); }} draggable
+          onClick={() => { hover(null); A.applyTransition(x.id, undefined, { sound: trSound }); }} draggable
           onDragStart={(e) => e.dataTransfer.setData("application/x-nooi-transition", x.id)} data-testid={"tr-" + x.id}>
           <Thumb k={"tr:" + x.id} cls={"tr-" + x.id} /><span>{lang === "ar" ? x.ar : x.en}</span>
         </button>))}</div>

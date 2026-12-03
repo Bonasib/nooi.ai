@@ -116,6 +116,8 @@ export interface TextStyle {
   // (v332) where the clip's place is: the middle of the text (default), or its start / end edge (left / right, mirrored in Arabic) —
   // so a title can sit by its edge, like a label next to a picture, whatever its length
   anchor?: "start" | "end" | null;
+  // (v335) the line bent on an arc: 1 = a rainbow (the ends down), −1 = a smile (the ends up), 0 / unset = straight
+  arc?: number | null;
 }
 export interface TextAnim { type: string; dur: number }
 // motion: a nooi Motion graphic drawn frame by frame from its template and props (the clip's text is then its name)

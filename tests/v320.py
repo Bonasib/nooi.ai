@@ -51,7 +51,7 @@ async def drawings(b):
     if not n:
         await pg.evaluate("()=>{const b=[...document.querySelectorAll('button')].find(x=>/motion|موشن|رسوم متحركة/i.test(x.textContent)&&x.closest('.e-sub,.chips,[role=tablist]'));b&&b.click()}"); await pg.wait_for_timeout(600)
         n = await pg.evaluate("()=>document.querySelectorAll('[data-testid^=mg-pr-]').length")
-    chk("the Product promo group in the motion gallery (14 tiles)", n == 14, n)
+    chk("the Product promo group in the motion gallery (15 tiles since v335)", n == 15, n)
     chk("no page errors (drawings)", not errs, errs); await ctx.close()
 async def tiles(b):
     ctx, pg, errs = await page(b, 390, "ar"); E = pg.evaluate

@@ -191,6 +191,7 @@ function TextProps({ c }: { c: TextClip }) {
     <Sec id="tfx" icon="sparkle" title={t("text.effects")}><TextFxGrid /></Sec>
     <Sec id="tstyle" icon="color" title={t("isec.tstyle")}>
     <Slider label={t("text.size")} value={s.size} min={0.02} max={0.3} fmt={(v) => Math.round(v * 1000) / 10 + "%"} onChange={(v) => A.live.set("style.size", v)} onCommit={A.live.end} />
+    <Slider label={t("text.arc")} value={s.arc ?? 0} min={-1} max={1} fmt={(v) => (Math.abs(v) < 0.01 ? t("text.arcNone") : Math.round(v * 100) + "%")} onChange={(v) => A.live.set("style.arc", Math.abs(v) < 0.03 ? null : v)} onCommit={A.live.end} testid="text-arc" />
     <ParamSlider c={c} k="style.letterSpacing" path="style.letterSpacing" label={t("text.spacing")} min={-0.05} max={0.6} step={0.005} fmt={(v) => Math.round(v * 100) + "%"} testid="text-spacing" />
     <div className="row"><Seg label={t("text.weight")} value={String(s.weight)} onChange={(v) => set("style.weight", +v)} options={[{ v: "400", label: t("text.regular") }, { v: "700", label: t("text.bold") }, { v: "900", label: t("text.black") }]} />
       <Seg label={t("text.align")} value={s.align} onChange={(v) => set("style.align", v)} options={[{ v: "start", label: t("text.start") }, { v: "center", label: t("text.center") }, { v: "end", label: t("text.end") }]} /></div>

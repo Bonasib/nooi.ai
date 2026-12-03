@@ -288,6 +288,15 @@ export function styleTexts313(s: string): number {
     const st = tc.style as C.TextStyle & { stroke?: { color: string; width: number } | null }; st.stroke = { color: "#000000", width: 0.006 }; if (white) st.color = "#ffffff"; n++; } });
   return n;
 }
+// (v335) arched titles: the plain texts bent on an arc (a rainbow, or a smile for "smile / upward / للأعلى")
+const bare320s335 = (s: string) => s.replace(/["“«][^"”»]*["”»]/g, " ");
+export const ARC335 = /\barch(?:ed)?\b|curved (?:text|title|words?)|(?:text|title|words?) on an arc|rainbow (?:text|title)|مقو[ّ]?س|منحن[يى] (?:ال)?(?:نص|عنوان)|(?:نص|عنوان|كلام|كتابة)\S* منحن|على شكل قوس|نص قوسي/i;
+export function arcTexts335(s: string): number {
+  let n = 0; const v = /smile|upward|ends up|ابتسامة|للأعلى|لفوق/i.test(s) ? -0.6 : 0.6; const picked = new Set(editor.selection);
+  A.run("arch the text", (p) => { const all = p.tracks.flatMap((tr) => tr.clips).filter((c) => c.type === "text" && !(c as C.TextClip).motion) as C.TextClip[];
+    for (const c of all.some((c) => picked.has(c.id)) ? all.filter((c) => picked.has(c.id)) : all) { c.style.arc = v; n++; } });
+  return n;
+}
 // sound effects by their names (nooi's own, made on the device)
 const SFXW313: [string, string[]][] = [
   // (v318) the explainer's desk sounds (before "glitch" / "impact", which share words)
@@ -518,6 +527,8 @@ const PR320: [string, RegExp][] = [
   ["pr-inline", /pictures? between (?:the )?words|images? between (?:the )?words|صور[ةه]? بين الكلمات/i],
   ["pr-listicle", /numbered list|listicle|top \d+ list|قائمة مرقمة|ليستة|عد[ّ]? (?:الأساليب|العناصر)/i],
   ["pr-orb", /glowing (?:orb|sphere|ball)|\borb\b|كرة (?:متوهجة|مضيئة|ملونة)/i],
+  // (v335) photos bursting toward the camera
+  ["pr-burst", /(?:photos?|pictures?|images?) (?:burst|fly(?:ing)?|explod\w*|rush\w*) (?:toward|towards|at|into|to) (?:the )?(?:camera|lens|viewer)|photo burst|picture burst|صور (?:تندفع|تطير|تنفجر) (?:نحو|باتجاه|إلى|الى) (?:ال)?(?:كاميرا|عدسة|مشاهد)|انفجار (?:ال)?صور/i],
   // (v325) motion design pieces
   ["pm-morph", /shape morph(?:ing|s)? (?:through|into|between) (?:ui|the ui|states|screens)|ui morph|morphing ui|one shape (?:that )?(?:morphs|becomes|changes)|button (?:that )?morphs|شكل واحد يتحول|تحول (?:بين )?(?:الواجهات|عناصر الواجهة)|زر يتحول/i],
   ["pm-kinetic", /kinetic (?:type|typography|text)|type (?:show ?reel|animation)|bold words? (?:on|to) the beat|word per beat|طباعة حركية|كلمات (?:على|مع) الإيقاع|كلمة (?:لكل|مع كل) (?:نبضة|إيقاع)|نص حركي جريء/i],
@@ -619,6 +630,13 @@ export function saleParts315(q: string): { big: string; small: string } {
 }
 // (v312) the everyday words for the common transitions (the catalogue's names are longer: «تلاشي متداخل», "Cross dissolve")
 const TR_SYN312: [string, string[]][] = [
+  // (v334) the reference ads' cuts, by the words people use for them
+  ["focusPull", ["focus pull", "pull focus", "rack focus transition", "سحب التركيز", "تغيير التركيز"]], ["flareBurst", ["light burst", "flare transition", "lens flare transition", "انفجار ضوئي", "انتقال وهج", "وهج ضوئي"]],
+  ["filmFlash", ["film flash", "flash frame", "overexposed", "overexpose", "ومضة فيلم", "ومضة بيضاء"]], ["discFlip", ["coin flip", "coin transition", "disc flip", "قلب العملة", "عملة تدور"]],
+  ["smokeT", ["smoke transition", "smoke wipe", "انتقال دخان", "انتقال بالدخان", "بالدخان"]], ["archUp", ["arch wipe", "arch transition", "مسح بقوس", "انتقال قوس", "قوس يصعد"]],
+  ["filmStrip", ["film strip", "filmstrip", "شريط فيلم", "شريط الأفلام"]], ["passBy", ["pass-by", "pass by", "passing in front", "foreground wipe", "عبور أمام الكاميرا", "يمر أمام الكاميرا"]],
+  ["punchCut", ["punch-in cut", "punch cut", "قطع بتقريب", "قطع مع تقريب"]], ["styleFlick", ["style flicker", "style flash", "وميض الأساليب", "تبدل الأساليب"]],
+  ["blurSlideU", ["blur slide", "blurred slide", "انزلاق ضبابي"]], ["glowWipe", ["glow wipe", "colour glow wipe", "color glow wipe", "مسح بتوهج", "مسح متوهج"]],
   // (v318) connected transitions: the next shot pushes the last one out (an explainer's moves), and a plain slide
   ["pushL", ["connected", "continuous transition", "seamless transition", "match transition", "push transition", "متصلة", "متصل", "مترابطة", "انتقال دفع", "انتقالات دفع"]], ["slideL", ["slide transition", "sliding transition", "انتقال انزلاق", "انتقالات انزلاق", "انتقالات منزلقة"]],
   ["zoomIn", ["zoom transition", "zoom cut", "zoom-in transition", "انتقال تقريب", "انتقال زووم", "انتقال بالتقريب", "انتقال بالزووم"]], ["black", ["dip to black", "fade to black", "through black", "بالأسود", "للأسود", "عبر الأسود"]], ["white", ["dip to white", "fade to white", "بالأبيض", "للأبيض"]],
@@ -834,6 +852,7 @@ function understandOne(text: string, t: T): Card[] {
     const title = /(?:\b(?:title|text)\b|عنوان\S*|(?<![\u0600-\u06FF])نص(?![\u0600-\u06FF]))\s*[:]?\s*(.+?)\s*$/i.exec(text.trim());
     if (title && title[1].length > 1) cards.push({ title: t("mate.addTitle", { text: title[1].slice(0, 60) }), run: () => { A.addText("title", title[1].slice(0, 120)); } });
   }
+  if (ARC335.test(bare320s335(text).replace(/arch (?:wipe|transition)|مسح بقوس|انتقال (?:على شكل )?قوس/gi, " "))) cards.push({ title: t("mate.arc"), run: () => { if (!arcTexts335(text)) toast(t("mate.noTexts"), "info"); }, late: 2 });
   if (!qs.length && OUTLINE313.test(text) && /text|title|words|caption|font|خط|نص|عنوان|كلام|الكتابة/i.test(text)) cards.push({ title: t("mate.outline"), run: () => { if (!styleTexts313(text)) toast(t("mate.noTexts"), "info"); } });
   const fxId = sfxOf313(s), everyCut = has(s, "every cut", "each cut", "the cuts", "all cuts", "between clips", "كل قطع", "القطعات", "كل انتقال", "بين المقاطع");
   if (has(s, "progress bar", "progress line", "شريط تقدم", "شريط التقدم", "شريط تقدّم", "شريط التقدّم")) { const top = /\btop\b|فوق|أعلى|اعلى/i.test(text);
@@ -870,6 +889,7 @@ function understandOne(text: string, t: T): Card[] {
       if (tpl === "pr-blob") { props.mood = (MOOD320.find(([, r]) => r.test(s)) || ["happy"])[0]; if (q0) props.text = q0; }
       if (tpl === "pr-cards" || tpl === "pr-laptop") props.pics = imgs320().slice(0, tpl === "pr-cards" ? 6 : 1);
       if (tpl === "pr-compare") props.pics = imgs320().slice(0, 2);
+      if (tpl === "pr-burst") { props.pics = imgs320().slice(0, 12); if (q0) props.text = q0; }
       if (tpl === "pm-kinetic" && q320.length) props.words = q320.length > 1 ? q320.join(" | ") : q0.split(/\s+/).join(" | ");
       if ((tpl === "pm-particles") && q0) props.text = q0.slice(0, 24);
       if (tpl === "pm-morph" && q0) props.label = q0; if (tpl === "pm-morph" && q320[1]) props.toast = q320[1];
@@ -960,7 +980,7 @@ function understandOne(text: string, t: T): Card[] {
     const lk = byName(sN, C.LOOKS); if (lk && !cards.some((c) => c.title.includes(nm(C.LOOKS, lk.id)))) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, lk.id) }), run: V(() => A.applyLook(lk.id)) });
     const tr0 = trSyn312(s) || byName(s, C.TRANSITIONS), trAsk = tr0 && has(s, "transition", "انتقال", "between", "بين ");
     const fx = byName(sF, C.EFFECTS); if (fx && !(trAsk && tr0 && (tr0.en.toLowerCase() === fx.en.toLowerCase() || tr0.ar === fx.ar || fx.id === "glitch" && /glitch|تشويش/i.test(tr0.en + tr0.ar))) && !cards.some((c) => c.title.includes(nm(C.EFFECTS, fx.id)))) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, fx.id) }), run: V(() => A.applyEffect(fx.id)) });
-    const tr = trSyn312(s) || byName(s, C.TRANSITIONS); if (tr && (has(s, "transition", "انتقال", "between", "بين ") || (!cards.length && has(s, tr.en.toLowerCase(), tr.ar)))) cards.push({ title: t("mate.trans", { name: nm(C.TRANSITIONS, tr.id) }), run: VT(() => A.applyTransition(tr.id)) });
+    const tr = trSyn312(s) || byName(s, C.TRANSITIONS); if (tr && (has(s, "transition", "انتقال", "between", "بين ") || (!cards.length && has(s, tr.en.toLowerCase(), tr.ar)))) cards.push({ title: t("mate.trans", { name: nm(C.TRANSITIONS, tr.id) }), run: VT(() => A.applyTransition(tr.id, undefined, { sound: has(s, "its sound", "with sound", "with its sound", "with a sound", "بصوته", "بصوتها", "مع صوته", "مع صوتها", "مع صوت") })) });
     const mo = byName(s, C.MOTIONS); if (mo && !cards.some((c) => c.title.includes(nm(C.MOTIONS, mo.id)))) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, mo.id) }), run: V(() => A.applyMotion(mo.id)) });
   }
   if (has(s, "duplicate", "copy clip", "كرر", "تكرار", "نسخ") && !loop0) cards.push({ title: t("mate.dup"), run: need(A.duplicate) });

@@ -127,6 +127,8 @@ export const MOTIONS: Item[] = [
   // (v331) cinematic camera moves — a drone from the sky, a fly-over, an orbit around the subject, a dolly push-in, a crash zoom, a pull-back reveal
   ["droneDown", "Drone from the sky", "درون من السماء"], ["droneOver", "Drone fly-over", "تحليق درون"], ["orbit", "Orbit shot", "لقطة دائرية"], ["orbitR", "Orbit · other way", "لقطة دائرية عكسية"],
   ["dollyIn", "Dolly push-in", "دفع سينمائي للأمام"], ["crashZoom", "Crash zoom", "زوم سريع"], ["reveal", "Pull-back reveal", "كشف بالإبعاد"],
+  // (v334) a title (or a picture) that crawls across the frame for the whole clip
+  ["marqueeL", "Marquee to the left", "شريط متحرك لليسار"], ["marqueeR", "Marquee to the right", "شريط متحرك لليمين"],
 ].map(([id, en, ar]) => ({ id, en, ar }));
 export function motionKeyframes(id: string, c: Pick<Clip, "dur" | "transform" | "opacity">): Keyframes {
   const d = Math.max(0.2, c.dur), s = c.transform.scale || 1, x = c.transform.x || 0, y = c.transform.y || 0, r = c.transform.rotation || 0, o = c.opacity ?? 1, e = Math.min(0.5, d / 3);
@@ -156,6 +158,7 @@ export function motionKeyframes(id: string, c: Pick<Clip, "dur" | "transform" | 
     case "dollyIn": return { scale: k([[0, s * 1.02], [d, s * 1.38]]) };
     case "crashZoom": { const z = Math.min(0.35, d / 3); return { scale: k([[0, s], [z, s * 1.6], [d, s * 1.66]], "easeOut") }; }
     case "reveal": return { scale: k([[0, s * 1.7], [d, s * 1.02]], "easeOut") };
+    case "marqueeL": case "marqueeR": { const g = id === "marqueeL" ? 1 : -1; return { x: k([[0, x + 1.15 * g], [d, x - 1.15 * g]], "linear") }; }
     case "fadeInOut": return { opacity: k([[0, 0], [e, o], [d - e, o], [d, 0]]) };
     default: return {};
   }
@@ -197,6 +200,11 @@ const EFFECTS278: [string, string, string, string, number][] = [
   // v332: a picture placed small (a card, a photo in a collage) gets rounded corners and a soft shadow under it — drawn on the
   // clip's own picture, so they follow its move, size and turn (rounded: share of the picture's shorter side; shadow: strength)
   ["roundPic", "Rounded picture", "صورة بزوايا مستديرة", "frames", 0.25], ["dropShadow", "Drop shadow", "ظل تحت الصورة", "frames", 0.6],
+  // v334: what the owner's reference ads use and the editor lacked — a glowing colour border round a card, a soft aurora, an old film
+  // gate, a gilded frame, the eye slit, looks that change every few frames, and paint that flows
+  ["glowEdge", "Glow border", "حدود متوهجة", "frames", 0.7], ["aurora", "Aurora glow", "شفق ملوّن", "particles", 0.6], ["filmGate", "Film gate", "إطار فيلم قديم", "retro", 1],
+  ["goldFrame", "Gold frame", "إطار ذهبي", "frames", 1], ["slit", "Eye slit", "شق العين", "frames", 0.6], ["styleCycle", "Style cycle", "تبدّل الأساليب", "stylize", 1],
+  ["paintFlow", "Paint flow", "تدفق الألوان", "distort", 0.6],
 ];
 for (const [id, en, ar, g, amt] of EFFECTS278) { EFFECTS.push({ id, en, ar, group: g }); EFFECT_AMOUNT[id] = amt; (EFFECT_GROUPS[g] = EFFECT_GROUPS[g] || []).push(id); }
 EFFECT_GROUPS.effects.splice(EFFECT_GROUPS.effects.indexOf("deblur"), 1); EFFECT_GROUPS.effects.splice(EFFECT_GROUPS.effects.indexOf("sharpen") + 1, 0, "deblur");
@@ -213,7 +221,26 @@ const TRANS278: [string, string, string, string][] = [
   ["zigzag", "Zigzag", "متعرج", "wipe"], ["ellipse", "Ellipse", "بيضاوي", "shape"], ["page", "Page", "صفحة", "move"], ["stackUp", "Stack up", "تكديس", "move"], ["zoomThrough", "Zoom through", "اختراق بالتقريب", "zoom"],
   ["shakeT", "Shake", "اهتزاز", "stylized"], ["lumaInv", "Luma reverse", "إضاءة معكوسة", "basic"], ["softWipeL", "Soft wipe left", "مسح ناعم لليسار", "wipe"], ["softWipeR", "Soft wipe right", "مسح ناعم لليمين", "wipe"], ["bars", "Falling bars", "أشرطة متساقطة", "pattern"],
   ["blindsV", "Vertical blinds", "ستائر عمودية", "pattern"], ["crossWarp", "Cross warp", "التواء متداخل", "zoom"],
+  // v334: the cuts the owner's reference ads use — added at the end (the shader numbers transitions by position)
+  ["blurSlideU", "Blur slide up", "انزلاق ضبابي للأعلى", "move"], ["blurSlideD", "Blur slide down", "انزلاق ضبابي للأسفل", "move"], ["focusPull", "Focus pull", "سحب التركيز", "basic"],
+  ["passBy", "Pass-by", "عبور أمام الكاميرا", "wipe"], ["flareBurst", "Light burst", "انفجار ضوئي", "light"], ["filmFlash", "Film flash", "ومضة فيلم", "light"],
+  ["discFlip", "Coin flip", "قلب العملة", "3d"], ["smokeT", "Smoke", "دخان", "stylized"], ["archUp", "Arch wipe", "مسح بقوس", "shape"],
+  ["filmStrip", "Film strip", "شريط فيلم", "move"], ["punchCut", "Punch-in cut", "قطع بتقريب", "zoom"], ["styleFlick", "Style flicker", "وميض الأساليب", "stylized"],
+  ["glowWipe", "Colour glow wipe", "مسح بتوهج ملوّن", "light"],
 ];
+// v334: the sound that goes with each cut (one of nooi's own sounds — media/sfx.ts) when "Add its sound" is on
+export const TRANS_SFX: Record<string, string> = {
+  whipL: "swoosh", whipR: "swoosh", whipU: "swoosh", whipD: "swoosh", slideL: "swoosh", slideR: "swoosh", slideU: "swoosh", slideD: "swoosh",
+  pushL: "swoosh", pushR: "swoosh", pushU: "swoosh", pushD: "swoosh", crossZoom: "whoosh", zoomIn: "whoosh", zoomOut: "whoosh", zoomThrough: "whoosh",
+  zoomSpin: "whoosh", spin: "whoosh", crossWarp: "whoosh", flash: "flashPop", white: "flashPop", colorFlash: "flashPop", leakT: "shimmer",
+  glitch: "glitch", digital: "glitch", page: "pageFlip", burn: "flashPop", ink: "smokePuff", cubeL: "swoosh", cubeR: "swoosh", flipH: "swish", flipV: "swish",
+  blurSlideU: "swish", blurSlideD: "swish", focusPull: "suck", passBy: "whoosh", flareBurst: "flashPop", filmFlash: "flashPop", discFlip: "coinSpin",
+  smokeT: "smokePuff", archUp: "swell", filmStrip: "shutter", punchCut: "thud", styleFlick: "tick", glowWipe: "shimmer", dreamyT: "shimmer",
+};
+// (v334) how long each new transition lasts by default (seconds)
+export const TRANS_DUR: Record<string, number> = { blurSlideU: 0.5, blurSlideD: 0.5, focusPull: 0.8, passBy: 0.7, flareBurst: 0.8, filmFlash: 0.36, discFlip: 1.4, smokeT: 1.2, archUp: 0.9, filmStrip: 0.8, punchCut: 0.3, styleFlick: 0.6, glowWipe: 0.9 };
+// where the sound starts against the cut (seconds before it): a sweep peaks on the cut, a hit starts on it
+export const SFX_LEAD: Record<string, number> = { whoosh: 0.45, swoosh: 0.12, swish: 0.2, suck: 0.55, swell: 1.45, shimmer: 0.3, flashPop: 0.04, smokePuff: 0.25, coinSpin: 0.35, pageFlip: 0.15, thud: 0, tick: 0, shutter: 0.05, glitch: 0.15 };
 for (const [id, en, ar, group] of TRANS278) TRANSITIONS.push({ id, en, ar, group });
 export const TRANSITION_GROUPS = ["basic", "wipe", "move", "zoom", "shape", "3d", "pattern", "light", "stylized"];
 
@@ -252,7 +279,9 @@ LK("portrait", "Portrait", "بورتريه", { temperature: 0.08, saturation: -0
 
 // text in / out animations (10 more)
 for (const [id, en, ar] of [["rotateIn", "Rotate", "دوران"], ["dropIn", "Drop", "سقوط"], ["riseUp", "Rise", "صعود"], ["swing", "Swing", "تأرجح"], ["elastic", "Elastic", "مطاطي"],
-  ["shrink", "Shrink", "تصغير"], ["glitchIn", "Glitch", "تشويش"], ["wordByWord", "Word by word", "كلمة كلمة"], ["flicker", "Flicker", "وميض"], ["slideR", "Slide from the other side", "انزلاق من الجهة الأخرى"]]) TEXT_ANIMS.push({ id, en, ar });
+  ["shrink", "Shrink", "تصغير"], ["glitchIn", "Glitch", "تشويش"], ["wordByWord", "Word by word", "كلمة كلمة"], ["flicker", "Flicker", "وميض"], ["slideR", "Slide from the other side", "انزلاق من الجهة الأخرى"],
+  // v334: letters close in from wide apart (blurred to sharp); each word rises and grows into its place, one after another
+  ["trackIn", "Tracking in", "تقارب الحروف"], ["wordRise", "Words rise", "صعود الكلمات"]]) TEXT_ANIMS.push({ id, en, ar });
 
 // text templates (32 more): a style and in / out animations, drawn by the same text engine as the titles
 const TT = (id: string, en: string, ar: string, style: Record<string, unknown>, animIn: string, animOut: string) => TEXT_TEMPLATES.push({ id, en, ar, style, animIn, animOut });

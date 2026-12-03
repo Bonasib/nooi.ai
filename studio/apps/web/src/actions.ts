@@ -95,10 +95,29 @@ export function applyLut(assetId: string) {
   const c = sel1(); if (c?.type !== "media") { toast(t("toast.pickClip"), "info"); return; }
   run("lut", (p) => { const m = C.findClip(p, c.id)!.clip as MediaClip; m.lut = { asset: assetId, amount: 1 }; }); ui.set({ inspector: "color" });
 }
-export function applyTransition(type: string, clipId?: string) {
+export function applyTransition(type: string, clipId?: string, o: { sound?: boolean } = {}) {
   const id = clipId || sel1()?.id; if (!id) { toast(t("toast.pickCut"), "info"); return; }
-  const tr = run("transition", (p) => C.addTransition(p, id, type, 0.6));
-  if (!tr) { editor.undo(); toast(t("toast.noNext"), "info"); } else toast(t("toast.transition"), "ok");
+  // (v334) each transition has its own length (a coin flip or smoke needs longer than a punch-in cut)
+  const tr = run("transition", (p) => C.addTransition(p, id, type, C.TRANS_DUR[type] ?? 0.6));
+  if (!tr) { editor.undo(); toast(t("toast.noNext"), "info"); return; }
+  toast(t("toast.transition"), "ok");
+  // (v334) its sound (nooi's own, made on the device) placed so it lands on the cut — one per cut: a new pick replaces the old one,
+  // and a pick with the sound off takes the cut's old sound away (it belonged to the transition that was there)
+  if (o.sound) void transitionSound(tr); else dropTrSound(tr);
+}
+const trKey = (tr: C.Transition) => tr.a + ">" + tr.b;
+function dropTrSound(tr: C.Transition) {
+  if (!editor.project.tracks.some((x) => x.clips.some((c) => (c as { trSfx334?: string }).trSfx334 === trKey(tr)))) return;
+  run("transition sound", (p) => { for (const tk of p.tracks) tk.clips = tk.clips.filter((c) => (c as { trSfx334?: string }).trSfx334 !== trKey(tr)); });
+}
+export async function transitionSound(tr: C.Transition) {
+  const sfx = C.TRANS_SFX[tr.type]; const b = C.findClip(editor.project, tr.b)?.clip; if (!sfx || !b) return null;
+  const { sfxFile } = await import("./media/sfx"); const f = await sfxFile(sfx); if (!f) return null;
+  dropTrSound(tr);
+  const at = Math.max(0, b.start - (C.SFX_LEAD[sfx] ?? 0.2));
+  const c = await addMade(f, { kind: "sound", at }); if (!c) return null;
+  run("transition sound", (p) => { const k = C.findClip(p, c.id)?.clip as (Clip & { trSfx334?: string }) | undefined; if (k) { k.trSfx334 = trKey(tr); if (k.type === "media") k.volume = 0.8; } });
+  return c;
 }
 export function format(aspect: C.Aspect | string) {
   // (v293) an agent or a script may pass a platform ("tiktok") or a wrong value: a platform takes its aspect,
