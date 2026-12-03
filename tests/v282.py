@@ -36,7 +36,8 @@ try:
             pg.goto(B + "/studio/"); pg.wait_for_function("document.querySelector('.tn282')", timeout=20000); pg.wait_for_timeout(1500)
             s = pg.evaluate(STUDIO)
             ok(s["secs"] == m["secs"] and s["cur"] == "site-edit" and s["icons"] >= len(s["secs"]), f"{w} {lang}: the editor shows the site's own sections, Edit is this page {s}")
-            if w == 1440: ok(s["shown"] == m["shown"], f"1440: the editor's bar fits the same sections as the site's {s['shown']} / {m['shown']}")
+            # (v336: the site's bar also carries the New drops icon, so the editor — which has no such icon — may fit one section more)
+            if w == 1440: a, c = [x for x in s["shown"] if x != "more"], [x for x in m["shown"] if x != "more"]; ok(a[:len(c)] == c and len(a) - len(c) <= 1, f"1440: the editor's bar fits the same sections as the site's {s['shown']} / {m['shown']}")
             pg.hover('.tni282[data-sec="video"] .tnb282'); pg.wait_for_timeout(400)
             t = pg.evaluate("[...document.querySelectorAll('.tnp282 .tnt282')].map(a=>[a.getAttribute('href'),a.getBoundingClientRect().height])")
             ok(len(t) >= 3 and all(h >= 40 for _, h in t) and t[0][0].startswith("/?view="), f"{w} {lang}: pointing at Video opens its tools, each a full-size row that opens the site's page {t}")
@@ -52,7 +53,7 @@ try:
         pg.goto(B + "/"); pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=30000); pg.evaluate(SETUP, ["en", "home"]); pg.wait_for_timeout(700)
         ok(pg.evaluate("!document.querySelector('.tn279')?.offsetParent"), "phone: no top bar sections (the Menu drawer and the bottom bar as before)")
         pg.goto(B + "/studio/"); pg.wait_for_function("document.querySelector('[data-testid=site-menu]')", timeout=20000); pg.click('[data-testid="site-menu"]'); pg.wait_for_timeout(200)
-        ok(pg.evaluate("document.querySelectorAll('.smenu-list a').length") == 13, "phone studio: the menu button lists the same 12 sections (+ the free-editor line)")
+        ok(pg.evaluate("document.querySelectorAll('.smenu-list a').length") == 14, "phone studio: the menu button lists the same 13 sections, Studios included (+ the free-editor line)")
         ctx.close(); b.close()
 finally:
     srv.kill()
