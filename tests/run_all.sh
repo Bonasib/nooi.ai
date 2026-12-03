@@ -316,3 +316,4 @@ echo "▶ v333: the classic and cinema shapes — 4:3, 3:2, 21:9 in the picker, 
 echo "▶ v334: the reference ads' transitions, effects, text motions and sounds — and each cut with its sound (EN computer + AR phone)"; python3 tests/v334.py
 echo "▶ v335: grouped, searchable sounds · arched text · photos burst toward the camera · the agents (EN computer + AR phone)"; python3 tests/v335.py
 echo "▶ v336: the library of real sounds (244, made once, free for everyone) · 120 Hz clips with real in-between frames · 120 fps export (EN computer + AR phone)"; python3 tests/v336.py
+echo "▶ v337: ad films made after the owner's reference ads — Motion → Ad films, motion blur, cuts, bands, export with sound (EN computer + AR phone)"; python3 tests/v337.py
