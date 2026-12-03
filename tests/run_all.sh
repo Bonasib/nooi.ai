@@ -324,3 +324,4 @@ echo "▶ v341: the Camera rig — four scroll wheels for camera, lens, focal le
 echo "▶ v342: Animated greeting — a photo + an occasion → a picture in the scene, a video from it, the message on its end (EN computer + AR phone)"; python3 tests/v342.py
 echo "▶ v343: Face swap — a face photo + a picture → that picture with the face; versions, permission, before / after (EN computer + AR phone)"; python3 tests/v343.py
 echo "▶ v344: Relight & fix — new light for a picture, or a painted part changed; the painted copy, versions, before / after (EN computer + AR phone)"; python3 tests/v344.py
+echo "▶ v345: the home box like the reference (+ beside the words, quick chips, a tall Generate), banner cards with stickers, avatars that talk (EN computer + AR phone)"; python3 tests/v345.py

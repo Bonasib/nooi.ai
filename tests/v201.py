@@ -76,7 +76,7 @@ async def main():
         h = await pg.evaluate("""()=>{const lime=getComputedStyle(document.documentElement).getPropertyValue('--lime').trim().toLowerCase();const br=document.querySelector('.brand');const mk=document.querySelector('.hfmarkw201');
           return{cards:document.querySelectorAll('.agc201c').length,dots:document.querySelectorAll('.agc201d i').length,arrows:document.querySelectorAll('.agc201n').length,strip:getComputedStyle(document.querySelector('.hfbots .botstrip')).display,
             cols:getComputedStyle(document.querySelector('.hfres .hfrgrid')).gridTemplateColumns.split(' ').length,lime,brandBg:br&&getComputedStyle(br).backgroundColor,brandColor:br&&getComputedStyle(br.querySelector('.nlogo')||br).color,
-            mark:!!mk&&getComputedStyle(mk).backgroundColor,markFilter:mk&&getComputedStyle(mk.querySelector('.hfmark')).filter,wide:[...document.querySelectorAll('.view *')].filter(e=>!e.closest('.agc201s')&&e.getBoundingClientRect().right>innerWidth+1).length}}""")
+            mark:!!mk&&getComputedStyle(mk).backgroundColor,markFilter:mk&&getComputedStyle(mk.querySelector('.hfmark')).filter,wide:[...document.querySelectorAll('.view *')].filter(e=>!e.closest('.agc201s,.bns345')&&e.getBoundingClientRect().right>innerWidth+1).length}}""")
         out["home"] = h
         chk("home: nine agent cards with dots (arrows hidden on phones), the old row hidden, results in two columns, lime #d9f43b, nothing wider than the screen",
             h["cards"] == 9 and h["dots"] == 9 and h["strip"] == "none" and h["cols"] == 2 and h["lime"] == "#d9f43b" and h["wide"] == 0, h)   # (v204: the brand and the hero mark became the attached logo — checked in v204.py)

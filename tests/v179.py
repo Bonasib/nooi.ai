@@ -122,10 +122,10 @@ async def run(p, phone, lang, full):
     pr = await E("()=>({nv:hfCost(),cosmos:vcost('nvcosmos',S.hf.dur)})"); R["price"] = pr
     ok(pr["nv"] == pr["cosmos"], f"{tag}: NVIDIA Cosmos costs its own price {pr}")
     # 3. the options under the prompt — v187: one row [+][engine][⚙][Create · price]; Scene and the rest in the settings sheet
-    lay = await E("""()=>{const row=document.querySelector('.hfbox .hf187row'),eng=row&&row.querySelector('.eng171'),go=row&&row.querySelector('.hf187go'),r=e=>e.getBoundingClientRect();
-      return{row:!!row,sceneRow:!!document.querySelector('.hfbox [data-act=hfx-scene]'),sameLine:!!(eng&&go)&&Math.abs(r(eng).top-r(go).top)<4,fit:!!row&&row.scrollWidth<=row.clientWidth+1,wide:document.documentElement.scrollWidth<=innerWidth+1}}""")
+    lay = await E("""()=>{const row=document.querySelector('.hfbox .hf187row'),eng=row&&row.querySelector('.eng171'),go=document.querySelector('.hfbox .hf345w>.hf187go'),r=e=>e.getBoundingClientRect();
+      return{row:!!row,sceneRow:!!document.querySelector('.hfbox [data-act=hfx-scene]'),sameLine:!!(eng&&go)&&(innerWidth>640?r(go).top<=r(eng).top+2&&r(go).bottom>=r(eng).bottom-2:r(go).top>=r(eng).bottom-2),fit:!!row&&row.scrollWidth<=row.clientWidth+1,wide:document.documentElement.scrollWidth<=innerWidth+1}}""")
     R["layout"] = lay
-    ok(lay["row"] and not lay["sceneRow"] and lay["sameLine"] and lay["fit"] and lay["wide"], f"{tag}: one row under the words (the engine and Create on one line), Scene in the settings sheet, nothing wider than the screen {lay}")
+    ok(lay["row"] and not lay["sceneRow"] and lay["sameLine"] and lay["fit"] and lay["wide"], f"{tag}: one row under the words, Create beside it (v345: tall beside the rows; under them on a phone), Scene in the settings sheet, nothing wider than the screen {lay}")
     # 4. the ticks
     tk = {}
     await E("()=>document.querySelector('.hfbox [data-act=hf187-set]').click()"); await pg.wait_for_timeout(500)   # (v187: the settings sheet)
