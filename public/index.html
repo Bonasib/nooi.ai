@@ -28497,6 +28497,215 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
 .dep346 .grid2{gap:8px}.dep346 .row{gap:6px;flex-wrap:wrap;margin-top:2px}
 @media (max-width:560px){.dep346{grid-template-columns:84px minmax(0,1fr)}.dall346{align-items:stretch;width:100%}}
 `;document.head.appendChild(st)})();
+/* ================= v347: MOODBOARD — a board of pictures, notes and colours → a picture → a video =================
+   A studio of its own (phase 3 of docs/HIGGSFIELD_PARITY.md, the visual canvas): a free board where the client pins
+   pictures (uploaded, or their own results) and notes, moves and sizes them, and gets the board's colours picked out
+   here (a palette, every colour editable). Beside it a small flow of nodes: The board → A picture → A video.
+   - A picture: the first four pictures of the board go to a multi-reference picture engine (FACE87) as reference
+     pictures 1–4 ("take the mood, colours, light and textures — copy none of them"), with the words, the notes and the
+     palette. 1, 2 or 4 versions, in the shape picked.
+   - A video: a finished picture of this board (tap it) becomes the first frame of a video job (pickVideo for the
+     words, 5 or 10 s), the board's notes and palette in its words.
+   Pictures are made 768 px JPEG on the device; on the server they are uploaded once and the board keeps the /media
+   address (offline: a data URL, so the board still works as a board). The board is kept in S.mb347. */
+const MB347=()=>{const b=S.mb347||(S.mb347={}),def={bid:"",items:[],pal:[],palOwn:false,words:"",ar:"1:1",n:2,vwords:"",vdur:5,sel:""};for(const k in def)if(!(k in b))b[k]=def[k];if(!b.bid)b.bid=uid();return b};
+const MBMAX347={pic:12,note:8};
+if(!ICONS.board347)ICONS.board347='<rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/>';
+const NOTEC347=["#FFF3A3","#FFD6E0","#CDEBFF","#D9F43B","#E5DBFF"];
+const pics347=()=>MB347().items.filter(i=>i.k==="pic");
+const refs347=()=>pics347().slice(0,4);
+const img347=()=>typeof FACE87==="function"?FACE87():"nano";
+const imgCost347=()=>MB347().n*((IMG_MODELS[img347()]||{}).cr||2);
+const vid347=()=>{const b=MB347();let id="kling30";try{id=pickVideo(b.vwords||"cinematic",{dur:b.vdur}).id}catch(e){}return MODELS[id]?id:Object.keys(MODELS)[0]};
+const vidCost347=()=>vcost(vid347(),MB347().vdur);
+const notes347=()=>MB347().items.filter(i=>i.k==="note"&&String(i.t||"").trim()).map(i=>String(i.t).trim().replace(/\s+/g," ").slice(0,160));
+function boardWords347(){const b=MB347(),n=notes347(),p=b.pal.slice(0,6);
+  return(n.length?" Notes on the moodboard: "+n.join("; ")+".":"")+(p.length?" Colour palette: "+p.join(", ")+".":"")}
+function imgPrompt347(){const b=MB347(),r=refs347().length,w=String(b.words||"").trim().replace(/[.!?。؟\s]+$/,"");
+  return(r?"Reference pictures 1"+(r>1?"–"+r:"")+" are a moodboard. Create ONE new picture in that mood: take their style, colours, light, textures and feeling — do not copy any one of them, and do not make a collage. ":"Create one picture. ")+
+    (w?"Subject: "+w+".":"Subject: a striking scene in the mood of the board.")+boardWords347()+" No text, no letters."}
+function vidPrompt347(){const b=MB347(),w=String(b.vwords||"").trim().replace(/[.!?。؟\s]+$/,"");
+  return"Animate the first-frame picture: it is the opening frame — keep its people, place, colours, light and style exactly. "+(w?w+". ":"Gentle, natural movement and a slow cinematic camera move. ")+boardWords347()}
+// ---- add pictures
+async function addPic347(file){const b=MB347();if(pics347().length>=MBMAX347.pic){toast(L("A board holds "+MBMAX347.pic+" pictures.","اللوحة تتسع لـ"+MBMAX347.pic+" صورة."));return}
+  let r;try{r=await shrink347(file)}catch(e){toast(L("That picture couldn't be read.","تعذّرت قراءة الصورة."),{type:"warn"});return}
+  let url=r.data;if(API.mode==="server"){try{const u=await API.upload(r.blob,"board.jpg");if(u&&u.url)url=u.url}catch(e){}}
+  placeItem347({k:"pic",url,ar:r.w/r.h})}
+function shrink347(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=Math.min(1,768/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*s)),h=Math.max(1,Math.round(im.height*s)),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);URL.revokeObjectURL(u);c.toBlob(bl=>bl?ok({blob:bl,data:c.toDataURL("image/jpeg",.8),w,h}):no(new Error("picture")),"image/jpeg",.86)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("picture"))};im.src=u})}
+// a new item goes on a free spot of the board (a loose grid, a little turned, like pinned paper)
+function placeItem347(it){const b=MB347(),n=b.items.length,col=n%4,row=Math.floor(n/4)%3;
+  Object.assign(it,{id:uid(),x:.04+col*.24+(Math.random()*.03),y:.05+row*.3+(Math.random()*.03),w:it.k==="note"?.22:.2,r:+(Math.random()*6-3).toFixed(1)});
+  b.items.push(it);if(it.k==="pic"&&!b.palOwn)pal347();persist();renderView()}
+function addNote347(){const b=MB347();if(b.items.filter(i=>i.k==="note").length>=MBMAX347.note){toast(L("A board holds "+MBMAX347.note+" notes.","اللوحة تتسع لـ"+MBMAX347.note+" ملاحظات."));return}
+  placeItem347({k:"note",t:"",c:NOTEC347[b.items.filter(i=>i.k==="note").length%NOTEC347.length]});
+  setTimeout(()=>{const t=document.querySelectorAll(".mbi347.note textarea");if(t.length)t[t.length-1].focus({preventScroll:true})},60)}
+function addResult347(id){const j=S.jobs.find(x=>x.id===id),u=j&&mediaUrl(j);if(!u)return;if(pics347().some(i=>i.url===u)){toast(L("It is on the board already.","موجودة في اللوحة بالفعل."));return}
+  if(pics347().length>=MBMAX347.pic){toast(L("A board holds "+MBMAX347.pic+" pictures.","اللوحة تتسع لـ"+MBMAX347.pic+" صورة."));return}
+  const ar=j.aspect&&/^\d+:\d+$/.test(j.aspect)?j.aspect.split(":").reduce((a,c)=>a/c):1;placeItem347({k:"pic",url:u,ar})}
+// ---- the board's colours, picked out here: 48×48 of every picture, colours in 4-bit boxes, the most common that differ
+async function pal347(){const b=MB347(),ps=pics347();if(!ps.length){b.pal=[];return}
+  const cnt=new Map(),load=u=>new Promise(ok=>{const im=new Image();if(!/^data:|^blob:/.test(u))im.crossOrigin="anonymous";im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src=u});
+  for(const p of ps){const im=await load(p.url);if(!im)continue;try{const c=document.createElement("canvas");c.width=c.height=48;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(im,0,0,48,48);const d=x.getImageData(0,0,48,48).data;
+      for(let i=0;i<d.length;i+=4){if(d[i+3]<128)continue;const k=(d[i]>>4)<<8|(d[i+1]>>4)<<4|(d[i+2]>>4),o=cnt.get(k)||[0,0,0,0];o[0]+=d[i];o[1]+=d[i+1];o[2]+=d[i+2];o[3]++;cnt.set(k,o)}}catch(e){}}
+  const all=[...cnt.values()].sort((a,c)=>c[3]-a[3]).map(o=>[o[0]/o[3],o[1]/o[3],o[2]/o[3]]),pick=[];
+  for(const c of all){if(pick.every(q=>Math.hypot(q[0]-c[0],q[1]-c[1],q[2]-c[2])>48))pick.push(c);if(pick.length>=6)break}
+  const hx=c=>"#"+c.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("").toUpperCase();
+  if(MB347().palOwn)return;b.pal=pick.map(hx);persist();const el=document.getElementById("mbpal347");if(el)el.outerHTML=palHTML347()}
+function palHTML347(){const b=MB347();return'<div id="mbpal347" class="mbpal347"><span class="lbl">'+L("Colours","الألوان")+(b.palOwn?' <small class="mute">'+L("yours","ألوانك")+"</small>":"")+'</span><div class="mbsw347">'+
+  b.pal.map((c,i)=>'<label class="sw347" style="--c:'+c+'" title="'+esc(c)+'"><input type="color" value="'+esc(c.toLowerCase())+'" data-mbcol347="'+i+'" aria-label="'+esc(L("Colour ","اللون ")+(i+1))+'"></label>').join("")+
+  (b.pal.length<8?'<button class="sw347 add" data-act="mb347-coladd" aria-label="'+esc(L("Add a colour","أضف لوناً"))+'">'+ic("plus")+"</button>":"")+
+  (b.palOwn&&pics347().length?'<button class="btn sm ghost" data-act="mb347-colauto">'+L("From the pictures","من الصور")+"</button>":"")+
+  (!b.pal.length?'<small class="mute">'+L("Add pictures — their colours appear here.","أضف صوراً — تظهر ألوانها هنا.")+"</small>":"")+"</div></div>"}
+// ---- make
+const RUN347={busy:false};
+function makePic347(){const b=MB347(),m=img347(),each=(IMG_MODELS[m]||{}).cr||2;
+  if(!refs347().length&&!String(b.words||"").trim()){toast(L("Pin a picture or write what the picture is of first.","ثبّت صورة أو اكتب موضوع الصورة أولاً."));return}
+  if(!crFree()&&S.credits<each*b.n){toast(L("Not enough credits for this.","الرصيد لا يكفي لهذه العملية."),{type:"warn"});return}
+  const srv=API.mode==="server",refs=refs347().filter(p=>!srv||!/^data:/.test(p.url)),map={};["iRef","iRef2","iRef3","iRef4"].forEach((k,i)=>{map[k]=refs[i]?{type:"image",remote:refs[i].url,url:refs[i].url}:null});
+  let made=0;for(let i=0;i<b.n;i++){const job={kind:"image",prompt:imgPrompt347(),title:(String(b.words||"").trim().slice(0,40)||L("From the moodboard","من لوحة الإلهام"))+(b.n>1?" · "+(i+1):""),model:m,aspect:b.ar,cost:each,meta:{mb347:{bid:b.bid,i,refs:refs.length},keepWords:true}};
+    const j=srv&&refs.length?withSlots87(map,()=>addJob(job)):addJob(job);if(!j)break;made++}
+  if(made){persist();toast(L("Making the picture from your board.","نصنع الصورة من لوحتك."),{type:"info"});renderView()}}
+function makeVid347(){const b=MB347(),p=S.jobs.find(j=>j.id===b.sel),u=p&&mediaUrl(p);if(!u){toast(L("Tap one of the board's pictures first.","اختر إحدى صور اللوحة أولاً."));return}
+  const m=vid347(),c=vcost(m,b.vdur);if(!crFree()&&S.credits<c){toast(L("Not enough credits for the video.","الرصيد لا يكفي للفيديو."),{type:"warn"});return}
+  const job={kind:"video",prompt:vidPrompt347(),title:L("Moodboard video","فيديو من اللوحة"),model:m,dur:b.vdur,aspect:p.aspect||b.ar,cost:c,meta:{mb347v:{bid:b.bid,from:p.id},start:true,keepWords:true}};
+  const v=API.mode==="server"?withSlots87({vStart:{type:"image",remote:u,url:u}},()=>addJob(job)):addJob(job);
+  if(v){persist();toast(L("The video is being made from that picture.","الفيديو قيد الصنع من تلك الصورة."),{type:"info"});renderView()}}
+// ---- the page
+function boardHTML347(){const b=MB347(),refs=refs347();
+  const items=b.items.map(it=>{const st='left:'+(it.x*100).toFixed(2)+'%;top:'+(it.y*100).toFixed(2)+'%;width:'+(it.w*100).toFixed(2)+'%;--r:'+(it.r||0)+'deg';
+    const ri=refs.indexOf(it);
+    if(it.k==="pic")return'<figure class="mbi347 pic'+(RUN347.on===it.id?" on":"")+'" data-mb347="'+it.id+'" style="'+st+'"><img src="'+esc(it.url)+'" alt="" draggable="false" style="aspect-ratio:'+(it.ar||1)+'">'+(ri>=0?'<span class="mbref347" title="'+esc(L("Used as reference picture "+(ri+1),"تُستخدم كصورة مرجعية "+(ri+1)))+'">'+(ri+1)+"</span>":"")+
+      '<button class="mbx347" data-act="mb347-del" data-id="'+it.id+'" aria-label="'+esc(L("Remove","إزالة"))+'">'+ic("close")+'</button><i class="mbsz347" aria-hidden="true"></i></figure>';
+    return'<figure class="mbi347 note'+(RUN347.on===it.id?" on":"")+'" data-mb347="'+it.id+'" style="'+st+';--nc:'+(it.c||NOTEC347[0])+'"><span class="mbgrip347" aria-hidden="true"></span><textarea dir="auto" maxlength="160" rows="3" data-mbnote347="'+it.id+'" placeholder="'+esc(L("A note: a word, a feeling…","ملاحظة: كلمة، إحساس…"))+'">'+esc(it.t||"")+'</textarea><button class="mbx347" data-act="mb347-del" data-id="'+it.id+'" aria-label="'+esc(L("Remove","إزالة"))+'">'+ic("close")+'</button><i class="mbsz347" aria-hidden="true"></i></figure>'}).join("");
+  return'<div class="mbboard347" id="mbb347">'+(items||'<div class="mbempty347">'+ic("board347")+"<b>"+L("Pin your inspiration here.","ثبّت إلهامك هنا.")+"</b><small>"+L("Pictures, notes and colours — drag them anywhere, make them bigger from the corner.","صور وملاحظات وألوان — اسحبها لأي مكان، وكبّرها من الزاوية.")+"</small></div>")+"</div>"}
+VIEWS.board347=()=>{const b=MB347(),srv=API.mode==="server",np=pics347().length,nn=b.items.filter(i=>i.k==="note").length,refs=refs347().length;
+  const res=S.jobs.filter(j=>j.kind==="image"&&j.status==="complete"&&mediaUrl(j)&&!(j.meta&&j.meta.mb347&&j.meta.mb347.bid===b.bid)).slice(-18).reverse();
+  const tools='<div class="mbtools347"><label class="btn sm">'+ic("upload")+L("Add pictures","أضف صوراً")+'<input type="file" accept="image/*" multiple data-mbup347="1" hidden></label>'+
+    '<button class="btn sm" data-act="mb347-note">'+ic("text")+L("Add a note","أضف ملاحظة")+"</button>"+
+    (res.length?'<button class="btn sm" data-act="mb347-res" aria-expanded="'+!!RUN347.res+'">'+ic("image")+L("From your pictures","من صورك")+"</button>":"")+
+    (b.items.length?'<button class="btn sm ghost" data-act="mb347-clear">'+ic("trash")+L("Clear","امسح")+"</button>":"")+
+    '<small class="mute mbcount347">'+L(np+" pictures · "+nn+" notes",np+" صور · "+nn+" ملاحظات")+"</small></div>"+
+    (RUN347.res&&res.length?'<div class="mbres347">'+res.map(j=>'<button data-act="mb347-addres" data-id="'+j.id+'" aria-label="'+esc(j.title||"")+'"><img src="'+esc(mediaUrl(j))+'" alt="" loading="lazy"></button>').join("")+"</div>":"");
+  const mine=S.jobs.filter(j=>j.meta&&j.meta.mb347&&j.meta.mb347.bid===b.bid).slice().reverse(),vids=S.jobs.filter(j=>j.meta&&j.meta.mb347v&&j.meta.mb347v.bid===b.bid).slice().reverse();
+  const card=(j,vid)=>{const u=j.status==="complete"&&mediaUrl(j),on=!vid&&b.sel===j.id;
+    return'<div class="mbout347'+(on?" on":"")+'">'+(vid?(u?'<video src="'+esc(u)+'" controls playsinline preload="metadata"></video>':thumb("j:"+j.id,{ar:String(j.aspect||"1:1").replace(":","/")})):(u?'<button class="mbpick347" data-act="mb347-sel" data-id="'+j.id+'" aria-pressed="'+on+'" aria-label="'+esc(L("Use this picture for the video","استخدم هذه الصورة للفيديو"))+'"><img src="'+esc(u)+'" alt=""></button>':thumb("j:"+j.id,{ar:String(j.aspect||"1:1").replace(":","/")})))+
+      (u?'<div class="row">'+(vid?'<button class="btn sm" data-act="send-edit" data-id="'+j.id+'">'+ic("edit")+L("Edit","تحرير")+"</button>":'<button class="btn sm ghost" data-act="mb347-pin" data-id="'+j.id+'">'+ic("board347")+L("Pin to the board","ثبّتها في اللوحة")+"</button>")+'<a class="btn sm ghost" href="'+esc(u)+'" download>'+ic("download")+"</a></div>":"")+"</div>"};
+  const seg=(k,opts)=>'<div class="seg eq">'+opts.map(x=>'<button data-set="mb347.'+k+'" data-val="'+x[0]+'"'+(typeof x[0]==="number"?' data-num="1"':"")+' aria-pressed="'+(b[k]===x[0])+'">'+esc(x[1])+"</button>").join("")+"</div>";
+  const node1='<section class="nd347"><i class="port347 out"></i><header>'+ic("board347")+"<b>"+L("The board","اللوحة")+"</b></header><p>"+(np||nn?L(np+" pictures, "+nn+" notes, "+b.pal.length+" colours",np+" صور، "+nn+" ملاحظات، "+b.pal.length+" ألوان"):L("Empty — pin something first.","فارغة — ثبّت شيئاً أولاً."))+
+    (refs?'<br><small class="mute">'+L("The first "+refs+" pictures are the references (numbered on the board).","أول "+refs+" صور هي المراجع (مرقّمة على اللوحة).")+"</small>":"")+"</p></section>";
+  const node2='<div class="wire347" aria-hidden="true"><i></i></div><section class="nd347"><i class="port347 in"></i><i class="port347 out"></i><header>'+ic("image")+"<b>"+L("A picture","صورة")+'</b><small class="mute">'+esc((IMG_MODELS[img347()]||{}).name||"")+"</small></header>"+
+    '<textarea rows="2" dir="auto" maxlength="400" data-mbwords347="1" placeholder="'+esc(L("What is in the picture — e.g. a perfume bottle on wet stone","ما في الصورة — مثلاً زجاجة عطر على حجر مبلل"))+'">'+esc(b.words)+"</textarea>"+
+    '<div class="grid2"><div><span class="lbl">'+L("Shape","الأبعاد")+"</span>"+seg("ar",[["1:1","1:1"],["4:5","4:5"],["9:16","9:16"],["16:9","16:9"]])+'</div><div><span class="lbl">'+L("Versions","النسخ")+"</span>"+seg("n",[[1,"1"],[2,"2"],[4,"4"]])+"</div></div>"+
+    '<button class="btn primary" data-act="mb347-pic">'+ic("wand")+L("Make the picture","اصنع الصورة")+" · "+imgCost347()+" cr</button>"+
+    (mine.length?'<div class="mbouts347">'+mine.map(j=>card(j,false)).join("")+"</div>":"")+"</section>";
+  const selJ=S.jobs.find(j=>j.id===b.sel),selU=selJ&&mediaUrl(selJ);
+  const node3='<div class="wire347" aria-hidden="true"><i></i></div><section class="nd347'+(selU?"":" off")+'"><i class="port347 in"></i><header>'+ic("video")+"<b>"+L("A video","فيديو")+'</b><small class="mute">'+esc((MODELS[vid347()]||{}).name||"")+"</small></header>"+
+    (selU?'<div class="mbfrom347"><img src="'+esc(selU)+'" alt=""><small>'+L("Starts on this picture","يبدأ من هذه الصورة")+"</small></div>":'<p class="small mute">'+L("Tap one of the board's pictures above — the video starts on it.","اختر إحدى صور اللوحة في الأعلى — يبدأ الفيديو منها.")+"</p>")+
+    '<textarea rows="2" dir="auto" maxlength="300" data-mbvwords347="1" placeholder="'+esc(L("How it moves — e.g. slow push-in, mist drifting","كيف تتحرك — مثلاً اقتراب بطيء وضباب يتحرك"))+'">'+esc(b.vwords)+"</textarea>"+
+    '<span class="lbl">'+L("Length","المدة")+"</span>"+seg("vdur",[[5,L("5 s","5 ث")],[10,L("10 s","10 ث")]])+
+    '<button class="btn primary" data-act="mb347-vid"'+(selU?"":" disabled")+">"+ic("video")+L("Make the video","اصنع الفيديو")+" · "+vidCost347()+" cr</button>"+
+    (vids.length?'<div class="mbouts347 v">'+vids.map(j=>card(j,true)).join("")+"</div>":"")+"</section>";
+  return'<div class="view mb347"><h1>'+L("Moodboard","لوحة الإلهام")+'</h1><p class="lede">'+L("Pin pictures, notes and colours on a board — then turn the board's mood into a picture, and the picture into a video.","ثبّت الصور والملاحظات والألوان على لوحة — ثم حوّل روح اللوحة إلى صورة، والصورة إلى فيديو.")+"</p>"+
+    (srv?"":'<p class="small warn83">'+L("Pictures and videos are made on the server — sign in on the live site to make them. The board works here too.","الصور والفيديو تُصنع على الخادم — سجّل الدخول في الموقع لصنعها. اللوحة تعمل هنا أيضاً.")+"</p>")+
+    '<div class="mbgrid347"><div class="panel pad mbleft347">'+tools+boardHTML347()+palHTML347()+'</div><div class="mbflow347">'+node1+node2+node3+"</div></div></div>"};
+// ---- move and size items (pointer, one at a time; nothing is redrawn while dragging)
+const DR347={};
+document.addEventListener("pointerdown",e=>{const f=e.target.closest&&e.target.closest(".mbi347");if(!f||e.button>0||DR347.id)return;
+  if(e.target.closest(".mbx347"))return;const note=f.classList.contains("note"),size=!!e.target.closest(".mbsz347");
+  if(note&&!size&&!e.target.closest(".mbgrip347")){document.querySelectorAll(".mbi347.on").forEach(x=>x.classList.remove("on"));f.classList.add("on");RUN347.on=f.dataset.mb347;return}   // a note moves by its grip, so its words can be typed
+  const bd=document.getElementById("mbb347"),it=MB347().items.find(i=>i.id===f.dataset.mb347);if(!bd||!it)return;
+  document.querySelectorAll(".mbi347.on").forEach(x=>x!==f&&x.classList.remove("on"));f.classList.add("on");RUN347.on=it.id;   // on touch screens × and the size corner show on the item last touched
+  e.preventDefault();const r=bd.getBoundingClientRect();Object.assign(DR347,{id:it.id,pid:e.pointerId,size,sx:e.clientX,sy:e.clientY,x:it.x,y:it.y,w:it.w,bw:r.width,bh:r.height,el:f,moved:false});
+  f.classList.add("drag");try{f.setPointerCapture(e.pointerId)}catch(_){}},true);
+document.addEventListener("pointermove",e=>{if(!DR347.id||e.pointerId!==DR347.pid)return;const it=MB347().items.find(i=>i.id===DR347.id);if(!it)return;
+  const rtl=document.documentElement.dir==="rtl",dx=(e.clientX-DR347.sx)/DR347.bw,dy=(e.clientY-DR347.sy)/DR347.bh;if(Math.abs(dx)+Math.abs(dy)>.004)DR347.moved=true;
+  if(DR347.size){it.w=Math.max(.1,Math.min(.6,DR347.w+(rtl?-dx:dx)));DR347.el.style.width=(it.w*100)+"%"}
+  else{it.x=Math.max(-.05,Math.min(.95,DR347.x+dx));it.y=Math.max(-.05,Math.min(.95,DR347.y+dy));DR347.el.style.left=(it.x*100)+"%";DR347.el.style.top=(it.y*100)+"%"}},true);
+const up347=e=>{if(!DR347.id||e.pointerId!==DR347.pid)return;const b=MB347(),i=b.items.findIndex(x=>x.id===DR347.id);
+  if(DR347.el)DR347.el.classList.remove("drag");
+  if(i>=0&&DR347.moved&&!DR347.size){const[x]=b.items.splice(i,1);b.items.push(x)}   // the item moved last sits on top
+  const ch=DR347.moved;for(const k in DR347)delete DR347[k];if(ch){persist();const bd=document.getElementById("mbb347");if(bd)bd.outerHTML=boardHTML347()}};
+document.addEventListener("pointerup",up347,true);document.addEventListener("pointercancel",up347,true);
+document.addEventListener("input",e=>{const t=e.target;if(!t||!t.dataset)return;const b=MB347();
+  if(t.dataset.mbnote347){const it=b.items.find(i=>i.id===t.dataset.mbnote347);if(it){it.t=t.value.slice(0,160);persist()}}
+  else if(t.dataset.mbwords347){b.words=t.value.slice(0,400);persist()}
+  else if(t.dataset.mbvwords347){b.vwords=t.value.slice(0,300);persist()}
+  else if(t.dataset.mbcol347){const i=+t.dataset.mbcol347;b.pal[i]=t.value.toUpperCase();b.palOwn=true;t.parentNode.style.setProperty("--c",t.value);persist()}},true);
+document.addEventListener("change",async e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.mbup347||!t.files)return;const fs=[...t.files].filter(f=>/^image\//.test(f.type||"image/"));t.value="";
+  if(!fs.length){toast(L("That isn't a picture.","هذا ليس صورة."));return}for(const f of fs)await addPic347(f)},true);
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act^="mb347-"]');if(!a)return;e.stopPropagation();const b=MB347(),act=a.dataset.act;
+  if(act==="mb347-note")addNote347();
+  else if(act==="mb347-del"){const i=b.items.findIndex(x=>x.id===a.dataset.id);if(i<0)return;const[gone]=b.items.splice(i,1);if(gone.k==="pic"&&!b.palOwn)pal347();persist();renderView();
+    toast(L("Removed from the board.","أُزيلت من اللوحة."),{action:L("Undo","تراجع"),onAction:()=>{b.items.splice(i,0,gone);if(gone.k==="pic"&&!b.palOwn)pal347();persist();renderView()}})}
+  else if(act==="mb347-clear"){if(!confirm(L("Clear the whole board?","هل تمسح اللوحة كلها؟")))return;b.items=[];if(!b.palOwn)b.pal=[];persist();renderView()}
+  else if(act==="mb347-res"){RUN347.res=!RUN347.res;renderView()}
+  else if(act==="mb347-addres")addResult347(a.dataset.id);
+  else if(act==="mb347-pin")addResult347(a.dataset.id);
+  else if(act==="mb347-coladd"){b.pal.push("#D9F43B");b.palOwn=true;persist();renderView()}
+  else if(act==="mb347-colauto"){b.palOwn=false;pal347().then(()=>renderView())}
+  else if(act==="mb347-sel"){b.sel=b.sel===a.dataset.id?"":a.dataset.id;persist();renderView()}
+  else if(act==="mb347-pic")makePic347();
+  else if(act==="mb347-vid")makeVid347()},true);
+(()=>{if(!TOOLS82.some(t=>t[1]==="board347")){const k=TOOLS82.findIndex(t=>t[1]==="relight344");TOOLS82.splice((k>=0?k:TOOLS82.findIndex(t=>t[1]==="image"))+1,0,["image","board347","board347","Moodboard","لوحة الإلهام"])}
+  const ih=HUBS.find(h=>h[0]==="image");if(ih&&!ih[4].some(t=>t[0]==="board347")){let k=ih[4].findIndex(t=>t[0]==="relight344");if(k<0)k=ih[4].findIndex(t=>t[0]==="image");ih[4].splice(k>=0?k+1:ih[4].length,0,["board347","Moodboard","لوحة الإلهام"])}
+  if(!ALLNAV.some(x=>x[0]==="board347"))ALLNAV.push(["board347","board347","Moodboard","لوحة الإلهام"]);
+  TOOLDESC.board347=["Pin pictures, notes and colours — turn the mood into a picture, then a video.","ثبّت الصور والملاحظات والألوان — حوّل الروح إلى صورة ثم فيديو."];
+  if(typeof FEATURE_OF_VIEW!=="undefined")FEATURE_OF_VIEW.board347="image";
+  if(!STUDIOS336.some(x=>x[0]==="board347"))STUDIOS336.splice(2,0,["board347","ecom mkt film","A board of pictures, notes and colours becomes a picture, then a video.","لوحة من الصور والملاحظات والألوان تصبح صورة ثم فيديو."]);
+  if(!DROPS336.some(x=>x[0]==="board347"))DROPS336.unshift(["board347",0,"Moodboard","لوحة الإلهام","Pin your inspiration on a board — its mood becomes a picture, and the picture a video.","ثبّت إلهامك على لوحة — تصبح روحها صورة، والصورة فيديو."])})();
+(()=>{const st=document.createElement("style");st.textContent=`
+.mbgrid347{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+@media (max-width:1080px){.mbgrid347{grid-template-columns:1fr}}
+.mbtools347{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.mbtools347 label.btn{cursor:pointer}.mbcount347{margin-inline-start:auto}
+.mbres347{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px}
+.mbres347 button{flex:none;width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line);padding:0;background:var(--panel2);cursor:pointer}
+.mbres347 img{width:100%;height:100%;object-fit:cover;display:block}
+.mbboard347{position:relative;aspect-ratio:16/10;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(circle,color-mix(in srgb,var(--text) 14%,transparent) 1px,transparent 1.4px) 0 0/22px 22px,var(--panel2);touch-action:pan-y}
+@media (max-width:640px){.mbboard347{aspect-ratio:3/4}}
+.mbempty347{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:20px;color:var(--mute)}
+.mbempty347 svg{width:20px;height:20px}.mbempty347 b{color:var(--text);font-size:16px}
+.mbi347{position:absolute;margin:0;transform:rotate(var(--r));transform-origin:center;transition:box-shadow .15s,transform .15s;touch-action:none;user-select:none;-webkit-user-select:none}
+.mbi347.pic{cursor:grab;background:#fff;padding:5px 5px 18px;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.mbi347.pic img{display:block;width:100%;height:auto;object-fit:cover;border-radius:2px;pointer-events:none;-webkit-touch-callout:none}
+.mbi347.note{background:var(--nc);color:#1a1a12;padding:16px 8px 8px;border-radius:4px;box-shadow:0 6px 16px rgba(0,0,0,.22)}
+.mbi347.note textarea{width:100%;background:transparent;border:0;outline:none;resize:none;color:inherit;font:600 14px/1.35 var(--sans);padding:0;min-height:56px;touch-action:auto;user-select:text;-webkit-user-select:text}
+.mbi347.note textarea::placeholder{color:rgba(0,0,0,.45)}
+.mbgrip347{position:absolute;top:4px;left:50%;width:34px;height:8px;margin-left:-17px;border-radius:4px;background:rgba(0,0,0,.18);cursor:grab}
+.mbi347.drag{transform:rotate(0deg) scale(1.03);box-shadow:0 14px 34px rgba(0,0,0,.38);z-index:5;cursor:grabbing}
+.mbx347{position:absolute;top:-10px;inset-inline-end:-10px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#111;color:#fff;display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity .15s;padding:0;z-index:2}
+.mbx347 svg{width:14px;height:14px}
+.mbi347:hover .mbx347,.mbi347:focus-within .mbx347{opacity:1}
+.mbsz347{opacity:0;transition:opacity .15s}.mbi347:hover .mbsz347,.mbi347.on .mbsz347{opacity:1}.mbi347.on{z-index:4}
+@media (hover:none){.mbi347.on .mbx347{opacity:1}.mbi347:not(.on) .mbx347,.mbi347:not(.on) .mbsz347{pointer-events:none}}
+.mbsz347{position:absolute;bottom:-6px;inset-inline-end:-6px;width:18px;height:18px;border-radius:50%;background:var(--lime);border:2px solid #111;cursor:nwse-resize}
+[dir=rtl] .mbsz347{cursor:nesw-resize}
+.mbref347{position:absolute;top:9px;inset-inline-start:9px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--lime);color:#0b0d08;font:700 12px/22px var(--sans);text-align:center}
+.mbpal347{margin-top:12px}.mbpal347 .lbl{margin-top:0}
+.mbsw347{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sw347{position:relative;width:36px;height:36px;border-radius:8px;background:var(--c);border:1px solid color-mix(in srgb,var(--text) 18%,transparent);cursor:pointer;display:grid;place-items:center;padding:0}
+.sw347 input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
+.sw347.add{background:var(--panel2);color:var(--text)}.sw347.add svg{width:16px;height:16px}
+.mbflow347{display:flex;flex-direction:column}
+.nd347{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px;display:flex;flex-direction:column;gap:8px}
+.nd347.off>*:not(header):not(p):not(.port347){opacity:.55}
+.nd347 header{display:flex;align-items:center;gap:8px}.nd347 header svg{width:16px;height:16px;color:var(--lime-ink)}.nd347 header b{font-size:14px}.nd347 header small{margin-inline-start:auto;font-size:12px}
+.nd347 p{margin:0;font-size:13px}.nd347 textarea{width:100%}.nd347 .btn.primary{width:100%;justify-content:center}.nd347 .grid2 .lbl{margin-top:4px}
+.port347{position:absolute;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--panel);border:2px solid var(--lime)}
+.port347.in{top:-7px}.port347.out{bottom:-7px}
+.wire347{position:relative;height:28px}
+.wire347::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:linear-gradient(var(--lime),color-mix(in srgb,var(--lime) 40%,transparent))}
+.wire347 i{position:absolute;left:50%;top:0;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--lime);animation:wire347 1.6s linear infinite}
+@keyframes wire347{to{top:calc(100% - 6px)}}
+@media (prefers-reduced-motion:reduce){.wire347 i{animation:none}}
+.mbouts347{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mbouts347.v{grid-template-columns:1fr}
+.mbout347{display:flex;flex-direction:column;gap:6px;min-width:0}
+.mbout347 video,.mbpick347 img{width:100%;display:block;border-radius:8px}
+.mbpick347{padding:0;border:2px solid transparent;border-radius:10px;background:none;cursor:pointer}
+.mbout347.on .mbpick347{border-color:var(--lime)}
+.mbout347 .row{gap:6px;flex-wrap:wrap}
+.mbfrom347{display:flex;align-items:center;gap:8px}.mbfrom347 img{width:56px;height:56px;border-radius:8px;object-fit:cover}
+`;document.head.appendChild(st)})();
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){

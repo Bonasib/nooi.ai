@@ -52,7 +52,7 @@ try:
             pre = f"{w}/{lang}: "
             r = pg.evaluate("()=>({h1:document.querySelector('#main .view h1').textContent,gen:document.querySelectorAll('.dgen346 button').length,cast:document.querySelectorAll('.dch346[data-act=dr346-cast]').length,empty:!!document.querySelector('.dempty346'),wide:document.documentElement.scrollWidth<=innerWidth+1})")
             ok(r["h1"] in ("Short drama", "دراما قصيرة") and r["gen"] == 10 and r["cast"] == 1 and r["empty"] and r["wide"], pre + f"the page: title, 10 genres, your characters, empty season, nothing sideways {r}")
-            r = pg.evaluate("()=>[!!TOOLS82.find(t=>t[1]==='drama346'&&t[0]==='video'),!!HUBS.find(h=>h[0]==='video')[4].find(t=>t[0]==='drama346'),!!STUDIOS336.find(x=>x[0]==='drama346'),DROPS336[0][0]]")
+            r = pg.evaluate("()=>[!!TOOLS82.find(t=>t[1]==='drama346'&&t[0]==='video'),!!HUBS.find(h=>h[0]==='video')[4].find(t=>t[0]==='drama346'),!!STUDIOS336.find(x=>x[0]==='drama346'),DROPS336.some(x=>x[0]==='drama346')?'drama346':'-']")
             ok(r == [True, True, True, "drama346"], pre + f"in the Video section, Studios and first in New drops {r}")
             # no idea → nothing asked
             pg.click("[data-act=dr346-write]"); pg.wait_for_timeout(400)

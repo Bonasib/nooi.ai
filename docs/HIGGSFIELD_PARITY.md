@@ -65,7 +65,7 @@ Audio: Text to speech · Voice change · Translate; upload up to 3 voices/audio/
 | Lipsync studio, avatars | Avatars / lip-sync · **v345** every ready avatar (40, The Gatos included) talks: its example video with sound, or its own voice with the face moving | ✅ |
 | Face swap | Character Swap (video) · Face swap (picture, v343) | ✅ — **v343** a face photo + a picture → that picture with the face; which face, the hair, 1/2/4 versions, permission asked (page + server), before / after |
 | Relight, Reframe, Upscale, Inpaint, Edit image | Enhance, editor reframe, upscale · Relight & fix (v344) | ✅ — **v344** a picture in 10 lights × 6 directions, or paint over a part and say what goes there (empty = remove it); 1/2/4 versions, before / after |
-| Canvas (node board: moodboard → image → video, team) | Workflows (v256) | ⚠ visual node board + moodboard — phase 3 |
+| Canvas (node board: moodboard → image → video, team) | Workflows (v256) | ✅ — **v347** Moodboard: pictures, notes and colours on a free board (drag, size, palette picked out) → a picture from the first four as references → a video from it, as three connected nodes |
 | Property studio, Faceless studio, Mixed media, AI explainer | 3D World, Video from pictures | ⏭ phase 3 |
 | Plugins (Photoshop, After Effects, Premiere, DaVinci, Figma, Blender) | Blender add-on, Unity | ⏭ phase 4 |
 | MCP (ChatGPT, Claude, Claude Code, Telegram, CLI) | MCP + ChatGPT/Claude (v68) | ⚠ Telegram, CLI page — phase 4 |
@@ -76,6 +76,6 @@ Audio: Text to speech · Voice change · Translate; upload up to 3 voices/audio/
 1. **Done (v336):** New drops, Studios menu.
 2. Prompt box parity: film setup (genre · era · tempo), colour palettes, lighting presets, @ locations & props, several camera
    moves per shot, wheel picker for camera/lens/aperture, badges on home tiles, model spec pills.
-3. New studios: photo → animated greeting (✅ v342), short-drama season (✅ v346), picture face swap (✅ v343), relight/inpaint (✅ v344), visual canvas + moodboard,
+3. New studios: photo → animated greeting (✅ v342), short-drama season (✅ v346), picture face swap (✅ v343), relight/inpaint (✅ v344), visual canvas + moodboard (✅ v347),
    AI influencer.
 4. Platform: plugins, Telegram/CLI connect page, agent workspace, academy and prompt guide, mega footer.
