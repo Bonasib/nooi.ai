@@ -42,7 +42,7 @@ Audio: Text to speech · Voice change · Translate; upload up to 3 voices/audio/
 | Film setup: genre · era · tempo | **v337** Film setup chip: genre (12) · tempo (4); era dial since v254/v284 | ✅ |
 | Colour palettes (named, own palette) | **v337** Palette chip: 12 named palettes drawn as colours + your own three colours | ✅ |
 | Lighting presets with pictures + own preset | light chip; **v338** My looks: save the whole set-up (light included) under a name, one tap back | ✅ |
-| @ Elements: characters, **locations, props** | @ characters (v87) | ⏭ locations & props — phase 2 |
+| @ Elements: characters, **locations, props** | @ characters (v87); **v339** Locations & Props: saved with a picture, picked with @, the picture goes with the job | ✅ |
 | Several camera moves in order per shot, "#" in prompt | **v337** Camera moves chip: up to 3 moves in tap order, words "first … then …" | ✅ ("#" in the prompt: later) |
 | Audio references in the video box, sound on/off | sound toggle | ⚠ audio reference — phase 2 |
 | 250+ presets gallery | templates / recipes | ⚠ |
