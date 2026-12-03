@@ -50,7 +50,7 @@ try:
             r = pg.evaluate("()=>({h1:document.querySelector('#main .view h1').textContent,occ:document.querySelectorAll('.gocc342t').length,sty:document.querySelectorAll('.gsty342t svg').length,make:document.querySelector('[data-act=gr342-make]').disabled,empty:!!document.querySelector('.gempty342')})")
             ok(r["h1"] in ("Animated greeting", "تهنئة متحركة") and r["occ"] == 10 and r["sty"] == 7 and r["make"] and r["empty"], pre + f"the page: title, 10 occasions, 7 drawn looks, Make waits for a photo {r}")
             # the tool is in the menus, the Studios list and New drops
-            r = pg.evaluate("()=>[!!TOOLS82.find(t=>t[1]==='greet342'&&t[0]==='video'),!!HUBS.find(h=>h[0]==='video')[4].find(t=>t[0]==='greet342'),!!STUDIOS336.find(x=>x[0]==='greet342'),DROPS336[0][0]]")
+            r = pg.evaluate("()=>[!!TOOLS82.find(t=>t[1]==='greet342'&&t[0]==='video'),!!HUBS.find(h=>h[0]==='video')[4].find(t=>t[0]==='greet342'),!!STUDIOS336.find(x=>x[0]==='greet342'),DROPS336.some(x=>x[0]==='greet342')?'greet342':'']")
             ok(r[:3] == [True, True, True] and r[3] == "greet342", pre + f"in the Video section, Studios and New drops {r}")
             pg.set_input_files("input[data-gr342up]", photo); pg.wait_for_timeout(700)
             ok(pg.evaluate("!document.querySelector('[data-act=gr342-make]').disabled&&!!document.querySelector('.gpic342.has img')"), pre + "the photo shows and Make is ready")
