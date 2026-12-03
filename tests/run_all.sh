@@ -325,3 +325,4 @@ echo "▶ v342: Animated greeting — a photo + an occasion → a picture in the
 echo "▶ v343: Face swap — a face photo + a picture → that picture with the face; versions, permission, before / after (EN computer + AR phone)"; python3 tests/v343.py
 echo "▶ v344: Relight & fix — new light for a picture, or a painted part changed; the painted copy, versions, before / after (EN computer + AR phone)"; python3 tests/v344.py
 echo "▶ v345: the home box like the reference (+ beside the words, quick chips, a tall Generate), banner cards with stickers, avatars that talk (EN computer + AR phone)"; python3 tests/v345.py
+echo "▶ v346: short drama — a season written by the AI, every line editable, the cast's faces kept, one episode after another (EN computer + AR phone)"; python3 tests/v346.py

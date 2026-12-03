@@ -28347,6 +28347,156 @@ html[dir=rtl] .bnn345 svg{transform:scaleX(-1)}
 @media (prefers-reduced-motion:reduce){.bn345gr i,.bn345cam img,.bn345ag img,.av345f.talk345 img{animation:none}.bna345,.st285 .stk345w{transition:none}}
 `;document.head.appendChild(st)})();
 
+/* ================= v346: SHORT DRAMA — A SEASON FROM ONE IDEA =================
+   A studio of its own (phase 3 of docs/HIGGSFIELD_PARITY.md): one idea → a season of short vertical episodes.
+   1) The site's text AI writes the season (title, logline, a continuity bible, and per episode a title, what happens,
+      the opening hook and the cliffhanger) — 1 credit; without a text AI, or offline, a plain outline is written here.
+   2) Every line is the client's to change, then one episode (or the whole season) is made. Each episode is ONE video job
+      with the season's words + the cast's @names (so v87 puts their faces in), at the episode's length — the server cuts a
+      longer one into connected parts (v132/v133). The season is made one episode at a time (a queue here), so the plan's
+      parallel limit is never hit and credits are only taken when each episode starts.
+   meta.drama346 tells the server's words it is a short-drama episode (hook first, close-ups, a cliffhanger end). */
+const GEN346=[ // [key, EN, AR, engine words]
+ ["romance","Romance","رومانسي","a romantic drama: longing looks, warm intimate light, emotional close-ups"],
+ ["revenge","Revenge","انتقام","a revenge drama: cold tense light, sharp confrontations, a hero who rises"],
+ ["family","Family","عائلي","a family drama: a warm home, secrets at the dinner table, heartfelt moments"],
+ ["mystery","Mystery","غموض","a mystery: shadows, clues, slow reveals and suspicious glances"],
+ ["thriller","Thriller","إثارة","a thriller: fast pacing, danger, night streets and racing hearts"],
+ ["comedy","Comedy","كوميدي","a light comedy: bright colours, funny reactions, perfect comic timing"],
+ ["work","Workplace","بيئة عمل","an office drama: a glass tower, rivalries, power plays and a big pitch"],
+ ["school","School","مدرسي","a school drama: hallways, friendships, crushes and an exam that changes everything"],
+ ["fantasy","Fantasy","خيالي","a fantasy drama: magic in the everyday, glowing light and a hidden world"],
+ ["history","Period","تاريخي","a period drama: old streets, traditional dress, candlelight and honour"]];
+const DR346=()=>{const d=S.dr346||(S.dr346={}),def={idea:"",gen:"family",eps:5,len:15,aspect:"9:16",cast:[],season:null,q:[]};for(const k in def)if(!(k in d))d[k]=def[k];return d};   // filled in place: the same object across an await
+const gen346=k=>GEN346.find(g=>g[0]===k)||GEN346[0];
+if(!ICONS.drama346)ICONS.drama346='<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 8l3-4h3l-3 4M9 8l3-4h3l-3 4M15 8l3-4h3"/><path d="M8 14h8M8 17h5"/>';
+const vid346=()=>{const d=DR346();let id="kling30";try{id=pickVideo(gen346(d.gen)[3],{dur:d.len}).id}catch(e){}return MODELS[id]?id:Object.keys(MODELS)[0]};
+const frame346=()=>cast346().length&&typeof FACE87==="function"?((IMG_MODELS[FACE87()]||{}).cr||2):0;   // with the cast, v87 paints each episode's first frame with their faces first
+const epCost346=()=>vcost(vid346(),DR346().len)+frame346();
+const lens346=()=>[5,10,15,30,60];
+const cast346=()=>{const d=DR346();return(S.chars||[]).filter(c=>d.cast.includes(c.id)&&String(c.name||"").trim().length>1)};
+// without a text AI: a plain season arc written here from the idea (every line can be changed)
+function outline346(d){const n=d.eps,idea=String(d.idea||"").trim()||L("A secret changes a family forever.","سرّ يغيّر عائلة إلى الأبد.");
+  const arc=[[L("The beginning","البداية"),L("Meet them — and the moment everything starts: ","نتعرف عليهم — واللحظة التي يبدأ فيها كل شيء: ")+idea,L("A first look that says more than words.","نظرة أولى تقول أكثر من الكلام."),L("Someone sees what they shouldn't.","أحدهم يرى ما لا ينبغي أن يراه.")],
+    [L("The secret","السرّ"),L("A truth comes close to the surface; someone lies to protect it.","حقيقة تقترب من السطح؛ وأحدهم يكذب ليحميها."),L("A whisper behind a door.","همسة خلف باب."),L("The lie is found out.","ينكشف الكذب.")],
+    [L("It gets worse","الأمور تسوء"),L("Choices have a price; trust breaks between them.","للاختيارات ثمن؛ وتنكسر الثقة بينهم."),L("A door slams.","يُغلق باب بقوة."),L("A message nobody expected.","رسالة لم يتوقعها أحد.")],
+    [L("No way back","لا عودة"),L("They must choose: what they love, or what is right.","عليهم أن يختاروا: ما يحبونه، أو ما هو صحيح."),L("Rain on a window, a decision made.","مطر على النافذة، وقرار يُتخذ."),L("Someone walks away.","أحدهم يرحل.")],
+    [L("The truth","الحقيقة"),L("Everything comes out; the cost is real, and so is the hope.","كل شيء ينكشف؛ الثمن حقيقي، وكذلك الأمل."),L("Face to face, at last.","وجهاً لوجه أخيراً."),L("One last look — and a new beginning.","نظرة أخيرة — وبداية جديدة.")]];
+  const eps=[];for(let i=0;i<n;i++){const k=n===1?0:Math.round(i*(arc.length-1)/(n-1)),a=arc[k];eps.push({n:i+1,title:a[0]+(eps.some(e=>e.title===a[0])?" "+(i+1):""),summary:a[1],hook:a[2],cliff:i===n-1?a[3]:a[3]})}
+  return{title:L("Season one","الموسم الأول"),logline:idea,bible:"",eps,by:"here"}}
+async function write346(){const d=DR346();if(!String(d.idea).trim()){toast(L("Write the idea of your drama first.","اكتب فكرة مسلسلك أولاً."));return}
+  if(d.season&&d.season.eps.some((e,i)=>jobOf346(e.n))&&!confirm(L("Write a new season? The episodes made so far stay in your library.","هل تكتب موسماً جديداً؟ الحلقات التي صُنعت تبقى في مكتبتك.")))return;
+  const lang=S.lang==="ar"||/[؀-ۿ]/.test(d.idea)?"Arabic":"English",cast=cast346().map(c=>c.name+(c.look?" ("+String(c.look).slice(0,80)+")":"")).join("; ");
+  const q="You are the head writer of a vertical short-drama series (each episode is a "+d.len+"-second video). Write a season of exactly "+d.eps+" episodes for this idea: \""+String(d.idea).slice(0,600)+"\". Genre: "+gen346(d.gen)[1]+"."+(cast?" The cast (use these exact names, never rename them): "+cast+".":"")+
+    " Every episode opens with a strong hook in its first two seconds and ends on a cliffhanger that makes people watch the next one; the last episode resolves the story. Keep each episode to ONE clear dramatic moment that fits "+d.len+" seconds — no long dialogue. Write every text in "+lang+"."+
+    " Answer JSON only: {\"title\":\"the season's title (max 6 words)\",\"logline\":\"one sentence\",\"bible\":\"one sentence in English describing the world, the people's look and the visual style, to keep every episode consistent\",\"episodes\":[{\"title\":\"\",\"summary\":\"what happens (max 30 words)\",\"hook\":\"the opening image (max 12 words)\",\"cliff\":\"the ending moment (max 12 words)\"}]}";
+  const btn=document.querySelector('[data-act="dr346-write"]');if(btn){btn.disabled=true;btn.classList.add("busy")}
+  let s=null;
+  try{if(API.mode==="server"){const o=await API.req("/v1/llm/json",{json:{prompt:q,tier:"default",task:"short drama season"}});
+      const eps=(o&&Array.isArray(o.episodes)?o.episodes:[]).slice(0,d.eps).map((e,i)=>({n:i+1,title:String(e.title||"").slice(0,60),summary:String(e.summary||"").slice(0,300),hook:String(e.hook||"").slice(0,140),cliff:String(e.cliff||"").slice(0,140)}));
+      if(eps.length>=Math.min(2,d.eps))s={title:String(o.title||"").slice(0,60),logline:String(o.logline||"").slice(0,240),bible:String(o.bible||"").slice(0,400),eps,by:"ai"};
+      if(s&&s.eps.length<d.eps){const f=outline346(d);s.eps=s.eps.concat(f.eps.slice(s.eps.length).map((e,i)=>Object.assign(e,{n:s.eps.length+i+1})))}
+      if(!crFree())syncServer()}}
+  catch(e){if(!(e&&(e.status===501||/LLM|text AI/i.test(String(e.message||"")))))toast(aiErr(e),{type:"warn"})}
+  if(!s){s=outline346(d);toast(L("A starting outline is ready — change any line you like.","مخطط أولي جاهز — غيّر أي سطر تريده."),{type:"info"})}
+  s.sid=uid();s.gen=d.gen;s.len=d.len;s.aspect=d.aspect;d.season=s;d.q=[];persist();if(btn&&btn.isConnected){btn.disabled=false;btn.classList.remove("busy")}renderView()}
+function epPrompt346(s,e){const names=cast346().map(c=>"@"+c.name);
+  const t=x=>String(x||"").trim().replace(/[.!?。؟!،,:;\s]+$/,"");   // one stop at the end, never "..": the client's lines end however they like
+  return"Episode "+e.n+" of "+s.eps.length+(s.title?' of the short drama "'+t(s.title)+'"':"")+". "+(t(e.summary)?t(e.summary)+".":"")+(t(e.hook)?" It opens on: "+t(e.hook)+".":"")+(t(e.cliff)?" It ends on: "+t(e.cliff)+".":"")+
+    (t(s.logline)?" The story: "+t(s.logline)+".":"")+(t(s.bible)?" Continuity: "+t(s.bible)+".":"")+(names.length?" Cast: "+names.join(", ")+".":"")+" "+gen346(s.gen)[3]+"."}
+const jobOf346=(n,sid)=>{const s=DR346().season;sid=sid||(s&&s.sid);return S.jobs.slice().reverse().find(j=>j.meta&&j.meta.drama346&&j.meta.drama346.sid===sid&&j.meta.drama346.ep===n)};
+function make346(n,quiet){const d=DR346(),s=d.season;if(!s)return null;const e=s.eps.find(x=>x.n===n);if(!e)return null;const m=vid346(),c=vcost(m,s.len),need=c+frame346();
+  if(!crFree()&&S.credits<need){if(!quiet)toast(L("Not enough credits for this episode.","الرصيد لا يكفي لهذه الحلقة."),{type:"warn"});return null}
+  const j=addJob({kind:"video",prompt:epPrompt346(s,e),title:(s.title?s.title+" · ":"")+L("Episode ","الحلقة ")+n+(e.title?" · "+e.title:""),model:m,dur:s.len,aspect:s.aspect,cost:c,meta:{drama346:{sid:s.sid,ep:n,of:s.eps.length,gen:s.gen},keepWords:true}});
+  if(j){persist();if(!quiet)toast(L("Episode "+n+" is being made.","الحلقة "+n+" قيد الصنع."),{type:"info"})}return j}
+function season346(){const d=DR346(),s=d.season;if(!s)return;const todo=s.eps.filter(e=>{const j=jobOf346(e.n);return!j||j.status==="failed"}).map(e=>e.n);
+  if(!todo.length){toast(L("Every episode is made or being made.","كل الحلقات صُنعت أو قيد الصنع."));return}
+  const total=todo.length*epCost346();if(!crFree()&&S.credits<total){toast(L("The whole season needs "+total+" credits.","الموسم كاملاً يحتاج "+total+" رصيداً."),{type:"warn"});return}
+  d.q=todo;persist();tick346();renderView();toast(L("The season is being made — one episode after another. You can leave this page.","الموسم قيد الصنع — حلقة بعد حلقة. يمكنك مغادرة الصفحة."),{type:"info"})}
+// one episode at a time: the next starts when the one before has finished (or failed)
+function tick346(){const d=S.dr346;if(!d||!d.season||!d.q||!d.q.length)return;
+  const sid=d.season.sid,mine=m=>m&&m.drama346&&m.drama346.sid===sid;
+  const busy=S.jobs.some(j=>mine(j.meta)&&(j.status==="queued"||j.status==="rendering"))||(S.flow87||[]).some(f=>f.then&&mine(f.then.meta));if(busy)return;   // (an episode waiting for its first frame counts too)
+  const n=d.q.shift(),j=make346(n,true);if(!j){d.q=[];toast(L("The season stopped at episode "+n+" — not enough credits.","توقف الموسم عند الحلقة "+n+" — الرصيد لا يكفي."),{type:"warn"})}persist();if(S.view==="drama346")renderView()}
+setInterval(tick346,2000);
+VIEWS.drama346=()=>{const d=DR346(),s=d.season,srv=API.mode==="server",cap=capDur132();
+  const seg=(k,opts,dis)=>'<div class="seg eqwrap">'+opts.map(x=>'<button data-set="dr346.'+k+'" data-val="'+x[0]+'"'+(typeof x[0]==="number"?' data-num="1"':"")+' aria-pressed="'+(d[k]===x[0])+'"'+(dis&&dis(x[0])?" disabled":"")+">"+esc(x[1])+"</button>").join("")+"</div>";
+  const gens='<div class="dgen346" role="radiogroup" aria-label="'+esc(L("Genre","النوع"))+'">'+GEN346.map(g=>'<button role="radio" data-set="dr346.gen" data-val="'+g[0]+'" aria-checked="'+(d.gen===g[0])+'">'+esc(L(g[1],g[2]))+"</button>").join("")+"</div>";
+  const chars=(S.chars||[]).filter(c=>String(c.name||"").trim().length>1);
+  const cast='<div class="dcast346">'+(chars.length?chars.map(c=>{const f=typeof avatar106==="function"?avatar106(c):"";return'<button class="dch346" data-act="dr346-cast" data-id="'+esc(c.id)+'" aria-pressed="'+d.cast.includes(c.id)+'">'+(f?'<img src="'+esc(f)+'" alt="">':'<i>'+esc(String(c.name)[0])+"</i>")+"<b>"+esc(c.name)+"</b></button>"}).join(""):"")+'<button class="dch346 add" data-go="chars">'+ic("plus")+"<b>"+L("New character","شخصية جديدة")+"</b></button></div>";
+  const lenOpts=lens346().map(v=>[v,v<60?L(v+" s",v+" ث"):L("1 min","دقيقة")]);
+  const form='<div class="panel pad dform346">'+(srv?"":'<p class="small warn83" style="margin-top:0">'+L("Episodes are made on the server — sign in on the live site to make them.","الحلقات تُصنع على الخادم — سجّل الدخول في الموقع لصنعها.")+"</p>")+
+    '<span class="lbl" style="margin-top:0">1 · '+L("The idea","الفكرة")+'</span><textarea id="dr346i" rows="3" dir="auto" maxlength="600" data-dr346idea="1" placeholder="'+esc(L("A poor girl finds out she is the heir of the family she works for…","فتاة فقيرة تكتشف أنها وريثة العائلة التي تعمل عندها…"))+'">'+esc(d.idea)+"</textarea>"+
+    '<span class="lbl">2 · '+L("Genre","النوع")+"</span>"+gens+
+    '<span class="lbl">3 · '+L("The cast","الأبطال")+' <small class="mute">'+L("optional — their faces stay the same in every episode","اختياري — تبقى وجوههم كما هي في كل حلقة")+"</small></span>"+cast+
+    '<div class="grid2"><div><span class="lbl">'+L("Episodes","عدد الحلقات")+"</span>"+seg("eps",[[3,"3"],[5,"5"],[8,"8"],[10,"10"]])+'</div><div><span class="lbl">'+L("Each episode","مدة الحلقة")+"</span>"+seg("len",lenOpts,v=>v>cap)+"</div></div>"+
+    '<span class="lbl">'+L("Format","الأبعاد")+"</span>"+seg("aspect",[["9:16",L("Vertical · short drama","عمودي · دراما قصيرة")],["16:9",L("Wide","عريض")]])+
+    '<div class="dgo346"><button class="btn primary big" data-act="dr346-write">'+ic("wand")+(s?L("Write a new season","اكتب موسماً جديداً"):L("Write the season","اكتب الموسم"))+(srv&&!crFree()?" · 1 cr":"")+'</button><p class="small mute">'+L("The AI writes every episode — then you change any line before anything is made.","الذكاء يكتب كل حلقة — ثم تغيّر أي سطر قبل أن يُصنع شيء.")+"</p></div></div>";
+  let out;
+  if(!s)out='<div class="panel pad dres346"><div class="dempty346">'+ic("drama346")+"<b>"+L("Your season appears here.","يظهر موسمك هنا.")+"</b><small>"+L("Write an idea, pick a genre and how many episodes — the writers' room does the rest.","اكتب فكرة واختر النوع وعدد الحلقات — غرفة الكتّاب تتكفل بالباقي.")+"</small></div></div>";
+  else{const per=epCost346(),left=s.eps.filter(e=>{const j=jobOf346(e.n);return!j||j.status==="failed"}).length,qn=(d.q||[]).length;
+    const eps=s.eps.map(e=>{const j=jobOf346(e.n),u=j&&j.status==="complete"&&mediaUrl(j),wait=(d.q||[]).includes(e.n),st=wait&&(!j||j.status==="failed"||j.status==="complete")?L("Waiting its turn","في الانتظار"):!j?"":j.status==="failed"?L("Couldn't be made","تعذّر صنعها"):j.status==="complete"?L("Ready","جاهزة"):L("Being made…","قيد الصنع…"),ar=String(s.aspect||"9:16").replace(":","/");
+      const f=(k,lab,rows)=>'<label class="dfld346"><small>'+esc(lab)+'</small><textarea rows="'+rows+'" dir="auto" data-dr346f="'+e.n+":"+k+'">'+esc(e[k]||"")+"</textarea></label>";
+      return'<article class="dep346" data-ep="'+e.n+'"><div class="depm346'+(j?"":" none")+'" style="aspect-ratio:'+ar+'">'+(u?'<video src="'+esc(u)+'" controls playsinline preload="metadata"></video>':j?thumb("j:"+j.id,{ar}):'<span class="depn346">'+e.n+"</span>")+"</div>"+
+        '<div class="depb346"><div class="deph346"><b>'+L("Episode ","الحلقة ")+e.n+"</b>"+(st?'<span class="dst346 '+(j?j.status:"")+(wait?" wait":"")+'">'+esc(st)+"</span>":"")+"</div>"+
+        '<input class="dtt346" type="text" dir="auto" maxlength="60" data-dr346f="'+e.n+':title" value="'+esc(e.title||"")+'" aria-label="'+esc(L("Episode title","عنوان الحلقة"))+'">'+
+        f("summary",L("What happens","ما يحدث"),2)+'<div class="grid2">'+f("hook",L("Opens on","تبدأ بـ"),1)+f("cliff",L("Ends on","تنتهي بـ"),1)+"</div>"+
+        '<div class="row">'+(u?'<a class="btn sm" href="'+esc(u)+'" download="episode-'+e.n+'.mp4">'+ic("download")+L("Download","تنزيل")+'</a><button class="btn sm" data-act="send-edit" data-id="'+j.id+'">'+ic("edit")+L("Edit","تحرير")+"</button>":"")+
+        (!j||j.status==="failed"||j.status==="complete"?'<button class="btn sm'+(j?"":" primary")+'" data-act="dr346-ep" data-n="'+e.n+'"'+(wait?" disabled":"")+">"+ic(j?"refresh":"video")+(j?L("Make again","اصنعها مجدداً"):L("Make this episode","اصنع هذه الحلقة"))+" · "+per+" cr</button>":"")+"</div></div></article>"}).join("");
+    out='<div class="panel pad dres346"><div class="dhead346"><div><span class="lbl" style="margin-top:0">'+L("Season","الموسم")+(s.by==="ai"?' <span class="pill">'+L("written by the AI","كتبه الذكاء")+"</span>":"")+'</span><input class="dst346t" type="text" dir="auto" maxlength="60" data-dr346s="title" value="'+esc(s.title||"")+'" aria-label="'+esc(L("Season title","عنوان الموسم"))+'"><textarea rows="2" dir="auto" maxlength="240" data-dr346s="logline" aria-label="'+esc(L("The story in one line","القصة في سطر"))+'">'+esc(s.logline||"")+"</textarea></div>"+
+      '<div class="dall346">'+(qn?'<span class="small">'+L(qn+" episodes waiting — one after another","تنتظر "+qn+" حلقات — واحدة بعد الأخرى")+'</span><button class="btn sm" data-act="dr346-stop">'+L("Stop the season","أوقف الموسم")+"</button>":left?'<button class="btn primary" data-act="dr346-all">'+ic("drama346")+L("Make the whole season","اصنع الموسم كاملاً")+" · "+left*per+" cr</button>":'<span class="small">'+L("Every episode is made.","صُنعت كل الحلقات.")+"</span>")+
+      '<small class="mute">'+L(s.eps.length+" episodes · "+s.len+" s each · ","حلقات "+s.eps.length+" · "+s.len+" ث لكل حلقة · ")+esc((MODELS[vid346()]||{}).name||"")+"</small></div></div>"+
+      '<div class="deps346">'+eps+"</div></div>"}
+  return'<div class="view dr346"><h1>'+L("Short drama","دراما قصيرة")+'</h1><p class="lede">'+L("One idea becomes a season of short vertical episodes — written by the AI, every line yours to change, each episode ending on a cliffhanger.","فكرة واحدة تصبح موسماً من حلقات عمودية قصيرة — يكتبها الذكاء، وكل سطر لك أن تغيّره، وكل حلقة تنتهي بتشويق.")+'</p><div class="two dtwo346">'+form+out+"</div></div>"};
+document.addEventListener("input",e=>{const t=e.target;if(!t||!t.dataset)return;const d=DR346();
+  if(t.dataset.dr346idea){d.idea=t.value.slice(0,600);persist()}
+  else if(t.dataset.dr346s&&d.season){d.season[t.dataset.dr346s]=t.value;persist()}
+  else if(t.dataset.dr346f&&d.season){const[n,k]=t.dataset.dr346f.split(":"),ep=d.season.eps.find(x=>x.n===+n);if(ep&&["title","summary","hook","cliff"].includes(k)){ep[k]=t.value;persist()}}},true);
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act^="dr346-"]');if(!a)return;e.stopPropagation();const d=DR346(),act=a.dataset.act;
+  if(act==="dr346-write")write346();
+  else if(act==="dr346-cast"){const id=a.dataset.id,i=d.cast.indexOf(id);if(i>=0)d.cast.splice(i,1);else d.cast.push(id);persist();renderView()}
+  else if(act==="dr346-ep"){make346(+a.dataset.n);renderView()}
+  else if(act==="dr346-all")season346();
+  else if(act==="dr346-stop"){d.q=[];persist();renderView()}},true);
+(()=>{if(!TOOLS82.some(t=>t[1]==="drama346")){const k=TOOLS82.findIndex(t=>t[1]==="greet342");TOOLS82.splice(k>=0?k+1:TOOLS82.length,0,["video","drama346","drama346","Short drama","دراما قصيرة"])}
+  const vh=HUBS.find(h=>h[0]==="video");if(vh&&!vh[4].some(t=>t[0]==="drama346")){const k=vh[4].findIndex(t=>t[0]==="greet342");vh[4].splice(k>=0?k+1:vh[4].length,0,["drama346","Short drama","دراما قصيرة"])}
+  if(!ALLNAV.some(x=>x[0]==="drama346"))ALLNAV.push(["drama346","drama346","Short drama","دراما قصيرة"]);
+  TOOLDESC.drama346=["One idea becomes a season of short vertical episodes with cliffhangers.","فكرة واحدة تصبح موسماً من حلقات عمودية قصيرة بنهايات مشوّقة."];
+  if(typeof FEATURE_OF_VIEW!=="undefined")FEATURE_OF_VIEW.drama346="video";
+  if(!STUDIOS336.some(x=>x[0]==="drama346"))STUDIOS336.splice(1,0,["drama346","film social","One idea becomes a season of short vertical episodes.","فكرة واحدة تصبح موسماً من الحلقات العمودية القصيرة."]);
+  if(!DROPS336.some(x=>x[0]==="drama346"))DROPS336.unshift(["drama346",0,"Short drama","دراما قصيرة","One idea becomes a whole season — the AI writes it, you change any line, every episode ends on a cliffhanger.","فكرة واحدة تصبح موسماً كاملاً — يكتبه الذكاء وتغيّر أي سطر، وكل حلقة تنتهي بتشويق."])})();
+(()=>{const st=document.createElement("style");st.textContent=`
+.dtwo346{align-items:start}
+.dform346 textarea{width:100%}
+.dgen346{display:flex;flex-wrap:wrap;gap:6px}
+.dgen346 button{padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--text);font:inherit;font-size:13.5px;cursor:pointer}
+.dgen346 button[aria-checked=true],.dch346[aria-pressed=true]{border-color:var(--lime);background:color-mix(in srgb,var(--lime) 14%,var(--panel2))}
+.dcast346{display:flex;flex-wrap:wrap;gap:8px}
+.dch346{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--text);font:inherit;cursor:pointer;min-height:40px}
+[dir=rtl] .dch346{padding:4px 4px 4px 12px}
+.dch346 img,.dch346 i{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;background:var(--panel);font-style:normal;font-weight:700}
+.dch346 b{font-size:13px;font-weight:600}.dch346.add{padding-inline:12px}.dch346.add svg{width:16px;height:16px}
+.dform346 .grid2 .lbl{margin-top:12px}
+.dgo346{margin-top:16px}.dgo346 .btn{width:100%;justify-content:center}.dgo346 p{margin:6px 0 0;text-align:center}
+.dempty346{display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 16px;text-align:center;color:var(--mute)}.dempty346 svg{width:20px;height:20px}.dempty346 b{color:var(--text);font-size:16px}
+.dhead346{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.dhead346>div:first-child{flex:1 1 260px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.dst346t{font-size:16px;font-weight:700}
+.dall346{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:0 1 auto}
+.deps346{display:flex;flex-direction:column;gap:12px}
+.dep346{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.depm346{position:relative;border-radius:8px;overflow:hidden;background:#000;align-self:start;display:grid;place-items:center}
+.depm346 video,.depm346 .thumb{width:100%;height:100%;object-fit:contain;display:block;border-radius:0}
+.depm346.none{background:color-mix(in srgb,var(--lime) 7%,var(--panel));border:1px dashed var(--line)}
+.depn346{font-size:27px;font-weight:800;color:var(--lime-ink)}
+.depb346{display:flex;flex-direction:column;gap:6px;min-width:0}
+.deph346{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.deph346 b{font-size:14px}
+.dst346{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--panel);color:var(--mute)}
+.dst346.complete{color:#0b0d08;background:var(--lime)}.dst346.failed{color:#fff;background:#c0392b}
+.dfld346{display:flex;flex-direction:column;gap:2px;min-width:0}.dfld346 small{color:var(--mute);font-size:12px}.dfld346 textarea{width:100%;resize:vertical}
+.dep346 .grid2{gap:8px}.dep346 .row{gap:6px;flex-wrap:wrap;margin-top:2px}
+@media (max-width:560px){.dep346{grid-template-columns:84px minmax(0,1fr)}.dall346{align-items:stretch;width:100%}}
+`;document.head.appendChild(st)})();
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){
