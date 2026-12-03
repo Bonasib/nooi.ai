@@ -28,7 +28,12 @@ async def main():
                 r = await pg.evaluate("()=>{const v=e=>!!e&&e.getBoundingClientRect().width>0;const row=document.querySelector('.tnr279');return {d:v(document.querySelector('.drops336')),n:document.querySelector('.n336')?.textContent||'',s:v(document.querySelector('.tni279[data-tn279sec=studios336] .tnb279')),fit:!row||row.scrollWidth<=row.clientWidth+1}}")
                 tag = f"{lang} {W}"
                 if W < 1024:
-                    ok(not r["d"] and r["fit"], f"{tag}: a tablet bar has no New drops icon and nothing is cut {r}"); ok(not errs, f"{tag}: no page errors {errs}"); await ctx.close(); continue
+                    ok(not r["d"] and r["fit"], f"{tag}: a tablet bar has no New drops icon and nothing is cut {r}")
+                    await pg.evaluate("()=>document.querySelector('.more279 .tnm279')?.click()"); await pg.wait_for_timeout(300)
+                    await pg.evaluate("()=>document.querySelector('#tnp279 [data-studios336]')?.click()"); await pg.wait_for_timeout(300)
+                    st = await pg.evaluate("()=>({open:TN279.open,cards:document.querySelectorAll('#tnp279:not([hidden]) .stcard336').length,view:S.view})")
+                    ok(st["open"] == "studios336" and st["cards"] >= 10 and st["view"] == "home", f"{tag}: Studios inside More opens its own panel {st}")
+                    ok(not errs, f"{tag}: no page errors {errs}"); await ctx.close(); continue
                 ok(r["d"] and r["n"] == "6" and r["s"] and r["fit"], f"{tag}: New drops with 6 unseen, Studios in the bar, nothing cut {r}")
                 await pg.click(".drops336"); await pg.wait_for_timeout(300)
                 q = await pg.evaluate("()=>{const p=document.getElementById('pop336'),r=p&&p.getBoundingClientRect();return p&&{n:p.querySelectorAll('.dr336').length,inside:r.left>=0&&r.right<=innerWidth,count:!!document.querySelector('.n336'),seen:(S.drops336||[]).length}}")
@@ -37,7 +42,7 @@ async def main():
                 ok(await pg.evaluate("()=>!document.getElementById('pop336')"), f"{tag}: Esc closes the drops panel")
                 await pg.click(".drops336"); await pg.wait_for_timeout(200); await pg.click("#pop336 .dr336 >> nth=3"); await pg.wait_for_timeout(500)
                 ok(await pg.evaluate("()=>S.view==='motion'&&!document.getElementById('pop336')"), f"{tag}: a drop opens its tool")
-                await pg.evaluate("()=>{go('home')}"); await pg.wait_for_timeout(500)
+                await pg.evaluate("()=>{go('home')}"); await pg.wait_for_timeout(1500)   # (going Home scrolls the page to the top; the bar closes its panels on a scroll)
                 await pg.mouse.move(W // 2, 860); await pg.wait_for_timeout(300)   # (the pointer away from the bar: its hover open/close timers stay out of the checks)
                 await pg.evaluate("()=>document.querySelector('.tni279[data-tn279sec=studios336] .tnb279').click()"); await pg.wait_for_timeout(300)
                 st = await pg.evaluate("()=>({open:TN279.open,hidden:document.getElementById('tnp279')?.hidden})")
