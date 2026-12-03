@@ -328,3 +328,11 @@ echo "▶ v345: the home box like the reference (+ beside the words, quick chips
 echo "▶ v346: short drama — a season written by the AI, every line editable, the cast's faces kept, one episode after another (EN computer + AR phone)"; python3 tests/v346.py
 echo "▶ v347: moodboard — pictures, notes and colours on a board → a picture from the first four → a video from it (EN computer + AR phone)"; python3 tests/v347.py
 echo "▶ v348: AI avatars — Real · Bold · Extreme, make → trend → video, the full body from the portrait, Motion Control moves, The Gatos (EN computer + AR phone)"; python3 tests/v348.py
+echo "▶ v350: the whole-site audit — every page and Admin tab, every control and every option in its sheets: errors, page wider than the screen, things off the screen, broken pictures, undefined/NaN, nameless buttons (English computer, 1 of 3)"; AUDIT_DEV=en AUDIT_PART=1/3 python3 tests/v350_audit.py | tail -1
+echo "▶ v350: the whole-site audit (English computer, 2 of 3)"; AUDIT_DEV=en AUDIT_PART=2/3 python3 tests/v350_audit.py | tail -1
+echo "▶ v350: the whole-site audit (English computer, 3 of 3)"; AUDIT_DEV=en AUDIT_PART=3/3 python3 tests/v350_audit.py | tail -1
+echo "▶ v350: the whole-site audit (Arabic phone, 1 of 3)"; AUDIT_DEV=ar AUDIT_PART=1/3 python3 tests/v350_audit.py | tail -1
+echo "▶ v350: the whole-site audit (Arabic phone, 2 of 3)"; AUDIT_DEV=ar AUDIT_PART=2/3 python3 tests/v350_audit.py | tail -1
+echo "▶ v350: the whole-site audit (Arabic phone, 3 of 3)"; AUDIT_DEV=ar AUDIT_PART=3/3 python3 tests/v350_audit.py | tail -1
+echo "▶ v350: nooi Studio audit — every rail section, every tab, every button, the clip's settings, the top bar (English computer)"; AUDIT_DEV=en python3 tests/v350_studio.py | tail -1
+echo "▶ v350: nooi Studio audit (Arabic phone)"; AUDIT_DEV=ar python3 tests/v350_studio.py | tail -1
