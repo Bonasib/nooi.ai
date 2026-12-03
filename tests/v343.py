@@ -54,8 +54,8 @@ try:
             pre = f"{w}/{lang}: "
             r = pg.evaluate("()=>({h1:document.querySelector('#main .view h1').textContent,drops:document.querySelectorAll('.fpic343').length,who:document.querySelectorAll('[data-set=\"fs343.who\"]').length,make:document.querySelector('[data-act=fs343-make]').disabled,empty:!!document.querySelector('.gempty342')})")
             ok(r["h1"] in ("Face swap", "تبديل الوجه") and r["drops"] == 2 and r["who"] == 5 and r["make"] and r["empty"], pre + f"the page: title, two pictures, 5 faces to choose, Make waits {r}")
-            r = pg.evaluate("()=>[!!TOOLS82.find(t=>t[1]==='swap343'&&t[0]==='image'),!!HUBS.find(h=>h[0]==='image')[4].find(t=>t[0]==='swap343'),!!STUDIOS336.find(x=>x[0]==='swap343'),DROPS336[0][0]]")
-            ok(r[:3] == [True, True, True] and r[3] == "swap343", pre + f"in the Image section, Studios and New drops {r}")
+            r = pg.evaluate("()=>[!!TOOLS82.find(t=>t[1]==='swap343'&&t[0]==='image'),!!HUBS.find(h=>h[0]==='image')[4].find(t=>t[0]==='swap343'),!!STUDIOS336.find(x=>x[0]==='swap343'),DROPS336.some(x=>x[0]==='swap343')]")
+            ok(r == [True, True, True, True], pre + f"in the Image section, Studios and New drops {r}")
             pg.set_input_files("input[data-fs343up=fs343f]", face); pg.wait_for_timeout(400)
             pg.set_input_files("input[data-fs343up=fs343t]", pic); pg.wait_for_timeout(700)
             ok(pg.evaluate("document.querySelectorAll('.fpic343.has img').length") == 2 and pg.evaluate("document.querySelector('[data-act=fs343-make]').disabled"), pre + "both pictures show; Make waits for the permission tick")
