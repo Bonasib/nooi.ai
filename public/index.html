@@ -27631,6 +27631,106 @@ toolGrid=(o=>function(keys){let h=o.apply(this,arguments);return h.replace(/<but
 `;document.head.appendChild(st)})();
 if(!DROPS336.some(d=>d[2]==="Film setup, palettes & camera moves"))DROPS336.unshift(["video",0,"Film setup, palettes & camera moves","إعداد الفيلم ولوحات الألوان وحركات الكاميرا","Genre and tempo, 12 colour palettes or your own, up to three camera moves in order.","النوع والإيقاع، 12 لوحة ألوان أو ألوانك، وحتى ثلاث حركات كاميرا بالترتيب."]);
 
+/* ================= v339: @ LOCATIONS & PROPS — your own places and things in any prompt ================= */
+// Like @ characters (v87), but for places and things: a location (your café, a beach, a room) or a prop (your product, a car, a
+// bottle) is saved once with a picture, a name and an optional line about it. Type @ in any prompt (Home, Video, Images) or open
+// the Characters chip → Locations / Props and tap one. A job that names @Name carries that picture:
+//  · a picture: the picture goes as a reference (after the faces) with "Name is reference picture N — keep it exactly".
+//  · a video on an engine that takes pictures (nooi Auto, Seedance, Kling 4.0): a # reference picture (v130).
+//  · a video on an engine that starts from one picture: read into the words on the server (v178), like the # pictures.
+ICONS.pin339='<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>';
+ICONS.prop339='<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>';
+const EL339_MAX=24,EKIND339={loc:["Location","مكان","Locations","الأماكن","the place"],prop:["Prop","غرض","Props","الأغراض","the object"]};
+const els339=()=>(Array.isArray(S.el339)?S.el339:(S.el339=[]));
+const elById339=id=>els339().find(e=>e.id===id);
+const elTag339=e=>{let t=String(e.name||"").trim().replace(/[^\p{L}\p{N}_]+/gu,"_").replace(/^_+|_+$/g,"").slice(0,20);return t||("el"+e.id.slice(-4))};
+function elsIn339(text){const t=String(text||""),out=[];for(const e of els339()){const n=String(e.name||"").trim();if(n.length<2||!e.url)continue;
+  if(new RegExp("(^|[^\\p{L}\\p{N}_])@"+reEsc87(n)+"(?=$|[^\\p{L}\\p{N}_])","iu").test(t)&&!out.includes(e))out.push(e)}return out.slice(0,4)}
+const elSwap339=(t,e,to)=>String(t||"").replace(new RegExp("@("+reEsc87(String(e.name).trim())+")(?![\\p{L}\\p{N}_])","giu"),to);
+const elSlot339=e=>({type:"image",remote:e.url,url:e.url,name:"el-"+e.id+".jpg"});
+const elWhat339=e=>EKIND339[e.k]?EKIND339[e.k][4]:"the object";
+// a picture made small enough to keep (512 px, JPEG)
+function elShrink339(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=Math.min(1,512/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*s)),h=Math.max(1,Math.round(im.height*s)),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);URL.revokeObjectURL(u);c.toBlob(b=>b?ok({blob:b,data:c.toDataURL("image/jpeg",.82)}):no(new Error("picture")),"image/jpeg",.86)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("picture"))};im.src=u})}
+// ---- jobs that name @location / @prop
+addJob=(o=>function(j){if(!j||!["image","video"].includes(j.kind)||(j.meta&&(j.meta.el339||j.meta.ugc||j.meta.face87||j.meta.sketch||j.meta.showcase||j.meta.nw)))return o(j);
+  const es=elsIn339(j.prompt);if(!es.length)return o(j);
+  const desc=e=>e.d?" ("+String(e.d).trim().slice(0,160)+")":"";
+  if(j.kind==="image"){
+    const nf=(typeof charsIn87==="function"?charsIn87(j.prompt).length:0),used=["iRef","iRef2","iRef3","iRef4"].filter(k=>M[k]).length;
+    const room=Math.max(0,4-used-nf),take=es.slice(0,room),free=["iRef4","iRef3","iRef2","iRef"].filter(k=>!M[k]).slice(0,take.length),map={};
+    let p=String(j.prompt);const lines=[];
+    take.forEach((e,i)=>{const s=free[i];map[s]=elSlot339(e);p=elSwap339(p,e,"$1");lines.push(e.name+" is reference picture "+(["iRef","iRef2","iRef3","iRef4"].indexOf(s)+1)+": keep "+elWhat339(e)+" exactly as in that picture"+desc(e)+".")});
+    es.slice(take.length).forEach(e=>{p=elSwap339(p,e,"$1")});
+    j=Object.assign({},j,{prompt:p+(lines.length?"\n"+lines.join(" "):""),meta:Object.assign({},j.meta,{el339:es.map(e=>({id:e.id,k:e.k,name:e.name}))})});
+    if(take.length&&(!IMG_MODELS[j.model]||["auto","dotimg","sdxl","flux","zimage"].includes(j.model))&&typeof FACE87==="function")j.model=FACE87();
+    return withSlots87(map,()=>o(j))}
+  // video
+  const free=REF130.filter(s=>!M[s]&&!(REFGO130||[]).some(r=>r.slot===s)&&!(READ178||[]).some(r=>r.slot===s)),take=es.slice(0,free.length),map={},mine=[],tags=new Set(((REFGO130||READ178||[])).map(r=>r.tag));
+  let p=String(j.prompt);const lines=[];
+  take.forEach((e,i)=>{let t=elTag339(e),n=2;while(tags.has(t))t=elTag339(e).slice(0,18)+"_"+(n++);tags.add(t);map[free[i]]=elSlot339(e);mine.push({slot:free[i],tag:t});p=elSwap339(p,e,"#"+t);lines.push("#"+t+" is "+elWhat339(e)+" "+e.name+": keep it exactly as in its picture"+desc(e)+".")});
+  es.slice(take.length).forEach(e=>{p=elSwap339(p,e,"$1")});
+  const asRef=REFOK130.includes(j.model)||!frame177(j.model),meta=Object.assign({},j.meta,{el339:es.map(e=>({id:e.id,k:e.k,name:e.name}))});
+  j=Object.assign({},j,{prompt:p+(lines.length?"\n"+lines.join(" "):""),meta});
+  const kR=REFGO130,kD=READ178;
+  if(asRef){if(REFGO130)REFGO130=REFGO130.concat(mine);else meta.refs130=(Array.isArray(meta.refs130)?meta.refs130:[]).concat(mine)}
+  else{if(READ178)READ178=READ178.concat(mine);else meta.read178=(Array.isArray(meta.read178)?meta.read178:[]).concat(mine)}
+  try{return withSlots87(map,()=>o(j))}finally{REFGO130=kR;READ178=kD}})(addJob);
+// ---- the @ list: your characters, then your locations and props
+at87Show=(o=>function(ta,at,q){const ql=String(q||"").toLowerCase(),cs=(S.chars||[]).filter(c=>String(c.name||"").toLowerCase().includes(ql)),es=els339().filter(e=>e.url&&String(e.name||"").toLowerCase().includes(ql));
+  if(!es.length)return o.apply(this,arguments);
+  const list=cs.concat(es).slice(0,24);AT87.ta=ta;AT87.at=at;AT87.list=list;AT87.i=Math.max(0,Math.min(AT87.i,list.length-1));
+  if(!AT87.el){AT87.el=document.createElement("div");AT87.el.className="at87";AT87.el.setAttribute("role","listbox");document.body.appendChild(AT87.el)}
+  const el=AT87.el;el.classList.add("row158");el.setAttribute("aria-orientation","horizontal");el.setAttribute("aria-label",L("Your characters, places and things","شخصياتك وأماكنك وأغراضك"));
+  el.innerHTML=list.map((c,i)=>{const isE=!!c.k,u=isE?c.url:avatar106(c);return'<button type="button" role="option" aria-selected="'+(i===AT87.i)+'" data-i="'+i+'"'+(isE?' class="e339"':"")+'><span class="ph">'+(u?'<img src="'+esc(u)+'" alt="">':'<span class="sil87">'+SIL87+"</span>")+'</span><b dir="auto">'+esc(c.name)+"</b>"+(isE?'<small>'+esc(L(EKIND339[c.k][0],EKIND339[c.k][1]))+"</small>":"")+"</button>"}).join("");
+  pos156();const on=el.querySelector('[aria-selected="true"]');if(on){const a=on.getBoundingClientRect(),b=el.getBoundingClientRect();if(a.left<b.left||a.right>b.right)el.scrollLeft+=(a.left+a.width/2)-(b.left+b.width/2)}})(at87Show);
+// (the v87 listener closes the list when there are no characters — this one opens it for places and things)
+document.addEventListener("input",e=>{const ta=e.target;if(!ta||!PROMPTS87.includes(ta.id)||(S.chars||[]).length||!els339().length)return;
+  const v=ta.value.slice(0,ta.selectionStart==null?ta.value.length:ta.selectionStart),m=/(^|\s)@([^\s@]{0,20})$/u.exec(v);if(m)at87Show(ta,v.length-m[2].length-1,m[2])},true);
+// ---- the Characters sheet: Characters · Locations · Props
+const EL339={tab:"chars",pend:null};
+function elGrid339(forId,k){const L0=els339().filter(e=>e.k===k);return L0.length?'<div class="chpicks87 el339g">'+L0.map(e=>'<div class="el339t"><button class="chpick87" data-act="el339-put" data-for="'+esc(forId||"")+'" data-id="'+e.id+'"><span class="ph sq339">'+(e.url?'<img src="'+esc(e.url)+'" alt="">':ic(k==="loc"?"pin339":"prop339"))+'</span><b dir="auto">'+esc(e.name)+"</b>"+(e.d?'<small dir="auto">'+esc(String(e.d).slice(0,40))+"</small>":"")+'</button><button class="x339" data-act="el339-del" data-id="'+e.id+'" aria-label="'+esc(L("Delete","حذف"))+'">'+ic("x")+"</button></div>").join("")+"</div>":'<p class="small mute">'+esc(k==="loc"?L("No places yet — add your café, a beach, a room…","لا أماكن بعد — أضف مقهاك أو شاطئاً أو غرفة…"):L("No things yet — add your product, a car, a bottle…","لا أغراض بعد — أضف منتجك أو سيارة أو زجاجة…"))+"</p>"}
+function elForm339(k){const P=EL339.pend;return'<div class="elf339"><b class="small">'+esc(k==="loc"?L("Add a place","أضف مكاناً"):L("Add a thing","أضف غرضاً"))+'</b><div class="elfr339"><label class="elpic339">'+(P?'<img src="'+esc(P.data)+'" alt="">':ic("image")+"<span>"+esc(L("Picture","صورة"))+"</span>")+'<input type="file" accept="image/*" data-el339file hidden></label><div class="elfc339"><input id="el339n" maxlength="40" dir="auto" placeholder="'+esc(k==="loc"?L("Name — e.g. Rooftop Café","الاسم — مثلاً مقهى السطح"):L("Name — e.g. Blue Bottle","الاسم — مثلاً الزجاجة الزرقاء"))+'" value="'+esc(P&&P.name||"")+'"><input id="el339d" maxlength="160" dir="auto" placeholder="'+esc(L("What it is (optional)","ما هو (اختياري)"))+'"></div></div><button class="btn sm primary" data-act="el339-add" data-k="'+k+'"'+(P?"":" disabled")+">"+ic("plus")+esc(L("Save","احفظ"))+"</button></div>"}
+sheet87=function(forId){const t=EL339.tab,tabs=[["chars",L("Characters","الشخصيات"),"char"],["loc",L("Locations","الأماكن"),"pin339"],["prop",L("Props","الأغراض"),"prop339"]];
+  let body;if(t==="chars"){const list=(S.chars||[]).map(c=>{const u=avatar106(c);return'<button class="chpick87" data-act="ch87-put" data-for="'+forId+'" data-id="'+c.id+'"><span class="ph">'+(u?'<img src="'+esc(u)+'" alt="">':'<span class="sil87">'+SIL87+"</span>")+"</span><b>"+esc(c.name)+"</b>"+(u?"":'<small>'+esc(L("gets a real face first","يُصنع وجهه أولاً"))+"</small>")+"</button>"}).join("");
+    body='<p class="small mute el339p">'+esc(L("Tap one to put it in your prompt as @name — the same real face is used in the picture, the video or the 3D world.","اضغط واحدة لتضعها في وصفك بصيغة @الاسم — يُستخدم الوجه الحقيقي نفسه في الصورة أو الفيديو أو العالم ثلاثي الأبعاد."))+"</p>"+(list?'<div class="chpicks87">'+list+"</div>":'<p class="small">'+esc(L("You have no characters yet.","ليس لديك شخصيات بعد."))+"</p>")+'<div class="row" style="margin-top:14px"><button class="btn sm" data-go="chars" data-act="close-sheet">'+ic("plus")+esc(L("Create a character","أنشئ شخصية"))+"</button></div>"}
+  else body='<p class="small mute el339p">'+esc(t==="loc"?L("Your places. Tap one to put it in your prompt as @name — its picture goes with the job, so the place looks the same in every shot.","أماكنك. اضغط واحداً لتضعه في وصفك بصيغة @الاسم — تذهب صورته مع العمل فيبدو المكان نفسه في كل لقطة."):L("Your things. Tap one to put it in your prompt as @name — its picture goes with the job, so your product looks exactly like it.","أغراضك. اضغط واحداً لتضعه في وصفك بصيغة @الاسم — تذهب صورته مع العمل فيبدو منتجك مطابقاً له."))+"</p>"+elGrid339(forId,t)+elForm339(t);
+  hfSheet(L("Your elements","عناصرك"),'<div class="seg el339tabs" role="tablist">'+tabs.map(x=>'<button role="tab" data-act="el339-tab" data-v="'+x[0]+'" data-for="'+esc(forId||"")+'" aria-pressed="'+(t===x[0])+'" aria-selected="'+(t===x[0])+'">'+ic(x[2])+esc(x[1])+(x[0]!=="chars"&&els339().filter(e=>e.k===x[0]).length?' <span class="mono">'+els339().filter(e=>e.k===x[0]).length+"</span>":"")+"</button>").join("")+'</div><div class="el339b" data-for="'+esc(forId||"")+'">'+body+"</div>")};
+const elRe339=forId=>{const n=document.getElementById("el339n"),d=document.getElementById("el339d"),keep=[n&&n.value,d&&d.value];sheet87(forId);const n2=document.getElementById("el339n"),d2=document.getElementById("el339d");if(n2&&keep[0]!=null)n2.value=keep[0];if(d2&&keep[1]!=null)d2.value=keep[1]};
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act^="el339-"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();const act=a.dataset.act,fid=a.dataset.for||((a.closest(".el339b")||{}).dataset||{}).for||"";
+  if(act==="el339-tab"){EL339.tab=a.dataset.v;EL339.pend=null;sheet87(fid);return}
+  if(act==="el339-put"){const el=elById339(a.dataset.id),ta=fid&&document.getElementById(fid);if(!ta){toast(L("Type @"+(el?el.name:"")+" in any prompt to use it.","اكتب @"+(el?el.name:"")+" في أي وصف لتستخدمه."),{type:"info"});return}$("#modalRoot").innerHTML="";put87(ta,el);return}
+  if(act==="el339-del"){const L0=els339(),i=L0.findIndex(x=>x.id===a.dataset.id);if(i<0)return;const gone=L0.splice(i,1)[0];persist();sheet87(fid);
+    toast(L("Deleted "+gone.name,"حُذف "+gone.name),{type:"ok",action:L("Undo","تراجع"),onAction:()=>{els339().splice(Math.min(i,els339().length),0,gone);persist();if(document.querySelector(".el339b"))sheet87(fid)}});return}
+  if(act==="el339-add"){const P=EL339.pend,k=a.dataset.k,n=(document.getElementById("el339n")||{}).value||"",d=(document.getElementById("el339d")||{}).value||"",name=n.trim();
+    if(!P){toast(L("Add a picture first.","أضف صورة أولاً."),{type:"warn"});return}
+    if(name.length<2){toast(L("Give it a name (2 letters or more).","أعطه اسماً (حرفان أو أكثر)."),{type:"warn"});return}
+    const low=name.toLowerCase();if(els339().some(x=>String(x.name).toLowerCase()===low)||(S.chars||[]).some(c=>String(c.name||"").toLowerCase()===low)){toast(L("You already have something called "+name+" — pick another name.","لديك شيء باسم "+name+" — اختر اسماً آخر."),{type:"warn"});return}
+    if(els339().length>=EL339_MAX){toast(L("You can keep up to "+EL339_MAX+" places and things — delete one first.","يمكنك حفظ حتى "+EL339_MAX+" مكاناً وغرضاً — احذف واحداً أولاً."),{type:"warn"});return}
+    const it={id:uid(),k,name,d:d.trim(),url:P.data,at:Date.now()};els339().push(it);EL339.pend=null;persist();sheet87(fid);toast(L("Saved — type @"+name+" in any prompt.","حُفظ — اكتب @"+name+" في أي وصف."),{type:"ok"});
+    if(API.mode==="server"&&P.blob){API.upload(P.blob,"el-"+it.id+".jpg").then(r=>{if(r&&r.url){it.url=r.url;persist()}}).catch(()=>{})}}},true);
+document.addEventListener("change",async e=>{const inp=e.target;if(!inp||!inp.matches||!inp.matches("input[data-el339file]"))return;const f=inp.files&&inp.files[0];if(!f)return;
+  try{const r=await elShrink339(f),nm=f.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim().slice(0,40);const cur=(document.getElementById("el339n")||{}).value;EL339.pend={blob:r.blob,data:r.data,name:cur||nm};
+    const b=document.querySelector(".el339b");elRe339(b?b.dataset.for:"");const n=document.getElementById("el339n");if(n&&!cur)n.value=EL339.pend.name}catch(err){toast(L("That picture couldn't be read.","تعذّرت قراءة تلك الصورة."),{type:"warn"})}},true);
+// the Characters chip says it holds places and things too
+chip87=(o=>function(forId){const h=o(forId),n=els339().length;return n?h.replace('<b class="mono">@</b>','<b class="mono">@</b><i class="n339">+'+n+"</i>"):h})(chip87);
+// the Characters page: a door to your places and things
+VIEWS.chars=(o=>function(){const h=o.apply(this,arguments);if(typeof h!=="string")return h;const n=els339().length;
+  const box='<div class="panel el339door"><div><b>'+esc(L("Places & things","الأماكن والأغراض"))+'</b><p class="small mute">'+esc(L("Save a place or a thing once with its picture, then type @name in any prompt — it looks the same in every picture and video.","احفظ مكاناً أو غرضاً مرة واحدة بصورته، ثم اكتب @الاسم في أي وصف — يبدو نفسه في كل صورة وفيديو."))+'</p></div><div class="row"><button class="btn sm" data-act="el339-open" data-v="loc">'+ic("pin339")+esc(L("Locations","الأماكن"))+'</button><button class="btn sm" data-act="el339-open" data-v="prop">'+ic("prop339")+esc(L("Props","الأغراض"))+"</button>"+(n?'<span class="small mute">'+n+" "+esc(L("saved","محفوظ"))+"</span>":"")+"</div></div>";
+  const i=h.lastIndexOf("</div>");return i>0?h.slice(0,i)+box+h.slice(i):h+box})(VIEWS.chars);
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="el339-open"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();EL339.tab=a.dataset.v;EL339.pend=null;sheet87("")},true);
+(()=>{const st=document.createElement("style");st.textContent=`
+.el339tabs{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 12px}.el339tabs button{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;word-break:keep-all}.el339tabs svg{width:16px;height:16px}
+.el339p{margin:0 0 12px}.el339t{position:relative}.el339t .chpick87{width:100%}.el339t small{color:var(--mute);font-size:11px;line-height:1.3;text-align:center}
+.ph.sq339{border-radius:12px!important}.at87 .e339 .ph{border-radius:12px}.at87 .e339 small{display:block;font-size:10.5px;color:var(--mute)}
+.x339{position:absolute;top:4px;inset-inline-end:4px;width:24px;height:24px;min-height:0!important;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--text);display:grid;place-items:center;cursor:pointer}.x339 svg{width:14px;height:14px}
+.elf339{margin-top:14px;padding:12px;border:1px dashed var(--line2);border-radius:12px;display:grid;gap:10px}.elfr339{display:flex;gap:10px;align-items:stretch}
+.elpic339{flex:none;width:84px;height:84px;border-radius:12px;border:1px solid var(--line2);background:var(--panel2);display:grid;place-items:center;align-content:center;gap:4px;cursor:pointer;overflow:hidden;font-size:12px;color:var(--mute)}.elpic339 img{width:100%;height:100%;object-fit:cover}.elpic339 svg{width:20px;height:20px}
+.elfc339{flex:1;min-width:0;display:grid;gap:8px;align-content:start}.elfc339 input{width:100%}
+.chpick87 .ph::before,.chpick87 .ph::after,.at87 .ph::before,.at87 .ph::after{content:none!important;display:none!important}
+.n339{font-style:normal;font-size:10.5px;margin-inline-start:2px;color:var(--mute)}
+.el339door{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:16px}.el339door p{margin:4px 0 0;max-width:56ch}.el339door .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.el339door svg{width:16px;height:16px}
+`;document.head.appendChild(st)})();
+
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){
