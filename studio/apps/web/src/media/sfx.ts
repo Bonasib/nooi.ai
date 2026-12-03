@@ -51,6 +51,16 @@ export const SFX: { id: string; en: string; ar: string; sec: number; make: Make 
     for (let k = 0; k < 16; k++) g.gain.linearRampToValueAtTime(0.08 + Math.random() * 0.3, (k + 1) * 0.12); g.gain.linearRampToValueAtTime(0, 2); n.connect(f).connect(g).connect(out); n.start(); } },
   { id: "roomtone", en: "Room tone", ar: "هدوء الغرفة", sec: 4, make: (c, out) => { const n = noise(c, 4), f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 600; const g = env(c, [[0, 0], [0.4, 0.12], [3.6, 0.12], [4, 0]]); n.connect(f).connect(g).connect(out); n.start(); } },
   { id: "subdrop", en: "Sub drop", ar: "ضربة عميقة", sec: 1.6, make: (c, out) => { const g = env(c, [[0, 1], [1.5, 0.001]], "exp"); g.connect(out); tone(c, "sine", [[0, 90], [1.2, 28]], g, 0, 1.6); } },
+  // (v331) cinematic beds and hits: wind high in the sky (gusts, a hiss on top), a deep brass hit, a reversed swell into a cut
+  { id: "wind", en: "Wind in the sky", ar: "رياح في السماء", sec: 6, make: (c, out) => { const n = noise(c, 6), f = c.createBiquadFilter(); f.type = "lowpass"; f.Q.value = 0.8; f.frequency.setValueAtTime(380, 0);
+      for (let t = 0.6; t < 6; t += 0.9 + Math.random() * 0.7) f.frequency.linearRampToValueAtTime(320 + Math.random() * 900, t);
+      const g = c.createGain(); g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(0.55, 0.8); for (let t = 1.2; t < 5.2; t += 0.8) g.gain.linearRampToValueAtTime(0.32 + Math.random() * 0.3, t); g.gain.linearRampToValueAtTime(0, 6);
+      n.connect(f).connect(g).connect(out); n.start(); const h = noise(c, 6), hf = c.createBiquadFilter(); hf.type = "bandpass"; hf.frequency.value = 4200; hf.Q.value = 0.7; const hg = env(c, [[0, 0], [1, 0.05], [5, 0.06], [6, 0]]); h.connect(hf).connect(hg).connect(out); h.start(); } },
+  { id: "braam", en: "Cinematic hit", ar: "ضربة سينمائية", sec: 3, make: (c, out) => { const g = env(c, [[0, 0.0001], [0.06, 0.7], [2.9, 0.001]], "exp"), lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(2400, 0); lp.frequency.exponentialRampToValueAtTime(260, 2.6); g.connect(lp).connect(out);
+      for (const [fr, w] of [[55, "sawtooth"], [55.6, "sawtooth"], [110.3, "square"], [82.4, "sawtooth"]] as [number, OscillatorType][]) tone(c, w, [[0, fr]], g, 0, 3);
+      const sg = env(c, [[0, 0.9], [1.6, 0.001]], "exp"); sg.connect(out); tone(c, "sine", [[0, 60], [1.2, 34]], sg, 0, 1.8); } },
+  { id: "swell", en: "Reverse swell", ar: "تصاعد معكوس", sec: 1.6, make: (c, out) => { const n = noise(c, 1.6), f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.setValueAtTime(1500, 0); f.frequency.exponentialRampToValueAtTime(5000, 1.55);
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, 0); g.gain.exponentialRampToValueAtTime(0.7, 1.55); g.gain.linearRampToValueAtTime(0, 1.6); n.connect(f).connect(g).connect(out); n.start(); } },
 ];
 export async function sfxBuffer(id: string): Promise<AudioBuffer | null> {
   const s = SFX.find((x) => x.id === id); if (!s) return null;

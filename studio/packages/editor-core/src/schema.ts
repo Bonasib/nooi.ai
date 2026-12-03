@@ -111,6 +111,11 @@ export interface TextStyle {
   extrude?: { color: string; depth: number } | null;     // depth: a share of the letter height
   glow?: { color: string; blur: number } | null;         // blur: a share of the picture height
   outline2?: { color: string; width: number } | null;
+  // (v332) words written between *stars* drawn in this colour (the stars aren't shown); unset = stars are ordinary letters
+  accent?: string | null;
+  // (v332) where the clip's place is: the middle of the text (default), or its start / end edge (left / right, mirrored in Arabic) —
+  // so a title can sit by its edge, like a label next to a picture, whatever its length
+  anchor?: "start" | "end" | null;
 }
 export interface TextAnim { type: string; dur: number }
 // motion: a nooi Motion graphic drawn frame by frame from its template and props (the clip's text is then its name)

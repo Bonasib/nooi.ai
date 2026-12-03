@@ -63,7 +63,8 @@ const isAr = (...s: unknown[]) => AR.test(s.map(String).join(" "));
 
 export const PROMO: Template[] = [
   { id: "pr-prompt", en: "AI prompt that types itself", ar: "مربع ذكاء اصطناعي يكتب نفسه", group: "promo", dur: 5,
-    fields: [T("text", "text", "What is typed", "ما يُكتب", ["Make a dynamic short ad for my product", "اصنع إعلاناً قصيراً حيوياً لمنتجي"]), T("label", "text", "Above the box", "فوق المربع", ["What are we creating?", "ماذا سنصنع اليوم؟"]), BG({ def: "#c1ff72" }), BGF()],
+    fields: [T("text", "text", "What is typed", "ما يُكتب", ["Make a dynamic short ad for my product", "اصنع إعلاناً قصيراً حيوياً لمنتجي"]), T("label", "text", "Above the box", "فوق المربع", ["What are we creating?", "ماذا سنصنع اليوم؟"]),
+      T("chip", "text", "Picker under the words (engine, agent…)", "قائمة تحت الكلمات (محرك، وكيل…)", ["", ""]), BG({ def: "#c1ff72" }), BGF()],
     draw(m) {
       glow(m); const x = m.ctx, u = m.u, W = m.W, H = m.H, a = String(m.p.accent), s = String(m.p.text || ""), rtl = isAr(s), k0 = sp(m, 0, { damping: 13, stiffness: 140 });
       const bw = Math.min(W * 0.86, u * 1.25), bh = u * 0.32, X = (W - bw) / 2, Y = H * 0.5 - bh / 2, typeEnd = 0.5 + s.length / 22, clickT = typeEnd + 0.9, press = cl(1 - Math.abs(m.t - clickT) / 0.12);
@@ -78,6 +79,8 @@ export const PROMO: Template[] = [
       if (m.t < clickT) { x.strokeStyle = "#111"; x.lineWidth = u * 0.007; x.lineCap = "round"; x.beginPath(); x.moveTo(sx, sy + u * 0.018); x.lineTo(sx, sy - u * 0.018); x.moveTo(sx - u * 0.014, sy - u * 0.004); x.lineTo(sx, sy - u * 0.018); x.lineTo(sx + u * 0.014, sy - u * 0.004); x.stroke(); }
       else spinner(m, sx, sy, u * 0.016, "#111");
       x.fillStyle = sub(m); x.font = `600 ${u * 0.03}px ${FAM}`; x.textAlign = rtl ? "right" : "left"; x.fillText("+", rtl ? X + bw - u * 0.05 : X + u * 0.05, sy + u * 0.01);
+      // (v332) a picker next to the + (the engine or agent the prompt goes to), with its arrow
+      if (m.p.chip) { const cx0 = rtl ? X + bw - u * 0.1 : X + u * 0.1, r = text(m, String(m.p.chip) + "  ▾", cx0, sy, { px: u * 0.03, weight: 700, color: sub(m), align: rtl ? "right" : "left", maxW: bw * 0.5 }); void r; }
       ripple(m, sx, sy, (m.t - clickT) / 0.6, a);
       const cp = glide((m.t - typeEnd) / 0.85, [rtl ? W * 0.1 : W * 0.92, H * 0.95], [sx + u * 0.012, sy + u * 0.012]); if (m.t > typeEnd - 0.2) pointer(m, cp[0], cp[1], press);
       x.restore();

@@ -134,7 +134,10 @@ export function applyMotion(id: string, clipId?: string) {
 export function pictureBox(p: Project, c: Clip, local = 0): { cx: number; cy: number; w: number; h: number } {
   const x = C.propAt(c, "x", local), y = C.propAt(c, "y", local), s = C.propAt(c, "scale", local);
   if (c.type === "text" && c.motion) return { cx: 0.5 + x, cy: 0.5 + y, w: s, h: s };   // (v227) a motion graphic is drawn on the whole frame
-  if (c.type === "text") { const n = Math.max(1, ...c.text.split("\n").map((l) => l.length)), lines = c.text.split("\n").length; return { cx: 0.5 + x, cy: 0.5 + y, w: Math.min(1, c.style.size * 0.55 * n * (p.height / p.width)) * s, h: Math.min(1, c.style.size * 1.3 * lines) * s }; }
+  if (c.type === "text") { const n = Math.max(1, ...c.text.replace(c.style.accent ? /\*/g : /$^/, "").split("\n").map((l) => l.length)), lines = c.text.split("\n").length, w = Math.min(1, c.style.size * 0.55 * n * (p.height / p.width)) * s;
+    // (v332) a text anchored by its start / end edge has its middle half a width away from its place (mirrored for Arabic)
+    const an = c.style.anchor, sh = an === "start" || an === "end" ? ((an === "start") !== /[\u0590-\u08ff]/.test(c.text) ? 1 : -1) * w / 2 : 0;
+    return { cx: 0.5 + x + sh, cy: 0.5 + y, w, h: Math.min(1, c.style.size * 1.3 * lines) * s }; }
   const a = p.assets[c.asset]; const aw = a?.w || p.width, ah = a?.h || p.height, cr = c.transform.crop;
   const cw = aw * Math.max(0.05, 1 - cr[0] - cr[2]), ch = ah * Math.max(0.05, 1 - cr[1] - cr[3]), k = Math.min(p.width / cw, p.height / ch);
   return { cx: 0.5 + x, cy: 0.5 + y, w: ((cw * k) / p.width) * s, h: ((ch * k) / p.height) * s };

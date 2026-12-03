@@ -150,7 +150,11 @@
   "animDur": "Length",
   "effects": "Text effects",
   "fontsHint2": "{{n}} fonts for Arabic, English, Spanish, French, Russian, Japanese, Korean, Chinese, Hindi, Hebrew and Thai — in each title's settings (Font), each shown in its own letters.",
-  "spacing": "Letter spacing"
+  "spacing": "Letter spacing",
+  "accent": "Accent words",
+  "accentColor": "Accent colour",
+  "accentHint": "Write *words* between stars to colour them",
+  "anchor": "Place by"
  },
  "cap": {
   "hint": "Write one caption per line (or bring an .srt / .vtt file). Each line becomes a caption from the playhead.",
@@ -580,6 +584,15 @@
   "reviewHint": "Share a link where others watch and leave notes at exact moments — coming soon."
  },
  "mate": {
+  "cine331": "Cinematic camera moves: {{moves}}",
+  "cmDrone": "drone from the sky",
+  "cmZoom": "zoom shots",
+  "cmOrbit": "orbit shots",
+  "cmAll": "a move on every shot",
+  "cmTrans": "cinematic transitions",
+  "real331": "Real sounds for each shot",
+  "realAi": "{{n}} real sounds made by the AI engine",
+  "realOwn": "The AI engine can't make sounds right now — {{n}} of nooi's own sounds used",
   "title": "nooi agents",
   "hint": "Type what you want done — the agents turn it into steps and do them. Several steps in one line work too: “split here, then add rain and a warm look”.",
   "placeholder": "e.g. cut the pauses, make it vertical, add rain, title “Hello”",

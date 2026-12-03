@@ -6,6 +6,7 @@ import * as A from "./actions";
 import { editor, playerRef, toast, ui } from "./state";
 import { decodeSound, fileOf, importFiles, monoOf } from "./media/library";
 import { SFX, sfxFile } from "./media/sfx";
+import { api } from "./api";
 import { templateOf } from "./motion/templates";
 import { placesIn318 } from "./motion/maps318";
 
@@ -82,6 +83,7 @@ export function understandAll(text: string, t: T): { cards: Card[]; missed: stri
   VOX318 = { track: /\btrack|tracking|follows? the (?:subject|person)|تتب[عّ]|يتب[عّ]|تعق[بّ]/i.test(text), which: null, subj: null,   // (v318)
     border: BORDER318.test(text), shadow: SHADOW318.test(text), parallax: PARA318.test(text), sounds: SOUNDS318.test(text) };
   CLAIM318.clear();
+  { const b = text.replace(/["“«][^"”»]*["”»]/g, " "); WANT331 = { drone: DRONE331.test(b), orbit: ORBIT331.test(b), zoom: ZOOM331.test(b), trans: TRANS331.test(b) || CINE331.test(b), look: CINE331.test(b), done: false, sounds: false }; }
   THEME320 = /\bdark\b|night mode|داكن|ليلي/i.test(text) ? "dark" : /\blight (?:background|theme|mode)\b|bright background|خلفية فاتحة|فاتح/i.test(text) ? "light" : null;
   // (v319) a vertical video from wide footage fills the frame (the person kept in the picture) — unless blurred bars were asked for
   FIT319 = /\bvertical\b|portrait|9[:/]16|\breels?\b|tiktok|\bshorts?\b|\bhorizontal\b|landscape|16[:/]9|\bsquare\b|1[:/]1|عمودي|طولي|ريلز|تيك ?توك|شورتس|أفقي|افقي|مربع/i.test(text) && !/blurr?(?:ed|y)? background|black bars|fill the frame|خلفية ضبابية|خلفية مموهة|الأشرطة السوداء|الاشرطة السوداء|املأ الإطار|املأ الاطار/i.test(text);
@@ -629,9 +631,71 @@ function byName(s: string, list: { id: string; en: string; ar: string }[]): { id
   return best;
 }
 const PROMO_RE320 = /product promo|app promo|saas (?:promo|video)|launch video|promo for my (?:app|product|website|site)|إعلان (?:تطبيق|منتج رقمي|منصة|موقع)|فيديو إطلاق|فيديو تعريفي (?:لل)?(?:تطبيق|منصة)/i;
+
+// (v331) a cinematic edit from one sentence: "a drone shot from the sky, zoom shots and orbit shots with transitions, make it cinematic".
+// Each shot gets its own camera move (the first comes down from the sky, the last pulls back to reveal, the rest take the moves asked
+// for in turn), the cuts get cinematic transitions in turn, the picture gets the film bars and a film look, and — when asked — real
+// sounds: the AI engine's sound effects for each move (wind high in the sky, a whoosh as the camera circles, a hit on the crash zoom),
+// or nooi's own when the engine can't make them now.
+const DRONE331 = /\bdrone\b|\baerial\b|bird'?s[- ]eye|from the sky|from above|fly(?:ing)?[- ]over|درون|من السماء|لقطة جوية|لقطات جوية|تحليق|من الأعلى|من فوق/i;
+const ORBIT331 = /\borbit(?:ing|al)?\b|(?:circular|circling|360|arc|round) (?:shots?|camera|moves?)|camera (?:circles|circling|goes around|moves around)|لقطات? دائرية|لقطة 360|حركة دائرية|حركات دائرية|الكاميرا تدور|تدور الكاميرا|تلف الكاميرا|الكاميرا تلف/i;
+const ZOOM331 = /zoom shots?|\bzooms\b|push[- ]?ins?|dolly|crash zoom|لقطات زو+م|لقطات تقريب|زو+م|دفع للأمام|تقريب سريع/i;
+const CINE331 = /cinematic|movie[- ]like|film look|سينمائ|سنمائ|سينمائية|كالأفلام|مثل الأفلام/i;
+const REAL331 = /real(?:istic)? (?:sounds?|audio)|sounds? (?:real|realistic)|sound design|true sounds?|أصوات? حقيقي|اصوات? حقيقي|صوت واقعي|أصوات واقعية|اصوات واقعية|مؤثرات حقيقية|تصميم صوت/i;
+const TRANS331 = /transitions?|تنقلات|انتقالات|انتقال|تنقل/i;
+export const MOVE331: Record<string, string> = {};
+let WANT331 = { drone: false, orbit: false, zoom: false, trans: false, look: false, done: false, sounds: false };
+export function cine331(want: { drone: boolean; orbit: boolean; zoom: boolean; trans: boolean; look: boolean }): number {
+  const p = editor.project, main = (mainTrack(p)?.clips || []).filter((c) => isPic(c)).sort((a, b) => a.start - b.start); if (!main.length) return 0;
+  const mid: string[] = []; if (want.orbit) mid.push("orbit"); if (want.zoom) mid.push("dollyIn"); if (want.drone) mid.push("droneOver"); if (want.orbit) mid.push("orbitR"); if (want.zoom) mid.push("crashZoom");
+  if (!mid.length) mid.push("dollyIn", "orbit", "droneOver");
+  main.forEach((c, i) => { const mv = i === 0 && (want.drone || main.length > 2) ? "droneDown" : i === main.length - 1 && main.length > 2 ? "reveal" : mid[(i - (want.drone || main.length > 2 ? 1 : 0)) % mid.length]; MOVE331[c.id] = mv; A.applyMotion(mv, c.id); });
+  if (want.trans && main.length > 1) { const TR = ["crossZoom", "whipL", "leakT", "zoomIn", "whipR", "fade", "zoomSpin"]; main.slice(0, -1).forEach((c, i) => { A.run("transition", (q) => C.addTransition(q, c.id, TR[i % TR.length], 0.5)); }); }
+  if (want.look) { for (const c of main) { A.run("look", (q) => { const f = C.findClip(q, c.id)?.clip as MediaClip | undefined; if (!f) return; const has = (id: string) => (f.effects || []).some((e) => e.type === id);
+      if (!has("letterbox")) (f.effects = f.effects || []).push({ id: C.uid("e"), type: "letterbox", enabled: true, params: { amount: 1 } });
+      if (!has("vignette")) f.effects.push({ id: C.uid("e"), type: "vignette", enabled: true, params: { amount: 0.35 } }); }); }
+    const look = C.LOOKS.find((l) => l.id === "teal") || C.LOOKS[0];
+    if (look) for (const c of main) A.run("look", (q) => { const f = C.findClip(q, c.id)?.clip as MediaClip | undefined; if (f) f.color = { ...C.color0(), ...look.set }; }); }
+  return main.length;
+}
+// a sound for each shot's move: the AI engine first (its realistic sound effects), nooi's own when it can't make them now
+const SND331: Record<string, [string, string, number, "start" | "cut" | "bed"]> = {
+  droneDown: ["Strong wind rushing past a drone descending from high in the sky, deep air rumble, realistic", "wind", 0.55, "bed"],
+  droneOver: ["Wind and distant city ambience heard from a drone flying high over a city, realistic", "wind", 0.45, "bed"],
+  orbit: ["A fast cinematic whoosh as the camera circles around, realistic air movement", "whoosh", 0.8, "cut"],
+  orbitR: ["A fast cinematic whoosh as the camera circles around, realistic air movement", "whoosh", 0.8, "cut"],
+  dollyIn: ["A slow rising cinematic swell building tension, airy", "swell", 0.7, "cut"],
+  crashZoom: ["A punchy cinematic impact with a deep boom", "impact", 0.9, "start"],
+  reveal: ["A deep cinematic brass hit with a long rumbling tail", "braam", 0.85, "start"],
+};
+async function aiSfx331(prompt: string, dur: number): Promise<File | null> {
+  try { const j = await api.startJob({ kind: "sfx", prompt, dur: Math.max(1, Math.min(10, Math.round(dur))), title: "Sound · " + prompt.slice(0, 40) }) as { id: string; status: string; url?: string };
+    let r: { status: string; url?: string } = j; for (let i = 0; i < 60 && r.status !== "done" && r.status !== "failed"; i++) { await new Promise((x) => setTimeout(x, 2500)); r = await api.job(j.id).catch(() => r) as typeof r; }
+    if (r.status !== "done" || !r.url) return null; const b = await (await fetch(r.url)).blob(); return new File([b], prompt.slice(0, 30) + ".mp3", { type: b.type || "audio/mpeg" }); } catch { return null; }
+}
+export async function realSounds331(): Promise<{ ai: number; own: number }> {
+  const p = editor.project, main = (mainTrack(p)?.clips || []).filter((c) => isPic(c)).sort((a, b) => a.start - b.start); let ai = 0, own = 0, engineOk = !!api.me.signedIn;
+  for (const c of main) { const mv = MOVE331[c.id] || "orbit", [prompt, fallback, vol, when] = SND331[mv] || SND331.orbit;
+    const fx = SFX.find((x) => x.id === fallback)!, len = when === "bed" ? Math.max(1.5, c.dur) : fx.sec;
+    const at = when === "cut" ? Math.max(0, c.start - (fallback === "swell" ? 0 : 0.35)) : c.start;
+    let f: File | null = engineOk ? await aiSfx331(prompt, len) : null; if (f) ai++; else { engineOk = false; f = await sfxFile(fallback); own++; }
+    if (!f) continue; const sc = await A.addMade(f, { kind: "sound", dur: when === "bed" ? len : undefined, at: fallback === "swell" ? Math.max(0, c.start + c.dur - fx.sec) : at });
+    if (sc) A.run("sound level", (q) => { const x = C.findClip(q, sc.id)?.clip as MediaClip | undefined; if (x) { x.volume = vol; if (when === "bed") { x.fadeIn = Math.min(0.8, len / 4); x.fadeOut = Math.min(0.8, len / 4); } } }); }
+  editor.select([]); return { ai, own };
+}
+const bareQ0 = (x: string) => x.replace(/["“«][^"”»]*["”»]/g, " ");
 function understandOne(text: string, t: T): Card[] {
   const s = text.toLowerCase().trim(); const cards: Card[] = []; if (!s) return cards;
   // (v320) words inside quotes are what the client wants written or typed — never commands ("find your desk", "Open the map", "Paper")
+  // (v331) camera moves, cinematic transitions and real sounds as one plan; the rest of the step is read as usual
+  { const dr = DRONE331.test(bareQ0(s)), orb = ORBIT331.test(bareQ0(s)), zm = ZOOM331.test(bareQ0(s)), cn = CINE331.test(bareQ0(s)), rl = REAL331.test(bareQ0(s)), tr = TRANS331.test(bareQ0(s));
+    if ((dr || orb || (zm && (cn || tr || /لقطات|shots/i.test(s)))) || (cn && !/look|لون|فلتر/i.test(s)) || rl) {
+      const out: Card[] = [];
+      if (dr || orb || zm || cn) out.push({ title: t("mate.cine331", { moves: [dr && t("mate.cmDrone"), zm && t("mate.cmZoom"), orb && t("mate.cmOrbit")].filter(Boolean).join(" · ") || t("mate.cmAll") }) + (tr || cn ? " · " + t("mate.cmTrans") : ""), run: () => { if (WANT331.done) return; WANT331.done = true; const w = WANT331; cine331({ drone: w.drone || dr, orbit: w.orbit || orb, zoom: w.zoom || zm, trans: w.trans || tr || cn, look: w.look || cn }); }, late: true });
+      if (rl || (cn && /sound|صوت|أصوات|اصوات/i.test(s))) out.push({ title: t("mate.real331"), run: async () => { if (WANT331.sounds) return; WANT331.sounds = true; const r = await realSounds331(); toast(r.ai ? t("mate.realAi", { n: r.ai }) : t("mate.realOwn", { n: r.own }), r.ai ? "ok" : "info"); }, late: 2 });
+      const rest = text.replace(new RegExp([DRONE331, ORBIT331, ZOOM331, CINE331, REAL331, TRANS331].map((r) => r.source).join("|"), "gi"), " ").replace(/\b(?:shots?|make|something|with|and)\b|لقطات|لقطة|اصنع|حاجة|شيء|مع|اجعل|الاصوات|الأصوات/gi, " ").replace(/\s+/g, " ").trim();
+      return [...out, ...(rest.length > 3 ? understandOne(rest, t) : [])];
+    } }
   const bareQ = s.replace(/["“«][^"”»]*["”»]/g, " "), pr320hit = PROMO_RE320.test(bareQ) || PR320.some(([, re]) => re.test(bareQ));
   const all = has(s, ...PLURAL307), wch = whichAny317(s), V = (f: () => unknown) => onPics(all, f, false, wch), VT = (f: () => unknown) => onPics(all || has(s, "every cut", "each cut", "all cuts", "all the cuts", "كل قطع", "كل القطعات", "جميع القطعات"), f, true, wch);   // (v317) "on the last / second clip"
   const flip0 = /\bflip(?:ped)?\b|mirror (?:every|each|the|all|it|this|my)\b|\bmirrored\b|اعكس\S*\s+(?:\S+\s+){0,3}?[أا]فقي|اقلب|قلب أفقي|انعكاس أفقي/i.test(s);
