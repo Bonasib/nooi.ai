@@ -110,7 +110,7 @@ async def run(p, lang, vw, vh):
     rep = await E("async(ids)=>{const m=await window.__studio.sfx();const o={};for(const [id,sec] of Object.entries(ids)){const ab=await m.sfxBuffer(id);if(!ab){o[id]=null;continue}const d=ab.getChannelData(0);let s=0,pk=0;for(const v of d){s+=v*v;pk=Math.max(pk,Math.abs(v))}o[id]=[+(ab.duration).toFixed(2),+Math.sqrt(s/d.length).toFixed(4),+pk.toFixed(3)]}return o}", SND)
     badS = [k for k, v in rep.items() if not v or abs(v[0] - SND[k]) > 0.02 or v[1] < 0.004 or v[2] > 1.0 or v[2] < 0.05]
     chk("10 new sounds, each heard (not silent, not clipping) at its length", not badS, {k: rep[k] for k in badS} or rep)
-    lst = await E("(ids)=>{window.__studio.ui.set({rail:'audio',panelOpen:true,sub:{audio:'sfx'}});return new Promise(r=>setTimeout(()=>r(ids.filter(id=>document.querySelector('[data-testid=sfx-'+id+']'))),400))}", list(SND))
+    lst = await E("(ids)=>{window.__studio.ui.set({rail:'audio',panelOpen:true,sub:{audio:'sfx'}});return new Promise(r=>setTimeout(()=>{(()=>{const b=[...document.querySelectorAll('[data-testid=sfx-src] button')].pop();b&&b.click()})();setTimeout(()=>r(ids.filter(id=>document.querySelector('[data-testid=sfx-'+id+']'))),400)},400))}", list(SND))
     chk("the new sounds are in the Sound effects panel", lst == list(SND), lst)
 
     # ---- "Add its sound": the cut gets the matching sound, a new transition replaces it, the box off takes it away

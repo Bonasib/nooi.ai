@@ -89,6 +89,8 @@ export interface MediaClip extends ClipBase {
   afx?: AudioFx | null;
   nested?: { tracks: { kind: TrackKind; clips: Clip[] }[]; start: number } | null;
   steadyOf?: Id | null;
+  // (v336) made 60 / 120 Hz on the server (real in-between frames): the asset it was made from, to go back
+  hzOf?: Id | null; hz?: number | null; hzIn?: number | null;
 }
 export interface TrackMatte { mode: "alpha" | "luma"; invert: boolean }
 export interface ColorMask { on: boolean; hue: number; range: number; soft: number; minSat: number; hueShift: number; sat: number; exposure: number; invert: boolean; show: boolean }
