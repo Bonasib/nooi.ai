@@ -2187,3 +2187,9 @@ The owner sent the target card (two columns; media with play · sound · length;
 - The owner: the avatars don't belong under Audio — put things in their right place, adding sections where needed. The studio's rail gets an **Avatars** section («الأفاتار», icon users, after Stock & AI): AI avatars · Recast (a person → your character, moved from Stock & AI). Audio = Music & voice · Sound effects; Stock & AI = the making tools (Make with AI, Extend, Restyle, Replace things, Background, AI tools). The AI Hub has "AI avatars" and "Recast a person".
 - `ui/Panels.tsx` `subOf(v, tabs)`: a tab saved before a move (e.g. "avatars" under Audio) falls back to the section's first tab instead of showing nothing selected.
 - Tests: `tests/v329.py` (port 8832; EN computer + AR phone). `v238` / `v328` open Recast and the avatars from the new section.
+
+## v330 "Save to my account" really keeps the exported video
+- Found making a 31 s China trend reel in the live /studio/ (53 shots cut to Cat Walk at 129.95 BPM, exported 1080×1920 MP4 in ~40 s): after Export, "Save to my account" only uploaded the file and threw the address away — nothing in the library, no link, no progress, and the button stayed the same.
+- `ui/Dialogs.tsx` `save`: uploads with progress on the button ("Saving… N%"), then `POST /v1/clips140` {url, title = the project's name, dur} makes it one of your videos in the library; the button becomes "Open the saved video" (a link to the /media file). EN/AR `exp.keeping`, `exp.keptLink`.
+- Also seen: the reel's text placed at y 0.33 / −0.38 sat under Instagram Reels' buttons — the export dialog's own check flagged it, and moving the words in cleared it ("Ready for Instagram Reels").
+- Test: `tests/v330.py` (port 8836; EN computer + AR phone). Suite line 312.
