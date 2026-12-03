@@ -319,3 +319,4 @@ echo "▶ v336: New drops icon (unseen count, panel, opens a tool) · the Studio
 echo "▶ v337: nooi Studio box — Film setup (genre · tempo), colour palette (named + your own), camera moves in order; the words reach the engine (EN computer + AR phone)"; python3 tests/v337.py
 echo "▶ v338: My looks in nooi Studio (save, put back, delete with undo) · New / Top badges on tool cards (EN computer + AR phone)"; python3 tests/v338.py
 echo "▶ v339: @ locations & props — save a place or a thing, pick it with @, its picture goes with picture and video jobs (EN computer + AR phone)"; python3 tests/v339.py
+echo "▶ v340: model spec pills — best quality, longest shot, sound, TOP / NEW on every engine (EN computer + AR phone)"; python3 tests/v340.py
