@@ -431,6 +431,8 @@
   "cancel": "Cancel",
   "download": "Download",
   "toAccount": "Save to my account",
+  "keeping": "Saving… {{n}}%",
+  "keptLink": "Open the saved video",
   "saved": "Saved to your account.",
   "saveFail": "Couldn't save it to your account — download it instead.",
   "empty": "The timeline is empty.",

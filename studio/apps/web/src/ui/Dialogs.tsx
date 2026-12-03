@@ -25,7 +25,7 @@ export function ExportDialog() {
   // (v293) the platform shown chosen matches the project's shape: a 9:16 edit opened with "YouTube 16:9" lit up
   const [o, setO] = useState<ExportSettings>(() => { const a = aspectOf(p.width, p.height); if (PRESETS.find((x) => x.id === p.export.preset)?.aspect === a) return { ...p.export };
     const m = PRESETS.find((x) => x.aspect === a); return m ? { ...p.export, preset: m.id, res: m.res, fps: m.fps } : { ...p.export }; }); const [prog, setProg] = useState<{ k: number; note: string } | null>(null);
-  const [res, setRes] = useState<{ url: string; name: string; blob: Blob; size: number } | null>(null); const [err, setErr] = useState(""); const ab = useRef<AbortController | null>(null);
+  const [res, setRes] = useState<{ url: string; name: string; blob: Blob; size: number } | null>(null); const [kept, setKept] = useState<{ k: number; url?: string } | null>(null); const [err, setErr] = useState(""); const ab = useRef<AbortController | null>(null);
   const close = () => { ab.current?.abort(); ui.set({ exportOpen: false }); };
   // where it is made: this device (no upload) or the nooi server (FFmpeg on the VPS — for long or 4K videos and weak devices)
   const [loud, setLoud] = useState(true); const [srvOn, setSrvOn] = useState(false); const [where, setWhere] = useState<"device" | "server" | "ffmpeg">(TAURI ? "ffmpeg" : "device"); const [srv, setSrv] = useState<{ url: string; name: string } | null>(null);
@@ -45,7 +45,7 @@ export function ExportDialog() {
     setO({ ...o, preset: id, res: x.res, fps: x.fps, format: x.format }); };
   const go = async () => {
     if (!d) { setErr(t("exp.empty")); return; }
-    setErr(""); setRes(null); setSrv(null); setProg({ k: 0, note: placeOf === "server" ? "upload" : "media" }); playerRef.current?.pause(); ab.current = new AbortController();
+    setErr(""); setRes(null); setKept(null); setSrv(null); setProg({ k: 0, note: placeOf === "server" ? "upload" : "media" }); playerRef.current?.pause(); ab.current = new AbortController();
     A.run("export settings", (q) => { q.export = { ...o }; });
     if (placeOf === "server") {
       try {
@@ -71,7 +71,14 @@ export function ExportDialog() {
   const nle = async (k: "fcpxml" | "edl" | "mlt") => { const q = editor.project, base = (q.name || "nooi").replace(/[^\p{L}\p{N} _-]+/gu, "").trim().slice(0, 60) || "nooi";
     const text = k === "fcpxml" ? toFCPXML(q) : k === "edl" ? toEDL(q) : toMLT(q); const name = base + (k === "fcpxml" ? ".fcpxml" : k === "edl" ? ".edl" : ".mlt"), blob = new Blob([text], { type: k === "edl" ? "text/plain" : "application/xml" });
     if (NATIVE) { await saveFile(blob, name); return; } const u = URL.createObjectURL(blob), a = Object.assign(document.createElement("a"), { href: u, download: name }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast(t("nle.done", { name }), "ok"); };
-  const save = async () => { if (!res) return; try { const url = await api.upload(res.blob, res.name); toast(t("exp.saved"), "ok"); void url; } catch { toast(t("exp.saveFail"), "warn"); } };
+  // (v330) "Save to my account": the file goes up (with progress) and becomes one of your videos in the library, with a link
+  // that opens on any device. Before, it was only uploaded — it never showed in the library and no link came back.
+  const save = async () => { if (!res || (kept && !kept.url && kept.k >= 0)) return; setKept({ k: 0 });
+    try { const url = await api.upload(res.blob, res.name, (k) => setKept({ k }));
+      const title = (editor.project.name || res.name).slice(0, 80);
+      await api.req("/v1/clips140", { json: { url, title, dur: duration(editor.project) } }).catch(() => null);
+      setKept({ k: 1, url: at(url) }); toast(t("exp.saved"), "ok"); }
+    catch { setKept(null); toast(t("exp.saveFail"), "warn"); } };
   return (
     <Modal title={t("exp.title")} onClose={close} wide>
       <div className="expgrid">
@@ -105,7 +112,8 @@ export function ExportDialog() {
           {err && <p className="err" role="alert">{err}</p>}
           {res && <div className="expdone"><Icon name="check" size={20} /><span>{res.name} · {(res.size / 1e6).toFixed(1)} MB</span>
             {NATIVE ? <Btn icon="export" primary onClick={() => void saveFile(res.blob, res.name)} testid="download">{t("exp.save")}</Btn> : <a className="ns-btn primary" href={res.url} download={res.name} data-testid="download">{t("exp.download")}</a>}
-            {api.me.signedIn && <Btn icon="cloud" onClick={save}>{t("exp.toAccount")}</Btn>}</div>}
+            {api.me.signedIn && !kept?.url && <Btn icon="cloud" onClick={save} disabled={!!kept} testid="exp-keep">{kept ? t("exp.keeping", { n: Math.round(kept.k * 100) }) : t("exp.toAccount")}</Btn>}
+            {kept?.url && <a className="ns-btn" href={kept.url} target="_blank" rel="noopener" data-testid="exp-kept">{t("exp.keptLink")}</a>}</div>}
           {srv && <div className="expdone"><Icon name="check" size={20} /><span>{srv.name} · {t("exp.kept")}</span>
             {NATIVE ? <Btn icon="export" primary onClick={() => void fetch(at(srv.url)).then((r) => r.blob()).then((b) => saveFile(b, srv.name))} testid="download">{t("exp.save")}</Btn> : <a className="ns-btn primary" href={at(srv.url) + "?download=1"} download={srv.name} data-testid="download">{t("exp.download")}</a>}</div>}
           <div className="row end">{prog ? <Btn icon="close" onClick={() => ab.current?.abort()}>{t("exp.cancel")}</Btn> : <Btn icon="export" primary onClick={go} testid="export-go">{t("exp.go")}</Btn>}</div>
