@@ -38,7 +38,7 @@ Audio: Text to speech · Voice change · Translate; upload up to 3 voices/audio/
 
 | Control | nooi | Status |
 |---|---|---|
-| Camera / lens / focal length / aperture / light / moves | nooi Studio box (v93), picture sheets (v84/v86) | ✅ (wheel picker look — phase 2) |
+| Camera / lens / focal length / aperture / light / moves | nooi Studio box (v93), picture sheets (v84/v86) | ✅ — **v341** Camera rig: camera · lens · focal length · aperture on four scroll wheels |
 | Film setup: genre · era · tempo | **v337** Film setup chip: genre (12) · tempo (4); era dial since v254/v284 | ✅ |
 | Colour palettes (named, own palette) | **v337** Palette chip: 12 named palettes drawn as colours + your own three colours | ✅ |
 | Lighting presets with pictures + own preset | light chip; **v338** My looks: save the whole set-up (light included) under a name, one tap back | ✅ |

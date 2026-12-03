@@ -320,3 +320,4 @@ echo "▶ v337: nooi Studio box — Film setup (genre · tempo), colour palette 
 echo "▶ v338: My looks in nooi Studio (save, put back, delete with undo) · New / Top badges on tool cards (EN computer + AR phone)"; python3 tests/v338.py
 echo "▶ v339: @ locations & props — save a place or a thing, pick it with @, its picture goes with picture and video jobs (EN computer + AR phone)"; python3 tests/v339.py
 echo "▶ v340: model spec pills — best quality, longest shot, sound, TOP / NEW on every engine (EN computer + AR phone)"; python3 tests/v340.py
+echo "▶ v341: the Camera rig — four scroll wheels for camera, lens, focal length, aperture (EN computer + AR phone)"; python3 tests/v341.py
