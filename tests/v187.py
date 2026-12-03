@@ -167,18 +167,18 @@ async def page_part(p, phone, lang):
     pg = await c.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e))); E = pg.evaluate
     try:
         await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'&&API.cfg&&API.cfg.caps187", timeout=20000)
-        await E(f"()=>{{S.lang='{lang}';document.documentElement.dir='{'rtl' if ar else 'ltr'}';S.user=S.user||{{name:'Owner',method:'email',contact:'owner@nooi.ai'}};Object.assign(S.hf,{{tab:'video',vModel:'hailuo',bots:false,prompt:'',batch:1,sound:false,br:'high',dur:5,aspect:'16:9'}});delete S.hf.res187;persist();go('home')}}")
+        await E(f"()=>{{S.langAsked=true;const ls=document.getElementById('langsug');if(ls)ls.remove();S.lang='{lang}';document.documentElement.dir='{'rtl' if ar else 'ltr'}';S.user=S.user||{{name:'Owner',method:'email',contact:'owner@nooi.ai'}};Object.assign(S.hf,{{tab:'video',vModel:'hailuo',bots:false,prompt:'',batch:1,sound:false,br:'high',dur:5,aspect:'16:9'}});delete S.hf.res187;persist();go('home')}}")
         await pg.wait_for_selector(".hfbox .hf187row", timeout=20000)
         # the one row under the words
         v = await E("""()=>{const box=document.querySelector('.hfbox'),row=box.querySelector('.hf187row'),q=box.querySelector('#hfq'),b=box.getBoundingClientRect();
           return {acts:[...row.children].map(x=>x.dataset.act||x.className),below:q&&(q.compareDocumentPosition(row)&Node.DOCUMENT_POSITION_FOLLOWING)>0,
-            inside:[...row.children].every(x=>{const r=x.getBoundingClientRect();return r.left>=b.left-1&&r.right<=b.right+1&&r.height>0}),fit:row.scrollWidth<=row.clientWidth+1,
-            go:row.querySelector('.hf187go').innerText.replace(/\\s+/g,' ').trim(),old:box.querySelectorAll('.hfbar,.hfmrow:not(.hf187row)').length,
+            inside:[...row.children].filter(x=>x.className!=='qs345').concat([...row.querySelectorAll('.q345')]).every(x=>{const r=x.getBoundingClientRect();return r.left>=b.left-1&&r.right<=b.right+1&&r.height>0}),fit:row.scrollWidth<=row.clientWidth+1,
+            go:box.querySelector('.hf345w>.hf187go').innerText.replace(/\\s+/g,' ').trim(),old:box.querySelectorAll('.hfbar,.hfmrow:not(.hf187row)').length,
             slowBtns:document.querySelectorAll('#main .sl163,#main [data-act^="sl163"],#main [data-act="hf136-slow"]').length,
             name:(row.querySelector('[data-act="hf-model"] b')||{}).scrollWidth<=((row.querySelector('[data-act="hf-model"] b')||{}).clientWidth||0)+1}}""")
         R["row"] = v
-        ok(v["acts"] in (["hf187-add", "hf-model", "hf187-set", "hf-send"], ["hf187-add", "hf-model", "hf187-set", "an205-open", "hf-send"]) and v["below"] and v["inside"] and v["fit"] and v["old"] == 0, f"{tag}: one row [+][engine][⚙][Generate] under the words: {v}")
-        ok(("إنشاء" if ar else "Generate") in v["go"] and any(ch.isdigit() for ch in v["go"]), f"{tag}: the button should say Generate and the price: {v['go']}")
+        ok([a for a in v["acts"] if a != "qs345"] in (["hf-model", "hf187-set"], ["hf-model", "hf187-set", "an205-open"]) and v["below"] and v["inside"] and v["fit"] and v["old"] == 0, f"{tag}: one row [engine][chips][⚙] under the words (v345: + beside the words, Generate beside both): {v}")
+        ok(("إنشاء" if ar else "generate") in v["go"].lower() and any(ch.isdigit() for ch in v["go"]), f"{tag}: the button should say Generate and the price: {v['go']}")
         ok(v["slowBtns"] == 0, f"{tag}: no slow-motion buttons: {v['slowBtns']}")
         ok(v["name"], f"{tag}: the engine's name should fit in its chip")
         # + opens what can be added

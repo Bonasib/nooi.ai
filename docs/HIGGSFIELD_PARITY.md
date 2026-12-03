@@ -20,7 +20,7 @@ name, logo, colours, drawings, words, pictures and code. Nothing from the refere
 | Reference | nooi | Status |
 |---|---|---|
 | Feature tiles with badges (NEW, 4K, FREE TRIAL) | Home tools grid, "What's new"; **v338** New / Top badges on the tool cards | ✅ |
-| Big showcase banners (contest, MCP) | Showroom / Explore | ✅ |
+| Big showcase banners (contest, MCP) | Showroom / Explore · **v345** "New on nooi" banner cards with stickers (NEW, WITH VOICE, HOT, PRO, 9 AGENTS) and stickers on the agents' stage | ✅ |
 | Community galleries per model/studio with views/likes/remix counts and "View all" | Explore feed (likes, Recreate) | ⚠ remix count + per-model galleries — phase 2 |
 | Mega footer (Create · Video models · Image models · Studios · Platform · Resources · Company) | footer | ⚠ phase 2 |
 
@@ -34,6 +34,7 @@ lens · aperture on three scroll wheels; Movement: picture grid, several moves i
 Image/Video switch · + · @ (Elements library: Uploads, Presets, Elements, Generations, Liked; Characters / Locations / Props) ·
 camera-move shortcut · model · 1080p · 16:9 · 5 s · sound · batch 1/4.
 Image bar: + · @ · model · ratio · 1K/2K · batch · **Draw** (sketch on the reference).
+Home box (**v345**): + beside the words, quick chips under them (engine · length · format · quality · sound; pictures: format · quality · how many — each opens its list in place, Sound switches at once) and one tall Generate with its price beside both rows (full width under them on a phone).
 Audio: Text to speech · Voice change · Translate; upload up to 3 voices/audio/image; script with @; model; batch; voice details.
 
 | Control | nooi | Status |
@@ -61,7 +62,7 @@ Audio: Text to speech · Voice change · Translate; upload up to 3 voices/audio/
 | Genjutsu (recast a motion with your character/product) | Motion Control · Character Swap | ✅ |
 | Isekai (photo → animated greeting) | Animated greeting (v342) | ✅ — **v342** photo + occasion + look → a picture in the scene, then a video from it, the message laid over its end |
 | Soul ID character, AI influencer | Characters (one real face) | ⚠ influencer studio — phase 3 |
-| Lipsync studio, avatars | Avatars / lip-sync | ✅ |
+| Lipsync studio, avatars | Avatars / lip-sync · **v345** every ready avatar (40, The Gatos included) talks: its example video with sound, or its own voice with the face moving | ✅ |
 | Face swap | Character Swap (video) · Face swap (picture, v343) | ✅ — **v343** a face photo + a picture → that picture with the face; which face, the hair, 1/2/4 versions, permission asked (page + server), before / after |
 | Relight, Reframe, Upscale, Inpaint, Edit image | Enhance, editor reframe, upscale · Relight & fix (v344) | ✅ — **v344** a picture in 10 lights × 6 directions, or paint over a part and say what goes there (empty = remove it); 1/2/4 versions, before / after |
 | Canvas (node board: moodboard → image → video, team) | Workflows (v256) | ⚠ visual node board + moodboard — phase 3 |
