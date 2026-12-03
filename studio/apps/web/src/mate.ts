@@ -86,7 +86,7 @@ export function understandAll(text: string, t: T): { cards: Card[]; missed: stri
   { const b = text.replace(/["“«][^"”»]*["”»]/g, " "); WANT331 = { drone: DRONE331.test(b), orbit: ORBIT331.test(b), zoom: ZOOM331.test(b), trans: TRANS331.test(b) || CINE331.test(b), look: CINE331.test(b), done: false, sounds: false }; }
   THEME320 = /\bdark\b|night mode|داكن|ليلي/i.test(text) ? "dark" : /\blight (?:background|theme|mode)\b|bright background|خلفية فاتحة|فاتح/i.test(text) ? "light" : null;
   // (v319) a vertical video from wide footage fills the frame (the person kept in the picture) — unless blurred bars were asked for
-  FIT319 = /\bvertical\b|portrait|9[:/]16|\breels?\b|tiktok|\bshorts?\b|\bhorizontal\b|landscape|16[:/]9|\bsquare\b|1[:/]1|عمودي|طولي|ريلز|تيك ?توك|شورتس|أفقي|افقي|مربع/i.test(text) && !/blurr?(?:ed|y)? background|black bars|fill the frame|خلفية ضبابية|خلفية مموهة|الأشرطة السوداء|الاشرطة السوداء|املأ الإطار|املأ الاطار/i.test(text);
+  FIT319 = /\bvertical\b|portrait|9[:/]16|\breels?\b|tiktok|\bshorts?\b|\bhorizontal\b|landscape|16[:/]9|\bsquare\b|1[:/]1|4[:/]3|3[:/]2|21[:/]9|ultra ?wide|cinemascope|سينما سكوب|عمودي|طولي|ريلز|تيك ?توك|شورتس|أفقي|افقي|مربع/i.test(text) && !/blurr?(?:ed|y)? background|black bars|fill the frame|خلفية ضبابية|خلفية مموهة|الأشرطة السوداء|الاشرطة السوداء|املأ الإطار|املأ الاطار/i.test(text);
   const parts = steps285(text);
   for (const part of parts.length ? parts : [text]) { let got = understandOne(part, t);
     // (v319) "and the sound effects" alone: the pieces bring their own sounds (VOX318.sounds); with none, a whoosh on every cut
@@ -750,6 +750,9 @@ function understandOne(text: string, t: T): Card[] {
   if (has(s, "vertical", "9:16", "tiktok", "reels", "shorts", "عمودي", "طولي")) cards.push({ title: t("mate.format", { f: "9:16" }), late: -3, run: async () => { A.format("9:16"); if (FIT319) await fit319(); } });
   if (has(s, "horizontal", "16:9", "youtube", "أفقي") && !flip0) cards.push({ title: t("mate.format", { f: "16:9" }), late: -3, run: async () => { A.format("16:9"); if (FIT319) await fit319(); } });
   if (has(s, "square", "1:1", "مربع")) cards.push({ title: t("mate.format", { f: "1:1" }), late: -3, run: async () => { A.format("1:1"); if (FIT319) await fit319(); } });
+  // (v333) the classic and cinema shapes
+  for (const [f, words] of [["4:3", ["4:3", "classic tv", "old tv shape", "تلفاز كلاسيكي", "شاشة قديمة"]], ["3:2", ["3:2", "photo shape", "شكل الصورة"]], ["21:9", ["21:9", "ultra wide", "ultrawide", "cinemascope", "سينما سكوب", "شاشة سينما عريضة"]]] as [string, string[]][])
+    if (has(s, ...words)) cards.push({ title: t("mate.format", { f }), late: -3, run: async () => { A.format(f); if (FIT319) await fit319(); } });
   // (v308) a countdown; quoted words → titles (one per clip when there are several, or "on each clip"); unquoted → one title
   const cd = has(s, "countdown", "count down", "عد تنازلي", "عداً تنازلياً", "عدا تنازليا", "العد التنازلي");
   if (cd) { const ns = (s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).match(/\d+/g) || []).map(Number); const pics = picTargets307(true).length;

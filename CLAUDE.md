@@ -2209,3 +2209,10 @@ The owner sent the target card (two columns; media with play · sound · length;
 - **Place by** (`TextStyle.anchor` start / end): the clip's place is the text's start (or end) edge with its box, mirrored in Arabic — a label beside a picture stays put whatever its length; kept on the text's canvas when it would run off it. The selection box follows (`pictureBox`).
 - **AI prompt picker**: `pr-prompt` field `chip` draws "Agent 1 ▾" next to the +.
 - Test: `tests/v332.py` (port 8832; EN computer + AR phone).
+
+## v333 The classic and cinema shapes — 4:3, 3:2 and 21:9
+- Found remaking the owner's "This is Nia" reference (a 3:2 film) in nooi Studio: the project was 1620×1080, but the export picked the nearest of the four shapes (`aspectOf`) and made a 1920×1080 file with black bars at the sides.
+- editor-core `presets.ts`: `Aspect` / `ASPECTS` gain "4:3", "3:2" and "21:9" (appended — the first four keep their order), so `aspectOf` keeps such a project's own shape and `frameSize` makes it (1440×1080, 1620×1080, 2520×1080 at 1080p). The top bar's picker lists all seven (`aspect.4x3` Classic TV · `3x2` Photo · `21x9` Cinema, EN/AR); the Project settings shape picker too; the auto reframe offers 4:3 and 21:9.
+- Agents (`mate.ts`): "4:3 / classic tv / تلفاز كلاسيكي", "3:2 / شكل الصورة", "21:9 / ultra wide / cinemascope / سينما سكوب" set the shape, and `FIT319` fills the frame after (the person kept in view). "Cinematic" alone still means v331's bars, not a new shape.
+- AI engines that can't make these shapes take the nearest one they accept (the server already snaps, v82).
+- Test: `tests/v333.py` (port 8833; EN computer + AR phone).

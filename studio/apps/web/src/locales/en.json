@@ -29,7 +29,10 @@
   "9x16": "Vertical",
   "1x1": "Square",
   "4x5": "Portrait",
-  "16x9": "Widescreen"
+  "16x9": "Widescreen",
+  "4x3": "Classic TV",
+  "3x2": "Photo",
+  "21x9": "Cinema"
  },
  "save": {
   "saved": "Saved to your account",

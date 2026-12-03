@@ -312,3 +312,4 @@ echo "▶ v329: the AI avatars in their own studio section (Avatars: AI avatars 
 echo "▶ v330: Export → Save to my account puts the video in the library with a link that opens anywhere (EN computer + AR phone)"; python3 tests/v330.py
 echo "▶ v331: a cinematic edit from one sentence — drone, zoom and orbit shots, transitions, real sounds (EN computer + AR phone)"; python3 tests/v331.py
 echo "▶ v332: rounded pictures with a shadow, accent words, titles placed by their edge, the AI prompt's picker (EN computer + AR phone)"; python3 tests/v332.py
+echo "▶ v333: the classic and cinema shapes — 4:3, 3:2, 21:9 in the picker, the export and the agents (EN computer + AR phone)"; python3 tests/v333.py

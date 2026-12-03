@@ -1,7 +1,8 @@
 import type { ExportSettings } from "./schema";
 
-export type Aspect = "9:16" | "1:1" | "4:5" | "16:9";
-export const ASPECTS: Aspect[] = ["9:16", "1:1", "4:5", "16:9"];
+// (v333) 4:3, 3:2 and 21:9 too: a 3:2 project (photos, many reference ads) was exported as 16:9 with black bars at the sides
+export type Aspect = "9:16" | "1:1" | "4:5" | "16:9" | "4:3" | "3:2" | "21:9";
+export const ASPECTS: Aspect[] = ["9:16", "1:1", "4:5", "16:9", "4:3", "3:2", "21:9"];
 export const RESOLUTIONS = { "720p": 720, "1080p": 1080, "4k": 2160 } as const;
 
 // the frame size for an aspect at a resolution (the short side is the resolution; even numbers for the encoders)
