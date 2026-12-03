@@ -42,7 +42,7 @@ async def main():
                 ok(await pg.evaluate("()=>!document.getElementById('pop336')"), f"{tag}: Esc closes the drops panel")
                 await pg.click(".drops336"); await pg.wait_for_timeout(200); await pg.click("#pop336 .dr336 >> nth=3"); await pg.wait_for_timeout(500)
                 ok(await pg.evaluate("()=>S.view==='motion'&&!document.getElementById('pop336')"), f"{tag}: a drop opens its tool")
-                await pg.evaluate("()=>{go('home')}"); await pg.wait_for_timeout(500)
+                await pg.evaluate("()=>{go('home')}"); await pg.wait_for_timeout(1500)   # (going Home scrolls the page to the top; the bar closes its panels on a scroll)
                 await pg.mouse.move(W // 2, 860); await pg.wait_for_timeout(300)   # (the pointer away from the bar: its hover open/close timers stay out of the checks)
                 await pg.evaluate("()=>document.querySelector('.tni279[data-tn279sec=studios336] .tnb279').click()"); await pg.wait_for_timeout(300)
                 st = await pg.evaluate("()=>({open:TN279.open,hidden:document.getElementById('tnp279')?.hidden})")
