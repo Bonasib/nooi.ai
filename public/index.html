@@ -27748,6 +27748,70 @@ function run340(){const sig=L("e","a")+"|"+JSON.stringify((API.cfg||{}).caps187|
   const st=document.createElement("style");st.textContent=`.sps340{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.sp340{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px;border-radius:999px;font:600 10.5px/1 var(--sans);background:color-mix(in srgb,var(--fg,#fff) 8%,transparent);color:var(--mute,#9aa);white-space:nowrap}
 .sp340 svg{width:11px;height:11px}.sp340.top{background:var(--lime);color:#0b0d08}.sp340.new{background:color-mix(in srgb,var(--lime) 22%,transparent);color:var(--lime-ink)}.sp340.off{opacity:.7}
 button.model .sps340{grid-column:1/-1}`;document.head.appendChild(st)})();
+/* ================= v341: THE CAMERA RIG — camera · lens · focal length · aperture on four scroll wheels (phase 2 of the Higgsfield parity) =================
+   One chip "Camera rig" in nooi Studio's box opens four wheels side by side. Scroll (or swipe, or the arrow keys) and the
+   item in the middle band is chosen; a tap on an item rolls it to the middle. Above them: what that lens sees (the v284
+   pictures) with the lens on it, and the whole rig in words. The choices are the same draft.cine93 keys the cards set,
+   so the engine's words, My looks and the ready looks all work as before. */
+const WH341=36,RIG341=[["cam",["Camera","الكاميرا"]],["lens",["Lens","العدسة"]],["focal",["Focal length","البعد البؤري"]],["ap",["Aperture","فتحة العدسة"]]];
+const whItems341=k=>[["",L("Auto","تلقائي")]].concat((CIN82[k]||[]).map(x=>[String(x[0]),L(x[1],x[2])]));
+const whIdx341=k=>{const c=cine93(),v=String(c[k]||""),i=whItems341(k).findIndex(x=>x[0]===(k==="focal"&&!+v?"":v));return i<0?0:i};
+const rigWords341=()=>{const c=cine93(),a=[];for(const[k]of RIG341){const v=c[k];if(v&&!(k==="focal"&&!+v)){const x=cinPick82(k,v);if(x)a.push(L(x[1],x[2]))}}return a};
+const rigVal341=()=>{const a=rigWords341();return a.length?a.join(" · "):L("Auto","تلقائي")};
+const rigPic341=()=>{const c=cine93(),P=typeof PIC284==="object"&&PIC284||{},f=P.focal&&+c.focal&&P.focal[+c.focal],l=P.lens&&c.lens&&P.lens[c.lens];
+  const ph=(f&&f.ph)||(l&&l.ph)||"",ln=(l&&l.ln)||(f&&f.ln)||"",nick=(f&&f.nick)||(l&&l.nick);
+  return'<div class="pv341'+(ph?"":" none")+'">'+(ph?'<img class="ph341" src="'+esc(ph)+'" alt="" loading="lazy">':"")+(ln?'<img class="ln341" src="'+esc(ln)+'" alt="" loading="lazy">':"")+
+    '<div class="cap341">'+(nick?'<b>'+esc(L(nick[0],nick[1]))+"</b>":"")+'<span>'+esc(rigVal341())+"</span></div></div>"};
+const rigSec341=()=>'<p class="small mute" style="margin:0 0 8px">'+L("Roll each wheel — the one in the middle band is chosen. Auto lets the engine decide.","حرّك كل عجلة — المختار هو ما في الشريط الأوسط. «تلقائي» يترك القرار للمحرّك.")+"</p>"+rigPic341()+
+  '<div class="rig341">'+RIG341.map(([k,t])=>{const it=whItems341(k),i=whIdx341(k);
+    return'<div class="wh341" data-k="'+k+'"><span class="wt341" dir="auto">'+esc(L(t[0],t[1]))+'</span><div class="wb341"><div class="whl341" tabindex="0" role="listbox" aria-label="'+esc(L(t[0],t[1]))+'" data-k="'+k+'" data-i="'+i+'">'+
+      it.map((x,j)=>'<button type="button" role="option" class="wi341" data-act="wh341" data-k="'+k+'" data-j="'+j+'" aria-selected="'+(j===i)+'" dir="auto">'+esc(x[1])+"</button>").join("")+
+      '</div><i class="band341" aria-hidden="true"></i></div></div>'}).join("")+"</div>";
+box93=(o=>function(panel,spec){if(Array.isArray(spec)&&spec.some(x=>x.key==="c_cam")&&!spec.some(x=>x.key==="rig341")){const i=spec.findIndex(x=>x.key==="c_cam");
+    spec.splice(i,0,{key:"rig341",icon:svg('<circle cx="7" cy="12" r="4"/><circle cx="17" cy="12" r="4"/><path d="M7 4v4M7 16v4M17 4v4M17 16v4"/>'),title:L("Camera rig","عدّة التصوير"),value:rigVal341,html:rigSec341,test:()=>false})}
+  return o.apply(this,arguments)})(box93);
+// wheels: put each at its choice after a draw; a settled scroll chooses the item in the band
+const WS341={t:new Map(),busy:0};
+const whSet341=(el,j)=>{const k=el.dataset.k,it=whItems341(k);j=Math.max(0,Math.min(it.length-1,j));if(+el.dataset.i===j)return;el.dataset.i=j;
+  el.querySelectorAll(".wi341").forEach((b,n)=>b.setAttribute("aria-selected",String(n===j)));
+  cine93();const c=S.draft.cine93,v=it[j][0];c[k]=k==="focal"?(v?+v:""):v;persist();
+  const pv=document.querySelector(".pv341");if(pv)pv.outerHTML=rigPic341();
+  const ch=document.querySelector('[data-o93="rig341"] .o93v');if(ch)ch.textContent=rigVal341();
+  for(const[kk]of RIG341){const v2=document.querySelector('[data-o93="c_'+kk+'"] .o93v');if(v2)v2.textContent=cineVal93(kk)}};
+const whPlace341=()=>document.querySelectorAll(".whl341").forEach(el=>{if(el.dataset.p341)return;el.dataset.p341="1";el.scrollTop=(+el.dataset.i||0)*WH341});
+new MutationObserver(()=>{if(document.querySelector(".whl341:not([data-p341])"))requestAnimationFrame(whPlace341)}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener("scroll",e=>{const el=e.target;if(!el||!el.classList||!el.classList.contains("whl341"))return;clearTimeout(WS341.t.get(el));
+  WS341.t.set(el,setTimeout(()=>whSet341(el,Math.round(el.scrollTop/WH341)),140))},true);
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-act="wh341"]');if(!b)return;e.preventDefault();e.stopPropagation();
+  const el=b.closest(".whl341"),j=+b.dataset.j;el.scrollTo({top:j*WH341,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+  if(Math.abs(el.scrollTop-j*WH341)<2)whSet341(el,j)},true);
+document.addEventListener("keydown",e=>{const el=e.target;if(!el||!el.classList||!el.classList.contains("whl341"))return;
+  const d=e.key==="ArrowDown"?1:e.key==="ArrowUp"?-1:e.key==="Home"?-99:e.key==="End"?99:0;if(!d)return;e.preventDefault();
+  const j=Math.max(0,Math.min(whItems341(el.dataset.k).length-1,(+el.dataset.i||0)+d));el.scrollTop=j*WH341;whSet341(el,j)},true);
+(()=>{const st=document.createElement("style");st.textContent=`
+.pv341{position:relative;height:132px;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#14171c,#0b0d08);margin:0 0 10px;border:1px solid var(--line2)}
+.pv341 .ph341{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.9}
+.pv341 .ln341{position:absolute;inset-inline-end:10px;bottom:8px;height:76%;width:auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.55))}
+.pv341 .cap341{position:absolute;inset-inline-start:12px;bottom:10px;max-width:62%;display:flex;flex-direction:column;gap:2px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.pv341 .cap341 b{font-size:14px}.pv341 .cap341 span{font-size:12px;opacity:.92;overflow-wrap:anywhere}
+.pv341.none .cap341{top:50%;bottom:auto;transform:translateY(-50%)}
+.rig341{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.wh341{display:flex;flex-direction:column;gap:4px;min-width:0}
+.wt341{font-size:12px;color:var(--mute);text-align:center;white-space:normal;line-height:1.25;min-height:2.5em;display:flex;align-items:flex-end;justify-content:center}
+.wb341{position:relative;height:${WH341*5+2}px;border-radius:12px;background:var(--panel);border:1px solid var(--line2);overflow:hidden}
+.whl341{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;padding:${WH341*2}px 0;scrollbar-width:none;overscroll-behavior:contain;outline:none;
+  -webkit-mask:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.whl341::-webkit-scrollbar{display:none}
+.whl341:focus-visible{box-shadow:inset 0 0 0 2px var(--lime)}
+.wi341{display:block;width:100%;height:${WH341}px;scroll-snap-align:center;border:0;background:none;color:var(--mute);font:500 13px var(--sans,inherit);padding:0 4px;
+  white-space:normal;line-height:1.15;display:flex;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere;cursor:pointer;transition:color .15s,font-size .15s}
+.wi341[aria-selected=true]{color:var(--fg,#fff);font-weight:700;font-size:14px}
+.band341{position:absolute;inset-inline:4px;top:50%;height:${WH341}px;transform:translateY(-50%);border-radius:8px;background:color-mix(in srgb,var(--lime) 16%,transparent);
+  border:1px solid color-mix(in srgb,var(--lime) 55%,transparent);pointer-events:none}
+@media (max-width:420px){.wi341{font-size:12px}.wi341[aria-selected=true]{font-size:13px}.wt341{font-size:11px}}
+@media (prefers-reduced-motion:reduce){.wi341{transition:none}}
+`;document.head.appendChild(st)})();
+
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){
