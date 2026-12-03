@@ -13,7 +13,7 @@ import { codeErrors, codePicture, onCode, tryCode } from "./code";
 
 const TW = 320, TH = 180;
 // (v244) an icon for each group of graphics
-const GICON: Record<string, string> = { all: "template", design: "wand", scenes: "media", promo: "sparkle", lower: "lower", titles: "text", social: "chat", data: "chart", infographics: "checklist", "3d": "cube", drawn: "pencil", shapes: "sticker", callouts: "marker",
+const GICON: Record<string, string> = { all: "template", films: "film", design: "wand", scenes: "media", promo: "sparkle", lower: "lower", titles: "text", social: "chat", data: "chart", infographics: "checklist", "3d": "cube", drawn: "pencil", shapes: "sticker", callouts: "marker",
   timers: "history", audio: "wave", intros: "film", wipes: "transitions", badges: "sparkle", frames: "fit", backgrounds: "image", code: "settings" };
 // (v320) every tile in view plays by itself (a small example of the move), on phones too: one shared clock at ~15 frames a
 // second for at most 16 tiles at once; the one under the pointer plays at full speed

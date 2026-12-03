@@ -100,7 +100,59 @@ export const SFX_GROUPS: [string, string[]][] = [
   ["people", ["laugh", "applause"]],
 ];
 const normS = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u064B-\u065F\u0670]/g, "").replace(/[إأآ]/g, "ا").replace(/ة/g, "ه");
+let src336: "lib" | "here" | null = null;   // (the source picked last, kept while the editor is open)
 export function SfxPanel() {
+  const { t } = useTranslation(); const [src, setSrc0] = useState<"lib" | "here">(src336 || (api.online ? "lib" : "here"));
+  const setSrc = (v: "lib" | "here") => { src336 = v; setSrc0(v); };
+  return (<>
+    <div data-testid="sfx-src"><Seg label={t("sfx.source")} value={src} onChange={(v) => setSrc(v as "lib" | "here")} options={[{ v: "lib", label: t("sfx.lib") }, { v: "here", label: t("sfx.here") }]} /></div>
+    {src === "lib" ? <RealSounds /> : <MadeHere />}
+  </>);
+}
+
+// (v336) nooi's library of real sounds: made once by the AI engine on nooi's server, free for everyone
+interface LibItem { id: string; en: string; ar: string; secs: number; url: string | null; status: string }
+interface LibCat { cat: string; en: string; ar: string; items: LibItem[] }
+let player336: HTMLAudioElement | null = null;
+function RealSounds() {
+  const { t } = useTranslation(); const lang = useUI((s) => s.lang);
+  const [cats, setCats] = useState<LibCat[] | null>(null); const [err, setErr] = useState(""); const [cat, setCat] = useState("all"); const [q, setQ] = useState(""); const [busy, setBusy] = useState(""); const [playing, setPlaying] = useState("");
+  const load = () => api.req<{ cats: LibCat[] }>("/v1/sfxlib").then((d) => { setCats(d.cats); setErr(""); }).catch(() => setErr(t("sfx.offline")));
+  useEffect(() => { void load(); }, []);
+  const waiting = !!cats?.some((g) => g.items.some((x) => x.status === "rendering"));
+  useEffect(() => { if (!waiting) return; const k = setInterval(() => void load(), 5000); return () => clearInterval(k); }, [waiting]);
+  useEffect(() => () => { player336?.pause(); }, []);
+  if (err) return <p className="hint">{err}</p>;
+  if (!cats) return <p className="hint">{t("sfx.loading")}</p>;
+  const nm = (x: { en: string; ar: string }) => (lang === "ar" ? x.ar : x.en);
+  const nq = normS(q.trim());
+  const groups = cats.filter((g) => cat === "all" || g.cat === cat).map((g) => [g, g.items.filter((x) => !nq || normS(x.en).includes(nq) || normS(x.ar).includes(nq) || normS(g.en).includes(nq) || normS(g.ar).includes(nq))] as const).filter(([, l]) => l.length);
+  const play = (x: LibItem) => { if (!x.url) return; if (playing === x.id) { player336?.pause(); setPlaying(""); return; }
+    player336?.pause(); player336 = new Audio(at(x.url)); player336.onended = () => setPlaying(""); void player336.play().catch(() => setPlaying("")); setPlaying(x.id); };
+  const add = async (x: LibItem) => { if (!x.url) return; setBusy(x.id);
+    try { const d = await new Promise<number>((res) => { const a = new Audio(); a.preload = "metadata"; a.onloadedmetadata = () => res(isFinite(a.duration) && a.duration > 0 ? a.duration : x.secs); a.onerror = () => res(x.secs); setTimeout(() => res(x.secs), 4000); a.src = at(x.url!); });
+      A.addLibrarySound(x.url, nm(x), d); } finally { setBusy(""); } };
+  const make = async (x: LibItem) => { setBusy(x.id); try { await api.req("/v1/sfxlib/" + x.id + "/make", { method: "POST", json: {} }); toast(t("sfx.makingNote"), "info"); await load(); } catch (e) { toast(String((e as Error).message || e), "warn"); } finally { setBusy(""); } };
+  const staff = api.me.role === "owner" || api.me.role === "admin"; const missing = cats.reduce((a, g) => a + g.items.filter((x) => !x.url && x.status !== "rendering").length, 0);
+  const makeAll = async () => { setBusy("all"); try { await api.req("/v1/admin/sfxlib/make", { method: "POST", json: {} }); await load(); } catch (e) { toast(String((e as Error).message || e), "warn"); } finally { setBusy(""); } };
+  return (<>
+    <p className="hint">{t("sfx.libHint")}</p>
+    {staff && missing > 0 && <Btn icon="sparkle" onClick={() => void makeAll()} disabled={!!busy} testid="sfxlib-makeall">{t("sfx.makeAll", { n: missing })}</Btn>}
+    <input className="ns-input sfxq335" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("sfx.search")} aria-label={t("sfx.search")} data-testid="sfxlib-search" />
+    <div className="chips sfxc336" role="tablist">{[{ cat: "all", en: "All", ar: "الكل" }, ...cats].map((g) => <button key={g.cat} type="button" role="tab" aria-selected={cat === g.cat} aria-pressed={cat === g.cat} className="chip" onClick={() => setCat(g.cat)} data-testid={"sfxcat-" + g.cat}>{g.cat === "all" ? t("sfx.all") : nm(g)}</button>)}</div>
+    {groups.length === 0 && <p className="hint">{t("sfx.none")}</p>}
+    {groups.map(([g, l]) => <div key={g.cat} className="sfxg335"><h4 className="sfxh335">{nm(g)}</h4><div className="sfxl">{l.map((x) => (
+      <div key={x.id} className={"sfxi" + (x.url ? "" : " todo336")} data-testid={"sfxlib-" + x.id}>
+        <button type="button" className="ns-btn icon" onClick={() => play(x)} disabled={!x.url} aria-label={t("sfx.listen") + ": " + nm(x)} title={t("sfx.listen")}>{playing === x.id ? "■" : "▶"}</button>
+        <span className="sfxn">{nm(x)}<small dir="ltr">{x.secs}s</small></span>
+        {x.url ? <Btn icon="plus" onClick={() => void add(x)} disabled={!!busy} testid={"sfxlib-add-" + x.id}>{t("sfx.add")}</Btn>
+          : x.status === "rendering" ? <span className="hint sfxw336">{t("sfx.making")}</span>
+          : <Btn icon="sparkle" onClick={() => void make(x)} disabled={!!busy || !api.me.signedIn} testid={"sfxlib-make-" + x.id}>{x.status === "failed" ? t("sfx.again") : t("sfx.make")}</Btn>}
+      </div>))}</div></div>)}
+  </>);
+}
+
+function MadeHere() {
   const { t } = useTranslation(); const lang = useUI((s) => s.lang); const [busy, setBusy] = useState(""); const [q, setQ] = useState("");
   const add = async (id: string) => { setBusy(id); try { const f = await sfxFile(id); if (f) await A.addMade(f, { kind: "sound" }); } finally { setBusy(""); } };
   const nq = normS(q.trim()), seen = new Set(SFX_GROUPS.flatMap(([, l]) => l));

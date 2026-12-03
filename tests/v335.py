@@ -46,14 +46,15 @@ async def run(p, lang, vw, vh):
     await E("()=>window.__studio.ui.set({rail:'audio',panelOpen:true,sub:{audio:'sfx'}})"); await pg.wait_for_timeout(500)
     if not await E("()=>!!document.querySelector('[data-testid=sfx-search]')"):
         await E("()=>{const b=[...document.querySelectorAll('button')].find(x=>/sound effects|المؤثرات الصوتية|مؤثرات صوتية/i.test(x.textContent)&&x.closest('.e-sub,.chips,[role=tablist]'));b&&b.click()}"); await pg.wait_for_timeout(500)
+    await E("()=>(()=>{const b=[...document.querySelectorAll('[data-testid=sfx-src] button')].pop();b&&b.click()})()"); await pg.wait_for_timeout(400)
     heads = await E("()=>[...document.querySelectorAll('.sfxh335')].map(h=>h.textContent).filter(Boolean)")
-    n = await E("()=>document.querySelectorAll('[data-testid^=sfx-]:not([data-testid=sfx-search])').length")
+    n = await E("()=>document.querySelectorAll('[data-testid^=sfx-]:not([data-testid=sfx-search]):not([data-testid=sfx-src])').length")
     chk(tag + "sound effects in 7 groups, all 40 there", len(heads) == 7 and n == 40, [heads, n])
     await pg.fill('[data-testid=sfx-search]', "عملة" if lang == "ar" else "coin"); await pg.wait_for_timeout(250)
-    hit = await E("()=>[...document.querySelectorAll('[data-testid^=sfx-]:not([data-testid=sfx-search])')].map(b=>b.dataset.testid)")
+    hit = await E("()=>[...document.querySelectorAll('[data-testid^=sfx-]:not([data-testid=sfx-search]):not([data-testid=sfx-src])')].map(b=>b.dataset.testid)")
     chk(tag + "searching finds the coin sounds only", sorted(hit) == ["sfx-coin", "sfx-coinSpin"], hit)
     await pg.fill('[data-testid=sfx-search]', "zzqq"); await pg.wait_for_timeout(200)
-    chk(tag + "a search with no match says so", await E("()=>document.querySelectorAll('[data-testid^=sfx-]:not([data-testid=sfx-search])').length===0&&/sound|صوت/.test(document.querySelector('.e-body,.panel,body').textContent)"))
+    chk(tag + "a search with no match says so", await E("()=>document.querySelectorAll('[data-testid^=sfx-]:not([data-testid=sfx-search]):not([data-testid=sfx-src])').length===0&&/sound|صوت/.test(document.querySelector('.e-body,.panel,body').textContent)"))
     await pg.fill('[data-testid=sfx-search]', "")
 
     # ---- arched text: the middle of the line sits higher than its ends (a rainbow), lower for a smile

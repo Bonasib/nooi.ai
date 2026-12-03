@@ -76,6 +76,37 @@ export async function stabilise(strength = 2) {
   } catch (e) { toast(t("pro2.stabFail") + (e instanceof Error && e.message ? " — " + e.message : ""), "warn"); }
   finally { ui.set({ stab278: null } as never); }
 }
+// ---- (v336) 120 Hz: the clip's part goes to the server's processor and comes back with real in-between frames (motion-
+// compensated interpolation), at 60 or 120 frames a second. Free. The clip keeps its place, length and look; "Back" restores it.
+const hzBusy = new Set<string>();
+export const hzBusy336 = (id: string) => hzBusy.has(id);
+export async function hz336(fps: 60 | 120, clipId?: string, quiet = false): Promise<boolean> {
+  const f0 = clipId ? C.findClip(editor.project, clipId) : null; const c = (f0?.clip as MediaClip | undefined) || (clipId ? null : sel()); if (!c || c.type !== "media") return false;
+  const a = editor.project.assets[c.asset]; if (!a || a.kind !== "video") { if (!quiet) toast(t("hz.video"), "info"); return false; }
+  if (!api.online || !api.me.signedIn) { toast(t("pro2.stabSignin"), "info"); return false; }
+  if (hzBusy.has(c.id)) return false; hzBusy.add(c.id); ui.set({});
+  try {
+    let url = serverPath(a.src);
+    if (!url) { const up = await uploadAsset(a); url = up ? serverPath(up) || up : null; }
+    if (!url) throw new Error(t("pro2.stabUpload"));
+    const from = c.in, to = c.in + c.dur * c.speed;
+    const { task } = await api.req<{ task: string }>("/v1/edit336/hz", { json: { url, from, to, fps, title: a.name } });
+    let r: { status: string; url?: string; dur?: number; fps?: number; srcFps?: number; error?: string; errorAr?: string } = { status: "rendering" };
+    for (let i = 0; i < 900 && r.status === "rendering"; i++) { await new Promise((ok) => setTimeout(ok, 2000)); r = await api.req("/v1/edit336/hz/" + task); }
+    if (r.status !== "done" || !r.url) throw new Error((i18n.language === "ar" ? r.errorAr : r.error) || "");
+    const na: Asset = { id: C.uid("a"), kind: "video", name: a.name + " · " + fps + " Hz", src: serverPath(r.url) || r.url, duration: r.dur, w: a.w, h: a.h, hasAudio: a.hasAudio, createdAt: Date.now() };
+    A.run("120 Hz", (p) => { p.assets[na.id] = na; const f = C.findClip(p, c.id); if (f && f.clip.type === "media") { const m = f.clip as MediaClip; m.hzOf = m.asset; m.hzIn = m.in; m.hz = fps; m.asset = na.id; m.in = 0; } });
+    if (!quiet) toast(t("hz.done", { fps, src: Math.round(r.srcFps || 0) || "?" }), "ok"); return true;
+  } catch (e) { toast(t("hz.fail", { fps }) + (e instanceof Error && e.message ? " — " + e.message : ""), "warn"); return false; }
+  finally { hzBusy.delete(c.id); ui.set({}); }
+}
+export function unHz336(id: string) { A.run("120 Hz", (p) => { const f = C.findClip(p, id); if (f && f.clip.type === "media") { const m = f.clip as MediaClip; if (m.hzOf) { m.asset = m.hzOf; m.in = m.hzIn ?? 0; m.hzOf = null; m.hz = null; m.hzIn = null; } } }); }
+/** every video clip not made smooth yet, one after another */
+export async function hzAll336(fps: 60 | 120, onStep?: (i: number, n: number) => void) {
+  const ids = editor.project.tracks.flatMap((tr) => tr.clips).filter((c) => c.type === "media" && editor.project.assets[(c as MediaClip).asset]?.kind === "video" && !(c as MediaClip).hzOf).map((c) => c.id);
+  let ok = 0; for (let i = 0; i < ids.length; i++) { onStep?.(i, ids.length); if (await hz336(fps, ids[i], true)) ok++; }
+  toast(t("hz.allDone", { n: ok, of: ids.length, fps }), ok ? "ok" : "warn"); return ok;
+}
 export function unstabilise(id: string) { A.run("stabilise", (p) => { const f = C.findClip(p, id); if (f && f.clip.type === "media") { const m = f.clip as MediaClip; if (m.steadyOf) { m.asset = m.steadyOf; m.steadyOf = null; } } }); }
 
 // ---- nest: the picked clips (any tracks) become one clip made from them; un-nest puts them back

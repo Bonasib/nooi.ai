@@ -2,7 +2,8 @@ import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Btn, Icon, Seg } from "@nooi/ui";
 import { PRESETS, PLATFORMS, checkProject, toEDL, toFCPXML, toMLT, duration, frameSize, aspectOf, emptyProject, COMMANDS } from "@nooi/editor-core";
-import type { ExportSettings } from "@nooi/editor-core";
+import type { ExportSettings, MediaClip } from "@nooi/editor-core";
+import { hzAll336 } from "../actions278";
 import { editor, toast, toasts, ui, useProject, useUI, openProject, cloudId, autosave, playerRef } from "../state";
 import { exportProject, loudFor, videoBitrate } from "../engine/export";
 import { exportOnServer } from "../engine/server";
@@ -96,7 +97,8 @@ export function ExportDialog() {
           <span className="ns-lbl">{t("exp.format")}</span>
           <Seg label={t("exp.format")} value={o.format} onChange={(v) => setO({ ...o, format: v })} options={(["mp4", "webm", "mov", "gif", "mp3", "wav"] as const).map((v) => ({ v, label: v.toUpperCase() }))} />
           {!["mp3", "wav"].includes(o.format) && <><span className="ns-lbl">{t("exp.res")}</span><Seg label={t("exp.res")} value={o.res} onChange={(v) => setO({ ...o, res: v })} options={[{ v: "720p", label: "720p" }, { v: "1080p", label: "1080p" }, { v: "4k", label: "4K" }]} />
-            <span className="ns-lbl">{t("exp.fps")}</span><Seg label={t("exp.fps")} value={String(o.fps)} onChange={(v) => setO({ ...o, fps: +v })} options={["24", "25", "30", "60"].map((v) => ({ v, label: v }))} />
+            <span className="ns-lbl">{t("exp.fps")}</span><Seg label={t("exp.fps")} value={String(o.fps)} onChange={(v) => setO({ ...o, fps: +v })} options={["24", "25", "30", "60", "120"].map((v) => ({ v, label: v }))} />
+            {o.fps >= 100 && <Hz120Note />}
             <span className="ns-lbl">{t("exp.quality")}</span><Seg label={t("exp.quality")} value={o.quality} onChange={(v) => setO({ ...o, quality: v })} options={[{ v: "high", label: t("exp.high") }, { v: "medium", label: t("exp.medium") }, { v: "low", label: t("exp.low") }]} /></>}
           <p className="hint" dir="ltr">{!["mp3", "wav"].includes(o.format) ? `${w}×${h} · ` : ""}{d.toFixed(1)}s · ~{Math.max(1, est)} MB</p>
           {(srvOn || TAURI) && <><span className="ns-lbl">{t("exp.where")}</span><Seg label={t("exp.where")} value={placeOf} onChange={(v) => setWhere(v)} options={[...(TAURI ? [{ v: "ffmpeg" as const, label: t("exp.computer") }] : []), { v: "device" as const, label: TAURI ? t("exp.browser") : t("exp.device") }, ...(srvOn ? [{ v: "server" as const, label: t("exp.server") }] : [])]} /></>}
@@ -201,4 +203,14 @@ function BatchExport({ o, busy }: { o: ExportSettings; busy: boolean }) {
     {done.length > 0 && <ul className="batchdone">{done.map((d) => <li key={d.url}>{NATIVE ? <button type="button" className="linkbtn" onClick={() => void saveFile(d.blob, d.name)}>{d.name}</button> : <a href={d.url} download={d.name} data-testid="batch-file">{d.name}</a>} · {(d.blob.size / 1e6).toFixed(1)} MB</li>)}</ul>}
     <div className="row end">{run ? <Btn icon="close" onClick={() => ab.current?.abort()}>{t("exp.cancel")}</Btn> : <Btn icon="export" disabled={!pick.length || busy} onClick={() => void go()} testid="batch-go">{t("pro.batchGo", { n: pick.length })}</Btn>}</div>
   </div>);
+}
+
+// (v336) exporting at 120: motion, titles, effects and transitions are drawn at 120 frames a second; a video clip filmed at 30 or 60
+// only has its own frames — this offers to make every video clip 120 Hz first (real in-between frames, on the server, free)
+function Hz120Note() {
+  const { t } = useTranslation(); const p = useProject(); const [run, setRun] = useState<{ i: number; n: number } | null>(null);
+  const left = p.tracks.flatMap((tr) => tr.clips).filter((c) => c.type === "media" && p.assets[(c as MediaClip).asset]?.kind === "video" && !(c as MediaClip).hzOf).length;
+  if (!left) return <p className="hint okline" data-testid="hz-exp-ok">{t("hz.expOk")}</p>;
+  return (<div className="hint motionnote" data-testid="hz-exp"><span>{t("hz.expNote", { n: left })}</span>
+    {api.online && api.me.signedIn && <Btn icon="sparkle" onClick={async () => { setRun({ i: 0, n: left }); try { await hzAll336(120, (i, n) => setRun({ i, n })); } finally { setRun(null); } }} disabled={!!run} testid="hz-exp-all">{run ? t("hz.making") + " " + (run.i + 1) + "/" + run.n : t("hz.all", { n: left })}</Btn>}</div>);
 }
