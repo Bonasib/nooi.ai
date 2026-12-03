@@ -321,3 +321,4 @@ echo "▶ v338: My looks in nooi Studio (save, put back, delete with undo) · Ne
 echo "▶ v339: @ locations & props — save a place or a thing, pick it with @, its picture goes with picture and video jobs (EN computer + AR phone)"; python3 tests/v339.py
 echo "▶ v340: model spec pills — best quality, longest shot, sound, TOP / NEW on every engine (EN computer + AR phone)"; python3 tests/v340.py
 echo "▶ v341: the Camera rig — four scroll wheels for camera, lens, focal length, aperture (EN computer + AR phone)"; python3 tests/v341.py
+echo "▶ v342: Animated greeting — a photo + an occasion → a picture in the scene, a video from it, the message on its end (EN computer + AR phone)"; python3 tests/v342.py

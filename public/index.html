@@ -27812,6 +27812,126 @@ document.addEventListener("keydown",e=>{const el=e.target;if(!el||!el.classList|
 @media (prefers-reduced-motion:reduce){.wi341{transition:none}}
 `;document.head.appendChild(st)})();
 
+/* ================= v342: ANIMATED GREETING =================
+   A studio of its own (phase 3 of docs/HIGGSFIELD_PARITY.md): one photo of a person + an occasion → a short greeting video
+   of that same person in the occasion's scene, in the look picked, with the message laid over its last seconds.
+   Two steps, like the UGC presenter: a picture first (the photo as reference picture 1, so the face stays theirs, in the
+   style and the scene), then a video that starts on that picture (engine words say so, v113). The message is drawn here,
+   on the page — Arabic shaped by the browser — and laid over the film's end on the server (v157's title157), never written
+   by the engine. meta.greet342 tells the server's words it is a greeting, not an advert. */
+const OCC342=[ // [key, EN, AR, scene (English, for the engine), what the person does, EN message, AR message, accent]
+ ["eid","Eid","العيد","a joyful Eid celebration at dusk: glowing lanterns, a crescent moon, warm golden string lights and festive decorations","smiles warmly and opens their hands in a welcoming Eid greeting","Eid Mubarak","عيد مبارك","#f5c451"],
+ ["ramadan","Ramadan","رمضان","a calm Ramadan evening: hanging lanterns, a crescent moon, soft warm light and a table set for iftar","smiles gently and places a hand on their heart","Ramadan Kareem","رمضان كريم","#e8b04b"],
+ ["birthday","Birthday","عيد ميلاد","a bright birthday party: colourful balloons, a cake with lit candles and confetti in the air","laughs, then blows out the candles as confetti falls","Happy Birthday","عيد ميلاد سعيد","#ff7aa8"],
+ ["wedding","Wedding","زواج","an elegant wedding celebration: white flowers, soft candlelight and gentle sparkles","smiles with joy and raises their hands in congratulation","Congratulations","ألف مبروك","#f2d7a7"],
+ ["grad","Graduation","تخرج","a graduation day: caps flying in the air, bright daylight and cheering confetti","proudly throws a graduation cap in the air and smiles","Congratulations, Graduate","مبروك التخرج","#7cc4ff"],
+ ["national","National Day","اليوم الوطني","a national day celebration at night: green and white lights and fireworks in the sky","waves happily as fireworks bloom behind them","Happy National Day","كل عام ووطننا بخير","#4cc38a"],
+ ["newyear","New Year","رأس السنة","a New Year's night: fireworks over a city skyline and sparkling lights","raises a hand and smiles as the fireworks begin","Happy New Year","سنة سعيدة","#c9a7ff"],
+ ["mother","Mother's Day","يوم الأم","a soft spring morning: fresh flowers, warm sunlight and floating petals","holds a bouquet of flowers and smiles tenderly","Happy Mother's Day","كل عام وأنتِ بخير يا أمي","#ff9fb2"],
+ ["thanks","Thank you","شكر","a warm, cosy setting: soft golden light and gently falling petals","smiles warmly and nods with a hand on their heart","Thank you","شكراً لك","#ffcf7a"],
+ ["baby","New baby","مولود جديد","a gentle nursery: soft pastel colours, floating balloons and little stars","smiles softly and waves hello","Welcome, little one","أهلاً بالمولود الجديد","#9fd8ff"]];
+const STY342=[ // [key (the v205 / Video page style ids, so the server's own style words are used), EN, AR, picture words]
+ ["real","As in the photo","كما في الصورة","as a real, natural photograph"],
+ ["anim3d","3D animation","رسوم ثلاثية الأبعاد","as a 3D animated feature-film character"],
+ ["anime","Anime","أنمي","as a Japanese anime character"],
+ ["an205paint","Storybook","كتاب القصص","as a hand-painted storybook character"],
+ ["clay","Clay","صلصال","as a handmade claymation figure"],
+ ["an205toy","Toy figure","مجسّم لعبة","as a glossy collectible toy figure"],
+ ["watercolor","Watercolor","ألوان مائية","as a soft watercolor painting"]];
+const GR342=()=>(S.gr342=Object.assign({occ:"eid",sty:"anim3d",msg:"",own:false,to:"",aspect:"9:16",dur:5},S.gr342||{}));
+const occ342=k=>OCC342.find(o=>o[0]===k)||OCC342[0];
+const msg342=()=>{const g=GR342();return g.own?String(g.msg||""):L(occ342(g.occ)[5],occ342(g.occ)[6])};
+if(!KEEP_SLOTS.includes("gr342"))KEEP_SLOTS.push("gr342");
+if(!ICONS.greet342)ICONS.greet342='<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 9l9 6 9-6"/><path d="M12 7c-1.2-2.6-4.6-3-4.6-.8C7.4 7.6 9.6 7 12 7zM12 7c1.2-2.6 4.6-3 4.6-.8 0 1.4-2.2.8-4.6.8z"/>';
+const img342=()=>typeof FACE87==="function"?FACE87():"nano";
+const vid342=()=>{const g=GR342();let id="kling30";try{id=pickVideo(occ342(g.occ)[3],{dur:g.dur}).id}catch(e){}return MODELS[id]?id:Object.keys(MODELS)[0]};
+const cost342=()=>{const g=GR342();return((IMG_MODELS[img342()]||{}).cr||2)+vcost(vid342(),g.dur)};
+// the message as a picture at the film's shape: the greeting big with a soft light of the occasion's colour, the name under it
+async function greetPng342(msg,to,aspect,acc){const[a,b]=String(aspect||"9:16").split(":").map(Number),wide=!(b>a),W=wide?1920:Math.round(1920*a/b),H=wide?Math.round(1920*b/a):1920;
+  const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d"),ff='"IBM Plex Sans Arabic","Noto Sans Arabic",'+(getComputedStyle(document.body).fontFamily||"sans-serif");
+  const rtl=s=>/[֐-ࣿ]/.test(s);let fs=Math.round(Math.min(W,H)*.15);const font=n=>"800 "+n+"px "+ff;try{await document.fonts.load(font(fs),msg)}catch(e){}
+  const lines=[],ws=String(msg).split(/\s+/);let cur="";x.font=font(fs);ws.forEach(w=>{const n=cur?cur+" "+w:w;if(x.measureText(n).width>W*.82&&cur){lines.push(cur);cur=w}else cur=n});if(cur)lines.push(cur);
+  while(fs>28&&Math.max(...lines.map(l=>(x.font=font(fs),x.measureText(l).width)))>W*.86)fs-=4;x.font=font(fs);
+  const fs2=Math.round(fs*.42),lh=fs*1.18,tot=lines.length*lh+(to?fs2*1.8:0),y0=H*.5-tot/2+lh/2;
+  x.textAlign="center";x.textBaseline="middle";
+  lines.forEach((l,i)=>{const y=y0+i*lh;x.direction=rtl(l)?"rtl":"ltr";x.fillStyle="#fff";x.shadowColor="rgba(0,0,0,.55)";x.shadowBlur=fs*.28;x.fillText(l,W/2,y);x.shadowColor=acc||"#ffe2aa";x.shadowBlur=fs*.75;x.fillText(l,W/2,y)});
+  if(to){const y=y0+(lines.length-1)*lh+lh*.5+fs2*1.25;x.font="600 "+fs2+"px "+ff;x.direction=rtl(to)?"rtl":"ltr";x.shadowColor="rgba(0,0,0,.6)";x.shadowBlur=fs2*.4;x.fillStyle="rgba(255,255,255,.94)";x.fillText(to,W/2,y)}
+  x.shadowBlur=0;return await new Promise(r=>c.toBlob(r,"image/png"))}
+function picPrompt342(g){const o=occ342(g.occ),s=STY342.find(x=>x[0]===g.sty)||STY342[0];
+  return"The person in reference picture 1 — the same face, features, skin tone, hair and identity, clearly recognisable — "+s[3]+", in "+o[3]+". A warm, joyful portrait of that one person, facing the camera, framed for a "+g.aspect+" greeting card with clean space around them. No text, no letters, no signs."}
+function vidPrompt342(g){const o=occ342(g.occ);return"A heartfelt greeting video: the person "+o[4]+" in "+o[3]+". Lights twinkle and the scene comes gently alive; a slow, smooth camera push-in. The same person, face and look as the first frame from start to end. No text, no letters."}
+function make342(){const g=GR342();if(!M.gr342){toast(L("Add a photo of the person first.","أضف صورة الشخص أولاً."));return}
+  if(!msg342().trim()){toast(L("Write the message first.","اكتب الرسالة أولاً."));return}
+  const total=cost342();if(!crFree()&&S.credits<total){toast(L("Not enough credits for this.","الرصيد لا يكفي لهذه العملية."));return}
+  const gid=uid(),m=img342(),info={gid,step:1,occ:g.occ,sty:g.sty,msg:msg342().slice(0,80),to:String(g.to||"").slice(0,40),aspect:g.aspect,dur:g.dur,vm:vid342()};
+  const st=g.sty==="real"?{}:{style:g.sty,styleChosen136:true};
+  const j=withSlots87({iRef:M.gr342},()=>addJob({kind:"image",prompt:picPrompt342(g),title:L("Greeting picture","صورة التهنئة")+" · "+L(occ342(g.occ)[1],occ342(g.occ)[2]),model:m,aspect:g.aspect,cost:(IMG_MODELS[m]||{}).cr||2,meta:Object.assign({gr342:info,keepWords:true},st)}));
+  if(j){persist();renderView();toast(L("Painting the picture first, then it comes to life — usually 1–3 minutes.","نرسم الصورة أولاً ثم تتحرك — عادةً من دقيقة إلى ثلاث."),{type:"info"})}}
+// the second step: once the picture is made, the video starts on it (and the message goes on its end)
+const RUN342={busy:new Set()};
+async function step2_342(p){const g=p.meta.gr342;if(RUN342.busy.has(g.gid))return;RUN342.busy.add(g.gid);p.gr342next=true;persist();
+  try{const u=mediaUrl(p),srv=API.mode==="server";let title=null;
+    if(srv){try{const b=await greetPng342(g.msg,g.to,g.aspect,occ342(g.occ)[7]),r=await API.upload(b,"greeting.png");if(r&&r.url)title={url:r.url,word:(g.msg+(g.to?" · "+g.to:"")).slice(0,60)}}catch(e){console.warn("greeting title",e)}}
+    const st=g.sty==="real"?{}:{style:g.sty,styleChosen136:true},meta=Object.assign({gr342:Object.assign({},g,{step:2}),greet342:g.occ,start:true,keepWords:true},st,title?{title157:title}:{});
+    const job={kind:"video",prompt:vidPrompt342(g),title:g.msg+(g.to?" · "+g.to:""),model:g.vm,dur:g.dur,aspect:g.aspect,cost:vcost(g.vm,g.dur),meta};
+    const v=srv&&u?withSlots87({vStart:{type:"image",remote:u,url:u}},()=>addJob(job)):addJob(job);
+    if(!v){p.gr342next=false;toast(L("Not enough credits to make the video from the picture.","الرصيد لا يكفي لصنع الفيديو من الصورة."),{type:"warn"})}else p.gr342vid=v.id;persist();if(S.view==="greet342")renderView()}
+  finally{RUN342.busy.delete(g.gid)}}
+setInterval(()=>{for(const j of S.jobs){const g=j.meta&&j.meta.gr342;if(!g||g.step!==1||j.gr342next||j.status!=="complete")continue;if(API.mode==="server"&&!mediaUrl(j))continue;step2_342(j)}},1500);
+VIEWS.greet342=()=>{const g=GR342(),srv=API.mode==="server",o=occ342(g.occ),pic=M.gr342&&M.gr342.url,price=cost342();
+  const seg=(k,opts)=>'<div class="seg eq">'+opts.map(x=>'<button data-set="gr342.'+k+'" data-val="'+x[0]+'"'+(typeof x[0]==="number"?' data-num="1"':"")+' aria-pressed="'+(g[k]===x[0])+'">'+esc(x[1])+"</button>").join("")+"</div>";
+  const photo='<label class="drop gpic342'+(pic?" has":"")+'">'+(pic?'<img src="'+esc(pic)+'" alt="'+esc(L("The person's photo","صورة الشخص"))+'"><span class="gch342">'+ic("upload")+L("Change photo","غيّر الصورة")+"</span>":ic("upload")+"<div><b>"+L("A photo of the person","صورة الشخص")+"</b><small>"+L("One clear face — they will be in every frame.","وجه واحد واضح — سيظهر في كل لقطة.")+"</small></div>")+'<input type="file" accept="image/*" data-gr342up="1"></label>';
+  const occs='<div class="gocc342" role="radiogroup" aria-label="'+esc(L("Occasion","المناسبة"))+'">'+OCC342.map(x=>'<button class="gocc342t" role="radio" data-act="gr342-occ" data-v="'+x[0]+'" aria-checked="'+(g.occ===x[0])+'" style="--ac:'+x[7]+'"><i></i><b>'+esc(L(x[1],x[2]))+"</b><small>"+esc(L(x[5],x[6]))+"</small></button>").join("")+"</div>";
+  const stys='<div class="gsty342" role="radiogroup" aria-label="'+esc(L("Look","المظهر"))+'">'+STY342.map(x=>'<button class="gsty342t" role="radio" data-set="gr342.sty" data-val="'+x[0]+'" aria-checked="'+(g.sty===x[0])+'"><span class="gart342">'+(typeof cat205==="function"?cat205(x[0]==="real"?"":x[0]):"")+"</span><b>"+esc(L(x[1],x[2]))+"</b></button>").join("")+"</div>";
+  const form='<div class="panel pad gform342">'+(srv?"":'<p class="small warn83" style="margin-top:0">'+L("Greetings are made on the server — sign in on the live site to make one.","التهاني تُصنع على الخادم — سجّل الدخول في الموقع لصنع واحدة.")+"</p>")+
+    '<span class="lbl" style="margin-top:0">1 · '+L("Photo","الصورة")+"</span>"+photo+
+    '<span class="lbl">2 · '+L("Occasion","المناسبة")+"</span>"+occs+
+    '<span class="lbl">3 · '+L("Look","المظهر")+"</span>"+stys+
+    '<span class="lbl">4 · '+L("Message","الرسالة")+'</span><div class="grid2"><div><label class="small mute" for="gr342m">'+L("What it says","ما تقوله")+'</label><input id="gr342m" type="text" dir="auto" maxlength="60" value="'+esc(msg342())+'" data-gr342msg="1"></div><div><label class="small mute" for="gr342to">'+L("To (optional)","إلى (اختياري)")+'</label><input id="gr342to" type="text" dir="auto" maxlength="40" value="'+esc(g.to||"")+'" placeholder="'+esc(L("Sara","سارة"))+'" data-bind="gr342.to"></div></div>'+
+    '<p class="small mute" style="margin:6px 0 0">'+L("Written exactly as you type it, over the last seconds — the AI never writes letters.","تُكتب كما تكتبها تماماً فوق آخر الثواني — الذكاء لا يكتب الحروف.")+"</p>"+
+    '<div class="grid2"><div><span class="lbl">'+L("Format","الأبعاد")+"</span>"+seg("aspect",[["9:16",L("Story","ستوري")],["1:1",L("Square","مربع")],["16:9",L("Wide","عريض")]])+'</div><div><span class="lbl">'+L("Length","المدة")+"</span>"+seg("dur",[[5,L("5 s","5 ث")],[10,L("10 s","10 ث")]])+"</div></div>"+
+    '<div class="gogo342"><button class="btn primary big" data-act="gr342-make"'+(pic?"":" disabled")+">"+ic("greet342")+L("Make the greeting","اصنع التهنئة")+" · "+price+' cr</button><p class="small mute">'+L("A picture of them in the scene, then it comes to life.","صورة لهم في المشهد، ثم تتحرك.")+"</p></div></div>";
+  const mine=S.jobs.filter(j=>j.meta&&j.meta.gr342).slice().reverse(),seen=new Set(),cards=[];
+  for(const j of mine){const gg=j.meta.gr342;if(seen.has(gg.gid))continue;seen.add(gg.gid);const v=S.jobs.find(x=>x.meta&&x.meta.gr342&&x.meta.gr342.gid===gg.gid&&x.meta.gr342.step===2),p=S.jobs.find(x=>x.meta&&x.meta.gr342&&x.meta.gr342.gid===gg.gid&&x.meta.gr342.step===1),t=v||p,u=v&&mediaUrl(v);
+    const stx=!v?(p&&p.status==="failed"?L("The picture couldn't be made.","تعذّر صنع الصورة."):L("Painting the picture…","نرسم الصورة…")):v.status==="failed"?L("The video couldn't be made.","تعذّر صنع الفيديو."):v.status==="complete"?"":L("Bringing it to life…","نحرّكها…");
+    cards.push('<article class="gcard342" data-gid="'+esc(gg.gid)+'"><div class="gmedia342" style="aspect-ratio:'+String(gg.aspect||"9:16").replace(":","/")+'">'+(u&&v.status==="complete"?'<video src="'+esc(u)+'" controls playsinline preload="metadata"></video>':thumb("j:"+t.id,{ar:String(gg.aspect||"9:16").replace(":","/")}))+"</div>"+
+      '<div class="gmeta342"><b>'+esc(gg.msg+(gg.to?" · "+gg.to:""))+"</b><small>"+esc(L(occ342(gg.occ)[1],occ342(gg.occ)[2]))+(stx?" · "+esc(stx):"")+"</small>"+
+      (u&&v.status==="complete"?'<div class="row"><a class="btn sm" href="'+esc(u)+'" download="greeting.mp4">'+ic("download")+L("Download","تنزيل")+'</a><button class="btn sm" data-act="send-edit" data-id="'+v.id+'">'+ic("edit")+L("Edit","تحرير")+"</button></div>":"")+"</div></article>")}
+  const out='<div class="panel pad gres342"><span class="lbl" style="margin-top:0">'+L("Your greetings","تهانيك")+"</span>"+(cards.length?'<div class="ggrid342">'+cards.join("")+"</div>":'<div class="gempty342">'+ic("greet342")+"<b>"+L("Your greeting appears here.","تظهر تهنئتك هنا.")+"</b><small>"+L("Eid, birthdays, weddings, graduations — a photo is all it takes.","العيد وأعياد الميلاد والأعراس والتخرج — تكفي صورة واحدة.")+"</small></div>")+"</div>";
+  return'<div class="view gr342"><h1>'+L("Animated greeting","تهنئة متحركة")+'</h1><p class="lede">'+L("One photo of someone you love becomes a short greeting video — them, in the occasion's scene, in the look you pick, with your message.","صورة واحدة لمن تحب تصبح فيديو تهنئة قصيراً — هو نفسه في مشهد المناسبة وبالمظهر الذي تختاره ومع رسالتك.")+'</p><div class="two gtwo342">'+form+out+"</div></div>"};
+document.addEventListener("change",e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.gr342up||!t.files||!t.files[0])return;const f=t.files[0];if(!/^image\//.test(f.type||"image/")){toast(L("That isn't a picture.","هذا ليس صورة."));return}loadSlot("gr342",f);renderView()},true);
+document.addEventListener("input",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.gr342msg){const g=GR342();g.msg=t.value.slice(0,60);g.own=true;persist()}},true);
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act^="gr342-"]');if(!a)return;e.stopPropagation();const g=GR342();
+  if(a.dataset.act==="gr342-occ"){g.occ=a.dataset.v;if(g.own&&OCC342.some(o=>o[5]===g.msg||o[6]===g.msg))g.own=false;persist();renderView()}
+  else if(a.dataset.act==="gr342-make")make342()},true);
+(()=>{if(!TOOLS82.some(t=>t[1]==="greet342")){const k=TOOLS82.findIndex(t=>t[1]==="ugcads");TOOLS82.splice(k+1,0,["video","greet342","greet342","Animated greeting","تهنئة متحركة"])}
+  const vh=HUBS.find(h=>h[0]==="video");if(vh&&!vh[4].some(t=>t[0]==="greet342")){const k=vh[4].findIndex(t=>t[0]==="ugcads");vh[4].splice(k>=0?k+1:vh[4].length,0,["greet342","Animated greeting","تهنئة متحركة"])}
+  if(!ALLNAV.some(x=>x[0]==="greet342"))ALLNAV.push(["greet342","greet342","Animated greeting","تهنئة متحركة"]);
+  TOOLDESC.greet342=["A photo becomes a greeting video for Eid, birthdays, weddings and more.","صورة تصبح فيديو تهنئة للعيد وأعياد الميلاد والأعراس وغيرها."];
+  if(typeof FEATURE_OF_VIEW!=="undefined")FEATURE_OF_VIEW.greet342="video";
+  if(!STUDIOS336.some(x=>x[0]==="greet342"))STUDIOS336.splice(2,0,["greet342","social mkt","A photo of someone becomes a greeting video for any occasion.","صورة شخص تصبح فيديو تهنئة لأي مناسبة."]);
+  if(!DROPS336.some(x=>x[0]==="greet342"))DROPS336.unshift(["greet342",0,"Animated greeting","تهنئة متحركة","A photo becomes a greeting video — Eid, birthdays, weddings, graduations.","صورة تصبح فيديو تهنئة — العيد وأعياد الميلاد والأعراس والتخرج."])})();
+(()=>{const st=document.createElement("style");st.textContent=`
+.gtwo342{align-items:start}
+.gpic342{position:relative;min-height:150px;overflow:hidden;padding:0;display:flex;align-items:center;justify-content:center;gap:10px;text-align:start}
+.gpic342 div{display:flex;flex-direction:column;gap:2px}.gpic342 small{color:var(--mute);font-size:12px}
+.gpic342.has{min-height:0;aspect-ratio:4/3;background:#000}.gpic342.has img{width:100%;height:100%;object-fit:contain}
+.gch342{position:absolute;inset-inline-end:8px;bottom:8px;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(0,0,0,.62);color:#fff;font-size:12.5px}.gch342 svg{width:14px;height:14px}
+.gpic342 input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.gocc342{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:8px}
+.gocc342t{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);cursor:pointer;font:inherit;text-align:start;min-width:0}
+.gocc342t i{width:20px;height:6px;border-radius:999px;background:var(--ac)}.gocc342t b{font-size:14px}.gocc342t small{color:var(--mute);font-size:11.5px;overflow-wrap:anywhere}
+.gocc342t[aria-checked=true],.gsty342t[aria-checked=true]{border-color:var(--lime);background:color-mix(in srgb,var(--lime) 12%,var(--panel2))}
+.gsty342{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.gsty342t{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);cursor:pointer;font:inherit}
+.gsty342t b{font-size:12.5px;text-align:center}.gart342{display:block;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--panel)}.gart342 svg{width:100%;height:100%;display:block}
+.gform342 .grid2{margin-top:4px}.gform342 .grid2+.grid2 .lbl,.gform342 p.small+.grid2 .lbl{margin-top:12px}.gogo342{margin-top:16px}.gogo342 .btn{width:100%;justify-content:center}.gogo342 p{margin:6px 0 0;text-align:center}
+.ggrid342{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.gcard342{display:flex;flex-direction:column;gap:6px;min-width:0}
+.gmedia342{position:relative;border-radius:12px;overflow:hidden;background:#000;max-height:60vh}.gmedia342 video,.gmedia342 .thumb{width:100%;height:100%;display:block;object-fit:contain}.gmedia342 .thumb{border-radius:0}
+.gmeta342{display:flex;flex-direction:column;gap:2px;min-width:0}.gmeta342 b{font-size:14px;overflow-wrap:anywhere}.gmeta342 small{color:var(--mute);font-size:12px}.gmeta342 .row{margin-top:6px;gap:6px;flex-wrap:wrap}
+.gempty342{display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 16px;text-align:center;color:var(--mute)}.gempty342 svg{width:20px;height:20px}.gempty342 b{color:var(--text);font-size:16px}
+`;document.head.appendChild(st)})();
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){

@@ -59,7 +59,7 @@ Audio: Text to speech · Voice change · Translate; upload up to 3 voices/audio/
 | Shorts studio, Content factory | Hook lab, Content plan, Schedule & publish | ✅ |
 | Short Drama (script → a season) | Chapter story + film crew | ⚠ "season" batch — phase 3 |
 | Genjutsu (recast a motion with your character/product) | Motion Control · Character Swap | ✅ |
-| Isekai (photo → animated greeting) | — | ⏭ phase 3 |
+| Isekai (photo → animated greeting) | Animated greeting (v342) | ✅ — **v342** photo + occasion + look → a picture in the scene, then a video from it, the message laid over its end |
 | Soul ID character, AI influencer | Characters (one real face) | ⚠ influencer studio — phase 3 |
 | Lipsync studio, avatars | Avatars / lip-sync | ✅ |
 | Face swap | Character Swap (video) | ⚠ picture face swap — phase 3 |
@@ -75,6 +75,6 @@ Audio: Text to speech · Voice change · Translate; upload up to 3 voices/audio/
 1. **Done (v336):** New drops, Studios menu.
 2. Prompt box parity: film setup (genre · era · tempo), colour palettes, lighting presets, @ locations & props, several camera
    moves per shot, wheel picker for camera/lens/aperture, badges on home tiles, model spec pills.
-3. New studios: photo → animated greeting, short-drama season, picture face swap, relight/inpaint, visual canvas + moodboard,
+3. New studios: photo → animated greeting (✅ v342), short-drama season, picture face swap, relight/inpaint, visual canvas + moodboard,
    AI influencer.
 4. Platform: plugins, Telegram/CLI connect page, agent workspace, academy and prompt guide, mega footer.
