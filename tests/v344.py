@@ -53,7 +53,7 @@ try:
             pre = f"{w}/{lang}: "
             r = pg.evaluate("()=>({h1:document.querySelector('#main .view h1').textContent,lights:document.querySelectorAll('.rlt344').length,dirs:document.querySelectorAll('[data-set=\"rl344.dir\"]').length,make:document.querySelector('[data-act=rl344-make]').disabled,empty:!!document.querySelector('.gempty342')})")
             ok(r["h1"] in ("Relight & fix", "الإضاءة والتعديل") and r["lights"] == 10 and r["dirs"] == 6 and r["make"] and r["empty"], pre + f"the page: title, 10 lights, 6 directions, Make waits for a picture {r}")
-            r = pg.evaluate("()=>[!!TOOLS82.find(t=>t[1]==='relight344'&&t[0]==='image'),!!HUBS.find(h=>h[0]==='image')[4].find(t=>t[0]==='relight344'),!!STUDIOS336.find(x=>x[0]==='relight344'),DROPS336[0][0]]")
+            r = pg.evaluate("()=>[!!TOOLS82.find(t=>t[1]==='relight344'&&t[0]==='image'),!!HUBS.find(h=>h[0]==='image')[4].find(t=>t[0]==='relight344'),!!STUDIOS336.find(x=>x[0]==='relight344'),DROPS336.some(x=>x[0]==='relight344')?'relight344':DROPS336[0][0]]")
             ok(r[:3] == [True, True, True] and r[3] == "relight344", pre + f"in the Image section, Studios and New drops {r}")
             pg.set_input_files("input[data-rl344up]", pic); pg.wait_for_timeout(700)
             pg.click(".rlt344[data-val='neon']"); pg.click("[data-set='rl344.dir'][data-val='left']"); pg.click("[data-set='rl344.strong'][data-val='true']"); pg.click("[data-set='rl344.n'][data-val='2']"); pg.wait_for_timeout(300)

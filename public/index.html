@@ -28706,6 +28706,259 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
 .mbout347 .row{gap:6px;flex-wrap:wrap}
 .mbfrom347{display:flex;align-items:center;gap:8px}.mbfrom347 img{width:56px;height:56px;border-radius:8px;object-fit:cover}
 `;document.head.appendChild(st)})();
+/* ================= v348: AI AVATARS — THE INFLUENCER STUDIO =================
+   The structure of Higgsfield's AI Influencer page, in nooi's own words, drawings and code:
+   a hero that picks how far the look goes (Real · Bold · Extreme), three steps (1 make your
+   avatar · 2 pick a trend · 3 make the video), the ready avatars and The Gatos to start from,
+   and questions. Step 1 makes a close portrait on white, then a full-body picture FROM that
+   portrait (the same person), and can keep it as one of your characters (@Name everywhere).
+   Step 3 starts the video from the full-body picture (a trend in words), or copies the moves
+   of a 3–30 s video with Motion Control 3.0. */
+const INF348=()=>{const s=S.in348=S.in348||{};if(!s.type)s.type="real";if(!s.o)s.o={gender:"female",kind:"human",eth:"any",age:"25",body:"average",hair:"long",head:"none"};if(!Array.isArray(s.det))s.det=[];
+  if(s.words==null)s.words="";if(s.name==null)s.name="";if(!Array.isArray(s.list))s.list=[];if(!s.trend)s.trend="walk";if(!s.dur)s.dur=5;if(s.consent==null)s.consent=false;if(!s.tab)s.tab="make";return s};
+const TYPE348=[["real","Real","واقعي","A believable everyday person — the kind you'd follow for real life.","شخص واقعي من الحياة اليومية — من النوع الذي تتابعه لحياته الحقيقية.","an ordinary, believable real person, natural everyday look"],
+  ["bold","Bold","جريء","A striking, fashion-forward look with a style people remember.","مظهر لافت وعصري بأسلوب لا يُنسى.","a striking, fashion-forward person with a memorable signature style, editorial look"],
+  ["extreme","Extreme","خيالي","Beyond human — elves, aliens, androids and more, made photoreal.","أبعد من البشر — جنّ وكائنات فضائية وآليون وأكثر، بصورة حقيقية.","a fantastical, larger-than-life being, rendered completely photoreal as if photographed"]];
+const OPT348={gender:[["Gender","الجنس"],[["female","Woman","امرأة","woman"],["male","Man","رجل","man"],["nb","Non-binary","غير محدد","androgynous person"]]],
+  kind:[["Character","الشخصية"],[["human","Human","إنسان","human"],["elf","Elf","جني","elf with pointed ears"],["alien","Alien","فضائي","alien with unusual skin and eyes"],["android","Android","آلي","android with subtle synthetic panels"],["vampire","Vampire","مصاص دماء","pale vampire"],["fairy","Fairy","جنية","fairy with delicate translucent wings"],["cyborg","Cyborg","سايبورغ","cyborg with chrome implants"],["doll","Doll","دمية","porcelain doll-like person"]]],
+  eth:[["Background","الأصل"],[["any","Any","أي","any background"],["gulf","Gulf Arab","خليجي","Gulf Arab"],["arab","Arab","عربي","Arab"],["african","African","أفريقي","African"],["eastasian","East Asian","شرق آسيوي","East Asian"],["southasian","South Asian","جنوب آسيوي","South Asian"],["european","European","أوروبي","European"],["latin","Latin","لاتيني","Latin American"],["mixed","Mixed","مختلط","mixed heritage"]]],
+  age:[["Age","العمر"],[["20","20s","العشرينات","in their early twenties"],["25","Late 20s","أواخر العشرينات","in their late twenties"],["35","30s","الثلاثينات","in their thirties"],["45","40s","الأربعينات","in their forties"],["60","60+","٦٠ فأكثر","in their sixties"]]],
+  body:[["Body","الجسم"],[["slim","Slim","نحيف","slim"],["athletic","Athletic","رياضي","athletic"],["average","Average","متوسط","average build"],["curvy","Curvy","ممتلئ القوام","curvy"],["muscular","Muscular","عضلي","muscular"],["plus","Plus size","مقاس كبير","plus-size"]]],
+  hair:[["Hair","الشعر"],[["long","Long","طويل","long hair"],["short","Short","قصير","short hair"],["curly","Curly","مجعّد","curly hair"],["braids","Braids","ضفائر","braided hair"],["buzz","Buzz cut","حلاقة قصيرة جداً","buzz cut"],["bald","Bald","أصلع","bald head"],["colour","Bright colour","لون جريء","boldly coloured hair"]]],
+  head:[["Head","غطاء الرأس"],[["none","None","بدون","no head covering"],["hijab","Hijab","حجاب","an elegant hijab"],["ghutra","Ghutra","غترة","a white ghutra and agal"],["cap","Cap","قبعة","a cap"],["beanie","Beanie","قبعة صوف","a beanie"]]]};
+const DET348=[["freckles","Freckles","نمش","light freckles"],["dimples","Dimples","غمازات","dimples"],["tattoos","Tattoos","وشوم","fine-line tattoos"],["piercings","Piercings","أقراط","small piercings"],["glasses","Glasses","نظارة","stylish glasses"],["beard","Beard","لحية","a well-kept beard"],["scar","A scar","ندبة","a small scar on the face"],["glow","Glowing skin","بشرة لامعة","dewy glowing skin"],["makeup","Bold makeup","مكياج جريء","bold editorial makeup"],["chrome","Chrome details","تفاصيل معدنية","chrome details on the skin"]];
+const TREND348=[["walk","Walk to camera","المشي نحو الكاميرا","walks confidently toward the camera, a slight smile, steady tracking shot","walk"],
+  ["wave","Hi to followers","تحية للمتابعين","looks into the camera, smiles and waves hello to followers, natural selfie framing","hand"],
+  ["dance","Viral dance","رقصة رائجة","does a short upbeat viral dance with rhythmic arm and hip moves, full body in frame, on the beat","music"],
+  ["mirror","Mirror selfie","سيلفي المرآة","takes a mirror selfie with a phone, adjusts the pose twice, poses for the shot","camera"],
+  ["hair","Hair flip","حركة الشعر","flips the hair in slow motion, then looks back at the camera with confidence","spark"],
+  ["unbox","Unboxing","فتح منتج","opens a small product box with excitement, lifts the product toward the camera","gift"],
+  ["talk","Talk to camera","الحديث للكاميرا","talks to the camera like a vlog, natural hand gestures, expressive face","mic"],
+  ["spin","Outfit spin","لفّة الإطلالة","turns around slowly to show the whole outfit, ends facing the camera","refresh"],
+  ["laugh","Laughing moment","لحظة ضحك","laughs naturally at something off camera, then looks back at the lens","char"],
+  ["point","Point to text","يشير للنص","points up to the side as if showing on-screen text, nods, smiles","info"]];
+const img348=()=>typeof FACE87==="function"?FACE87():"nano";
+const imgCr348=()=>(IMG_MODELS[img348()]||{}).cr||2;
+const vid348=()=>{const s=INF348();let id="kling30";try{id=pickVideo(trWords348(),{dur:s.dur}).id}catch(e){}return MODELS[id]?id:Object.keys(MODELS)[0]};
+const trOf348=k=>TREND348.find(t=>t[0]===k)||TREND348[0];
+const optW348=(k,v)=>{const o=(OPT348[k]||[,[]])[1].find(x=>x[0]===v);return o?o[3]:""};
+function trWords348(){const s=INF348(),t=trOf348(s.trend);return"The same person from the picture "+t[3]+". Keep their face, hair, body and clothes exactly. Vertical social video, natural light, realistic motion, real skin."}
+function who348(){const s=INF348(),o=s.o,ty=TYPE348.find(t=>t[0]===s.type)||TYPE348[0],kind=o.kind==="human"?"":optW348("kind",o.kind)+", ";
+  const det=s.det.map(d=>(DET348.find(x=>x[0]===d)||[])[3]).filter(Boolean);
+  return [ty[5]+": "+kind+(o.eth==="any"?"":optW348("eth",o.eth)+" ")+optW348("gender",o.gender)+" "+optW348("age",o.age),optW348("body",o.body)+" body",optW348("hair",o.hair),o.head==="none"?"":"wearing "+optW348("head",o.head)].filter(Boolean).join(", ")+(det.length?", with "+det.join(", "):"")+(String(s.words||"").trim()?". "+String(s.words).trim():"")}
+function portraitPrompt348(face){return"A photoreal close portrait, head and shoulders, of "+who348()+". Looking at the camera, soft even studio light, a plain pure white background, sharp focus, real skin texture, no text, no watermark."+(face?" Use the face in the reference picture: keep it exactly — the same identity, features and skin tone.":"")}
+function bodyPrompt348(a){return"A photoreal full-body photo of the same person as in the reference picture — keep the face, hair and skin exactly — standing naturally, head to toe in frame, of "+(a&&a.who||who348())+". Stylish everyday outfit that suits them, plain pure white background, soft studio light, no text, no watermark."}
+const cur348=()=>{const s=INF348();return s.list.find(x=>x.id===s.cur)||null};
+const url348=id=>{const j=id&&S.jobs.find(x=>x.id===id);return j&&j.status==="complete"?mediaUrl(j):""};
+const face348=a=>a?(a.face||url348(a.pj)):"";
+const body348=a=>a?(a.body||url348(a.bj)||face348(a)):"";
+const stat348=id=>{const j=id&&S.jobs.find(x=>x.id===id);return j?j.status:""};
+function rand348(){const s=INF348(),r=a=>a[Math.floor(Math.random()*a.length)];for(const k in OPT348){const list=OPT348[k][1].filter(x=>s.type!=="real"||k!=="kind"||x[0]==="human");s.o[k]=r(list)[0]}
+  if(s.o.gender==="male"&&s.o.head==="hijab")s.o.head="none";if(s.o.gender!=="male"&&s.o.head==="ghutra")s.o.head="none";
+  s.det=[...DET348].sort(()=>Math.random()-.5).slice(0,1+Math.floor(Math.random()*2)).map(d=>d[0]).filter(d=>!(d==="beard"&&s.o.gender!=="male"));persist();renderView()}
+async function make348(){const s=INF348(),m=img348(),c=imgCr348()*2;
+  if(!crFree()&&S.credits<c){toast(L("Not enough credits for the avatar.","الرصيد لا يكفي للأفاتار."),{type:"warn"});return}
+  const srv=API.mode==="server",f=M.inf348f;let fu="";
+  if(f&&srv){try{fu=f.file?(await API.upload(f.file,f.file.name||"face.jpg")).url:(f.remote||"")}catch(e){toast(L("Couldn't upload the face photo — try again.","تعذّر رفع صورة الوجه — حاول مجدداً."),{type:"warn"});return}}
+  const id=uid(),name=String(s.name||"").trim().slice(0,30)||L("Avatar ","أفاتار ")+(s.list.length+1);
+  const job={kind:"image",prompt:portraitPrompt348(!!f),title:name+L(" · portrait"," · صورة الوجه"),model:m,aspect:"1:1",cost:imgCr348(),meta:{inf348:{id,step:1},keepWords:true}};
+  const j=fu?withSlots87({iRef:{type:"image",remote:fu,url:fu}},()=>addJob(job)):(f&&!srv?withSlots87({iRef:f},()=>addJob(job)):addJob(job));if(!j)return;
+  s.list.unshift({id,name,pj:j.id,bj:"",who:who348(),o:Object.assign({},s.o),type:s.type,at:Date.now()});s.cur=id;persist();toast(L("Making the portrait — the full body follows from it.","تُصنع صورة الوجه — ثم الجسم الكامل منها."),{type:"info"});renderView()}
+// step 2 of making: the full body from the portrait (the same person)
+setInterval(()=>{if(!S.in348||!Array.isArray(S.in348.list))return;for(const a of S.in348.list){if(a.cast||a.bj||a.bjAsk||!a.pj)continue;const u=url348(a.pj);if(!u){if(stat348(a.pj)==="failed")a.bjAsk="failed";continue}
+  a.bjAsk=1;const job={kind:"image",prompt:bodyPrompt348(a),title:a.name+L(" · full body"," · الجسم كاملاً"),model:img348(),aspect:"9:16",cost:imgCr348(),meta:{inf348:{id:a.id,step:2},keepWords:true}};
+  const j=withSlots87({iRef:{type:"image",remote:u,url:u}},()=>addJob(job));if(j)a.bj=j.id;persist();if(S.view==="avatars348")renderView()}},1500);
+function useCast348(id){const s=INF348(),c=typeof castById==="function"&&castById(id);if(!c)return;let a=s.list.find(x=>x.cast===id);
+  if(!a){a={id:"c-"+id,cast:id,name:L(c.name[0],c.name[1]),face:c.face||c.thumb,body:c.body||c.face||c.thumb,at:Date.now()};s.list.unshift(a)}s.cur=a.id;s.tab="trend";persist();renderView();
+  setTimeout(()=>{const x=document.querySelector(".steps348");if(x)x.scrollIntoView({behavior:"smooth",block:"start"})},40)}
+function keep348(){const a=cur348();if(!a)return;const f=face348(a);if(!f){toast(L("Wait for the portrait first.","انتظر صورة الوجه أولاً."));return}
+  if(a.cast&&typeof castUse273==="function"){const c=castById(a.cast);if(c){castUse273(c);toast(L("Kept in your characters — use @"+L(c.name[0],c.name[1])+" in any prompt.","حُفظ في شخصياتك — استخدم @"+L(c.name[0],c.name[1])+" في أي وصف."),{type:"ok"});renderView();return}}
+  const name=String(a.name).replace(/\s+/g,"").slice(0,24)||"Avatar";let ch=charById("inf-"+a.id);
+  if(!ch){ch=normChar({id:"inf-"+a.id,name,age:+((a.o||INF348().o).age)||25,gender:(a.o||INF348().o).gender==="male"?"male":"female",look:a.who||"",persona:L("AI avatar","أفاتار ذكاء"),face:f,body273:body348(a),thumb273:f,looks:[hashStr(a.id)%1e6,1,2,3],lookSeed:null,voice:{dialect:"najdi",gender:(a.o||INF348().o).gender==="male"?"male":"female",age:"adult",tone:"warm"}});S.chars.push(ch)}
+  a.kept=ch.id;persist();toast(L("Kept in your characters — use @"+name+" in any prompt.","حُفظ في شخصياتك — استخدم @"+name+" في أي وصف."),{type:"ok"});renderView()}
+const vcost348=()=>{const s=INF348();return s.own?vprice83("mc30",s.dur,1.5):vcost(vid348(),s.dur)};
+async function go348(btn){const s=INF348(),a=cur348(),b=body348(a);
+  if(!a){toast(L("Make or pick an avatar first.","اصنع أفاتاراً أو اختر واحداً أولاً."));s.tab="make";renderView();return}
+  if(!b){toast(L("Wait for the avatar's pictures first.","انتظر صور الأفاتار أولاً."));return}
+  const c=vcost348();if(!crFree()&&S.credits<c){toast(L("Not enough credits for the video.","الرصيد لا يكفي للفيديو."),{type:"warn"});return}
+  const srv=API.mode==="server";
+  if(s.own){if(!modelAllowed("mc30")){toast(L("Copying a video's moves is part of the Pro plan.","نسخ حركة فيديو ضمن باقة Pro."),{type:"warn"});return}
+    if(!M.inf348v){toast(L("Add the video with the moves first.","أضف فيديو الحركة أولاً."));return}
+    if(!s.consent){toast(L("Confirm that you have the right to use this video.","أكّد أن لديك حق استخدام هذا الفيديو."),{type:"warn"});return}
+    let mv=M.inf348v.remote||"";if(srv&&M.inf348v.file){try{if(btn)btn.disabled=true;mv=(await API.upload(M.inf348v.file,M.inf348v.file.name||"moves.mp4")).url}catch(e){if(btn)btn.disabled=false;toast(L("Couldn't upload the video — try again.","تعذّر رفع الفيديو — حاول مجدداً."),{type:"warn"});return}if(btn)btn.disabled=false}
+    const j=addJob({kind:"video",model:"mc30",prompt:"",title:a.name+L(" · moves"," · حركة"),dur:s.dur,aspect:"9:16",cost:c,secs:12,art:"scene",meta:{motion83:true,res:"1080p",consent:true,orient:"video",inf348v:{id:a.id,own:1}},inputsUrl:{},inputs83:{mcChar:b,mcMove:mv}});
+    if(j){persist();toast(L("Your avatar is learning the moves.","أفاتارك يتعلّم الحركة."),{type:"info"});renderView()}return}
+  const m=vid348(),t=trOf348(s.trend),job={kind:"video",model:m,prompt:trWords348(),title:a.name+" · "+L(t[1],t[2]),dur:s.dur,aspect:"9:16",cost:c,meta:{inf348v:{id:a.id,trend:t[0]},start:true,keepWords:true}};
+  const j=srv?withSlots87({vStart:{type:"image",remote:b,url:b}},()=>addJob(job)):addJob(job);
+  if(j){persist();toast(L("The video is being made.","الفيديو قيد الصنع."),{type:"info"});renderView()}}
+// ---- the page
+const gatosTitle348=()=>'<span class="gt348" translate="no"><bdi>The Gatos</bdi></span>';
+function avCard348(a){const s=INF348(),f=face348(a),st=a.cast?"complete":stat348(a.pj),bs=a.cast?"complete":stat348(a.bj),on=s.cur===a.id;
+  const wait=st==="queued"||st==="rendering"||(!a.cast&&st==="complete"&&bs!=="complete"&&bs!=="failed"&&a.bjAsk!=="failed");
+  return'<button type="button" class="av348'+(on?" on":"")+'" data-act="inf348-pick" data-id="'+esc(a.id)+'" aria-pressed="'+on+'">'+(f?'<img src="'+esc(f)+'" alt="" loading="lazy">':'<span class="ph348">'+(st==="failed"?ic("x"):'<i class="star79"></i>')+"</span>")+
+    '<b dir="auto">'+esc(a.name)+"</b><small>"+(st==="failed"?esc(L("Couldn't be made","تعذّر صنعه")):wait?esc(L("Being made…","قيد الصنع…")):a.cast?esc(L("Ready avatar","أفاتار جاهز")):esc(L("Yours","لك")))+"</small></button>"}
+function stepMake348(){const s=INF348(),f=M.inf348f;
+  const row=k=>{const [lb,list]=OPT348[k];const vis=list.filter(x=>s.type!=="real"||k!=="kind"||x[0]==="human");if(vis.length<2)return"";
+    return'<div class="or348"><span class="lbl">'+esc(L(lb[0],lb[1]))+'</span><div class="ch348">'+vis.map(x=>'<button type="button" class="chip" data-act="inf348-o" data-k="'+k+'" data-v="'+x[0]+'" aria-pressed="'+(s.o[k]===x[0])+'">'+esc(L(x[1],x[2]))+"</button>").join("")+"</div></div>"};
+  return'<div class="mk348"><div class="mkl348">'+
+    '<label class="face348'+(f?" has":"")+'">'+(f?'<img src="'+esc(f.url||"")+'" alt="">':ic("account"))+'<input type="file" accept="image/*" data-inf348face hidden><span><b>'+esc(L("Add your face","أضف وجهك"))+"</b><small>"+esc(f?L("Your avatar gets this face · tap to change","سيأخذ أفاتارك هذا الوجه · اضغط للتغيير"):L("Optional — or let the AI make a new face.","اختياري — أو دع الذكاء يصنع وجهاً جديداً."))+"</small></span></label>"+(f?'<button type="button" class="btn ghost sm" data-act="inf348-noface">'+ic("x")+esc(L("Remove the face","أزل الوجه"))+"</button>":"")+
+    '<label class="lbl" for="inf348n">'+esc(L("Name","الاسم"))+'</label><input id="inf348n" class="input" data-inf348name maxlength="30" dir="auto" value="'+esc(s.name)+'" placeholder="'+esc(L("e.g. Layla","مثل: ليلى"))+'">'+
+    '<label class="lbl" for="inf348w">'+esc(L("Describe them (optional)","صِفه (اختياري)"))+'</label><textarea id="inf348w" class="input" rows="3" data-inf348words dir="auto" maxlength="400" placeholder="'+esc(L("A coffee lover from Riyadh, calm smile, minimalist style…","محبة للقهوة من الرياض، ابتسامة هادئة، أسلوب بسيط…"))+'">'+esc(s.words)+"</textarea>"+
+    '<div class="mkbtn348"><button type="button" class="btn ghost" data-act="inf348-rand">'+ic("refresh")+esc(L("Randomise","عشوائي"))+'</button><button type="button" class="btn primary" data-act="inf348-make">'+ic("spark")+esc(L("Make my avatar","اصنع أفاتاري"))+'<span class="cost">'+imgCr348()*2+" cr</span></button></div>"+
+    '<p class="small mute">'+esc(L("A close portrait first, then the full body from it — the same person in both.","صورة للوجه أولاً، ثم الجسم كاملاً منها — الشخص نفسه في الاثنتين."))+"</p></div>"+
+    '<div class="mkr348">'+Object.keys(OPT348).map(row).join("")+
+    '<div class="or348"><span class="lbl">'+esc(L("Details","تفاصيل"))+' <small class="mute">'+esc(L("up to 4","حتى ٤"))+'</small></span><div class="ch348">'+DET348.map(d=>'<button type="button" class="chip" data-act="inf348-d" data-v="'+d[0]+'" aria-pressed="'+s.det.includes(d[0])+'">'+esc(L(d[1],d[2]))+"</button>").join("")+"</div></div></div></div>"}
+function stepTrend348(){const s=INF348();
+  return'<div class="tr348"><div class="trg348" role="radiogroup">'+TREND348.map(t=>'<button type="button" class="trc348'+(!s.own&&s.trend===t[0]?" on":"")+'" data-act="inf348-t" data-v="'+t[0]+'" role="radio" aria-checked="'+(!s.own&&s.trend===t[0])+'"><i>'+ic(t[4])+"</i><b>"+esc(L(t[1],t[2]))+"</b></button>").join("")+
+    '<button type="button" class="trc348 own'+(s.own?" on":"")+'" data-act="inf348-own" role="radio" aria-checked="'+!!s.own+'"><i>'+ic("upload")+"</i><b>"+esc(L("Your own video","فيديو من عندك"))+"</b><small>"+esc(L("Copy its moves · 3–30 s","انسخ حركته · ٣–٣٠ ث"))+"</small></button></div>"+
+    (s.own?'<div class="own348"><label class="btn ghost">'+ic("upload")+esc(M.inf348v?L("Change the video","غيّر الفيديو"):L("Add a video with the moves","أضف فيديو الحركة"))+'<input type="file" accept="video/*" data-inf348move hidden></label>'+(M.inf348v?'<span class="small" dir="auto">'+esc(M.inf348v.name||"")+"</span>":"")+
+      '<label class="cons348"><input type="checkbox" data-inf348consent'+(s.consent?" checked":"")+"> "+esc(L("I have the right to use this video.","لديّ حق استخدام هذا الفيديو."))+"</label></div>":"")+"</div>"}
+function stepGo348(){const s=INF348(),a=cur348(),b=body348(a),own=s.own,t=trOf348(s.trend),c=vcost348(),eng=own?"Motion Control 3.0":((MODELS[vid348()]||{}).name||"");
+  return'<div class="go348"><div class="pv348">'+(b?'<img src="'+esc(b)+'" alt="">':'<span class="ph348">'+ic("account")+"</span>")+'<span class="pvt348">'+esc(own?L("Your video's moves","حركة فيديوك"):L(t[1],t[2]))+"</span></div>"+
+    '<div class="gor348"><h3>'+(a?esc(a.name):esc(L("No avatar yet","لا أفاتار بعد")))+"</h3><p class=\"small mute\">"+esc(own?L("The avatar does exactly what the person in your video does.","يؤدي الأفاتار ما يفعله الشخص في فيديوك تماماً."):L("The video starts from the avatar's full-body picture.","يبدأ الفيديو من صورة الجسم الكامل للأفاتار."))+"</p>"+
+    '<span class="lbl">'+esc(L("Length","المدة"))+'</span><div class="seg">'+[5,10].map(d=>'<button type="button" data-act="inf348-dur" data-v="'+d+'" aria-pressed="'+(s.dur===d)+'">'+d+L(" s"," ث")+"</button>").join("")+"</div>"+
+    '<p class="small mute" style="margin:8px 0 0">'+esc(L("Engine: ","المحرك: ")+eng+" · 9:16")+"</p>"+
+    '<button type="button" class="btn primary big" data-act="inf348-go">'+ic("play")+esc(L("Make the video","اصنع الفيديو"))+'<span class="cost">'+c+" cr</span></button>"+
+    (a?'<button type="button" class="btn ghost sm" data-act="inf348-keep"'+(a.kept||(a.cast&&charById(a.cast))?" disabled":"")+">"+ic("account")+esc(a.kept||(a.cast&&charById(a.cast))?L("In your characters","ضمن شخصياتك"):L("Keep as one of my characters","احفظه ضمن شخصياتي"))+"</button>":"")+"</div></div>"}
+function results348(){const ids=new Set((INF348().list||[]).map(a=>a.id)),list=S.jobs.filter(j=>j.meta&&j.meta.inf348v&&ids.has(j.meta.inf348v.id)).slice(0,24);if(!list.length)return"";
+  return'<section class="res348"><h2 class="sec">'+esc(L("Your avatar videos","فيديوهات أفاتارك"))+'</h2><div class="rg348">'+list.map(j=>'<div class="rc348">'+thumb("j:"+j.id,{ar:"9/16"})+'<span class="small" dir="auto">'+esc(j.title||"")+"</span></div>").join("")+"</div></section>"}
+function gallery348(){if(API.mode!=="server")return"";if(typeof castLoad==="function"&&!CAST.items){if(!CAST.busy)castLoad().then(()=>{if(S.view==="avatars348")renderView()});return""}const items=CAST.items||[];if(!items.length)return"";
+  const gatos=items.filter(c=>c.group==="gatos"),people=items.filter(c=>!c.group);
+  const card=c=>'<div class="gc348"><button type="button" class="gb348" data-act="inf348-cast" data-id="'+esc(c.id)+'"><img src="'+esc(c.thumb||c.face)+'" alt="" loading="lazy"><b dir="auto">'+esc(L(c.name[0],c.name[1]))+"</b><small>"+esc(c.group?L(c.country[0],c.country[1]):L(c.country[0],c.country[1])+" · "+c.age)+'</small></button><button type="button" class="hear348" data-act="inf348-hear" data-id="'+esc(c.id)+'" aria-label="'+esc(L("Hear ","اسمع ")+L(c.name[0],c.name[1]))+'">'+ic("play")+"</button></div>";
+  return(gatos.length?'<section class="gal348 gatos348"><div class="gh348">'+gatosTitle348()+'<p class="small mute">'+esc(L("Ten funny characters with their own faces and voices — tap one to make it your avatar.","عشر شخصيات مضحكة بوجوهها وأصواتها — اضغط واحدة لتصبح أفاتارك."))+'</p></div><div class="gg348">'+gatos.map(card).join("")+"</div></section>":"")+
+    '<section class="gal348"><div class="gh348"><h2 class="sec">'+esc(L("Ready avatars","أفاتارات جاهزة"))+'</h2><p class="small mute">'+esc(L(people.length+" people with a face, a body and their own voice — start from one.",people.length+" شخصية بوجه وجسم وصوت خاص — ابدأ من واحدة."))+'</p></div><div class="gg348">'+people.map(card).join("")+"</div></section>"}
+const FAQ348=[["What is an AI avatar?","ما هو أفاتار الذكاء الاصطناعي؟","A person made by the AI — a face and a full body that stay the same in every picture and video, so they can post, dance, talk and sell like a real creator.","شخص يصنعه الذكاء — وجه وجسم يبقيان نفسيهما في كل صورة وفيديو، فيستطيع أن ينشر ويرقص ويتكلم ويسوّق مثل صانع محتوى حقيقي."],
+  ["Can it have my face?","هل يمكن أن يأخذ وجهي؟","Yes — add a photo of your face in step 1 and the avatar keeps it. Use only faces you have the right to use.","نعم — أضف صورة وجهك في الخطوة ١ وسيحتفظ بها الأفاتار. استخدم فقط وجوهاً لك حق استخدامها."],
+  ["How do I keep the same avatar in other videos?","كيف أستخدم الأفاتار نفسه في فيديوهات أخرى؟","Tap “Keep as one of my characters”. Then write @Name in any prompt on nooi — the video, the images, UGC ads, stories.","اضغط «احفظه ضمن شخصياتي». ثم اكتب ‎@الاسم في أي وصف على nooi — الفيديو والصور وإعلانات UGC والقصص."],
+  ["How do the trends work?","كيف تعمل الصيحات؟","Pick a ready trend and the video starts from your avatar's full-body picture, or add your own 3–30 s video and Motion Control copies its moves exactly.","اختر صيحة جاهزة فيبدأ الفيديو من صورة الجسم الكامل لأفاتارك، أو أضف فيديو من عندك (٣–٣٠ ث) فينسخ التحكم بالحركة حركته تماماً."],
+  ["Who are The Gatos?","من هم The Gatos؟","Ten funny nooi characters, each with a face, a personality and a voice of its own — ready to be your avatar.","عشر شخصيات مضحكة من nooi، لكل منها وجه وشخصية وصوت خاص — جاهزة لتكون أفاتارك."]];
+VIEWS.avatars348=()=>{const s=INF348(),ty=TYPE348.find(t=>t[0]===s.type)||TYPE348[0],a=cur348();
+  const steps=[["make","1",L("Make your avatar","اصنع أفاتارك")],["trend","2",L("Pick a trend","اختر صيحة")],["go","3",L("Make the video","اصنع الفيديو")]];
+  return'<div class="view inf348">'+
+   '<section class="hero348"><div class="ht348"><span class="kick348">'+ic("spark")+esc(L("AI avatars","أفاتار الذكاء الاصطناعي"))+'</span><h1>'+esc(L("Create your AI avatar","اصنع أفاتارك بالذكاء الاصطناعي"))+'</h1><p class="mute">'+esc(L("One person, the same face in every post — make them, pick a trend, and they're on camera in minutes.","شخص واحد بالوجه نفسه في كل منشور — اصنعه، اختر صيحة، ويظهر أمام الكاميرا خلال دقائق."))+"</p>"+
+     '<div class="ty348" role="radiogroup" aria-label="'+esc(L("How far the look goes","إلى أي حد يذهب المظهر"))+'">'+TYPE348.map(t=>'<button type="button" class="tyb348 t-'+t[0]+(s.type===t[0]?" on":"")+'" data-act="inf348-type" data-v="'+t[0]+'" role="radio" aria-checked="'+(s.type===t[0])+'"><b>'+esc(L(t[1],t[2]))+"</b><small>"+esc(L(t[3],t[4]))+"</small></button>").join("")+"</div><p class=\"tyd348 small mute\">"+esc(L(ty[3],ty[4]))+"</p></div>"+
+     '<div class="hp348" aria-hidden="true">'+heroPics348()+"</div></section>"+
+   '<section class="steps348"><div class="st348" role="tablist">'+steps.map(x=>'<button type="button" role="tab" data-act="inf348-tab" data-v="'+x[0]+'" aria-selected="'+(s.tab===x[0])+'"><i>'+x[1]+"</i>"+esc(x[2])+"</button>").join("")+"</div>"+
+     (s.list.length?'<div class="mine348"><span class="lbl">'+esc(L("Your avatars","أفاتاراتك"))+'</span><div class="ml348">'+s.list.slice(0,16).map(avCard348).join("")+"</div></div>":"")+
+     '<div class="pane348">'+(s.tab==="make"?stepMake348():s.tab==="trend"?stepTrend348():stepGo348())+"</div>"+
+     (s.tab!=="go"?'<div class="next348"><button type="button" class="btn" data-act="inf348-tab" data-v="'+(s.tab==="make"?"trend":"go")+'">'+esc(L("Next","التالي"))+ic("next")+"</button></div>":"")+"</section>"+
+   results348()+gallery348()+
+   '<section class="faq348"><h2 class="sec">'+esc(L("Questions","أسئلة"))+"</h2>"+FAQ348.map(q=>"<details><summary>"+esc(L(q[0],q[1]))+"</summary><p>"+esc(L(q[2],q[3]))+"</p></details>").join("")+"</section></div>"};
+function heroPics348(){const items=(typeof CAST!=="undefined"&&CAST.items)||[],g=items.filter(c=>c.group==="gatos"),p=items.filter(c=>!c.group);const pick=[p[0],g[0],p[3],g[4],p[7]].filter(Boolean);
+  if(!pick.length)return'<div class="hpe348">'+[0,1,2].map(i=>'<span style="--i:'+i+'">'+ic("account")+"</span>").join("")+"</div>";
+  return pick.map((c,i)=>'<img src="'+esc(c.thumb||c.face)+'" alt="" style="--i:'+i+'" loading="lazy">').join("")}
+// ---- events
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("[data-act^='inf348-']");if(!a)return;const s=INF348(),act=a.dataset.act;
+  if(act==="inf348-type"){s.type=a.dataset.v;if(s.type==="real")s.o.kind="human";persist();renderView()}
+  else if(act==="inf348-tab"){s.tab=a.dataset.v;persist();renderView()}
+  else if(act==="inf348-o"){s.o[a.dataset.k]=a.dataset.v;persist();renderView()}
+  else if(act==="inf348-d"){const v=a.dataset.v,i=s.det.indexOf(v);if(i>=0)s.det.splice(i,1);else if(s.det.length<4)s.det.push(v);else toast(L("Up to 4 details.","حتى ٤ تفاصيل."));persist();renderView()}
+  else if(act==="inf348-rand")rand348();
+  else if(act==="inf348-make")make348();
+  else if(act==="inf348-noface"){delete M.inf348f;renderView()}
+  else if(act==="inf348-pick"){s.cur=a.dataset.id;persist();renderView()}
+  else if(act==="inf348-t"){s.trend=a.dataset.v;s.own=false;persist();renderView()}
+  else if(act==="inf348-own"){s.own=true;persist();renderView()}
+  else if(act==="inf348-dur"){s.dur=+a.dataset.v;persist();renderView()}
+  else if(act==="inf348-go")go348(a);
+  else if(act==="inf348-keep")keep348();
+  else if(act==="inf348-cast")useCast348(a.dataset.id);
+  else if(act==="inf348-hear"){if(typeof avTalk345==="function")avTalk345(a.dataset.id)}});
+document.addEventListener("input",e=>{const t=e.target;if(!t||!t.matches)return;const s=S.in348;if(!s)return;
+  if(t.matches("[data-inf348name]")){s.name=t.value;persist()}else if(t.matches("[data-inf348words]")){s.words=t.value;persist()}});
+document.addEventListener("change",e=>{const t=e.target;if(!t||!t.matches)return;const s=INF348();
+  if(t.matches("[data-inf348consent]")){s.consent=t.checked;persist();return}
+  const f=t.files&&t.files[0];if(!f)return;
+  if(t.matches("[data-inf348face]")){if(!/^image\//.test(f.type)){toast(L("Pick a picture.","اختر صورة."));return}M.inf348f={type:"image",file:f,name:f.name,url:URL.createObjectURL(f)};renderView()}
+  else if(t.matches("[data-inf348move]")){if(!/^video\//.test(f.type)){toast(L("Pick a video.","اختر فيديو."));return}const u=URL.createObjectURL(f),v=document.createElement("video");v.preload="metadata";v.src=u;
+    v.onloadedmetadata=()=>{const d=v.duration||0;if(d&&(d<3||d>30.5)){toast(L("The video must be 3–30 seconds.","يجب أن يكون الفيديو ٣–٣٠ ثانية."),{type:"warn"});return}M.inf348v={type:"video",file:f,name:f.name,url:u,dur:d};s.dur=d>7.5?10:5;renderView()};v.onerror=()=>{M.inf348v={type:"video",file:f,name:f.name,url:u};renderView()}}});
+// the "avatars" doors open this page
+toAvatars345=(o=>function(){if(VIEWS.avatars348){go("avatars348");return}return o.apply(this,arguments)})(toAvatars345);
+(()=>{if(!TOOLS82.some(t=>t[1]==="avatars348")){const k=TOOLS82.findIndex(t=>t[1]==="chars");TOOLS82.splice(k>=0?k:TOOLS82.length,0,["chars","avatars348","users","AI avatars","أفاتار الذكاء"])}
+  const ch=HUBS.find(h=>h[0]==="chars");if(ch&&!ch[4].some(t=>t[0]==="avatars348"))ch[4].unshift(["avatars348","AI avatars","أفاتار الذكاء"]);
+  if(!ALLNAV.some(x=>x[0]==="avatars348"))ALLNAV.push(["avatars348","users","AI avatars","أفاتار الذكاء"]);
+  TOOLDESC.avatars348=["Make an AI avatar with the same face everywhere, pick a trend, put it on camera.","اصنع أفاتاراً بالوجه نفسه في كل مكان، اختر صيحة، وضعه أمام الكاميرا."];
+  if(typeof FEATURE_OF_VIEW!=="undefined")FEATURE_OF_VIEW.avatars348="chars";
+  if(!STUDIOS336.some(x=>x[0]==="avatars348"))STUDIOS336.splice(0,0,["avatars348","social mkt ecom","Make an AI avatar, pick a trend — it's on camera in minutes.","اصنع أفاتاراً، اختر صيحة — يظهر أمام الكاميرا خلال دقائق."]);
+  if(!DROPS336.some(x=>x[0]==="avatars348"))DROPS336.unshift(["avatars348",0,"AI avatars","أفاتار الذكاء","Your own AI avatar — Real, Bold or Extreme — then a trend video in three steps.","أفاتارك الخاص — واقعي أو جريء أو خيالي — ثم فيديو صيحة في ثلاث خطوات."]);
+  const fl=document.createElement("link");fl.rel="stylesheet";fl.href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&display=swap";document.head.appendChild(fl)})();
+// "The Gatos" in the display font wherever the name is a heading
+const gatos348=()=>{document.querySelectorAll(".gatos280 h2 bdi,.avg280 bdi").forEach(b=>{if(b.textContent.trim()==="The Gatos"&&!b.closest(".gt348")){const w=document.createElement("span");w.className="gt348";w.setAttribute("translate","no");b.parentNode.insertBefore(w,b);w.appendChild(b)}})};
+renderView=(o=>function(){const r=o.apply(this,arguments);try{gatos348()}catch(e){}return r})(renderView);
+(()=>{const st=document.createElement("style");st.textContent=`
+.gt348{font-family:"Luckiest Guy","Bowlby One",Impact,system-ui,sans-serif;font-weight:400;letter-spacing:.02em;font-size:1.35em;line-height:1;display:inline-block;transform:rotate(-2deg);
+  background:linear-gradient(100deg,#D9F43B 0%,#ffd23f 45%,#ff7a59 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1px rgba(0,0,0,.35);filter:drop-shadow(0 3px 0 rgba(0,0,0,.35));direction:ltr;unicode-bidi:isolate}
+.avg280 .gt348{font-size:1.15em}
+.inf348{max-width:1280px;margin:0 auto}
+.hero348{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:20px;align-items:center;padding:22px;border-radius:16px;border:1px solid var(--line);
+  background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb,var(--lime) 22%,transparent),transparent 60%),var(--card);margin-bottom:16px;overflow:hidden}
+.hero348 h1{margin:6px 0 8px;font-size:clamp(26px,3.2vw,40px);line-height:1.1}
+.kick348{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--lime) 30%,transparent)}
+.kick348 svg{width:14px;height:14px}
+.ty348{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.tyb348{text-align:start;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;display:flex;flex-direction:column;gap:4px;color:inherit;font:inherit}
+.tyb348 b{font-size:16px}.tyb348 small{font-size:12px;opacity:.75;line-height:1.35}
+.tyb348.on{border-color:var(--lime);box-shadow:0 0 0 2px color-mix(in srgb,var(--lime) 55%,transparent)}
+.tyb348.t-bold b{color:#ff7a59}.tyb348.t-extreme b{color:#a77bff}
+.hp348{position:relative;height:250px}
+.hp348 img,.hpe348 span{position:absolute;width:42%;aspect-ratio:3/4;object-fit:cover;border-radius:16px;border:3px solid var(--card);box-shadow:0 10px 30px rgba(0,0,0,.25);
+  left:calc(var(--i) * 14.5%);top:calc(((var(--i) * 37) % 5) * 9px);transform:rotate(calc((var(--i) - 2) * 4deg));animation:hb348 5s ease-in-out infinite alternate;animation-delay:calc(var(--i) * -.8s)}
+[dir=rtl] .hp348 img{left:auto;right:calc(var(--i) * 14.5%)}
+.hpe348 span{display:grid;place-items:center;background:var(--bg)}.hpe348 svg{width:30px;height:30px;opacity:.4}
+@keyframes hb348{to{translate:0 -8px}}
+@media (prefers-reduced-motion:reduce){.hp348 img{animation:none}}
+.steps348{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--card);margin-bottom:16px}
+.st348{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.st348 button{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-weight:600;cursor:pointer;text-align:center}
+.st348 button i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--line);font-size:12px;flex:none}
+.st348 button[aria-selected=true]{border-color:var(--lime);background:color-mix(in srgb,var(--lime) 16%,var(--bg))}
+.st348 button[aria-selected=true] i{background:var(--lime);color:#111}
+.mine348{margin-bottom:12px}.ml348{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.av348{flex:none;width:92px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;cursor:pointer}
+.av348.on{border-color:var(--lime);box-shadow:0 0 0 2px color-mix(in srgb,var(--lime) 55%,transparent)}
+.av348 img,.av348 .ph348{width:64px;height:64px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--card)}
+.av348 b{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.av348 small{font-size:11px;opacity:.7;text-align:center}
+.mk348{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px}
+.mkl348{display:flex;flex-direction:column;gap:6px}
+.face348{display:flex;gap:10px;align-items:center;padding:10px;border:1px dashed var(--line);border-radius:12px;cursor:pointer}
+.face348>svg,.face348>img{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none;padding:0}
+.face348>svg{padding:14px;background:var(--bg);box-sizing:border-box}
+.face348 span{display:flex;flex-direction:column;gap:2px}.face348 small{font-size:12px;opacity:.75}
+.face348.has{border-style:solid;border-color:var(--lime)}
+.mkbtn348{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.mkbtn348 .primary{flex:1}
+.mkr348{display:flex;flex-direction:column;gap:10px}
+.or348 .lbl{display:block;margin-bottom:4px}.ch348{display:flex;flex-wrap:wrap;gap:6px}
+.trg348{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.trc348{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;cursor:pointer;text-align:start}
+.trc348 i{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--lime) 22%,transparent)}.trc348 i svg{width:20px;height:20px}
+.trc348 small{font-size:12px;opacity:.7}.trc348.on{border-color:var(--lime);box-shadow:0 0 0 2px color-mix(in srgb,var(--lime) 55%,transparent)}
+.trc348.own{border-style:dashed}
+.own348{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}.own348 label.btn{cursor:pointer}.cons348{display:flex;gap:6px;align-items:center;font-size:13px;width:100%}
+.go348{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:start}
+.pv348{position:relative;aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}
+.pv348 img{width:100%;height:100%;object-fit:cover}.pv348 .ph348{display:grid;place-items:center;height:100%}.pv348 .ph348 svg{width:40px;height:40px;opacity:.35}
+.pvt348{position:absolute;inset-inline:8px;bottom:8px;padding:6px 10px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;text-align:center}
+.gor348{display:flex;flex-direction:column;gap:8px;align-items:flex-start}.gor348 h3{margin:0;font-size:16px}.gor348 .big{width:100%;max-width:380px;justify-content:center}
+.tyd348{display:none;margin:8px 0 0}
+.next348{display:flex;justify-content:flex-end;margin-top:12px}
+.res348,.gal348,.faq348{margin-bottom:18px}
+.rg348{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.rc348{display:flex;flex-direction:column;gap:4px}
+.gh348{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin-bottom:10px}.gh348 p{margin:0}.gh348 .sec{margin:0}
+.gatos348 .gh348 .gt348{font-size:34px}
+.gg348{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.gc348{position:relative}
+.gb348{width:100%;display:flex;flex-direction:column;gap:2px;padding:0 0 8px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;cursor:pointer;text-align:start}
+.gb348 img{width:100%;aspect-ratio:3/4;object-fit:cover;transition:transform .3s}.gb348:hover img{transform:scale(1.04)}
+.gb348 b{padding:0 8px;font-size:13px}.gb348 small{padding:0 8px;font-size:11px;opacity:.7;line-height:1.3}
+.gatos348 .gb348{border-color:color-mix(in srgb,#ffd23f 45%,var(--line))}
+.gatos348 .gg348{grid-template-columns:repeat(5,minmax(0,1fr))}@media (max-width:900px){.gatos348 .gg348{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (max-width:560px){.gatos348 .gg348{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gatos348{padding:16px;border-radius:16px;background:radial-gradient(90% 140% at 0% 0%,rgba(255,210,63,.16),transparent 60%),radial-gradient(90% 140% at 100% 100%,rgba(255,122,89,.14),transparent 60%);border:1px solid color-mix(in srgb,#ffd23f 30%,var(--line))}
+.hear348{position:absolute;top:6px;inset-inline-end:6px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;cursor:pointer}.hear348 svg{width:16px;height:16px}
+.faq348 details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px;background:var(--card)}.faq348 summary{cursor:pointer;font-weight:600}.faq348 p{margin:8px 0 0}
+@media (max-width:900px){.hero348{grid-template-columns:1fr}.hp348{height:170px}.mk348,.go348{grid-template-columns:1fr}.pv348{max-width:200px}}
+@media (max-width:560px){.ty348{grid-template-columns:repeat(3,minmax(0,1fr))}.tyb348{padding:10px 8px;align-items:center;text-align:center}.tyb348 small{display:none}.hp348{height:120px}.tyd348{display:block!important}.hp348 img{width:30%}.hero348 h1{font-size:24px}.st348 button{flex-direction:column;gap:4px;font-size:12px;padding:8px 4px}.hero348{padding:14px}.gg348{grid-template-columns:repeat(2,minmax(0,1fr))}}
+`;document.head.appendChild(st)})();
+
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){

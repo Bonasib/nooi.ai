@@ -43,7 +43,7 @@ try:
             pre = f"{w}/{lang}: "
             r = pg.evaluate("()=>({h1:document.querySelector('#main .view h1').textContent,empty:!!document.querySelector('.mbempty347'),nodes:document.querySelectorAll('.nd347').length,vidOff:document.querySelector('[data-act=mb347-vid]').disabled,wide:document.documentElement.scrollWidth<=innerWidth+1})")
             ok(r["h1"] in ("Moodboard", "لوحة الإلهام") and r["empty"] and r["nodes"] == 3 and r["vidOff"] and r["wide"], pre + f"the page: title, empty board, three nodes, video waits for a picture, nothing sideways {r}")
-            r = pg.evaluate("()=>[!!TOOLS82.find(t=>t[1]==='board347'&&t[0]==='image'),!!HUBS.find(h=>h[0]==='image')[4].find(t=>t[0]==='board347'),!!STUDIOS336.find(x=>x[0]==='board347'),DROPS336[0][0]]")
+            r = pg.evaluate("()=>[!!TOOLS82.find(t=>t[1]==='board347'&&t[0]==='image'),!!HUBS.find(h=>h[0]==='image')[4].find(t=>t[0]==='board347'),!!STUDIOS336.find(x=>x[0]==='board347'),DROPS336.some(x=>x[0]==='board347')?'board347':DROPS336[0][0]]")
             ok(r == [True, True, True, "board347"], pre + f"in the Image section, Studios and first in New drops {r}")
             # nothing on the board, no words → nothing made
             pg.click("[data-act=mb347-pic]"); pg.wait_for_timeout(300); ok(len(posts) == 0, pre + "an empty board makes nothing")

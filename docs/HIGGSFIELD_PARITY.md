@@ -61,7 +61,7 @@ Audio: Text to speech · Voice change · Translate; upload up to 3 voices/audio/
 | Short Drama (script → a season) | Short drama (v346) | ✅ — **v346** one idea → a season (3–10 episodes) written by the text AI, every line editable, the cast's faces kept, made one episode after another |
 | Genjutsu (recast a motion with your character/product) | Motion Control · Character Swap | ✅ |
 | Isekai (photo → animated greeting) | Animated greeting (v342) | ✅ — **v342** photo + occasion + look → a picture in the scene, then a video from it, the message laid over its end |
-| Soul ID character, AI influencer | Characters (one real face) | ⚠ influencer studio — phase 3 |
+| Soul ID character, AI influencer | Characters (one real face) | ✅ — **v348** AI avatars: Real · Bold · Extreme, make (options, details, your face, randomise, words) → a trend (10 ready or your own video's moves) → the video; the portrait then the full body from it; ready avatars and The Gatos to start from |
 | Lipsync studio, avatars | Avatars / lip-sync · **v345** every ready avatar (40, The Gatos included) talks: its example video with sound, or its own voice with the face moving | ✅ |
 | Face swap | Character Swap (video) · Face swap (picture, v343) | ✅ — **v343** a face photo + a picture → that picture with the face; which face, the hair, 1/2/4 versions, permission asked (page + server), before / after |
 | Relight, Reframe, Upscale, Inpaint, Edit image | Enhance, editor reframe, upscale · Relight & fix (v344) | ✅ — **v344** a picture in 10 lights × 6 directions, or paint over a part and say what goes there (empty = remove it); 1/2/4 versions, before / after |
@@ -76,6 +76,5 @@ Audio: Text to speech · Voice change · Translate; upload up to 3 voices/audio/
 1. **Done (v336):** New drops, Studios menu.
 2. Prompt box parity: film setup (genre · era · tempo), colour palettes, lighting presets, @ locations & props, several camera
    moves per shot, wheel picker for camera/lens/aperture, badges on home tiles, model spec pills.
-3. New studios: photo → animated greeting (✅ v342), short-drama season (✅ v346), picture face swap (✅ v343), relight/inpaint (✅ v344), visual canvas + moodboard (✅ v347),
-   AI influencer.
+3. New studios: photo → animated greeting (✅ v342), short-drama season (✅ v346), picture face swap (✅ v343), relight/inpaint (✅ v344), visual canvas + moodboard (✅ v347), AI influencer / avatars (✅ v348) — phase 3 done.
 4. Platform: plugins, Telegram/CLI connect page, agent workspace, academy and prompt guide, mega footer.
