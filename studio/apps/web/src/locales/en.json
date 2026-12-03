@@ -580,6 +580,15 @@
   "reviewHint": "Share a link where others watch and leave notes at exact moments — coming soon."
  },
  "mate": {
+  "cine331": "Cinematic camera moves: {{moves}}",
+  "cmDrone": "drone from the sky",
+  "cmZoom": "zoom shots",
+  "cmOrbit": "orbit shots",
+  "cmAll": "a move on every shot",
+  "cmTrans": "cinematic transitions",
+  "real331": "Real sounds for each shot",
+  "realAi": "{{n}} real sounds made by the AI engine",
+  "realOwn": "The AI engine can't make sounds right now — {{n}} of nooi's own sounds used",
   "title": "nooi agents",
   "hint": "Type what you want done — the agents turn it into steps and do them. Several steps in one line work too: “split here, then add rain and a warm look”.",
   "placeholder": "e.g. cut the pauses, make it vertical, add rain, title “Hello”",

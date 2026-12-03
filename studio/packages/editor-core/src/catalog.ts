@@ -124,6 +124,9 @@ export const MOTIONS: Item[] = [
   ["zoomIn", "Slow zoom in", "تقريب بطيء"], ["zoomOut", "Slow zoom out", "إبعاد بطيء"], ["panL", "Pan left", "تحريك لليسار"], ["panR", "Pan right", "تحريك لليمين"],
   ["panU", "Pan up", "تحريك للأعلى"], ["panD", "Pan down", "تحريك للأسفل"], ["popIn", "Pop in", "ظهور بارز"], ["dropIn", "Drop in", "سقوط للداخل"],
   ["spinIn", "Spin in", "دوران للداخل"], ["shake", "Shake", "اهتزاز"], ["pulse", "Pulse", "نبض"], ["fadeInOut", "Fade in & out", "ظهور واختفاء"], ["drift", "Slow rotation", "دوران بطيء"], ["handheld", "Handheld camera", "كاميرا محمولة"], ["none", "No motion", "بدون حركة"],
+  // (v331) cinematic camera moves — a drone from the sky, a fly-over, an orbit around the subject, a dolly push-in, a crash zoom, a pull-back reveal
+  ["droneDown", "Drone from the sky", "درون من السماء"], ["droneOver", "Drone fly-over", "تحليق درون"], ["orbit", "Orbit shot", "لقطة دائرية"], ["orbitR", "Orbit · other way", "لقطة دائرية عكسية"],
+  ["dollyIn", "Dolly push-in", "دفع سينمائي للأمام"], ["crashZoom", "Crash zoom", "زوم سريع"], ["reveal", "Pull-back reveal", "كشف بالإبعاد"],
 ].map(([id, en, ar]) => ({ id, en, ar }));
 export function motionKeyframes(id: string, c: Pick<Clip, "dur" | "transform" | "opacity">): Keyframes {
   const d = Math.max(0.2, c.dur), s = c.transform.scale || 1, x = c.transform.x || 0, y = c.transform.y || 0, r = c.transform.rotation || 0, o = c.opacity ?? 1, e = Math.min(0.5, d / 3);
@@ -145,6 +148,14 @@ export function motionKeyframes(id: string, c: Pick<Clip, "dur" | "transform" | 
     // (v318) a hand-held camera: a gentle wander that never stops (enlarged so no edge shows)
     case "handheld": { const xs: [number, number][] = [], ys: [number, number][] = [], rs: [number, number][] = []; for (let t = 0, i = 0; t <= d + 1e-6; t += 0.35, i++) { xs.push([t, x + 0.006 * Math.sin(i * 1.7 + 0.4) + 0.004 * Math.sin(i * 0.63)]); ys.push([t, y + 0.005 * Math.sin(i * 1.3 + 2.1) + 0.003 * Math.sin(i * 0.51)]); rs.push([t, r + 0.35 * Math.sin(i * 0.9 + 1)]); }
       return { scale: k([[0, s * 1.06], [d, s * 1.06]]), x: k(xs), y: k(ys), rotation: k(rs) }; }
+    // (v331) cinematic moves. A picture has no depth, so an orbit is made the way a slider shot reads on screen: the frame slides one way
+    // while it turns the other and breathes in — the eye takes it as the camera circling the subject. Always enlarged so no edge shows.
+    case "droneDown": return { scale: k([[0, s * 1.6], [d, s * 1.08]]), y: k([[0, y - 0.06], [d, y]]), rotation: k([[0, r + 7], [d, r]]) };
+    case "droneOver": return { scale: k([[0, s * 1.22], [d, s * 1.3]], "linear"), y: k([[0, y - 0.07], [d, y + 0.07]], "linear"), rotation: k([[0, r - 1.5], [d, r + 1.5]], "linear") };
+    case "orbit": case "orbitR": { const g = id === "orbit" ? 1 : -1; return { scale: k([[0, s * 1.22], [d / 2, s * 1.3], [d, s * 1.24]]), x: k([[0, x + 0.07 * g], [d, x - 0.07 * g]]), rotation: k([[0, r - 5 * g], [d, r + 5 * g]]) }; }
+    case "dollyIn": return { scale: k([[0, s * 1.02], [d, s * 1.38]]) };
+    case "crashZoom": { const z = Math.min(0.35, d / 3); return { scale: k([[0, s], [z, s * 1.6], [d, s * 1.66]], "easeOut") }; }
+    case "reveal": return { scale: k([[0, s * 1.7], [d, s * 1.02]], "easeOut") };
     case "fadeInOut": return { opacity: k([[0, 0], [e, o], [d - e, o], [d, 0]]) };
     default: return {};
   }

@@ -465,5 +465,6 @@ export function kieVariant(m, cap, body = {}) {
 export function kieDefault(cap, kind) {
   if (!configured("kie")) return null;
   const c = cfg("kie");
+  if (kind === "sfx") return null;   // (v331) a sound effect keeps its own engine (ElevenLabs SFX), never the music model
   return cap === "video" ? c.videoModel || null : cap === "image" ? c.imageModel || null : cap === "music" || MUSIC_KINDS.has(kind) ? c.musicModel || null : null;
 }
