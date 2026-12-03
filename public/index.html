@@ -27731,6 +27731,23 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
 .el339door{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:16px}.el339door p{margin:4px 0 0;max-width:56ch}.el339door .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.el339door svg{width:16px;height:16px}
 `;document.head.appendChild(st)})();
 
+/* ================= v340: MODEL SPEC PILLS — each engine says what it makes (best quality · longest shot · sound) and TOP / NEW ================= */
+const NEW340=["kling40","seedance25","hailuoh3","veo31f","nanopro","seedream5"];
+function res340(m){const r=(cap187(m).res||[]).slice(),o={"4K":4,"2K":3,"1440P":3,"1080P":2,"1K":1,"768P":1,"720P":1,"580P":0,"540P":0,"480P":0};r.sort((a,b)=>(o[a]||0)-(o[b]||0));const t=r[r.length-1]||"";return /K$/.test(t)?t:t.replace(/P$/,"p")}
+function len340(m){let a=0;try{a=Math.max(...shots133(m))}catch(e){}const b=ENG_MAX[m]||0;return Math.max(a||0,b)||0}
+function pills340(m,kind,top){const p=[];if(top)p.push('<span class="sp340 top">'+L("TOP","الأفضل")+"</span>");else if(NEW340.includes(m))p.push('<span class="sp340 new">'+L("NEW","جديد")+"</span>");
+  if(kind==="video"&&m!=="auto"){const r=res340(m),s=len340(m),au=cap187(m).audio;if(r)p.push('<span class="sp340">'+esc(r)+"</span>");if(s)p.push('<span class="sp340">'+L(s+" s",s+" ث")+"</span>");
+    p.push('<span class="sp340 '+(au===false?"off":"snd")+'" title="'+esc(au===false?L("No sound","بدون صوت"):L("Sound","صوت"))+'">'+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">'+VPI87[au===false?"mute":"vol"]+"</svg>"+(au===false?L("No sound","بلا صوت"):L("Sound","صوت"))+"</span>")}
+  return p.length?'<span class="sps340">'+p.join("")+"</span>":""}
+function run340(){const sig=L("e","a")+"|"+JSON.stringify((API.cfg||{}).caps187||{}).length;
+  document.querySelectorAll(".hfsheet .hfmodel[data-v]").forEach(b=>{if(b.dataset.sp340===sig)return;b.dataset.sp340=sig;const old=b.querySelector(".sps340");if(old)old.remove();
+    const kind=(S.hf&&S.hf.tab)==="image"?"image":"video",h=pills340(b.dataset.v,kind,!!b.querySelector(".mrk")),nm=b.querySelector(".nm");if(h&&nm)nm.insertAdjacentHTML("beforeend",h)});
+  document.querySelectorAll('button.model[data-set="draft.model"][data-val]').forEach(b=>{if(b.dataset.sp340===sig)return;b.dataset.sp340=sig;const old=b.querySelector(".sps340");if(old)old.remove();
+    const h=pills340(b.dataset.val,"video",false);if(h)b.insertAdjacentHTML("beforeend",h)})}
+(()=>{let q=0;new MutationObserver(()=>{if(!q)q=requestAnimationFrame(()=>{q=0;try{run340()}catch(e){}})}).observe(document.body,{childList:true,subtree:true});
+  const st=document.createElement("style");st.textContent=`.sps340{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.sp340{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px;border-radius:999px;font:600 10.5px/1 var(--sans);background:color-mix(in srgb,var(--fg,#fff) 8%,transparent);color:var(--mute,#9aa);white-space:nowrap}
+.sp340 svg{width:11px;height:11px}.sp340.top{background:var(--lime);color:#0b0d08}.sp340.new{background:color-mix(in srgb,var(--lime) 22%,transparent);color:var(--lime-ink)}.sp340.off{opacity:.7}
+button.model .sps340{grid-column:1/-1}`;document.head.appendChild(st)})();
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){

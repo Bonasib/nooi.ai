@@ -44,6 +44,7 @@ Audio: Text to speech · Voice change · Translate; upload up to 3 voices/audio/
 | Lighting presets with pictures + own preset | light chip; **v338** My looks: save the whole set-up (light included) under a name, one tap back | ✅ |
 | @ Elements: characters, **locations, props** | @ characters (v87); **v339** Locations & Props: saved with a picture, picked with @, the picture goes with the job | ✅ |
 | Several camera moves in order per shot, "#" in prompt | **v337** Camera moves chip: up to 3 moves in tap order, words "first … then …" | ✅ ("#" in the prompt: later) |
+| Model spec pills (resolution, length, sound, TOP/NEW) | **v340** each video engine in the home list and on the Video page shows its best quality, longest shot and sound from the server's own table; TOP on the three strongest, NEW on new ones (picture engines: TOP / NEW) | ✅ |
 | Audio references in the video box, sound on/off | sound toggle | ⚠ audio reference — phase 2 |
 | 250+ presets gallery | templates / recipes | ⚠ |
 | Batch 1–4 | takes / pictures per prompt | ✅ |
