@@ -27460,8 +27460,8 @@ renderShell=(o=>function(){const r=o.apply(this,arguments);try{header336();popDr
 renderView=(o=>function(){const v0=S.view;const r=o.apply(this,arguments);try{header336();if(POP336&&S.view!==PV336){POP336=""}PV336=S.view;popDraw336()}catch(e){console.warn("v336",e)}return r})(renderView);
 let PV336="";
 document.addEventListener("click",e=>{const el=e.target.closest?e.target:null;if(!el)return;
-  // a mouse over "Studios" already opened its panel: the click that follows keeps it open (it would toggle it shut)
-  const sb=el.closest('.tni279[data-tn279sec="studios336"] .tnb279');if(sb&&typeof TN279!=="undefined"&&TN279.open==="studios336"){e.preventDefault();e.stopPropagation();if(POP336){POP336="";popDraw336()}return}
+  // the "Studios" label always opens its panel (a hover may already have opened it — a toggle would shut it again)
+  const sb=el.closest('.tni279[data-tn279sec="studios336"] .tnb279');if(sb&&typeof tnOpen279==="function"){e.preventDefault();e.stopPropagation();if(POP336){POP336="";popDraw336()}tnOpen279("studios336",sb);return}
   const b=el.closest("[data-pop336]");if(b){e.preventDefault();e.stopPropagation();POP336=POP336===b.dataset.pop336?"":b.dataset.pop336;
     if(POP336==="drops"){/* opening the panel marks them seen; the count goes on the next header draw */S.drops336=[...new Set([...(S.drops336||[]),...DROPS336.map(dropKey336)])].slice(-80);persist();const n=document.querySelector(".drops336 .n336");if(n)n.remove()}
     popDraw336();return}
