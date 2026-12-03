@@ -85,7 +85,7 @@ try {
   const files = ["index.html", "email-templates.js", "local-ai-worker.js", ...fsm.readdirSync(pub + "/i18n").map((f) => "i18n/" + f)];
   // (v128: in the translations the name is looked for as a word — Polish words end in "-kie": wszystkie, krótkie)
   const word = (t) => /\bkie\b|kie\.ai/i.test(String(t));
-  const bad = files.filter((f) => (/^i18n\//.test(f) ? word : leak)(fsm.readFileSync(pub + "/" + f, "utf8").replace(/[A-Za-z0-9+/=]{200,}/g, "").replace(/\bkies\b/g, "").replace(/Luckiest Guy/g, "")));   // (v167: the "Luckiest Guy" font, v141)
+  const bad = files.filter((f) => (/^i18n\//.test(f) ? word : leak)(fsm.readFileSync(pub + "/" + f, "utf8").replace(/[A-Za-z0-9+/=]{200,}/g, "").replace(/\bkies\b/g, "").replace(/Luckiest[ +]Guy/g, "")));   // (v167: the "Luckiest Guy" font, v141; v349: also as "Luckiest+Guy" in a font address, v348)
   ok(!bad.length, "no provider name in any file the browser downloads (" + bad.join(", ") + ")");
   // showcase: the admin button makes nooi's marketing media with Kie AI and posts each one to Explore with its prompt
   const sc0 = await api("/v1/showcase"); ok(sc0.status === 200 && sc0.d.items.length >= 20 && ["motion", "anime", "vfx", "pixel"].every((c) => sc0.d.items.some((x) => x.cat === c && x.kind === "video")) && sc0.d.items.some((x) => x.kind === "image"), "showcase: motion, anime, VFX, pixel-art videos and pictures, each with a prompt");
