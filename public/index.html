@@ -27932,6 +27932,99 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
 .gmeta342{display:flex;flex-direction:column;gap:2px;min-width:0}.gmeta342 b{font-size:14px;overflow-wrap:anywhere}.gmeta342 small{color:var(--mute);font-size:12px}.gmeta342 .row{margin-top:6px;gap:6px;flex-wrap:wrap}
 .gempty342{display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 16px;text-align:center;color:var(--mute)}.gempty342 svg{width:20px;height:20px}.gempty342 b{color:var(--text);font-size:16px}
 `;document.head.appendChild(st)})();
+/* ================= v343: FACE SWAP (picture) =================
+   A studio of its own (phase 3 of docs/HIGGSFIELD_PARITY.md): a photo of a face + a picture → the same picture with that face.
+   One picture engine that reads several reference pictures (FACE87: Nano Banana Pro / Nano Banana 2): reference picture 1 =
+   the picture to keep, reference picture 2 = the face. Both are uploaded once (not once per version) and passed as inputsUrl,
+   so 1, 2 or 4 versions cost one upload each, and the card can compare before / after after a reload. The engine's words
+   say exactly what changes (one face, or every face) and that everything else stays. Using a real person's face needs their
+   permission: the page asks, and the server refuses a swap without meta.consent (lib/jobs.js checkJob). */
+const WHO343=[ // [key, EN, AR, engine words]
+ ["main","Main person","الشخص الرئيسي","the main person (the largest, most central face)"],
+ ["left","On the left","على اليسار","the person on the left of the picture"],
+ ["middle","In the middle","في المنتصف","the person in the middle of the picture"],
+ ["right","On the right","على اليمين","the person on the right of the picture"],
+ ["all","Everyone","الجميع","every person in the picture (each face becomes this same face)"]];
+const FS343=()=>(S.fs343=Object.assign({who:"main",hair:"keep",n:1,ok:false},S.fs343||{}));
+if(!KEEP_SLOTS.includes("fs343f"))KEEP_SLOTS.push("fs343f","fs343t");
+if(!ICONS.swap343)ICONS.swap343='<circle cx="8" cy="9" r="3.2"/><path d="M3 19c.6-3 2.6-4.6 5-4.6"/><circle cx="16" cy="9" r="3.2"/><path d="M21 19c-.6-3-2.6-4.6-5-4.6"/><path d="M10.5 4.5h3M12 3l1.5 1.5L12 6"/>';
+const img343=()=>typeof FACE87==="function"?FACE87():"nano";
+const cost343=()=>FS343().n*((IMG_MODELS[img343()]||{}).cr||2);
+function prompt343(g){const w=(WHO343.find(x=>x[0]===g.who)||WHO343[0])[3];
+  return"Reference picture 1 is the photo to keep. Reference picture 2 shows a face. Edit reference picture 1: replace the face of "+w+
+  " with the face from reference picture 2 — the same features, eyes, nose, mouth, jawline, skin tone and identity, clearly recognisable. "+
+  (g.hair==="face"?"Take the hairstyle and hair colour from reference picture 2 as well. ":"Keep their hair exactly as it is in reference picture 1. ")+
+  "Keep everything else in reference picture 1 exactly the same: the body, pose, clothes, hands, other people, background, objects, light, colours, camera angle and framing. "+
+  "The head's angle and expression follow reference picture 1. Match its light, shadows, skin texture, grain, focus and sharpness so the new face looks naturally photographed there. Same size and shape as reference picture 1. No text, no letters."}
+const RUN343={busy:false};
+async function make343(){const g=FS343();if(RUN343.busy)return;
+  if(!M.fs343f){toast(L("Add a photo of the face first.","أضف صورة الوجه أولاً."));return}
+  if(!M.fs343t){toast(L("Add the picture to change first.","أضف الصورة التي تريد تغييرها أولاً."));return}
+  if(!g.ok){toast(L("Confirm that you have the right to use these faces first.","أكّد أولاً أن لديك الحق في استخدام هذه الوجوه."));return}
+  const each=(IMG_MODELS[img343()]||{}).cr||2;if(!crFree()&&S.credits<each*g.n){toast(L("Not enough credits for this.","الرصيد لا يكفي لهذه العملية."));return}
+  RUN343.busy=true;renderView();
+  try{const gid=uid(),srv=API.mode==="server",m=img343();let inputsUrl,orig=null;
+    if(srv){const up=async s=>{const x=M[s];const r=await API.upload(x.file,x.name||"photo.jpg");if(!r||!r.url)throw new Error("upload");return r.url};
+      try{const[t,f]=await Promise.all([up("fs343t"),up("fs343f")]);inputsUrl={iRef:t,iRef2:f};orig=t}
+      catch(e){toast(L("The photos couldn't be uploaded — try again.","تعذّر رفع الصور — حاول مرة أخرى."),{type:"warn"});return}}
+    const asp=ar343(M.fs343t),made=[];
+    for(let i=0;i<g.n;i++){const job={kind:"image",prompt:prompt343(g),title:L("Face swap","تبديل الوجه")+(g.n>1?" · "+(i+1):""),model:m,aspect:asp,cost:each,
+        meta:{fs343:{gid,i,who:g.who,hair:g.hair,orig,aspect:asp},consent:true,keepWords:true}};
+      const j=inputsUrl?addJob(Object.assign(job,{inputsUrl})):withSlots87({iRef:M.fs343t,iRef2:M.fs343f},()=>addJob(job));if(!j)break;made.push(j)}
+    if(made.length){RUN343.orig=RUN343.orig||{};RUN343.orig[gid]=orig||M.fs343t.url;persist();toast(L("Swapping the face — usually under a minute.","نبدّل الوجه — عادةً أقل من دقيقة."),{type:"info"})}}
+  finally{RUN343.busy=false;renderView()}}
+// the picture's own shape, so the engine keeps it (the nearest of the shapes the page offers)
+function ar343(m){const el=m&&m.el,w=el&&(el.naturalWidth||el.videoWidth),h=el&&(el.naturalHeight||el.videoHeight);if(!w||!h)return"1:1";
+  const r=w/h,list=[["9:16",9/16],["2:3",2/3],["3:4",3/4],["4:5",4/5],["1:1",1],["5:4",5/4],["4:3",4/3],["3:2",3/2],["16:9",16/9]];
+  return list.reduce((a,b)=>Math.abs(Math.log(b[1]/r))<Math.abs(Math.log(a[1]/r))?b:a)[0]}
+function drop343(slot,big,small,flag){const p=M[slot]&&M[slot].url;
+  return'<label class="drop fpic343'+(p?" has":"")+'">'+(p?'<img src="'+esc(p)+'" alt="'+esc(big)+'"><span class="gch342">'+ic("upload")+L("Change","غيّر")+"</span>":ic(flag)+"<div><b>"+esc(big)+"</b><small>"+esc(small)+"</small></div>")+'<input type="file" accept="image/*" data-fs343up="'+slot+'"></label>'}
+VIEWS.swap343=()=>{const g=FS343(),srv=API.mode==="server",ready=!!(M.fs343f&&M.fs343t),price=cost343();
+  const seg=(k,opts)=>'<div class="seg eq">'+opts.map(x=>'<button data-set="fs343.'+k+'" data-val="'+x[0]+'"'+(typeof x[0]==="number"?' data-num="1"':"")+' aria-pressed="'+(g[k]===x[0])+'">'+esc(x[1])+"</button>").join("")+"</div>";
+  const form='<div class="panel pad fform343">'+(srv?"":'<p class="small warn83" style="margin-top:0">'+L("Face swaps are made on the server — sign in on the live site to make one.","تبديل الوجوه يتم على الخادم — سجّل الدخول في الموقع لصنعه.")+"</p>")+
+    '<div class="fpair343"><div><span class="lbl" style="margin-top:0">1 · '+L("The face","الوجه")+"</span>"+drop343("fs343f",L("A photo of the face","صورة الوجه"),L("One clear face, looking at the camera.","وجه واحد واضح ينظر إلى الكاميرا."),"char")+
+    '</div><div class="farrow343" aria-hidden="true">'+ic("swap343")+'</div><div><span class="lbl" style="margin-top:0">2 · '+L("The picture","الصورة")+"</span>"+drop343("fs343t",L("The picture to change","الصورة المراد تغييرها"),L("The face in it becomes the face from 1.","يصبح الوجه فيها هو الوجه من 1."),"image")+"</div></div>"+
+    '<span class="lbl">3 · '+L("Which face to replace","أي وجه يُستبدل")+"</span>"+seg("who",WHO343.map(x=>[x[0],L(x[1],x[2])]))+
+    '<div class="grid2"><div><span class="lbl">'+L("Hair","الشعر")+"</span>"+seg("hair",[["keep",L("From the picture","من الصورة")],["face",L("From the face photo","من صورة الوجه")]])+'</div><div><span class="lbl">'+L("Versions","النسخ")+"</span>"+seg("n",[[1,"1"],[2,"2"],[4,"4"]])+"</div></div>"+
+    '<label class="fok343"><input type="checkbox" data-fs343ok="1"'+(g.ok?" checked":"")+"><span>"+L("I have the right to use both pictures, and the permission of the person whose face this is. I won't use it to deceive or to harm anyone.","لدي الحق في استخدام الصورتين، وإذن صاحب هذا الوجه. لن أستخدمها للخداع أو لإيذاء أحد.")+"</span></label>"+
+    '<div class="gogo342"><button class="btn primary big" data-act="fs343-make"'+(ready&&g.ok&&!RUN343.busy?"":" disabled")+">"+ic("swap343")+(RUN343.busy?L("Uploading…","نرفع الصور…"):L("Swap the face","بدّل الوجه")+" · "+price+" cr")+'</button><p class="small mute">'+L("Everything else in the picture stays as it is.","يبقى كل ما في الصورة كما هو.")+"</p></div></div>";
+  const mine=S.jobs.filter(j=>j.meta&&j.meta.fs343).slice().reverse(),cards=mine.map(j=>{const f=j.meta.fs343,u=j.status==="complete"&&mediaUrl(j),o=f.orig||(RUN343.orig||{})[f.gid],ar=String(f.aspect||"1:1").replace(":","/");
+      const st=j.status==="failed"?(typeof errText81==="function"?errText81(j):L("It couldn't be made.","تعذّر صنعها.")):j.status==="complete"?"":L("Swapping…","نبدّل…");
+      return'<article class="fcard343" data-id="'+esc(j.id)+'"><div class="fmedia343" style="aspect-ratio:'+ar+'">'+(u?(o?'<div class="cmp343" style="--p:50%"><img src="'+esc(o)+'" alt="'+esc(L("Before","قبل"))+'"><img class="aft343" src="'+esc(u)+'" alt="'+esc(L("After","بعد"))+'"><i class="cmpl343"></i><input type="range" min="0" max="100" value="50" aria-label="'+esc(L("Before / after","قبل / بعد"))+'" data-fs343cmp="1"><b class="tb343">'+L("Before","قبل")+'</b><b class="ta343">'+L("After","بعد")+"</b></div>":'<img src="'+esc(u)+'" alt="">'):thumb("j:"+j.id,{ar}))+"</div>"+
+        '<div class="gmeta342"><b>'+esc(j.title||"")+"</b>"+(st?"<small>"+esc(st)+"</small>":"")+(u?'<div class="row"><a class="btn sm" href="'+esc(u)+'" download="face-swap.png">'+ic("download")+L("Download","تنزيل")+'</a><button class="btn sm" data-act="send-edit" data-id="'+j.id+'">'+ic("edit")+L("Edit","تحرير")+"</button></div>":"")+"</div></article>"});
+  const out='<div class="panel pad gres342"><span class="lbl" style="margin-top:0">'+L("Your swaps","صورك المبدّلة")+"</span>"+(cards.length?'<div class="ggrid342">'+cards.join("")+"</div>":'<div class="gempty342">'+ic("swap343")+"<b>"+L("Your new picture appears here.","تظهر صورتك الجديدة هنا.")+"</b><small>"+L("A face photo and a picture — the face changes, everything else stays.","صورة وجه وصورة — يتغير الوجه ويبقى الباقي.")+"</small></div>")+"</div>";
+  return'<div class="view fs343"><h1>'+L("Face swap","تبديل الوجه")+'</h1><p class="lede">'+L("Put one face into any picture — the pose, clothes, light and background stay exactly as they were.","ضع وجهاً في أي صورة — تبقى الوضعية والملابس والإضاءة والخلفية كما هي تماماً.")+'</p><div class="two gtwo342">'+form+out+"</div></div>"};
+document.addEventListener("change",e=>{const t=e.target;if(!t||!t.dataset)return;
+  if(t.dataset.fs343up&&t.files&&t.files[0]){const f=t.files[0];if(!/^image\//.test(f.type||"image/")){toast(L("That isn't a picture.","هذا ليس صورة."));return}loadSlot(t.dataset.fs343up,f);renderView()}
+  else if(t.dataset.fs343ok){FS343().ok=t.checked;persist();renderView()}},true);
+document.addEventListener("input",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.fs343cmp){const c=t.closest(".cmp343");if(c)c.style.setProperty("--p",t.value+"%")}},true);
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="fs343-make"]');if(!a)return;e.stopPropagation();make343()},true);
+(()=>{if(!TOOLS82.some(t=>t[1]==="swap343")){const k=TOOLS82.findIndex(t=>t[1]==="image");TOOLS82.splice(k+1,0,["image","swap343","swap343","Face swap","تبديل الوجه"])}
+  const ih=HUBS.find(h=>h[0]==="image");if(ih&&!ih[4].some(t=>t[0]==="swap343")){const k=ih[4].findIndex(t=>t[0]==="image");ih[4].splice(k>=0?k+1:ih[4].length,0,["swap343","Face swap","تبديل الوجه"])}
+  if(!ALLNAV.some(x=>x[0]==="swap343"))ALLNAV.push(["swap343","swap343","Face swap","تبديل الوجه"]);
+  TOOLDESC.swap343=["Put one face into any picture — everything else stays.","ضع وجهاً في أي صورة — يبقى الباقي كما هو."];
+  if(typeof FEATURE_OF_VIEW!=="undefined")FEATURE_OF_VIEW.swap343="image";
+  if(!STUDIOS336.some(x=>x[0]==="swap343"))STUDIOS336.splice(3,0,["swap343","social mkt","Put one face into any picture — the rest stays as it was.","ضع وجهاً في أي صورة — ويبقى الباقي كما كان."]);
+  if(!DROPS336.some(x=>x[0]==="swap343"))DROPS336.unshift(["swap343",0,"Face swap","تبديل الوجه","Put one face into any picture — pose, clothes and light stay.","ضع وجهاً في أي صورة — تبقى الوضعية والملابس والإضاءة."])})();
+(()=>{const st=document.createElement("style");st.textContent=`
+.fpair343{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:end}
+.farrow343{display:flex;align-items:center;justify-content:center;width:36px;height:36px;margin-bottom:56px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}.farrow343 svg{width:20px;height:20px}
+.fpic343{position:relative;min-height:150px;overflow:hidden;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+.fpic343>svg{width:20px;height:20px}.fpic343 div{display:flex;flex-direction:column;gap:2px}.fpic343 small{color:var(--mute);font-size:12px}
+.fpic343.has{min-height:0;aspect-ratio:1/1;padding:0;background:#000}.fpic343.has img{width:100%;height:100%;object-fit:contain}
+.fpic343 input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.fform343 .seg{flex-wrap:wrap}.fform343 .grid2{margin-top:4px}.fform343 .grid2 .lbl{margin-top:12px}
+.fok343{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);font-size:13px;cursor:pointer}
+.fok343 input{margin-top:3px;flex:none;width:16px;height:16px;accent-color:var(--lime)}
+.fcard343{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fmedia343{position:relative;border-radius:12px;overflow:hidden;background:#000;max-height:60vh}.fmedia343>img,.fmedia343 .thumb{width:100%;height:100%;display:block;object-fit:contain}.fmedia343 .thumb{border-radius:0}
+.cmp343{position:absolute;inset:0}.cmp343 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cmp343 .aft343{clip-path:inset(0 0 0 var(--p))}
+.cmpl343{position:absolute;top:0;bottom:0;left:var(--p);width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.6);pointer-events:none}
+.cmp343 input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0;direction:ltr}
+.cmp343 b{position:absolute;top:8px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:11.5px;font-weight:600;pointer-events:none}.tb343{left:8px}.ta343{right:8px}
+@media (max-width:560px){.fpair343{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.farrow343{display:none}}
+`;document.head.appendChild(st)})();
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){
