@@ -89,17 +89,33 @@ export function LogoPanel() {
   </>);
 }
 
+// (v335) the sounds in groups, with a search box (40 sounds were one long list)
+export const SFX_GROUPS: [string, string[]][] = [
+  ["move", ["whoosh", "swoosh", "swish", "suck", "riser", "swell", "rewind", "tapeStop", "scratch"]],
+  ["hits", ["impact", "braam", "subdrop", "thud", "pop", "flashPop", "glitch"]],
+  ["ui", ["click", "tick", "ding", "typing", "coin", "coinSpin", "success", "error", "beep", "shutter"]],
+  ["magic", ["shimmer", "chime", "smokePuff"]],
+  ["paper", ["paper", "pageFlip", "scribble", "projector"]],
+  ["amb", ["wind", "roomtone", "crackle", "static", "heartbeat"]],
+  ["people", ["laugh", "applause"]],
+];
+const normS = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u064B-\u065F\u0670]/g, "").replace(/[إأآ]/g, "ا").replace(/ة/g, "ه");
 export function SfxPanel() {
-  const { t } = useTranslation(); const lang = useUI((s) => s.lang); const [busy, setBusy] = useState("");
+  const { t } = useTranslation(); const lang = useUI((s) => s.lang); const [busy, setBusy] = useState(""); const [q, setQ] = useState("");
   const add = async (id: string) => { setBusy(id); try { const f = await sfxFile(id); if (f) await A.addMade(f, { kind: "sound" }); } finally { setBusy(""); } };
+  const nq = normS(q.trim()), seen = new Set(SFX_GROUPS.flatMap(([, l]) => l));
+  const groups = [...SFX_GROUPS, ["more", SFX.map((s) => s.id).filter((id) => !seen.has(id))] as [string, string[]]]
+    .map(([g, l]) => [g, l.map((id) => SFX.find((s) => s.id === id)!).filter((s) => s && (!nq || normS(s.en).includes(nq) || normS(s.ar).includes(nq) || s.id.toLowerCase().includes(nq)))] as const).filter(([, l]) => l.length);
   return (<>
     <p className="hint">{t("sfx.hint")}</p>
-    <div className="sfxl">{SFX.map((s) => (
+    <input className="ns-input sfxq335" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("sfx.search")} aria-label={t("sfx.search")} data-testid="sfx-search" />
+    {groups.length === 0 && <p className="hint">{t("sfx.none")}</p>}
+    {groups.map(([g, l]) => <div key={g} className="sfxg335"><h4 className="sfxh335">{g === "more" ? "" : t("sfx.g." + g)}</h4><div className="sfxl">{l.map((s) => (
       <div key={s.id} className="sfxi">
         <button type="button" className="ns-btn icon" onClick={() => void playSfx(s.id)} aria-label={t("sfx.listen") + ": " + (lang === "ar" ? s.ar : s.en)} title={t("sfx.listen")}>▶</button>
         <span className="sfxn">{lang === "ar" ? s.ar : s.en}<small dir="ltr">{s.sec.toFixed(1)}s</small></span>
         <Btn icon="plus" onClick={() => void add(s.id)} disabled={!!busy} testid={"sfx-" + s.id}>{t("sfx.add")}</Btn>
-      </div>))}</div>
+      </div>))}</div></div>)}
   </>);
 }
 

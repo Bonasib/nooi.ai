@@ -139,6 +139,9 @@ export function textCanvas(c: TextClip, local: number, W: number, H: number): { 
     const fill0 = ctx.fillStyle; runs((t, xx, acc) => { ctx.fillStyle = acc ? s.accent! : fill0; ctx.fillText(t, xx, y); }); ctx.shadowColor = "transparent";
   });
   ctx.filter = "none";
+  // (v335) arched text: the finished line is cut into thin upright strips laid along an arc (its length kept) — every script works,
+  // Arabic letters stay joined because the words are shaped before they bend
+  if (s.arc && Math.abs(s.arc) > 0.01) arc335(e.cv, ctx, Math.max(-1, Math.min(1, s.arc)), mid, H / 2, maxW + 2 * pad0 + px * 0.6, lines.length * lh + px);
   return { cv: e.cv, look, changed: true };
 }
 export function forgetText(id: string) { cache.delete(id); }
@@ -169,4 +172,21 @@ export function loadFont(name: string): Promise<void> {
     await Promise.all([400, 700].map((w) => document.fonts.load(`${w} 32px "${name}"`).catch(() => [])));
   })();
   return Promise.race([ready, new Promise<void>((r) => setTimeout(r, 6000))]).catch(() => undefined);
+}
+
+let tmp335: HTMLCanvasElement | OffscreenCanvas | null = null;
+function arc335(cv: HTMLCanvasElement | OffscreenCanvas, ctx: CanvasRenderingContext2D, b: number, mid: number, cy: number, tw: number, th: number) {
+  const W = cv.width, H = cv.height;
+  if (!tmp335 || tmp335.width !== W || tmp335.height !== H) tmp335 = mk(W, H);
+  const tc = tmp335.getContext("2d") as CanvasRenderingContext2D; tc.clearRect(0, 0, W, H); tc.drawImage(cv as CanvasImageSource, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const maxA = Math.abs(b) * 1.22, R = tw / 2 / maxA, up = b > 0 ? 1 : -1, sw = 2;
+  const x0 = Math.max(0, Math.floor(mid - tw / 2)), x1 = Math.min(W, Math.ceil(mid + tw / 2)), y0 = Math.max(0, Math.floor(cy - th)), hh = Math.min(H, Math.ceil(cy + th)) - y0;
+  // the bend's height is shared up and down, so the arched line stays where the straight one was
+  const lift = up * R * (1 - Math.cos(maxA)) * 0.5;
+  for (let x = x0; x < x1; x += sw) {
+    const u = x + sw / 2 - mid, th0 = u / R;
+    ctx.save(); ctx.translate(mid + R * Math.sin(th0), cy + up * R * (1 - Math.cos(th0)) - lift); ctx.rotate(up * th0);
+    ctx.drawImage(tmp335 as CanvasImageSource, x, y0, sw + 1, hh, -sw / 2, y0 - cy, sw + 1, hh); ctx.restore();
+  }
 }

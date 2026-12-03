@@ -112,8 +112,10 @@ export function compile(R: RenderInput): Compiled {
             const nb0 = "bgb" + k; fv.push(`[${base}][${bl}]overlay=x=0:y=0:eof_action=pass:enable='between(t,${n(s0 - t0)},${n(s1 - t0)})'[${nb0}]`); base = nb0; }
         }
         const fi = trIn ? trIn.dur / 2 : m.fadeIn, fo = trOut ? trOut.dur / 2 : m.fadeOut;
-        if (fi > 0 && s0 === c.start) chain.push(`fade=t=in:st=0:d=${n(fi)}:alpha=${trIn || from ? 1 : 0}`);
-        if (fo > 0 && s1 === clipEnd(c)) chain.push(`fade=t=out:st=${n(s1 - s0 - fo)}:d=${n(fo)}:alpha=${trOut || from ? 1 : 0}`);
+        // (v335) a transition through white or black dips the two pictures through that colour on the server too (the rest cross-fade)
+        const dipIn = !from ? dip335(trIn?.type) : "", dipOut = !from ? dip335(trOut?.type) : "";
+        if (fi > 0 && s0 === c.start) chain.push(`fade=t=in:st=0:d=${n(fi)}:alpha=${dipIn ? 0 : trIn || from ? 1 : 0}${dipIn ? ":color=" + dipIn : ""}`);
+        if (fo > 0 && s1 === clipEnd(c)) chain.push(`fade=t=out:st=${n(s1 - s0 - fo)}:d=${n(fo)}:alpha=${dipOut ? 0 : trOut || from ? 1 : 0}${dipOut ? ":color=" + dipOut : ""}`);
       }
       if (rot) chain.push(`rotate=${n((rot * Math.PI) / 180)}:c=none:ow=rotw(${n((rot * Math.PI) / 180)}):oh=roth(${n((rot * Math.PI) / 180)})`);
       if (opacity < 1) chain.push(`colorchannelmixer=aa=${n(opacity)}`);
@@ -168,3 +170,7 @@ export function compile(R: RenderInput): Compiled {
   args.push("-t", n(secs), R.out);
   return { args, seconds: secs, inputs };
 }
+
+// (v335) the transitions that pass through a colour: on the server they dip through it instead of a cross-fade
+const DIP335: Record<string, string> = { white: "white", flash: "white", flareBurst: "white", filmFlash: "white", colorFlash: "white", burn: "white", black: "black", passBy: "black", smokeT: "black" };
+export function dip335(type?: string): string { return (type && DIP335[type]) || ""; }

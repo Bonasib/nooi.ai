@@ -314,3 +314,4 @@ echo "▶ v331: a cinematic edit from one sentence — drone, zoom and orbit sho
 echo "▶ v332: rounded pictures with a shadow, accent words, titles placed by their edge, the AI prompt's picker (EN computer + AR phone)"; python3 tests/v332.py
 echo "▶ v333: the classic and cinema shapes — 4:3, 3:2, 21:9 in the picker, the export and the agents (EN computer + AR phone)"; python3 tests/v333.py
 echo "▶ v334: the reference ads' transitions, effects, text motions and sounds — and each cut with its sound (EN computer + AR phone)"; python3 tests/v334.py
+echo "▶ v335: grouped, searchable sounds · arched text · photos burst toward the camera · the agents (EN computer + AR phone)"; python3 tests/v335.py

@@ -868,3 +868,8 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .mo-dollyIn::after { animation: moDi 2s ease-in-out infinite alternate; } @keyframes moDi { to { transform: scale(1.6); } }
 .mo-crashZoom::after { animation: moCz 1.6s cubic-bezier(.2,.9,.2,1) infinite; } @keyframes moCz { 0%, 10% { transform: scale(1); } 30%, 100% { transform: scale(1.9); } }
 .mo-reveal::after { animation: moRv 2s ease-out infinite; } @keyframes moRv { from { transform: scale(2); } to { transform: scale(1); } }
+/* (v335) sound effects in groups */
+.sfxq335 { width: 100%; margin: 4px 0 8px; }
+.sfxg335 + .sfxg335 { margin-top: 10px; }
+.sfxh335 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--dim); }
+.sfxh335:empty { display: none; }
