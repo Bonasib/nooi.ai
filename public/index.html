@@ -27506,6 +27506,89 @@ addEventListener("resize",()=>{if(POP336)popDraw336()});
 .stall336:hover{background:var(--panel2)}.stall336 svg{width:14px;height:14px}[dir="rtl"] .stall336 svg{transform:scaleX(-1)}
 `;document.head.appendChild(st)})();
 
+/* ================= v337: FILM SETUP · COLOUR PALETTE · CAMERA MOVES IN ORDER (nooi Studio's box, phase 2) =================
+   Phase 2 of docs/HIGGSFIELD_PARITY.md (the structure only; nooi's own words, drawings and code):
+   · Film setup — the genre and the tempo of the shot (the era already has its own dial since v254/v284)
+   · Colour palette — 12 named palettes drawn as their colours, or your own three colours
+   · Camera moves — up to three moves in the order you tap them ("first a dolly in, then an orbit, then a crane up")
+   All of it goes into the words the engine reads (cineWords93) and into meta.cinema, like the camera and the lens. */
+const SW337=(cs)=>'<rect x="2" y="5" width="20" height="14" rx="3" fill="none"/>'+cs.map((c,i)=>'<rect x="'+(3+i*18/cs.length).toFixed(2)+'" y="6" width="'+(18/cs.length+.3).toFixed(2)+'" height="12" fill="'+c+'" stroke="none"/>').join("");
+Object.assign(CIN82,{
+ genre:[["drama","Drama","دراما","a dramatic film: grounded performances, emotional close moments",'<path d="M4 5h7v6a3.5 3.5 0 0 1-7 0z"/><path d="M13 9h7v6a3.5 3.5 0 0 1-7 0z"/>'],
+  ["action","Action","أكشن","an action film: dynamic energy, kinetic movement, impact",'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'],
+  ["thriller","Thriller","إثارة","a tense thriller: suspense, hard shadows, uneasy framing",'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>'],
+  ["horror","Horror","رعب","a horror film: dread, darkness at the edges of the frame, slow reveals",'<path d="M6 21V11a6 6 0 0 1 12 0v10l-2-2-2 2-2-2-2 2-2-2z"/><path d="M10 11h.01M14 11h.01"/>'],
+  ["comedy","Comedy","كوميديا","a light comedy: bright, open framing, playful timing",'<circle cx="12" cy="12" r="9"/><path d="M8 14a5 5 0 0 0 8 0M9 9.5h.01M15 9.5h.01"/>'],
+  ["romance","Romance","رومانسي","a romance: warm, soft light, intimate closeness",'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'],
+  ["scifi","Sci-fi","خيال علمي","a science-fiction film: futuristic design, cool tones, a sense of scale",'<circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="3.5"/>'],
+  ["fantasy","Fantasy","فانتازيا","a fantasy film: magical light, wonder, epic scale",'<path d="M5 21l9-9M14 12l2-6 1 4 4 1-6 2z"/>'],
+  ["documentary","Documentary","وثائقي","a documentary: observational, natural light, real moments",'<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 10l5-3v10l-5-3"/><circle cx="7" cy="12" r="1.5" fill="currentColor"/>'],
+  ["noir","Noir","نوار","film noir: hard light, deep shadows, rain and smoke",'<path d="M4 20l16-16"/><path d="M4 14l10-10M10 20l10-10" opacity=".5"/>'],
+  ["western","Western","ويسترن","a western: wide dusty landscapes, low sun, long shadows",'<path d="M3 15h18M7 15c0-4 2-7 5-7s5 3 5 7"/><path d="M5 18h14"/>'],
+  ["musical","Musical","استعراضي","a musical: choreographed movement, stage-like colour and light",'<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/>']],
+ tempo:[["calm","Calm","هادئ","a calm, slow tempo: long holds, gentle movement",'<path d="M3 12c3-4 6 4 9 0s6 4 9 0"/>'],
+  ["steady","Steady","متوازن","a steady, even tempo",'<path d="M3 12h18M6 8v8M12 8v8M18 8v8"/>'],
+  ["energetic","Energetic","حيوي","an energetic, quick tempo: lively motion, quick changes",'<path d="M3 15l4-6 4 8 4-10 4 8 2-3"/>'],
+  ["frantic","Frantic","محموم","a frantic, breathless tempo: urgent motion, constant change",'<path d="M2 14l2-6 2 10 2-12 2 12 2-10 2 8 2-6 2 8 2-4"/>']],
+ pal:[["teal","Teal & orange","تركوازي وبرتقالي","colour palette: teal shadows and warm orange skin tones",SW337(["#0f5d63","#2a9d8f","#e9c46a","#f4a261","#e76f51"])],
+  ["mono","Black & white","أبيض وأسود","colour palette: black and white, rich greys",SW337(["#111","#444","#888","#bbb","#eee"])],
+  ["golden","Golden hour","الساعة الذهبية","colour palette: warm gold and amber, honey highlights",SW337(["#5a2d0c","#b5651d","#e8a33d","#f6cf72","#fff1c1"])],
+  ["neon","Neon night","نيون ليلي","colour palette: neon magenta and cyan on deep night blue",SW337(["#0b0a24","#3a0ca3","#f72585","#4cc9f0","#b8f2ff"])],
+  ["pastel","Pastel","باستيل","colour palette: soft pastels, light and airy",SW337(["#ffd6e0","#ffe5b4","#fffacd","#c8f2dc","#cde4ff"])],
+  ["earth","Earth tones","ألوان الأرض","colour palette: earthy browns, olive and sand",SW337(["#3b2f2f","#6b4f36","#9c7a54","#a8a26b","#e0d2b4"])],
+  ["cool","Cool blue","أزرق بارد","colour palette: cool blues and steel greys",SW337(["#0b1d36","#1d3d6b","#3e6fa6","#89a8c9","#d9e4ef"])],
+  ["bleach","Bleach bypass","تبييض جزئي","colour palette: desaturated, silvery, high contrast (bleach bypass)",SW337(["#1a1a1a","#4d5250","#7f8784","#b5bab6","#e3e5e2"])],
+  ["desert","Desert","صحراوي","colour palette: sand, terracotta and pale sky",SW337(["#7a3e1d","#c0703a","#e3a96b","#f2d7a6","#cfe3ef"])],
+  ["forest","Forest","غابة","colour palette: deep greens and moss with soft light",SW337(["#0e2a1b","#1f4d32","#3e7c4f","#86a873","#d6e5c3"])],
+  ["royal","Royal","ملكي","colour palette: deep purple, gold and crimson",SW337(["#2a0e3f","#5b1a6e","#8c1c3a","#c9a227","#f3e1a0"])],
+  ["lime","nooi lime","ليموني nooi","colour palette: fresh lime green with deep charcoal",SW337(["#0b0d08","#2c3320","#6ec046","#d9f43b","#f2ffb0"])]]});
+const MV337_MAX=3,MVW337={static:"a locked-off static shot",pan:"a pan",tilt:"a tilt",dollyIn:"a slow dolly in",dollyOut:"a dolly out",zoomIn:"a zoom in",crashZoom:"a crash zoom",dollyZoom:"a dolly zoom",orbit:"an orbit around the subject",crane:"a crane up",aerial:"an aerial move",fpv:"an FPV drone dive",bullet:"bullet time",tracking:"a tracking shot",handheld:"a handheld move",truck:"a truck sideways",whip:"a whip pan",float:"a dreamy float",lowpush:"a low hero push-in",spin:"a 360 spin",ramp:"a speed ramp",shake:"a micro shake"};
+const C337=()=>S.draft.cine93||cine93();
+const mv337=()=>{const c=C337();if(!Array.isArray(c.moves))c.moves=[];c.moves=c.moves.filter(k=>CAMS.some(x=>x[0]===k)).slice(0,MV337_MAX);return c.moves};
+const own337=()=>{const c=C337();if(!Array.isArray(c.own337))c.own337=["#0f5d63","#e9c46a","#e76f51"];return c.own337};
+const camName337=k=>{const x=CAMS.find(z=>z[0]===k);return x?L(x[1],x[2]):k};
+const setupVal337=()=>{const c=cine93(),a=[];for(const k of["genre","tempo"])if(c[k]){const x=cinPick82(k,c[k]);a.push(L(x[1],x[2]))}return a.length?a.join(" · "):L("Auto","تلقائي")};
+const palVal337=()=>{const c=cine93();if(c.pal==="own")return L("Your colours","ألوانك");return c.pal?cineVal93("pal"):L("Auto","تلقائي")};
+const movesVal337=()=>{const m=mv337();return m.length?m.map(camName337).join(" → "):L("Auto","تلقائي")};
+const setupSec337=()=>'<p class="small mute" style="margin:0 0 8px">'+L("What kind of film this is and how fast it moves.","أي نوع من الأفلام هذا، وبأي سرعة يتحرك.")+'</p><span class="lbl">'+L("Genre","النوع")+"</span>"+cineSec93("genre")+'<span class="lbl">'+L("Tempo","الإيقاع العام")+"</span>"+cineSec93("tempo");
+const palSec337=()=>{const c=cine93(),o=own337();return'<p class="small mute" style="margin:0 0 8px">'+L("The colours the whole shot leans to.","الألوان التي تميل إليها اللقطة كلها.")+"</p>"+cineSec93("pal").replace(/<\/div>$/,"")+
+  '<button class="tile pal337own" data-act="pal337own" aria-pressed="'+(c.pal==="own")+'"><span class="gl">'+svg(SW337(o))+'</span><span class="lb">'+esc(L("Your colours","ألوانك"))+"</span></button></div>"+
+  (c.pal==="own"?'<div class="own337">'+o.map((h,i)=>'<label><input type="color" value="'+esc(h)+'" data-pal337="'+i+'" aria-label="'+esc(L("Colour ","اللون ")+(i+1))+'"><span>'+esc(h)+"</span></label>").join("")+"</div>":"")};
+const movesSec337=()=>{const m=mv337();return'<p class="small mute" style="margin:0 0 8px">'+L("Tap up to three moves in the order the camera does them. Tap a chosen move again to take it out.","اختر حتى ثلاث حركات بالترتيب الذي تنفّذه الكاميرا. اضغط الحركة المختارة مرة أخرى لإزالتها.")+"</p>"+
+  '<div class="seq337" aria-live="polite">'+(m.length?m.map((k,i)=>'<span class="st337"><b>'+(i+1)+"</b>"+esc(camName337(k))+"</span>").join('<i aria-hidden="true">→</i>'):'<span class="mute">'+L("Auto — the engine chooses","تلقائي — يختار المحرّك")+"</span>")+
+  (m.length?'<button class="btn ghost sm" data-act="mv337clr">'+L("Clear","مسح")+"</button>":"")+'</div><div class="tiles cin82t mv337">'+
+  CAMS.map(([k,en,ar])=>{const i=m.indexOf(k);return'<button class="tile" data-act="mv337" data-v="'+k+'" aria-pressed="'+(i>=0)+'"'+(i<0&&m.length>=MV337_MAX?' disabled':"")+'><span class="gl">'+(i>=0?'<b class="n337">'+(i+1)+"</b>":(OI[k]?svg(OI[k]):ic("move")))+'</span><span class="lb">'+esc(L(en,ar))+"</span></button>"}).join("")+"</div>"};
+box93=(o=>function(panel,spec){if(Array.isArray(spec)&&spec.some(x=>x.key==="look")&&!spec.some(x=>x.key==="setup337")){let i=spec.findIndex(x=>x.key==="era254");if(i<0)i=spec.findIndex(x=>x.key==="look");
+    spec.splice(i+1,0,{key:"setup337",icon:ic("genre93"),title:L("Film setup","إعداد الفيلم"),value:setupVal337,html:setupSec337,test:()=>false},
+      {key:"pal337",icon:svg(SW337(["#0f5d63","#e9c46a","#e76f51"])),title:L("Palette","لوحة الألوان"),value:palVal337,html:palSec337,test:()=>false},
+      {key:"moves337",icon:svg('<path d="M3 17c3-6 6-6 9-2s6 4 9-4"/><path d="M18 8l3 3-1 3"/><circle cx="3" cy="17" r="1.5" fill="currentColor"/>'),title:L("Camera moves","حركات الكاميرا"),value:movesVal337,html:movesSec337,test:()=>false})}
+  return o.apply(this,arguments)})(box93);
+const redraw337=()=>{persist();renderView()};
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest('[data-act="mv337"],[data-act="mv337clr"],[data-act="pal337own"]');if(!t)return;e.preventDefault();e.stopPropagation();cine93();const c=C337();
+  if(t.dataset.act==="mv337"){const m=mv337(),k=t.dataset.v,i=m.indexOf(k);if(i>=0)m.splice(i,1);else if(m.length<MV337_MAX)m.push(k);c.moves=m}
+  else if(t.dataset.act==="mv337clr")c.moves=[];
+  else{own337();c.pal=c.pal==="own"?"":"own"}
+  redraw337()},true);
+document.addEventListener("change",e=>{const t=e.target;if(!t||!t.matches||!t.matches("[data-pal337]"))return;const o=own337(),i=+t.dataset.pal337;if(/^#[0-9a-f]{6}$/i.test(t.value)){o[i]=t.value.toLowerCase();redraw337()}});
+// the words: genre, tempo, palette and the moves in order, after the directing words
+cineWords93=(o=>function(){const c=cine93(),base=o.apply(this,arguments),w=[];
+  for(const k of["genre","tempo"])if(c[k]&&CIN82[k].some(x=>x[0]===c[k]))w.push(cinPick82(k,c[k])[3]);
+  if(c.pal==="own")w.push("colour palette built from these colours: "+own337().join(", "));else if(c.pal&&CIN82.pal.some(x=>x[0]===c.pal))w.push(cinPick82("pal",c.pal)[3]);
+  const m=mv337().map(k=>MVW337[k]||k);if(m.length===1)w.push("camera move: "+m[0]);else if(m.length)w.push("camera moves in this order: first "+m.slice(0,-1).join(", then ")+", then "+m[m.length-1]);
+  if(!w.length)return base;const t=w.join("; ");return(base?base+" ":"")+t[0].toUpperCase()+t.slice(1)+"."})(cineWords93);
+(()=>{const st=document.createElement("style");st.textContent=`
+.seq337{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;min-height:32px}
+.seq337 .st337{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;background:var(--panel);border:1px solid var(--line2);font-size:13px}
+.seq337 .st337 b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:999px;background:var(--lime);color:#0b0d08;font-size:12px}
+.seq337 i{font-style:normal;color:var(--mute)}
+.seq337 .btn{margin-inline-start:auto}
+.mv337 .n337{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:999px;background:var(--lime);color:#0b0d08;font:700 13px var(--sans,inherit)}
+.mv337 .tile[disabled]{opacity:.45;cursor:not-allowed}
+.own337{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.own337 label{display:inline-flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border:1px solid var(--line2);border-radius:12px;font:12px var(--mono,monospace);direction:ltr}
+.own337 input[type=color]{width:36px;height:28px;border:0;padding:0;background:none;border-radius:8px;cursor:pointer}
+`;document.head.appendChild(st)})();
+
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){
