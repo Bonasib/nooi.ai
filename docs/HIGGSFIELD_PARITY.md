@@ -1,0 +1,79 @@
+# Higgsfield → nooi: what the reference site has, what nooi has, what to build
+
+Studied on the live site (higgsfield.ai, 3 Dec 2026, signed in): home, header and menus, Video, Image, Audio, Cinema Studio
+(every prompt-bar control opened), the Studios menu, MCP and the agent page. **Structure and features only** — nooi keeps its own
+name, logo, colours, drawings, words, pictures and code. Nothing from the reference (logos, artwork, copy, videos) is copied.
+
+درسنا الموقع المرجعي (الصفحة الرئيسية، القوائم، الفيديو، الصورة، الصوت، استوديو السينما بكل أيقونات صندوق البرومبت، قائمة
+الاستوديوهات، MCP، صفحة الوكيل). ننقل **البنية والمزايا فقط** — nooi يحتفظ باسمه وشعاره وألوانه ورسوماته ونصوصه وكوده.
+
+## 1. Header & navigation · الرأس والتنقل
+| Reference | nooi | Status |
+|---|---|---|
+| Logo · sections (Home, Image, Video, Audio, MCP, Agentic, Studios, More) with hover panels | v279 top bar: sections with tool panels, overflow into More | ✅ |
+| "New drops" + unseen count, panel of what's new | **v336** icon with count + panel (each drop opens its tool) | ✅ new |
+| "Studios" mega-menu with category tabs (All · E-commerce · Marketing · Social · Film), picture cards | **v336** Studios section: same tabs, cards with icon + one line | ✅ new (picture covers: phase 2) |
+| Search, pricing with sale badge, gift, notifications, avatar | search, credits, gift, account | ⚠ no notifications bell, no sale countdown |
+| Promo banner + countdown modal | — | ⏭ optional (marketing; owner decides) |
+
+## 2. Home · الرئيسية
+| Reference | nooi | Status |
+|---|---|---|
+| Feature tiles with badges (NEW, 4K, FREE TRIAL) | Home tools grid, "What's new" | ⚠ badges per tile — phase 2 |
+| Big showcase banners (contest, MCP) | Showroom / Explore | ✅ |
+| Community galleries per model/studio with views/likes/remix counts and "View all" | Explore feed (likes, Recreate) | ⚠ remix count + per-model galleries — phase 2 |
+| Mega footer (Create · Video models · Image models · Studios · Platform · Resources · Company) | footer | ⚠ phase 2 |
+
+## 3. Prompt boxes and their icons · صناديق البرومبت وأيقوناتها
+Video page (left panel): preset card + "Change" (250+ motion presets) · References / Extend video · Add references (image,
+video, audio) · Prompt with **@ Elements** and **sound On/Off** · Model (spec pills: resolution, 4–30 s, TOP/NEW badges) ·
+Generate with price.
+Cinema Studio bar: References 0/50 · **Film setup** (Genre / Era / Tempo on a carousel) · **Camera** (Setup: camera body ·
+lens · aperture on three scroll wheels; Movement: picture grid, several moves in order, "#" in the prompt) · **Color palette**
+(named palettes + "New palette") · **Lighting** (Auto, Silhouette, Practicals, Window, Overhead…, "New lighting preset") ·
+Image/Video switch · + · @ (Elements library: Uploads, Presets, Elements, Generations, Liked; Characters / Locations / Props) ·
+camera-move shortcut · model · 1080p · 16:9 · 5 s · sound · batch 1/4.
+Image bar: + · @ · model · ratio · 1K/2K · batch · **Draw** (sketch on the reference).
+Audio: Text to speech · Voice change · Translate; upload up to 3 voices/audio/image; script with @; model; batch; voice details.
+
+| Control | nooi | Status |
+|---|---|---|
+| Camera / lens / focal length / aperture / light / moves | nooi Studio box (v93), picture sheets (v84/v86) | ✅ (wheel picker look — phase 2) |
+| Film setup: genre · era · tempo | genre in the crew; no era/tempo on video | ⏭ phase 2 |
+| Colour palettes (named, own palette) | looks / grades | ⏭ phase 2 |
+| Lighting presets with pictures + own preset | light chip | ⚠ own presets — phase 2 |
+| @ Elements: characters, **locations, props** | @ characters (v87) | ⏭ locations & props — phase 2 |
+| Several camera moves in order per shot, "#" in prompt | one move | ⏭ phase 2 |
+| Audio references in the video box, sound on/off | sound toggle | ⚠ audio reference — phase 2 |
+| 250+ presets gallery | templates / recipes | ⚠ |
+| Batch 1–4 | takes / pictures per prompt | ✅ |
+| Draw on the image reference | Sketch (v94/v95) | ✅ |
+| Voice change, translate, TTS | Voice & audio, dubbing (v78b) | ✅ |
+
+## 4. Studios & features · الاستوديوهات والمزايا
+| Reference | nooi | Status |
+|---|---|---|
+| Cinema Studio | nooi Studio (camera, lens, light, agents) | ✅ |
+| Ads / Marketing studio | UGC ads | ✅ |
+| Shorts studio, Content factory | Hook lab, Content plan, Schedule & publish | ✅ |
+| Short Drama (script → a season) | Chapter story + film crew | ⚠ "season" batch — phase 3 |
+| Genjutsu (recast a motion with your character/product) | Motion Control · Character Swap | ✅ |
+| Isekai (photo → animated greeting) | — | ⏭ phase 3 |
+| Soul ID character, AI influencer | Characters (one real face) | ⚠ influencer studio — phase 3 |
+| Lipsync studio, avatars | Avatars / lip-sync | ✅ |
+| Face swap | Character Swap (video) | ⚠ picture face swap — phase 3 |
+| Relight, Reframe, Upscale, Inpaint, Edit image | Enhance, editor reframe, upscale | ⚠ relight / inpaint UI — phase 3 |
+| Canvas (node board: moodboard → image → video, team) | Workflows (v256) | ⚠ visual node board + moodboard — phase 3 |
+| Property studio, Faceless studio, Mixed media, AI explainer | 3D World, Video from pictures | ⏭ phase 3 |
+| Plugins (Photoshop, After Effects, Premiere, DaVinci, Figma, Blender) | Blender add-on, Unity | ⏭ phase 4 |
+| MCP (ChatGPT, Claude, Claude Code, Telegram, CLI) | MCP + ChatGPT/Claude (v68) | ⚠ Telegram, CLI page — phase 4 |
+| Agent workspace (projects, skills, connectors, GPU) | nooi Auto + 9 agents | ⚠ chat workspace — phase 4 |
+| Community: feed, projects (prompts + assets inside), creators, contests, academy, prompt guide | Explore, Community (v204) | ⚠ project insides, academy — phase 4 |
+
+## Phases · المراحل
+1. **Done (v336):** New drops, Studios menu.
+2. Prompt box parity: film setup (genre · era · tempo), colour palettes, lighting presets, @ locations & props, several camera
+   moves per shot, wheel picker for camera/lens/aperture, badges on home tiles, model spec pills.
+3. New studios: photo → animated greeting, short-drama season, picture face swap, relight/inpaint, visual canvas + moodboard,
+   AI influencer.
+4. Platform: plugins, Telegram/CLI connect page, agent workspace, academy and prompt guide, mega footer.

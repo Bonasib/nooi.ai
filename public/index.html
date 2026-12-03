@@ -27384,6 +27384,124 @@ vAuth=(o=>function(){let h=o();if(!AU.showAuth||AU.legal)return h;
   ".agree292{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start}.agree292>span{text-align:start;unicode-bidi:plaintext}.agree292 input{margin-top:3px}"+
   "@media (prefers-reduced-motion:reduce){.auth .art .authfilm292{animation:none}}";
   document.head.appendChild(st)})();
+/* ================= v336: NEW DROPS · STUDIOS — two header menus in the Higgsfield structure (nooi's own words, drawings and code) =================
+   The owner asked for the site to be studied against Higgsfield and rebuilt with the same structure. Two pieces of its header
+   nooi lacked:
+   · "New drops" — a button with the number of features you haven't opened yet; its panel lists what's new, each with a line
+     on what it does and how long ago it came. Opening one (or the panel) marks them seen (S.drops336).
+   · "Studios" — one menu of nooi's ready-made studios, filtered by what you're making (All · E-commerce · Marketing · Social ·
+     Film), each a card with the tool's icon in its section colour and one sentence. Only tools that exist and are switched on.
+   "New drops" is an icon at the bar's end beside credits and gifts (≥1024 px; a tablet bar keeps its room for the sections) and opens its own panel under it (closes on a second tap, an outside
+   tap, Esc or a page change). "Studios" is a section of the v279 site menu (`tnSecs279`): its label opens the menu's own panel
+   (`tnPanelHTML279("studios336")`), whose content here is the category tabs + cards; on narrow headers it folds into "More"
+   like the other sections. */
+const DROPS336=[ // [view, days ago, English title, Arabic title, English line, Arabic line]
+ ["edit",2,"Cinematic edit from one sentence","مونتاج سينمائي من جملة واحدة","Drone from the sky, zoom and orbit shots, transitions and real sounds.","لقطة درون من السماء وزوم ولقطات دائرية مع تنقلات وأصوات حقيقية."],
+ ["edit",1,"Classic & cinema shapes","أشكال كلاسيكية وسينمائية","4:3, 3:2 and 21:9 projects keep their own shape when exported.","مشاريع 4:3 و3:2 و21:9 تحتفظ بشكلها عند التصدير."],
+ ["edit",1,"13 transitions with their own sound","13 تنقلاً لكل منها صوته","Blur slide, focus pull, pass-by, dips — each cut with a matching sound.","انزلاق ضبابي وسحب تركيز ومرور أمام الكاميرا — لكل قطع صوت يناسبه."],
+ ["motion",9,"Character Swap","استبدال الشخصية","Replace the person in your video — the place, light and camera stay.","استبدل الشخص في الفيديو مع بقاء المكان والإضاءة والكاميرا."],
+ ["video",12,"AI avatars in nooi Studio","الأفاتار الذكي في استوديو nooi","Pick a ready presenter or your own character and make them talk.","اختر مقدّماً جاهزاً أو شخصيتك واجعلها تتحدث."],
+ ["voice",14,"Native dialect voices","أصوات باللهجات الأصلية","Voices that sound native in Saudi, Gulf, Egyptian and more.","أصوات تبدو أصلية باللهجة السعودية والخليجية والمصرية وغيرها."]];
+const STC336=[["all","All","الكل"],["shop","E-commerce","التجارة الإلكترونية"],["mkt","Marketing","التسويق"],["social","Social","التواصل الاجتماعي"],["film","Film","السينما"]];
+const STUDIOS336=[ // [view, categories, English line, Arabic line]
+ ["video","film social","Camera, lens, aperture, light and moves — one box for every shot.","الكاميرا والعدسة وفتحة العدسة والإضاءة والحركة — صندوق واحد لكل لقطة."],
+ ["ugcads","shop mkt social","Your product, a presenter and the words — a ready ad.","منتجك ومقدّم وكلامك — إعلان جاهز."],
+ ["slideshow","shop social","Turn 2–12 pictures into a moving video with music.","حوّل من 2 إلى 12 صورة إلى فيديو متحرك مع موسيقى."],
+ ["story","film","A film told in chapters, the same characters in every one.","فيلم يُروى بفصول بنفس الشخصيات في كل فصل."],
+ ["board","film mkt","Plan every scene with pictures before you make it.","خطّط كل مشهد بالصور قبل صنعه."],
+ ["motion","social film","Swap the person in a video, or make your character do the moves.","استبدل الشخص في الفيديو أو اجعل شخصيتك تؤدي الحركات."],
+ ["chars","film mkt","Real characters with one face you can use everywhere.","شخصيات حقيقية بوجه واحد تستخدمه في كل مكان."],
+ ["world","film","Walk inside a 3D world made from your words or a photo.","تجوّل داخل عالم ثلاثي الأبعاد من كلماتك أو صورة."],
+ ["hooks","social mkt","Openings that stop the scroll in the first seconds.","افتتاحيات توقف التمرير في الثواني الأولى."],
+ ["plan","mkt shop","A month of posts planned from your website.","خطة منشورات لشهر كامل من موقعك."],
+ ["subs","social mkt film","Subtitles and dubbing in your audience's language.","ترجمة ودبلجة بلغة جمهورك."],
+ ["edit","film social shop","The editor: transitions, effects, text motion and sounds.","المحرر: تنقلات ومؤثرات وحركة نصوص وأصوات."]];
+const ST336=()=>(S.st336=Object.assign({cat:"all"},S.st336||{}));
+let POP336="";
+if(!ICONS.studio336)ICONS.studio336='<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M3 9l2.5-5 15 2.5L18 9M8 4.7L6.8 9M13.5 5.6l-1.4 3.4"/>';
+if(typeof tnSecs279==="function"){
+  tnSecs279=(o=>function(){const out=o.apply(this,arguments);if(out.some(x=>x[0]==="studios336"))return out;
+    const it=STUDIOS336.filter(x=>on336(x[0])).map(x=>{const t=tool82(x[0]);return[x[0],t[3],t[4]]});if(!it.length)return out;
+    const a=out.findIndex(x=>x[0]==="video"),i=a>=0?a+1:out.findIndex(x=>x[0]==="apps");   /* right after Video, as on the reference site; narrower bars fold it into More like any section */
+    out.splice(i<0?out.length:i,0,["studios336","studio336","Studios","الاستوديوهات",it]);return out})(tnSecs279);
+  tnPanelHTML279=(o=>function(id){if(id!=="studios336")return o.apply(this,arguments);
+    return'<div class="tnph279"><i class="tnti279">'+ic("studio336")+"</i><span><b>"+esc(L("Studios","الاستوديوهات"))+"</b><small>"+esc(L("Ready-made studios for what you're making","استوديوهات جاهزة لما تصنعه"))+"</small></span></div>"+studiosHTML336()})(tnPanelHTML279);
+  // the section's label opens the panel (there is no single page called "Studios")
+  tn279=(o=>function(){const r=o.apply(this,arguments);const it=document.querySelector('#main>.topm .tni279[data-tn279sec="studios336"]');
+    if(it){const b=it.querySelector(".tnb279");if(b&&b.dataset.go){b.removeAttribute("data-go");b.dataset.tn279="studios336";b.setAttribute("aria-haspopup","true");b.setAttribute("aria-expanded",String(TN279.open==="studios336"))}}return r})(tn279);
+}
+
+const on336=v=>{const t=tool82(v);if(!t)return false;const f=typeof FEATURE_OF_VIEW!=="undefined"&&FEATURE_OF_VIEW[v];return!(f&&typeof featureOn==="function"&&!featureOn(f))};
+const icon336=v=>{const t=tool82(v),n=t&&ICONS[t[2]]?t[2]:(ICONS[v]?v:"video");return ic(n)};
+const seen336=()=>new Set(S.drops336||[]);
+const dropKey336=d=>d[0]+":"+d[2];
+const fresh336=()=>DROPS336.filter(d=>on336(d[0])&&!seen336().has(dropKey336(d))).length;
+const ago336=n=>n<=1?L("New today","جديد اليوم"):n<7?L(n+" days ago","قبل "+n+" أيام"):L(Math.round(n/7)+"w ago","قبل "+Math.round(n/7)+" أسبوع");
+function dropsBtn336(){const n=fresh336();return'<button type="button" class="drops336" data-pop336="drops" aria-expanded="'+(POP336==="drops")+'" aria-label="'+esc(L("New drops","الجديد"))+(n?" · "+n:"")+'" title="'+esc(L("New drops","الجديد"))+'">'+ic("spark")+(n?'<b class="n336">'+n+"</b>":"")+"</button>"}
+function dropsHTML336(){const s=seen336();return'<div class="pophd336"><b>'+esc(L("New drops","الجديد"))+'</b><span>'+esc(L("What we added to nooi","ما أضفناه إلى nooi"))+'</span></div><div class="drl336">'+
+  DROPS336.filter(d=>on336(d[0])).map(d=>'<button type="button" class="dr336'+(s.has(dropKey336(d))?"":" new")+'" data-go="'+d[0]+'" data-dr336="'+esc(dropKey336(d))+'" data-sec90="'+(typeof sec90==="function"?sec90(d[0]):"brand")+'"><span class="di336">'+icon336(d[0])+'</span><span class="dt336"><i>'+esc(ago336(d[1]))+"</i><b>"+esc(L(d[2],d[3]))+"</b><span>"+esc(L(d[4],d[5]))+"</span></span></button>").join("")+"</div>"}
+function studiosHTML336(){const c=ST336().cat;const list=STUDIOS336.filter(s=>on336(s[0])&&(c==="all"||s[1].split(" ").includes(c)));
+  return'<div class="stc336" role="tablist">'+STC336.map(x=>'<button type="button" role="tab" data-stc336="'+x[0]+'" aria-selected="'+(c===x[0])+'">'+esc(L(x[1],x[2]))+"</button>").join("")+'</div><div class="stg336">'+
+  list.map(s=>{const t=tool82(s[0]);return'<button type="button" class="stcard336" data-go="'+s[0]+'" data-sec90="'+(typeof sec90==="function"?sec90(s[0]):"brand")+'"><span class="si336">'+icon336(s[0])+"</span><b>"+esc(L(t[3],t[4]))+"</b><span>"+esc(L(s[2],s[3]))+"</span></button>"}).join("")+'</div><button type="button" class="stall336" data-go="apps">'+esc(L("All tools","كل الأدوات"))+ic("chevron")+"</button>"}
+function popDraw336(){let p=document.getElementById("pop336");if(!POP336){if(p)p.remove();document.querySelectorAll("[data-pop336]").forEach(b=>b.setAttribute("aria-expanded","false"));return}
+  const top=document.querySelector("#main>.topm");if(!top)return;if(!p){p=document.createElement("div");p.id="pop336";p.setAttribute("role","dialog");document.body.appendChild(p)}
+  p.className="pop336 "+POP336;p.setAttribute("aria-label",POP336==="drops"?L("New drops","الجديد"):L("Studios","الاستوديوهات"));p.innerHTML=POP336==="drops"?dropsHTML336():studiosHTML336();
+  const r=top.getBoundingClientRect(),b=document.querySelector('[data-pop336="'+POP336+'"]');p.style.top=Math.round(r.bottom+6)+"px";
+  if(POP336==="drops"&&b){const br=b.getBoundingClientRect(),w=Math.min(400,innerWidth-24);const rtl=document.documentElement.dir==="rtl";
+    p.style.left=Math.round(Math.max(12,Math.min(innerWidth-w-12,rtl?br.right-w:br.left)))+"px";p.style.width=w+"px"}
+  else{const w=Math.min(860,innerWidth-24);p.style.width=w+"px";p.style.left=Math.round((innerWidth-w)/2)+"px"}
+  document.querySelectorAll("[data-pop336]").forEach(x=>x.setAttribute("aria-expanded",String(x.dataset.pop336===POP336)))}
+function header336(){const t=document.querySelector("#main>.topm");if(!t)return;const nav=t.querySelector(".hnav98");if(!nav)return;
+  t.querySelectorAll(".drops336").forEach(x=>x.remove());
+  const row=t.querySelector(".row");if(!row)return;const g=row.querySelector(".gfbtn,[data-act='gf-open'],.crbtn2");   /* an icon in the bar's end, beside credits and gifts */
+  if(g)g.insertAdjacentHTML("beforebegin",dropsBtn336());else row.insertAdjacentHTML("afterbegin",dropsBtn336());
+  if(typeof tnFit279==="function"){tnFit279();requestAnimationFrame(()=>tnFit279())}}   /* the bar is a little narrower now: fold what no longer fits into More */
+renderShell=(o=>function(){const r=o.apply(this,arguments);try{header336();popDraw336()}catch(e){console.warn("v336 header",e)}return r})(renderShell);
+renderView=(o=>function(){const v0=S.view;const r=o.apply(this,arguments);try{header336();if(POP336&&S.view!==PV336){POP336=""}PV336=S.view;popDraw336()}catch(e){console.warn("v336",e)}return r})(renderView);
+let PV336="";
+document.addEventListener("click",e=>{const el=e.target.closest?e.target:null;if(!el)return;
+  // the "Studios" label always opens its panel (a hover may already have opened it — a toggle would shut it again)
+  const sb=el.closest('.tni279[data-tn279sec="studios336"] .tnb279');if(sb&&typeof tnOpen279==="function"){e.preventDefault();e.stopPropagation();if(POP336){POP336="";popDraw336()}tnOpen279("studios336",sb);return}
+  const b=el.closest("[data-pop336]");if(b){e.preventDefault();e.stopPropagation();POP336=POP336===b.dataset.pop336?"":b.dataset.pop336;
+    if(POP336==="drops"){/* opening the panel marks them seen; the count goes on the next header draw */S.drops336=[...new Set([...(S.drops336||[]),...DROPS336.map(dropKey336)])].slice(-80);persist();const n=document.querySelector(".drops336 .n336");if(n)n.remove()}
+    popDraw336();return}
+  const c=el.closest("[data-stc336]");if(c){e.stopPropagation();ST336().cat=c.dataset.stc336;persist();const tp=document.getElementById("tnp279");if(tp&&!tp.hidden&&TN279.open==="studios336"){tp.innerHTML=tnPanelHTML279("studios336");const f=tp.querySelector('[data-stc336="'+ST336().cat+'"]');if(f)f.focus()}return}
+  if(el.closest("#pop336 [data-go]")){POP336="";setTimeout(popDraw336,0);return}
+  if(POP336&&!el.closest("#pop336")&&!el.closest("[data-pop336]")){POP336="";popDraw336()}},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&POP336){POP336="";popDraw336();const b=document.querySelector("[data-pop336]");if(b)b.focus()}});
+addEventListener("resize",()=>{if(POP336)popDraw336()});
+(()=>{const st=document.createElement("style");st.textContent=`
+.drops336{display:none}
+@media (min-width:768px){
+  .drops336{position:relative;display:inline-grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);cursor:pointer}
+  .drops336 svg{width:16px;height:16px;color:var(--brand-b,#CFE13E)}
+  .drops336:hover,.drops336[aria-expanded="true"]{background:var(--panel3)}
+  .n336{position:absolute;top:-6px;inset-inline-end:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--brand-b,#CFE13E);color:#111;font:700 11px/18px var(--sans);text-align:center;font-variant-numeric:tabular-nums}
+}
+@media (max-width:1023px){.drops336{display:none!important}}   /* a tablet's bar keeps its room for the sections */
+.pop336{position:fixed;z-index:60;max-height:min(78vh,640px);overflow:auto;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 24px 60px rgba(0,0,0,.45);animation:pin336 .18s ease-out}
+@keyframes pin336{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.pop336{animation:none}}
+.pophd336{display:flex;flex-direction:column;gap:2px;padding:2px 4px 10px}.pophd336 b{font-size:16px}.pophd336 span{color:var(--mute);font-size:13px}
+.drl336{display:flex;flex-direction:column;gap:4px}
+.dr336{display:flex;gap:12px;align-items:flex-start;text-align:start;width:100%;border:0;background:none;color:var(--text);padding:10px;border-radius:12px;cursor:pointer}
+.dr336:hover,.dr336:focus-visible{background:var(--panel2)}
+.di336,.si336{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--hub,var(--brand-m));background:color-mix(in srgb,var(--hub,var(--brand-m)) 15%,transparent)}
+.di336 svg,.si336 svg{width:20px;height:20px}
+.dt336{display:flex;flex-direction:column;gap:3px;min-width:0}.dt336 i{font-style:normal;font-size:11.5px;color:var(--mute)}.dt336 b{font-size:14px;line-height:1.3}.dt336>span{font-size:12.5px;color:var(--mute);line-height:1.45}
+.dr336.new .dt336 i{color:var(--brand-b,#CFE13E);font-weight:600}
+.stc336{display:flex;gap:4px;flex-wrap:wrap;padding:0 2px 12px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.stc336 button{border:0;background:none;color:var(--mute);font:500 13.5px/1 var(--sans);padding:9px 12px;border-radius:8px;cursor:pointer}
+.stc336 button[aria-selected="true"]{background:var(--panel3);color:var(--text)}
+.stg336{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:8px}
+.tnp279 .stc336{margin-top:4px}.tnp279:has(.stg336){width:min(820px,calc(100vw - 16px))}
+.stcard336{display:grid;grid-template-columns:40px minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;row-gap:3px;align-items:start;text-align:start;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:12px;border-radius:12px;cursor:pointer}
+.stcard336 .si336{grid-row:1/3}.stcard336 b{font-size:14px;line-height:1.3}.stcard336>span:last-child{font-size:12.5px;color:var(--mute);line-height:1.45}
+.stcard336:hover,.stcard336:focus-visible{background:var(--panel3);border-color:color-mix(in srgb,var(--hub,var(--brand-m)) 45%,var(--line))}
+.stall336{display:flex;align-items:center;gap:4px;margin:12px auto 0;border:0;background:none;color:var(--text);font:600 13.5px/1 var(--sans);padding:9px 12px;border-radius:8px;cursor:pointer}
+.stall336:hover{background:var(--panel2)}.stall336 svg{width:14px;height:14px}[dir="rtl"] .stall336 svg{transform:scaleX(-1)}
+`;document.head.appendChild(st)})();
+
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){
