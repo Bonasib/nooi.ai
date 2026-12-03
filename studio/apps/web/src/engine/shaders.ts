@@ -62,6 +62,7 @@ float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453
 float luma(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * vnoise(p); p *= 2.03; a *= 0.5; } return v; }
+float rrSd(vec2 p, vec2 h, float r){ vec2 q = abs(p) - h + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 vec2 gUv; float gCut = 1.0;       // (v278) the output pixel (0..1, y up) and a cut for pictures moved off their own place
 mat2 rot2(float a){ return mat2(cos(a), -sin(a), sin(a), cos(a)); }
 float eo(float k){ return 1.0 - pow(1.0 - clamp(k, 0.0, 1.0), 3.0); }
@@ -521,6 +522,15 @@ void main(){
     if ((uTr == TR_page || uTr == TR_stackUp) && uTrRole == 0) src.rgb *= 1.0 - 0.4 * k;
     if (uTr == TR_zoomThrough && uTrRole == 0) a *= 1.0 - smoothstep(0.5, 0.9, k); }
   }
+  // (v332) rounded corners on the clip's own picture, and a soft shadow under it (outside the picture too: the pass covers the frame)
+  if (N78) { float rp = F(FX_roundPic), ds = F(FX_dropShadow);
+    if (rp > 0.0 || ds > 0.0) {
+      vec2 ps = uSrcSize * vec2(1.0 - uCrop.x - uCrop.z, 1.0 - uCrop.y - uCrop.w), hp = ps * 0.5, p = (suv - 0.5) * ps;
+      float m = min(ps.x, ps.y), r = m * 0.5 * clamp(rp, 0.0, 1.0);
+      if (rp > 0.0) { float sd = rrSd(p, hp, r); a *= 1.0 - smoothstep(-0.5, 0.5, sd / max(fwidth(sd), 1e-3)); }
+      if (ds > 0.0) { float bl = 0.07 * m, sd2 = rrSd(p + vec2(0.0, 0.035 * m), hp, max(r, 0.02 * m));
+        float sh = clamp(ds, 0.0, 1.0) * 0.55 * (1.0 - smoothstep(-bl, bl, sd2)) * uOpacity * gCut * (1.0 - a);
+        dst = vec4(dst.rgb * (1.0 - sh), sh + dst.a * (1.0 - sh)); } } }
   a *= gCut;
   vec3 outc = mix(dst.rgb, blendOp(dst.rgb, clamp(src.rgb, 0.0, 1.0)), a);
   o = vec4(outc, a + dst.a * (1.0 - a));
