@@ -39,11 +39,11 @@ Audio: Text to speech · Voice change · Translate; upload up to 3 voices/audio/
 | Control | nooi | Status |
 |---|---|---|
 | Camera / lens / focal length / aperture / light / moves | nooi Studio box (v93), picture sheets (v84/v86) | ✅ (wheel picker look — phase 2) |
-| Film setup: genre · era · tempo | genre in the crew; no era/tempo on video | ⏭ phase 2 |
-| Colour palettes (named, own palette) | looks / grades | ⏭ phase 2 |
+| Film setup: genre · era · tempo | **v337** Film setup chip: genre (12) · tempo (4); era dial since v254/v284 | ✅ |
+| Colour palettes (named, own palette) | **v337** Palette chip: 12 named palettes drawn as colours + your own three colours | ✅ |
 | Lighting presets with pictures + own preset | light chip | ⚠ own presets — phase 2 |
 | @ Elements: characters, **locations, props** | @ characters (v87) | ⏭ locations & props — phase 2 |
-| Several camera moves in order per shot, "#" in prompt | one move | ⏭ phase 2 |
+| Several camera moves in order per shot, "#" in prompt | **v337** Camera moves chip: up to 3 moves in tap order, words "first … then …" | ✅ ("#" in the prompt: later) |
 | Audio references in the video box, sound on/off | sound toggle | ⚠ audio reference — phase 2 |
 | 250+ presets gallery | templates / recipes | ⚠ |
 | Batch 1–4 | takes / pictures per prompt | ✅ |
