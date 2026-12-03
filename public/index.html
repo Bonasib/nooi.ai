@@ -28025,6 +28025,120 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
 .cmp343 b{position:absolute;top:8px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:11.5px;font-weight:600;pointer-events:none}.tb343{left:8px}.ta343{right:8px}
 @media (max-width:560px){.fpair343{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.farrow343{display:none}}
 `;document.head.appendChild(st)})();
+/* ================= v344: RELIGHT & FIX A PART (picture) =================
+   A studio of its own (phase 3 of docs/HIGGSFIELD_PARITY.md, third studio): one picture → the same picture in another
+   light, or the same picture with one part changed or removed. Both run on the picture engine that reads several reference
+   pictures (FACE87, like v343). Relight: reference picture 1 + words that change only the light. Fix a part: you paint over
+   the part on the page; the painted area is drawn in solid magenta on a copy of the picture (made here, on the device), and
+   the engine gets the picture as reference 1 and the marked copy as reference 2 — the words say to change only the marked
+   area and keep the rest. The original is uploaded once for every version; the before / after slider is v343's (.cmp343). */
+const LIGHT344=[ // [key, EN, AR, engine words, swatch]
+ ["golden","Golden hour","الساعة الذهبية","warm, low golden-hour sunlight with long soft shadows","#f6b04a"],
+ ["studio","Studio softbox","استوديو ناعم","clean professional studio lighting from a large softbox, soft shadows, even skin","#e9eef5"],
+ ["window","Window light","ضوء نافذة","soft natural daylight from a window, gentle falloff into shadow","#cfe2f3"],
+ ["rim","Rim light","إضاءة حافة","a bright rim light outlining the subject against a darker background","#ffffff"],
+ ["neon","Neon night","نيون ليلي","colourful neon light at night, magenta and cyan reflections","#d64bd8"],
+ ["moon","Moonlight","ضوء القمر","cool blue moonlight at night, quiet and soft","#5b7bd6"],
+ ["candle","Candlelight","ضوء الشموع","warm flickering candlelight, intimate and low","#ff9a3c"],
+ ["dramatic","Dramatic side","جانبي درامي","hard dramatic side light with deep contrast (chiaroscuro)","#8a8f99"],
+ ["sunset","Sunset","الغروب","a pink and orange sunset sky lighting the scene","#ff7a6b"],
+ ["bright","Bright & even","ساطع ومتوازن","bright, even, flattering light with no harsh shadows","#fff6d8"]];
+const DIR344=[["auto","Auto","تلقائي",""],["left","From the left","من اليسار"," coming from the left"],["right","From the right","من اليمين"," coming from the right"],["front","From the front","من الأمام"," coming from the front"],["top","From above","من الأعلى"," coming from above"],["back","From behind","من الخلف"," coming from behind the subject"]];
+const RL344=()=>(S.rl344=Object.assign({mode:"light",light:"golden",dir:"auto",strong:false,fix:"",n:1,brush:6},S.rl344||{}));
+const MK344={strokes:[],cur:null};
+if(!KEEP_SLOTS.includes("rl344"))KEEP_SLOTS.push("rl344");
+if(!ICONS.relight344)ICONS.relight344='<circle cx="9" cy="12" r="4"/><path d="M9 3v2M9 19v2M2.5 12h2M3.9 6.9l1.4 1.4M3.9 17.1l1.4-1.4"/><path d="M15 6c3 1 5 3.4 5 6s-2 5-5 6"/><path d="M15 9.5c1.3.6 2 1.5 2 2.5s-.7 1.9-2 2.5"/>';
+const img344=()=>typeof FACE87==="function"?FACE87():"nano";
+const cost344=()=>RL344().n*((IMG_MODELS[img344()]||{}).cr||2);
+function lightPrompt344(g){const l=(LIGHT344.find(x=>x[0]===g.light)||LIGHT344[0]),d=(DIR344.find(x=>x[0]===g.dir)||DIR344[0])[3];
+  return"Edit reference picture 1: change only its lighting to "+l[3]+d+(g.strong?", strong and clearly visible":", natural and believable")+". Keep everything else exactly the same: every person and face, their identity, expression and pose, the clothes, hands, objects, background, composition, framing and camera angle. Light, shadows, highlights, reflections and colour temperature change together so the new light looks real. Same size and shape as reference picture 1. No text, no letters."}
+function fixPrompt344(g){const w=String(g.fix||"").trim();
+  return"Reference picture 1 is the photo to keep. Reference picture 2 is the same photo with one area painted in solid magenta. Edit reference picture 1: "+(w?"in exactly that marked area, "+w+".":"remove what is in exactly that marked area and fill it naturally with what would be behind it, continuing the surroundings.")+" Keep everything outside the marked area exactly as it is in reference picture 1 — every pixel, person, face and object. Match the light, perspective, grain and sharpness so the change can't be seen. The result has no magenta and no marks. Same size and shape as reference picture 1. No text, no letters."}
+// the painted copy: the picture at up to 1536 px with the strokes in solid magenta
+async function marked344(){const m=M.rl344,el=m&&m.el,w0=el&&el.naturalWidth,h0=el&&el.naturalHeight;if(!w0||!h0)throw new Error("picture");
+  const k=Math.min(1,1536/Math.max(w0,h0)),W=Math.round(w0*k),H=Math.round(h0*k),c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.drawImage(el,0,0,W,H);
+  x.strokeStyle="#ff00ff";x.fillStyle="#ff00ff";x.lineCap="round";x.lineJoin="round";
+  for(const s of MK344.strokes){const r=s.r*Math.max(W,H);x.lineWidth=r*2;x.beginPath();s.p.forEach((q,i)=>{const X=q[0]*W,Y=q[1]*H;i?x.lineTo(X,Y):x.moveTo(X,Y)});if(s.p.length===1){x.arc(s.p[0][0]*W,s.p[0][1]*H,r,0,7);x.fill()}else x.stroke()}
+  return await new Promise(r=>c.toBlob(r,"image/jpeg",.93))}
+const RUN344={busy:false,orig:{}};
+async function make344(){const g=RL344();if(RUN344.busy)return;
+  if(!M.rl344){toast(L("Add a picture first.","أضف صورة أولاً."));return}
+  if(g.mode==="fix"&&!MK344.strokes.length){toast(L("Paint over the part to change first.","لوّن فوق الجزء المراد تغييره أولاً."));return}
+  const each=(IMG_MODELS[img344()]||{}).cr||2;if(!crFree()&&S.credits<each*g.n){toast(L("Not enough credits for this.","الرصيد لا يكفي لهذه العملية."));return}
+  RUN344.busy=true;renderView();
+  try{const gid=uid(),srv=API.mode==="server",m=img344(),fix=g.mode==="fix";let blob=null,inputsUrl=null,orig=null;
+    if(fix)blob=await marked344();
+    if(srv){try{const x=M.rl344,r=await API.upload(x.file,x.name||"picture.jpg");if(!r||!r.url)throw 0;orig=r.url;inputsUrl={iRef:r.url};
+        if(fix){const r2=await API.upload(blob,"marked.jpg");if(!r2||!r2.url)throw 0;inputsUrl.iRef2=r2.url}}
+      catch(e){toast(L("The picture couldn't be uploaded — try again.","تعذّر رفع الصورة — حاول مرة أخرى."),{type:"warn"});return}}
+    const asp=typeof ar343==="function"?ar343(M.rl344):"1:1",made=[],title=fix?L("Fixed part","جزء معدّل"):L("Relit","إضاءة جديدة")+" · "+L(...(LIGHT344.find(x=>x[0]===g.light)||LIGHT344[0]).slice(1,3));
+    for(let i=0;i<g.n;i++){const job={kind:"image",prompt:fix?fixPrompt344(g):lightPrompt344(g),title:title+(g.n>1?" · "+(i+1):""),model:m,aspect:asp,cost:each,
+        meta:{rl344:{gid,i,mode:g.mode,light:g.light,dir:g.dir,fix:fix?String(g.fix||"").slice(0,200):"",orig,aspect:asp},keepWords:true}};
+      const j=inputsUrl?addJob(Object.assign(job,{inputsUrl})):withSlots87(fix?{iRef:M.rl344,iRef2:new File([blob],"marked.jpg",{type:"image/jpeg"})}:{iRef:M.rl344},()=>addJob(job));if(!j)break;made.push(j)}
+    if(made.length){RUN344.orig[gid]=orig||M.rl344.url;persist();toast(fix?L("Changing that part — usually under a minute.","نغيّر هذا الجزء — عادةً أقل من دقيقة."):L("Relighting — usually under a minute.","نغيّر الإضاءة — عادةً أقل من دقيقة."),{type:"info"})}}
+  catch(e){toast(L("The picture couldn't be read — add it again.","تعذّرت قراءة الصورة — أضفها مرة أخرى."),{type:"warn"})}
+  finally{RUN344.busy=false;renderView()}}
+// the paint layer over the picture (fix mode): strokes in 0–1 positions of the picture, radius as a share of its long side
+function paint344(){const cv=document.getElementById("mk344"),im=document.querySelector(".rpic344 img");if(!cv||!im)return;const r=im.getBoundingClientRect(),dpr=devicePixelRatio||1;
+  cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);const x=cv.getContext("2d"),L2=Math.max(cv.width,cv.height);x.clearRect(0,0,cv.width,cv.height);
+  x.strokeStyle="rgba(255,0,255,.55)";x.fillStyle="rgba(255,0,255,.55)";x.lineCap="round";x.lineJoin="round";
+  for(const s of MK344.strokes.concat(MK344.cur?[MK344.cur]:[])){const rr=s.r*L2;x.lineWidth=rr*2;x.beginPath();s.p.forEach((q,i)=>{const X=q[0]*cv.width,Y=q[1]*cv.height;i?x.lineTo(X,Y):x.moveTo(X,Y)});if(s.p.length===1){x.arc(s.p[0][0]*cv.width,s.p[0][1]*cv.height,rr,0,7);x.fill()}else x.stroke()}}
+function pt344(e){const im=document.querySelector(".rpic344 img"),r=im.getBoundingClientRect();return[Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]}
+document.addEventListener("pointerdown",e=>{const cv=e.target.closest&&e.target.closest("#mk344");if(!cv)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  MK344.cur={r:RL344().brush/200,p:[pt344(e)]};MK344.pid=e.pointerId;paint344()},true);
+document.addEventListener("pointermove",e=>{if(!MK344.cur||e.pointerId!==MK344.pid)return;MK344.cur.p.push(pt344(e));if(MK344.cur.p.length>900)MK344.cur.p.shift();paint344()},true);
+const end344=e=>{if(!MK344.cur||e.pointerId!==MK344.pid)return;MK344.strokes.push(MK344.cur);if(MK344.strokes.length>200)MK344.strokes.shift();MK344.cur=null;paint344();const b=document.querySelector('[data-act="rl344-make"]');if(b)b.disabled=false};
+document.addEventListener("pointerup",end344,true);document.addEventListener("pointercancel",end344,true);
+addEventListener("resize",()=>{if(S.view==="relight344")paint344()});
+VIEWS.relight344=()=>{const g=RL344(),srv=API.mode==="server",pic=M.rl344&&M.rl344.url,fix=g.mode==="fix",price=cost344();
+  setTimeout(paint344,0);
+  const seg=(k,opts)=>'<div class="seg eq">'+opts.map(x=>'<button data-set="rl344.'+k+'" data-val="'+x[0]+'"'+(typeof x[0]==="number"?' data-num="1"':"")+(typeof x[0]==="boolean"?' data-bool="1"':"")+' aria-pressed="'+(g[k]===x[0])+'">'+esc(x[1])+"</button>").join("")+"</div>";
+  const photo=pic?'<div class="rpic344"><img src="'+esc(pic)+'" alt="'+esc(L("Your picture","صورتك"))+'" onload="paint344()">'+(fix?'<canvas id="mk344" aria-label="'+esc(L("Paint over the part to change","لوّن فوق الجزء المراد تغييره"))+'"></canvas>':"")+'<label class="gch342">'+ic("upload")+L("Change","غيّر")+'<input type="file" accept="image/*" data-rl344up="1"></label></div>'
+    :'<label class="drop fpic343">'+ic("image")+"<div><b>"+L("Your picture","صورتك")+"</b><small>"+L("A photo, a product shot or a portrait.","صورة أو لقطة منتج أو بورتريه.")+'</small></div><input type="file" accept="image/*" data-rl344up="1"></label>';
+  const lights='<div class="rlg344" role="radiogroup" aria-label="'+esc(L("Light","الإضاءة"))+'">'+LIGHT344.map(x=>'<button class="rlt344" role="radio" data-set="rl344.light" data-val="'+x[0]+'" aria-checked="'+(g.light===x[0])+'" style="--lc:'+x[4]+'"><i></i><b>'+esc(L(x[1],x[2]))+"</b></button>").join("")+"</div>";
+  const tools=fix?'<div class="rtools344"><label class="ctrl"><span>'+L("Brush size","حجم الفرشاة")+'</span><input type="range" min="2" max="20" step="1" value="'+g.brush+'" data-rl344brush="1"></label><button class="btn sm" data-act="rl344-undo"'+(MK344.strokes.length?"":" disabled")+">"+L("Undo","تراجع")+'</button><button class="btn sm" data-act="rl344-clear"'+(MK344.strokes.length?"":" disabled")+">"+L("Clear","مسح")+"</button></div>":"";
+  const ready=!!pic&&(!fix||MK344.strokes.length>0)&&!RUN344.busy;
+  const form='<div class="panel pad fform343 rl344f">'+(srv?"":'<p class="small warn83" style="margin-top:0">'+L("These are made on the server — sign in on the live site to make one.","تُصنع على الخادم — سجّل الدخول في الموقع لصنعها.")+"</p>")+
+    '<div class="seg eq rmode344">'+[["light",L("Relight","تغيير الإضاءة"),"relight344"],["fix",L("Fix a part","تعديل جزء"),"brush"]].map(x=>'<button data-set="rl344.mode" data-val="'+x[0]+'" aria-pressed="'+(g.mode===x[0])+'">'+ic(x[2])+esc(x[1])+"</button>").join("")+"</div>"+
+    '<span class="lbl">1 · '+L("The picture","الصورة")+"</span>"+photo+
+    (fix?'<p class="small mute" style="margin:6px 0 0">'+L("Paint over the part you want to change — only that part changes.","لوّن فوق الجزء الذي تريد تغييره — يتغيّر هذا الجزء فقط.")+"</p>"+tools+
+      '<span class="lbl">2 · '+L("What goes there","ماذا يوضع مكانه")+'</span><input id="rl344fix" type="text" dir="auto" maxlength="200" value="'+esc(g.fix||"")+'" data-bind="rl344.fix" placeholder="'+esc(L("e.g. a red handbag — or leave empty to remove it","مثال: حقيبة حمراء — أو اتركه فارغاً لإزالته"))+'">'
+     :'<span class="lbl">2 · '+L("The light","الإضاءة")+"</span>"+lights+'<div class="grid2"><div><span class="lbl">'+L("Direction","الاتجاه")+"</span>"+seg("dir",DIR344.map(x=>[x[0],L(x[1],x[2])]))+'</div><div><span class="lbl">'+L("Strength","القوة")+"</span>"+seg("strong",[[false,L("Natural","طبيعية")],[true,L("Strong","قوية")]])+"</div></div>")+
+    '<span class="lbl">'+L("Versions","النسخ")+"</span>"+seg("n",[[1,"1"],[2,"2"],[4,"4"]])+
+    '<div class="gogo342"><button class="btn primary big" data-act="rl344-make"'+(ready?"":" disabled")+">"+ic(fix?"brush":"relight344")+(RUN344.busy?L("Uploading…","نرفع الصورة…"):(fix?L("Change that part","غيّر هذا الجزء"):L("Relight","غيّر الإضاءة"))+" · "+price+" cr")+'</button><p class="small mute">'+(fix?L("Everything outside your marks stays as it is.","يبقى كل ما خارج تلوينك كما هو."):L("Only the light changes — people, faces and the scene stay.","تتغيّر الإضاءة فقط — يبقى الأشخاص والوجوه والمشهد."))+"</p></div></div>";
+  const mine=S.jobs.filter(j=>j.meta&&j.meta.rl344).slice().reverse(),cards=mine.map(j=>{const f=j.meta.rl344,u=j.status==="complete"&&mediaUrl(j),o=f.orig||RUN344.orig[f.gid],ar=String(f.aspect||"1:1").replace(":","/");
+      const st=j.status==="failed"?(typeof errText81==="function"?errText81(j):L("It couldn't be made.","تعذّر صنعها.")):j.status==="complete"?"":(f.mode==="fix"?L("Changing…","نعدّل…"):L("Relighting…","نغيّر الإضاءة…"));
+      return'<article class="fcard343" data-id="'+esc(j.id)+'"><div class="fmedia343" style="aspect-ratio:'+ar+'">'+(u?(o?'<div class="cmp343" style="--p:50%"><img src="'+esc(o)+'" alt="'+esc(L("Before","قبل"))+'"><img class="aft343" src="'+esc(u)+'" alt="'+esc(L("After","بعد"))+'"><i class="cmpl343"></i><input type="range" min="0" max="100" value="50" aria-label="'+esc(L("Before / after","قبل / بعد"))+'" data-fs343cmp="1"><b class="tb343">'+L("Before","قبل")+'</b><b class="ta343">'+L("After","بعد")+"</b></div>":'<img src="'+esc(u)+'" alt="">'):thumb("j:"+j.id,{ar}))+"</div>"+
+        '<div class="gmeta342"><b>'+esc(j.title||"")+"</b>"+(st?"<small>"+esc(st)+"</small>":"")+(u?'<div class="row"><a class="btn sm" href="'+esc(u)+'" download="nooi-picture.png">'+ic("download")+L("Download","تنزيل")+'</a><button class="btn sm" data-act="send-edit" data-id="'+j.id+'">'+ic("edit")+L("Edit","تحرير")+"</button></div>":"")+"</div></article>"});
+  const out='<div class="panel pad gres342"><span class="lbl" style="margin-top:0">'+L("Your pictures","صورك")+"</span>"+(cards.length?'<div class="ggrid342">'+cards.join("")+"</div>":'<div class="gempty342">'+ic("relight344")+"<b>"+L("Your new picture appears here.","تظهر صورتك الجديدة هنا.")+"</b><small>"+L("Change the light, or paint over a part and say what goes there.","غيّر الإضاءة، أو لوّن فوق جزء وقل ماذا يوضع مكانه.")+"</small></div>")+"</div>";
+  return'<div class="view rl344"><h1>'+L("Relight & fix","الإضاءة والتعديل")+'</h1><p class="lede">'+L("Give a picture new light, or change one part of it — the rest stays exactly as it was.","امنح الصورة إضاءة جديدة أو غيّر جزءاً منها — ويبقى الباقي كما كان تماماً.")+'</p><div class="two gtwo342">'+form+out+"</div></div>"};
+document.addEventListener("change",e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.rl344up||!t.files||!t.files[0])return;const f=t.files[0];if(!/^image\//.test(f.type||"image/")){toast(L("That isn't a picture.","هذا ليس صورة."));return}MK344.strokes=[];loadSlot("rl344",f);renderView()},true);
+document.addEventListener("input",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.rl344brush){RL344().brush=+t.value;persist()}},true);
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act^="rl344-"]');if(!a)return;e.stopPropagation();const k=a.dataset.act;
+  if(k==="rl344-make")make344();else if(k==="rl344-undo"){MK344.strokes.pop();renderView()}else if(k==="rl344-clear"){MK344.strokes=[];renderView()}},true);
+(()=>{if(!TOOLS82.some(t=>t[1]==="relight344")){const k=TOOLS82.findIndex(t=>t[1]==="swap343");TOOLS82.splice((k>=0?k:TOOLS82.findIndex(t=>t[1]==="image"))+1,0,["image","relight344","relight344","Relight & fix","الإضاءة والتعديل"])}
+  const ih=HUBS.find(h=>h[0]==="image");if(ih&&!ih[4].some(t=>t[0]==="relight344")){let k=ih[4].findIndex(t=>t[0]==="swap343");if(k<0)k=ih[4].findIndex(t=>t[0]==="image");ih[4].splice(k>=0?k+1:ih[4].length,0,["relight344","Relight & fix","الإضاءة والتعديل"])}
+  if(!ALLNAV.some(x=>x[0]==="relight344"))ALLNAV.push(["relight344","relight344","Relight & fix","الإضاءة والتعديل"]);
+  TOOLDESC.relight344=["Give a picture new light, or change one part of it.","امنح الصورة إضاءة جديدة أو غيّر جزءاً منها."];
+  if(typeof FEATURE_OF_VIEW!=="undefined")FEATURE_OF_VIEW.relight344="image";
+  if(!STUDIOS336.some(x=>x[0]==="relight344"))STUDIOS336.splice(4,0,["relight344","ecom mkt","New light for a product or portrait, or one part changed — the rest stays.","إضاءة جديدة لمنتج أو بورتريه، أو تعديل جزء — ويبقى الباقي."]);
+  if(!DROPS336.some(x=>x[0]==="relight344"))DROPS336.unshift(["relight344",0,"Relight & fix","الإضاءة والتعديل","New light for any picture, or paint over a part and change it.","إضاءة جديدة لأي صورة، أو لوّن فوق جزء وغيّره."])})();
+(()=>{const st=document.createElement("style");st.textContent=`
+.rmode344{margin-bottom:4px}.rmode344 button{display:inline-flex;align-items:center;justify-content:center;gap:6px}.rmode344 svg{width:16px;height:16px}
+.rpic344{position:relative;border-radius:12px;overflow:hidden;background:#000;line-height:0}
+.rpic344 img{display:block;width:100%;max-height:52vh;object-fit:contain}
+#mk344{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.rpic344 .gch342{line-height:normal;cursor:pointer}.rpic344 .gch342 input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.rpic344:has(img){display:flex;justify-content:center}.rpic344 img+#mk344{}
+.rtools344{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}.rtools344 .ctrl{flex:1;min-width:160px;margin:0}
+.rlg344{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.rlt344{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);cursor:pointer;font:inherit;text-align:start;min-width:0}
+.rlt344 i{flex:none;width:16px;height:16px;border-radius:999px;background:radial-gradient(circle at 35% 35%,#fff,var(--lc) 60%);box-shadow:0 0 10px var(--lc)}
+.rlt344 b{font-size:13px;overflow-wrap:anywhere}
+.rlt344[aria-checked=true]{border-color:var(--lime);background:color-mix(in srgb,var(--lime) 12%,var(--panel2))}
+.rl344f input[type=text]{width:100%}
+`;document.head.appendChild(st)})();
+
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){
