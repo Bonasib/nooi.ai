@@ -191,7 +191,8 @@
   }
  },
  "tr": {
-  "hint": "Select the clip before a cut and tap a transition — or drag one onto the cut."
+  "hint": "Select the clip before a cut and tap a transition — or drag one onto the cut.",
+  "sound": "Add its sound — each transition brings a matching sound on the cut"
  },
  "color": {
   "hint": "Point at a look to see it; tap to use it on the selected clip. Fine-tune in the clip's Color tab.",

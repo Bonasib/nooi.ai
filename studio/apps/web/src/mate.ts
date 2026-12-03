@@ -619,6 +619,13 @@ export function saleParts315(q: string): { big: string; small: string } {
 }
 // (v312) the everyday words for the common transitions (the catalogue's names are longer: «تلاشي متداخل», "Cross dissolve")
 const TR_SYN312: [string, string[]][] = [
+  // (v334) the reference ads' cuts, by the words people use for them
+  ["focusPull", ["focus pull", "pull focus", "rack focus transition", "سحب التركيز", "تغيير التركيز"]], ["flareBurst", ["light burst", "flare transition", "lens flare transition", "انفجار ضوئي", "انتقال وهج", "وهج ضوئي"]],
+  ["filmFlash", ["film flash", "flash frame", "overexposed", "overexpose", "ومضة فيلم", "ومضة بيضاء"]], ["discFlip", ["coin flip", "coin transition", "disc flip", "قلب العملة", "عملة تدور"]],
+  ["smokeT", ["smoke transition", "smoke wipe", "انتقال دخان", "انتقال بالدخان", "بالدخان"]], ["archUp", ["arch wipe", "arch transition", "مسح بقوس", "انتقال قوس", "قوس يصعد"]],
+  ["filmStrip", ["film strip", "filmstrip", "شريط فيلم", "شريط الأفلام"]], ["passBy", ["pass-by", "pass by", "passing in front", "foreground wipe", "عبور أمام الكاميرا", "يمر أمام الكاميرا"]],
+  ["punchCut", ["punch-in cut", "punch cut", "قطع بتقريب", "قطع مع تقريب"]], ["styleFlick", ["style flicker", "style flash", "وميض الأساليب", "تبدل الأساليب"]],
+  ["blurSlideU", ["blur slide", "blurred slide", "انزلاق ضبابي"]], ["glowWipe", ["glow wipe", "colour glow wipe", "color glow wipe", "مسح بتوهج", "مسح متوهج"]],
   // (v318) connected transitions: the next shot pushes the last one out (an explainer's moves), and a plain slide
   ["pushL", ["connected", "continuous transition", "seamless transition", "match transition", "push transition", "متصلة", "متصل", "مترابطة", "انتقال دفع", "انتقالات دفع"]], ["slideL", ["slide transition", "sliding transition", "انتقال انزلاق", "انتقالات انزلاق", "انتقالات منزلقة"]],
   ["zoomIn", ["zoom transition", "zoom cut", "zoom-in transition", "انتقال تقريب", "انتقال زووم", "انتقال بالتقريب", "انتقال بالزووم"]], ["black", ["dip to black", "fade to black", "through black", "بالأسود", "للأسود", "عبر الأسود"]], ["white", ["dip to white", "fade to white", "بالأبيض", "للأبيض"]],
@@ -960,7 +967,7 @@ function understandOne(text: string, t: T): Card[] {
     const lk = byName(sN, C.LOOKS); if (lk && !cards.some((c) => c.title.includes(nm(C.LOOKS, lk.id)))) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, lk.id) }), run: V(() => A.applyLook(lk.id)) });
     const tr0 = trSyn312(s) || byName(s, C.TRANSITIONS), trAsk = tr0 && has(s, "transition", "انتقال", "between", "بين ");
     const fx = byName(sF, C.EFFECTS); if (fx && !(trAsk && tr0 && (tr0.en.toLowerCase() === fx.en.toLowerCase() || tr0.ar === fx.ar || fx.id === "glitch" && /glitch|تشويش/i.test(tr0.en + tr0.ar))) && !cards.some((c) => c.title.includes(nm(C.EFFECTS, fx.id)))) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, fx.id) }), run: V(() => A.applyEffect(fx.id)) });
-    const tr = trSyn312(s) || byName(s, C.TRANSITIONS); if (tr && (has(s, "transition", "انتقال", "between", "بين ") || (!cards.length && has(s, tr.en.toLowerCase(), tr.ar)))) cards.push({ title: t("mate.trans", { name: nm(C.TRANSITIONS, tr.id) }), run: VT(() => A.applyTransition(tr.id)) });
+    const tr = trSyn312(s) || byName(s, C.TRANSITIONS); if (tr && (has(s, "transition", "انتقال", "between", "بين ") || (!cards.length && has(s, tr.en.toLowerCase(), tr.ar)))) cards.push({ title: t("mate.trans", { name: nm(C.TRANSITIONS, tr.id) }), run: VT(() => A.applyTransition(tr.id, undefined, { sound: has(s, "its sound", "with sound", "with its sound", "with a sound", "بصوته", "بصوتها", "مع صوته", "مع صوتها", "مع صوت") })) });
     const mo = byName(s, C.MOTIONS); if (mo && !cards.some((c) => c.title.includes(nm(C.MOTIONS, mo.id)))) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, mo.id) }), run: V(() => A.applyMotion(mo.id)) });
   }
   if (has(s, "duplicate", "copy clip", "كرر", "تكرار", "نسخ") && !loop0) cards.push({ title: t("mate.dup"), run: need(A.duplicate) });

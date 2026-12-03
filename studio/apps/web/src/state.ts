@@ -17,7 +17,7 @@ export interface UI {
   rail: Rail; sub: Partial<Record<Rail, string>>; tool: Tool; zoom: number; snap: boolean; scrollX: number;
   inspector: string; exportOpen: boolean; paletteOpen: boolean; projectsOpen: boolean; panelOpen: boolean;
   theme: "dark" | "light"; lang: "en" | "ar"; saved: "saved" | "saving" | "local" | "error"; folder: string | null; loop: boolean;
-  safe: boolean; safePl: string | null; preview: string | null;      // an effect / transition shown on the preview before it is added
+  safe: boolean; safePl: string | null; preview: string | null; trSound: boolean;   // (v334) a transition brings its sound      // an effect / transition shown on the preview before it is added
   workspace: Workspace; mate: boolean; hub: boolean; cloudOpen: boolean; fileOpen: boolean; settingsOpen: boolean; reframeOpen: boolean; speedOpen: boolean; historyOpen: boolean;
   rec: "idle" | "count" | "rec"; count: number;   // the voice-over: 3-2-1, then recording
   pick?: { kind: "track" | "color"; clip: string; hand?: "palm" | "index" | "thumb" | "wrist" } | null;   // (v325) hand: the box only says which hand   // (v277) the preview waits for a box to follow / a colour to mask
@@ -36,7 +36,7 @@ const saved = (() => { try { return JSON.parse(localStorage.getItem("nooi-studio
 export const ui = createStore<UI>({
   rail: "media", sub: {}, tool: "select", zoom: 60, snap: true, scrollX: 0, inspector: "video", exportOpen: false, paletteOpen: false, projectsOpen: false, panelOpen: false,
   theme: saved.theme === "light" ? "light" : "dark", lang: saved.lang === "ar" || (!saved.lang && /^ar/.test(navigator.language)) ? "ar" : "en",
-  saved: "saved", folder: null, loop: false, safe: false, safePl: null, preview: null,
+  saved: "saved", folder: null, loop: false, safe: false, safePl: null, preview: null, trSound: true,
   workspace: "classic", mate: false, hub: false, cloudOpen: false, fileOpen: false, settingsOpen: false, reframeOpen: false, speedOpen: false, historyOpen: false, rec: "idle", count: 0, saveErr: "", pick: null, tracking: null,
 });
 ui.subscribe(() => { const s = ui.get(); try { localStorage.setItem("nooi-studio-ui", JSON.stringify({ theme: s.theme, lang: s.lang })); } catch { /* private mode */ } });

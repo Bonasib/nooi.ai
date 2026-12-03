@@ -61,6 +61,34 @@ export const SFX: { id: string; en: string; ar: string; sec: number; make: Make 
       const sg = env(c, [[0, 0.9], [1.6, 0.001]], "exp"); sg.connect(out); tone(c, "sine", [[0, 60], [1.2, 34]], sg, 0, 1.8); } },
   { id: "swell", en: "Reverse swell", ar: "تصاعد معكوس", sec: 1.6, make: (c, out) => { const n = noise(c, 1.6), f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.setValueAtTime(1500, 0); f.frequency.exponentialRampToValueAtTime(5000, 1.55);
       const g = c.createGain(); g.gain.setValueAtTime(0.0001, 0); g.gain.exponentialRampToValueAtTime(0.7, 1.55); g.gain.linearRampToValueAtTime(0, 1.6); n.connect(f).connect(g).connect(out); n.start(); } },
+  // (v334) the sounds the owner's reference ads put on their cuts and UI moves — each transition has one (TRANS_SFX)
+  { id: "tick", en: "UI tick", ar: "نقرة واجهة", sec: 0.09, make: (c, out) => { const g = env(c, [[0, 0.45], [0.05, 0.001]], "exp"); g.connect(out); tone(c, "sine", [[0, 3400], [0.04, 2600]], g, 0, 0.06);
+      const n = noise(c, 0.02), f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 5000; const gn = env(c, [[0, 0.35], [0.012, 0.001]], "exp"); n.connect(f).connect(gn).connect(out); n.start(); } },
+  { id: "swish", en: "Soft swish", ar: "حفيف ناعم", sec: 0.4, make: (c, out) => { const n = noise(c, 0.4), f = c.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 0.9; f.frequency.setValueAtTime(1400, 0); f.frequency.exponentialRampToValueAtTime(4200, 0.2); f.frequency.exponentialRampToValueAtTime(1800, 0.4);
+      const g = env(c, [[0, 0], [0.2, 0.55], [0.4, 0]]); n.connect(f).connect(g).connect(out); n.start(); } },
+  { id: "suck", en: "Reverse whoosh", ar: "سحب معكوس", sec: 0.62, make: (c, out) => { const n = noise(c, 0.62), f = c.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.1; f.frequency.setValueAtTime(380, 0); f.frequency.exponentialRampToValueAtTime(3600, 0.58);
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, 0); g.gain.exponentialRampToValueAtTime(0.85, 0.57); g.gain.linearRampToValueAtTime(0, 0.62); n.connect(f).connect(g).connect(out); n.start(); } },
+  { id: "flashPop", en: "Flash pop", ar: "ومضة كاميرا", sec: 0.7, make: (c, out) => { const n = noise(c, 0.4), f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 3800; const g = env(c, [[0, 0.95], [0.3, 0.001]], "exp"); n.connect(f).connect(g).connect(out); n.start();
+      const z = env(c, [[0, 0.0001], [0.015, 0.3], [0.2, 0.001]], "exp"); z.connect(out); tone(c, "sine", [[0, 1800], [0.18, 7200]], z, 0, 0.22);
+      const th = env(c, [[0, 0.7], [0.25, 0.001]], "exp"); th.connect(out); tone(c, "sine", [[0, 160], [0.2, 60]], th, 0, 0.3);
+      const w = env(c, [[0.05, 0.0001], [0.12, 0.05], [0.7, 0.001]], "exp"); w.connect(out); tone(c, "sine", [[0, 8800]], w, 0.05, 0.7); } },
+  { id: "shimmer", en: "Shimmer", ar: "لمعان", sec: 1.6, make: (c, out) => { const dl = c.createDelay(1), fb = c.createGain(), wet = c.createGain(); dl.delayTime.value = 0.13; fb.gain.value = 0.42; wet.gain.value = 0.5; dl.connect(fb).connect(dl); dl.connect(wet).connect(out);
+      const notes = [1568, 1760, 2093, 2349, 2637, 3136, 3520, 4186]; let t = 0;
+      for (let i = 0; i < 18; i++) { const fr = notes[Math.floor(Math.random() * notes.length)] * (i > 9 ? 1.5 : 1), g = env(c, [[t, 0.0001], [t + 0.006, 0.22], [t + 0.5, 0.001]], "exp"); g.connect(out); g.connect(dl); tone(c, "sine", [[t, fr]], g, t, t + 0.55); t += 0.09 - i * 0.003; }
+      const n = noise(c, 1.2), hf = c.createBiquadFilter(); hf.type = "highpass"; hf.frequency.value = 7000; const gn = env(c, [[0, 0], [0.9, 0.08], [1.2, 0]]); n.connect(hf).connect(gn).connect(out); n.start(); } },
+  { id: "chime", en: "Glass chime", ar: "رنين زجاجي", sec: 2.2, make: (c, out) => { for (const [fr, v, d] of [[1568, 0.3, 2.1], [2352, 0.2, 1.6], [3136, 0.16, 1.2], [4704, 0.09, 0.8], [1571, 0.18, 2.1]] as [number, number, number][]) {
+      const g = env(c, [[0, 0.0001], [0.004, v], [d, 0.001]], "exp"); g.connect(out); tone(c, "sine", [[0, fr]], g, 0, d + 0.05); } } },
+  { id: "tapeStop", en: "Tape stop", ar: "توقف الشريط", sec: 1.0, make: (c, out) => { const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(5000, 0); lp.frequency.exponentialRampToValueAtTime(220, 0.95);
+      const g = env(c, [[0, 0.4], [0.7, 0.3], [1.0, 0.0001]], "exp"); g.connect(lp).connect(out); for (const fr of [110, 138.6, 164.8, 220]) tone(c, "sawtooth", [[0, fr], [0.95, fr * 0.12]], g, 0, 1.0); } },
+  { id: "coinSpin", en: "Coin spin", ar: "دوران عملة", sec: 1.2, make: (c, out) => { const am = c.createGain(); am.gain.value = 0.45; const lfo = c.createOscillator(); lfo.frequency.setValueAtTime(5, 0); lfo.frequency.exponentialRampToValueAtTime(42, 0.95);
+      const lg = c.createGain(); lg.gain.value = 0.4; lfo.connect(lg).connect(am.gain); lfo.start(0); lfo.stop(1.0); const g = env(c, [[0, 0.0001], [0.05, 0.5], [0.95, 0.3], [1.0, 0.0001]], "exp"); am.connect(g).connect(out);
+      for (const fr of [2380, 3570, 5200]) tone(c, "sine", [[0, fr]], am, 0, 1.0); const k = env(c, [[1.0, 0.4], [1.2, 0.001]], "exp"); k.connect(out); tone(c, "triangle", [[1.0, 4200]], k, 1.0, 1.2); } },
+  { id: "smokePuff", en: "Smoke puff", ar: "نفثة دخان", sec: 1.1, make: (c, out) => { const n = noise(c, 1.1), f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.setValueAtTime(900, 0); f.frequency.exponentialRampToValueAtTime(160, 1.0);
+      const g = env(c, [[0, 0.0001], [0.06, 0.95], [1.05, 0.001]], "exp"); n.connect(f).connect(g).connect(out); n.start(); const h = noise(c, 0.6), hf = c.createBiquadFilter(); hf.type = "bandpass"; hf.frequency.value = 2200; hf.Q.value = 0.5;
+      const hg = env(c, [[0, 0.0001], [0.08, 0.18], [0.6, 0.001]], "exp"); h.connect(hf).connect(hg).connect(out); h.start(); } },
+  { id: "pageFlip", en: "Page turn", ar: "تقليب صفحة", sec: 0.5, make: (c, out) => { const n = noise(c, 0.32), f = c.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 0.7; f.frequency.setValueAtTime(1800, 0); f.frequency.linearRampToValueAtTime(3800, 0.3);
+      const g = c.createGain(); g.gain.setValueAtTime(0, 0); for (let t = 0, i = 0; t < 0.3; t += 0.028, i++) g.gain.linearRampToValueAtTime((i % 2 ? 0.25 : 0.6) * Math.sin(Math.PI * t / 0.3), t); g.gain.linearRampToValueAtTime(0, 0.32);
+      n.connect(f).connect(g).connect(out); n.start(); const s2 = noise(c, 0.1), f2 = c.createBiquadFilter(); f2.type = "lowpass"; f2.frequency.value = 1600; const g2 = env(c, [[0.33, 0.7], [0.45, 0.001]], "exp"); s2.connect(f2).connect(g2).connect(out); s2.start(0.33); } },
 ];
 export async function sfxBuffer(id: string): Promise<AudioBuffer | null> {
   const s = SFX.find((x) => x.id === id); if (!s) return null;
