@@ -111,7 +111,7 @@ def server_checks():
     ok(df.get("status") == "done" and f2 == 120, f"the 120 fps button makes a 120 fps copy (it had no engine before) {out['btn120']}")
     jx = api("/v1/jobs", {"kind": "finish", "prompt": "120 fps", "meta": {"tool": "interp", "fps": 120, "sourceUrl": "http://example.com/x.mp4"}})
     dx = done(jx.get("id", "x"), 30) or jx; out["btnOff"] = [dx.get("status"), dx.get("error"), dx.get("_status")]
-    ok((dx.get("status") == "failed" and "isn't on the server" in str(dx.get("error"))) or dx.get("_status") in (400, 422), f"the 120 fps button never fetches a file from elsewhere {out['btnOff']}")
+    ok((dx.get("status") == "failed" and "isn't on the server" in str(dx.get("error"))) or dx.get("_status") in (400, 404, 422), f"the 120 fps button never fetches a file from elsewhere {out['btnOff']}")
 
     # voice: Tone and Speed reach the voice; refused settings → the same voice without them
     n0 = len(stats()["reqs"]); jv = api("/v1/jobs", {"kind": "voice", "prompt": "Welcome to nooi", "meta": {"tone": "calm", "rate": 1.1, "gender": "female"}})

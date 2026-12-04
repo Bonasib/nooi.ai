@@ -1718,7 +1718,7 @@
   "cubeFail": "Couldn't make the LUT on this device"
  },
   "f357": {
-    "making": "Being made on nooi's server — one clip at a time; a few minutes for a 5 s HD clip (you can keep editing)",
+    "making": "Being made on nooi's server, one clip after another — about 5–20 minutes a clip. You can keep editing or close this; it goes on its video when it's ready",
     "what": "At 120 fps each video needs its in-between frames. A 24 fps clip would otherwise repeat each frame 5 times. nooi's server makes real in-between frames (motion-compensated) for each clip below 100 fps.",
     "ready": "120 fps ready",
     "already": "Already smooth",
