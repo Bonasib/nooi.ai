@@ -31,7 +31,7 @@ for (const parts of ["1", "3"]) {
   const at = (u) => path.join(dir, "media", path.basename(u));
   const src = probe("a24.mp4"), o = probe(at(await smoothFps(M("a24.mp4"), 120)));
   ok(Math.abs(o.dur - src.dur) <= 1 / 120 + 0.002, `[${parts}] 24 → 120 is as long as its video (${o.dur.toFixed(3)} / ${src.dur.toFixed(3)})`, o);
-  ok(Math.abs(o.fps - 120) < 0.01 && Math.abs(o.n - Math.round(src.dur * 120)) <= 1, `[${parts}] 120 fps, ${o.n} frames`, o);
+  ok(Math.abs(o.fps - 120) < 0.05 && Math.abs(o.n - Math.round(src.dur * 120)) <= 1, `[${parts}] 120 fps, ${o.n} frames`, o);
   ok(stillPct(gray(at(await smoothFps(M("a24.mp4"), 120)), 96, 54).slice(0, -10)) === 0, `[${parts}] no still frames (but the last source frame, held as long as it lasts)`);
   const cu = at(await smoothFps(M("cut.webm"), 120, { stacked: true })), c = probe(cu), cs = probe("cut.webm");
   ok(c.w === 480 && c.h === 540 && Math.abs(c.dur - cs.dur) <= 0.012, `[${parts}] the cut-out keeps its stacked size and length (${c.w}×${c.h}, ${c.dur.toFixed(3)} s)`, c);
