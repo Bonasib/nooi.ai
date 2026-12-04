@@ -149,6 +149,35 @@ async def run(b, lang):
     chk(f"[{lang}] the Edit with AI panel fits (nothing sideways)", lay == [True, True], lay)
     chk(f"[{lang}] no script errors", not errs, errs); await ctx.close()
 
+async def fixes(b):
+    # what making the demo on the live site found (v359b)
+    ctx = await b.new_context(viewport={"width": 1280, "height": 800}); pg, errs = await studio(ctx); E = pg.evaluate
+    await E("()=>{const S=window.__studio;S.ui.set({lang:'en',rail:'media',panelOpen:true})}")
+    await pg.set_input_files('[data-testid="file-input"]', [f"{M}/c0.webm", f"{M}/c1.webm", f"{M}/f0.png", f"{M}/f1.png"])
+    await pg.wait_for_function("Object.values(" + P + ".assets).filter(a=>a.kind==='video'&&a.duration>1).length>=2&&Object.values(" + P + ".assets).filter(a=>a.kind==='image').length>=2", timeout=60000)
+    await E("()=>{const S=window.__studio,v=Object.values(S.editor.project.assets).filter(a=>a.kind==='video');S.actions.addAsset(v[0],0);S.actions.addAsset(v[1],4)}"); await pg.wait_for_timeout(500)
+    c, m = await ask(pg, 'AI edit in action timeline on the second clip "Change location" "A Paris apartment"')
+    await card(pg, 0, "timeline")
+    ae = await E("()=>{const c=" + P + ".tracks.flatMap(t=>t.clips).find(c=>c.motion?.tpl==='pr-aiedit');return c?[c.start,c.dur,c.motion.props.button,c.motion.props.pics.length]:null}")
+    chk("the AI edit timeline sits on the clip named, its button in the words' language, no library pictures", ae and abs(ae[0] - 4) < 0.01 and abs(ae[1] - 4) < 0.01 and ae[2] == "Generate" and ae[3] == 0, ae)
+    c2, m2 = await ask(pg, 'mask slide with my photos "parallel lives"')
+    chk("'mask slide with my photos' doesn't also put the photos on the timeline", len(c2) == 1 and not m2, c2)
+    c3, m3 = await ask(pg, 'a title behind the person on the first clip "AI EDIT"')
+    chk("a title behind the person isn't also added as a plain title", len(c3) == 1 and "behind" in c3[0], c3)
+    await E("()=>window.__studio.ui.set({mate:false})")
+    # music made here lasts to the end of everything on screen (titles and scenes after the clips too)
+    await E("()=>{const S=window.__studio,C=S.core;S.actions.run('end',p=>{const c=C.textClip('THE END',8,{dur:5});C.addClip(p,c,C.addTrack(p,'text').id)})}")
+    await E("()=>window.__studio.ui.set(u=>({rail:'audio',sub:{...u.sub,audio:'audio'},panelOpen:true}))"); await pg.wait_for_selector('[data-testid=cm-add]', timeout=10000)
+    await pg.click('[data-testid=cm-add]'); await pg.wait_for_function(P + ".tracks.filter(t=>t.kind==='audio').flatMap(t=>t.clips).length>0", timeout=30000)
+    mu = await E("()=>{const c=" + P + ".tracks.filter(t=>t.kind==='audio').flatMap(t=>t.clips)[0];return [c.start,c.start+c.dur]}")
+    chk("music made here ends with the last title / scene, not with the last clip", mu[0] == 0 and abs(mu[1] - 13) < 0.05, mu)
+    # the hand-written words of the mask slide stay inside the frame
+    inside = await E("""()=>{const M=window.__studio.motion,W=360,H=640,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');let ok=true;
+      for(let t=0.6;t<6;t+=0.5){x.clearRect(0,0,W,H);M.drawTemplate(x,'mk-slide',{...M.defaultsOf(M.templateOf('mk-slide'),'en'),pics:[],words:'a very long handwritten line here, another long handwritten line'},t,6,W,H);
+        const g=x.getImageData(0,0,W,H).data;for(let y=0;y<H;y+=2){if(g[(y*W)*4+3]>200&&g[(y*W)*4]<60)ok=false;if(g[(y*W+W-1)*4+3]>200&&g[(y*W+W-1)*4]<60)ok=false}}return ok}""")
+    chk("Mask slide: the hand-written words stay inside the frame", inside)
+    chk("no script errors (fixes)", not errs, errs); await ctx.close()
+
 async def main():
     for _ in range(60):
         try:
@@ -157,7 +186,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
         try:
-            await language(b); await devices(b); await run(b, "en"); await run(b, "ar")
+            await language(b); await devices(b); await fixes(b); await run(b, "en"); await run(b, "ar")
         finally: await b.close()
 try: asyncio.run(main())
 finally: srv.terminate()
