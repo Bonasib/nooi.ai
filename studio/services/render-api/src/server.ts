@@ -54,8 +54,9 @@ export async function buildApp(o: { store: Store; queue: RenderQueue; logger?: b
     if ((await store.activeRenders(w.uid)) >= limit) return reply.code(429).send({ error: `Your plan renders ${limit} at a time — wait for the one running.`, code: "busy" });
     const format = (FORMATS as readonly string[]).includes(String(b.format)) ? (b.format as Fmt) : "mp4";
     // (v355) cinema frames up to DCI 4K (4096) and the 1000/1001 rates (23.976, 29.97, 59.94); a cinema codec by name
+    // (v357: up to 120 fps — a 120 fps export reads each video's 120 fps copy)
     const width = Math.round(Number(b.width) || 0), height = Math.round(Number(b.height) || 0), fpsX = Math.round((Number(b.fps) || 30) * 1000) / 1000, fps = Math.round(fpsX);
-    if (!(width >= 16 && width <= 4096 && height >= 16 && height <= 4096 && fpsX >= 1 && fpsX <= 60)) return reply.code(400).send({ error: "size or frame rate out of range" });
+    if (!(width >= 16 && width <= 4096 && height >= 16 && height <= 4096 && fpsX >= 1 && fpsX <= 120)) return reply.code(400).send({ error: "size or frame rate out of range" });
     const codec = CODECS.includes(String(b.codec)) ? String(b.codec) : null;
     const project = migrate(b.project), secs = duration(project);
     if (secs <= 0) return reply.code(400).send({ error: "the timeline is empty" });

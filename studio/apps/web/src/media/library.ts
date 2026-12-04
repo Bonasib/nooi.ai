@@ -5,7 +5,10 @@ import type { Asset, AssetKind } from "@nooi/editor-core";
 import { getFile, putFile } from "./idb";
 import { api } from "../api";
 import { at, SITE } from "../site";
-import { peaks } from "@nooi/editor-core";
+import { peaks, sameAsset } from "@nooi/editor-core";
+// (v357) the project's library, set by main.tsx — a file already there (same name and size) is reused, never brought in twice
+let known: () => Record<string, Asset> = () => ({});
+export function knownAssets(f: () => Record<string, Asset>) { known = f; }
 
 const urls = new Map<string, string>();
 export function kindOf(f: { type?: string; name?: string }): AssetKind | null {
@@ -89,7 +92,7 @@ export async function decodeSound(b: Blob): Promise<AudioBuffer | null> {
 const mono = (ab: AudioBuffer) => { const d = new Float32Array(ab.length); for (let c = 0; c < ab.numberOfChannels; c++) { const ch = ab.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] += ch[i] / ab.numberOfChannels; } return d; };
 export const monoOf = mono;
 
-export interface ImportResult { assets: Asset[]; skipped: string[]; signIn?: string[] }
+export interface ImportResult { assets: Asset[]; skipped: string[]; signIn?: string[]; reused?: string[]; reusedIds?: string[] }
 // (v355) cinema and pro camera files a browser can't play: the nooi server turns them into a playable copy (the original stays there)
 export const PRO_EXT = /\.(mxf|r3d|braw|ari|arx|crm|dng|exr|dpx|cin|tiff?|cr2|cr3|crw|nef|nrw|arw|raf|orf|rw2|pef|srw|x3f|iiq|heic|heif|hif|psd|tga|avi|mts|m2ts|mpg|mpeg|vob|wmv|flv|3gp|dv|aif|aiff|aifc|caf|ac3|eac3|dts|wma|w64|rf64|bwf|ape)$/i;
 async function proAsset(f: File, folder: string | null, onStep?: (k: number, step: string) => void): Promise<Asset> {
@@ -103,9 +106,12 @@ async function proAsset(f: File, folder: string | null, onStep?: (k: number, ste
   return a;
 }
 export async function importFiles(files: File[] | FileList, folder: string | null = null, onAsset?: (a: Asset) => void, onStep?: (name: string, k: number, step: string) => void): Promise<ImportResult> {
-  const out: Asset[] = [], skipped: string[] = [], signIn: string[] = [];
+  const out: Asset[] = [], skipped: string[] = [], signIn: string[] = [], reused: string[] = [], reusedIds: string[] = [];
   for (const f of Array.from(files)) {
     let kind = kindOf(f);
+    // (v357) the same file (name + size) already in the library, or twice in this batch → that asset, nothing copied or uploaded
+    const same = f.size > 0 ? sameAsset([...Object.values(known()), ...out], f.name, f.size, kind || undefined) : null;
+    if (same) { if (!out.includes(same)) out.push(same); reused.push(f.name); reusedIds.push(same.id); continue; }
     if (!kind && !PRO_EXT.test(f.name)) { skipped.push(f.name); continue; }
     if (!kind || PRO_EXT.test(f.name)) {
       await api.init(); if (!api.online || !api.me.signedIn) { signIn.push(f.name); continue; }
@@ -132,7 +138,7 @@ export async function importFiles(files: File[] | FileList, folder: string | nul
     if (kind === "font") { try { const ff = new FontFace(a.name, await f.arrayBuffer()); await ff.load(); document.fonts.add(ff); } catch { /* not a font */ } }
     out.push(a); onAsset?.(a);
   }
-  return { assets: out, skipped, signIn };
+  return { assets: out, skipped, signIn, reused, reusedIds };
 }
 // send a device file to the account (the server's disk); returns the server address
 // the file's path on this site when it is already on the server (/media/… from nooi or an upload, or a render-service upload),

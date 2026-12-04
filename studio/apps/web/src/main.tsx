@@ -16,7 +16,8 @@ import * as A from "./actions";
 import { getJSON } from "./media/idb";
 import { installShortcuts } from "./shortcuts";
 import { hasLegacy, importLegacy } from "./legacy";
-import { assetFromJob, visualsFor, urlOf } from "./media/library";
+import { assetFromJob, visualsFor, urlOf, knownAssets } from "./media/library";
+knownAssets(() => editor.project.assets);
 import { initPics } from "./motion/pics";
 
 async function boot() {

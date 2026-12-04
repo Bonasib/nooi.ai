@@ -97,6 +97,7 @@
   "hint": "Drop files here or upload — videos, pictures, sounds, .cube LUTs and fonts. They wait here; drag what you want onto the timeline, or tap +.",
   "reading": "Reading your files…",
   "empty": "Your library is empty. Upload or drop files to start.",
+  "already": "Already in your library — not added again: {{names}}",
   "added": "{{n}} added to the library",
   "skipped": "Not added (not a video, picture, sound, LUT or font): {{names}}",
   "addOne": "Add to the timeline: {{name}}",
@@ -1713,5 +1714,36 @@
   "cube": "Save the look as a .cube LUT",
   "cubeDone": "Saved {{name}} — use it in Resolve, Premiere, Final Cut or a monitor",
   "cubeFail": "Couldn't make the LUT on this device"
- }
+ },
+  "f357": {
+    "what": "At 120 fps each video needs its in-between frames. A 24 fps clip would otherwise repeat each frame 5 times. nooi's server makes real in-between frames (motion-compensated) for each clip below 100 fps.",
+    "ready": "120 fps ready",
+    "already": "Already smooth",
+    "one": "Make 120 fps",
+    "all": "Make 120 fps for {{n}} clips",
+    "cost": " · {{n}} credits",
+    "without": "Clips without a 120 fps copy repeat their own frames.",
+    "signIn": "Sign in so nooi's server can make the 120 fps copies.",
+    "fail": "The 120 fps copy couldn't be made — nothing was charged."
+  },
+  "as357": {
+    "title": "Real music & sounds from words (AI)",
+    "kind": "What to make",
+    "music": "Music",
+    "sfx": "Sound effect",
+    "len": "Length",
+    "make": "Make it",
+    "cost": "{{n}} credits",
+    "phMusic": "The instruments, mood and tempo — e.g. solo piano with a warm violin, slow",
+    "phSfx": "What you hear — e.g. a small crowd murmuring in a street",
+    "hintMusic": "Real instruments from nooi's music engine — it goes under the whole video, fading out at the end.",
+    "hintSfx": "From nooi's sound-effects engine — placed at the playhead on a free sound track.",
+    "making": "Making it…",
+    "adding": "Adding it…",
+    "added": "Added to the timeline.",
+    "fail": "It couldn't be made — nothing was charged.",
+    "words": "Write what you want to hear first.",
+    "signIn": "Sign in to make real music and sounds with nooi's AI engines.",
+    "offline": "Real music and sounds need nooi's server."
+  }
 }

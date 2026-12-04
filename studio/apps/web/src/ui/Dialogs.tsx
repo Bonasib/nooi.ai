@@ -12,6 +12,7 @@ import * as A from "../actions";
 import { NATIVE, TAURI, at } from "../site";
 import { exportDesktop, saveFile } from "../engine/native";
 import { sendTo } from "./Interchange355";
+import { Smooth120 } from "./Fps357";
 
 const DEV334 = new Set(["glowEdge", "aurora", "filmGate", "goldFrame", "slit", "styleCycle", "paintFlow", "blurSlideU", "blurSlideD", "focusPull", "passBy", "flareBurst", "filmFlash", "discFlip", "smokeT", "archUp", "filmStrip", "punchCut", "styleFlick", "glowWipe"]);
 export function Modal({ title, onClose, children, wide, cls }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean; cls?: string }) {
@@ -112,7 +113,8 @@ export function ExportDialog() {
             {o.size && Math.abs(o.size[0] / o.size[1] - p.width / p.height) > 0.02 && <p className="hint">{t("cine355.letterbox")}</p>}
           </details>
           {!["mp3", "wav"].includes(o.format) && <>{!o.size && <><span className="ns-lbl">{t("exp.res")}</span><Seg label={t("exp.res")} value={o.res} onChange={(v) => setO({ ...o, res: v })} options={[{ v: "720p", label: "720p" }, { v: "1080p", label: "1080p" }, { v: "4k", label: "4K" }]} /></>}
-            <span className="ns-lbl">{t("exp.fps")}</span><Seg label={t("exp.fps")} value={String(o.fps)} onChange={(v) => setO({ ...o, fps: +v })} options={(o.codec || o.size ? CINE_FPS : [24, 25, 30, 60]).map((v) => ({ v: String(v), label: String(v) }))} />
+            <span className="ns-lbl">{t("exp.fps")}</span><Seg label={t("exp.fps")} value={String(o.fps)} onChange={(v) => setO({ ...o, fps: +v })} options={(o.codec || o.size ? [...CINE_FPS, 120] : [24, 25, 30, 60, 120]).map((v) => ({ v: String(v), label: String(v) }))} />
+            {o.fps >= 100 && <Smooth120 fps={o.fps} />}
             <span className="ns-lbl">{t("exp.quality")}</span><Seg label={t("exp.quality")} value={o.quality} onChange={(v) => setO({ ...o, quality: v })} options={[{ v: "high", label: t("exp.high") }, { v: "medium", label: t("exp.medium") }, { v: "low", label: t("exp.low") }]} /></>}
           <p className="hint" dir="ltr">{!["mp3", "wav"].includes(o.format) ? `${w}×${h} · ` : ""}{d.toFixed(1)}s · ~{Math.max(1, est)} MB</p>
           {(srvOn || TAURI) && <><span className="ns-lbl">{t("exp.where")}</span><Seg label={t("exp.where")} value={placeOf} onChange={(v) => setWhere(v)} options={[...(TAURI ? [{ v: "ffmpeg" as const, label: t("exp.computer") }] : []), { v: "device" as const, label: TAURI ? t("exp.browser") : t("exp.device") }, ...(srvOn ? [{ v: "server" as const, label: t("exp.server") }] : [])]} /></>}
