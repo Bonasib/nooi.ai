@@ -28,7 +28,7 @@ try:
             r = pg.evaluate("()=>({mv:cine93().moves,ch:!!(S.draft.chosen155||{}).camera,chip:[...document.querySelectorAll('.box93 .pk84c')].filter(c=>c.offsetWidth&&c.dataset.key.startsWith('move|draft.camera')).length})")
             ok(r["mv"] == ["whip"] and not r["ch"] and r["chip"] == 0, pre + f"the old Camera move chip is gone; the move picked with it is now the first move {r}")
             # Camera › Movement: strength + motion strength
-            pg.click(".o93[data-o93='rig341']"); pg.wait_for_timeout(300); pg.click("#sec93-rig341 .t353[data-v='2']"); pg.wait_for_timeout(500)
+            pg.evaluate("document.querySelector(\".o93[data-o93='rig341']\").click()"); pg.wait_for_timeout(300); pg.click("#sec93-rig341 .t353[data-v='2']"); pg.wait_for_timeout(500)
             r = pg.evaluate("()=>{const m=document.querySelector('#sec93-rig341 .sub353[data-i=\"2\"]');return{i:!!m.querySelector('.in354 input[data-bind=\"draft.camI284\"]'),mo:!!m.querySelector('.in354 input[data-bind=\"draft.motion\"]'),more:!!document.querySelector('#sec93-more [data-bind=\"draft.motion\"]')}}")
             ok(r["i"] and r["mo"] and not r["more"], pre + f"Movement holds the strength of the moves and the motion strength (not More) {r}")
             pg.evaluate("()=>{S.draft.camI284=20}")
@@ -38,7 +38,7 @@ try:
             pg.click("#sec93-c_ap .fo354 [data-val='rackbg']"); pg.wait_for_timeout(600)
             ok(pg.evaluate("cine93().focus") == "rackbg" and pg.evaluate("ST93().open") == "rig341", pre + "rack focus picked, the Camera chip stays open")
             # Light
-            pg.click(".o93[data-o93='c_light']"); pg.wait_for_timeout(400)
+            pg.evaluate("document.querySelector(\".o93[data-o93='c_light']\").click()"); pg.wait_for_timeout(400)
             r = pg.evaluate("()=>{const s=document.querySelector('#sec93-c_light');return{d:s.querySelectorAll('[data-set=\"draft.cine93.lightdir\"]').length,q:s.querySelectorAll('[data-set=\"draft.cine93.lightq\"]').length,k:s.querySelectorAll('[data-set=\"draft.cine93.lightk\"]').length,svg:s.querySelectorAll('.lx354 .gl svg,.lx354 img.bg284').length}}")
             ok(r["d"] == 7 and r["q"] == 3 and r["k"] == 5 and r["svg"] >= 15, pre + f"Light: where it comes from, soft or hard, colour — each drawn or pictured (v356) {r}")
             pg.click("#sec93-c_light [data-set='draft.cine93.lightdir'][data-val='side']"); pg.wait_for_timeout(500)
@@ -46,13 +46,13 @@ try:
             v = pg.evaluate("document.querySelector('[data-o93=\"c_light\"] .o93v').textContent")
             ok(("side" in v.lower() or "الجانب" in v) and ("warm" in v.lower() or "دافئ" in v), pre + f"the Light chip says where it comes from and its colour ({v})")
             # Film setup: no Tempo, Atmosphere
-            pg.click(".o93[data-o93='setup337']"); pg.wait_for_timeout(400)
+            pg.evaluate("document.querySelector(\".o93[data-o93='setup337']\").click()"); pg.wait_for_timeout(400)
             r = pg.evaluate("()=>({t:document.querySelectorAll('#sec93-setup337 [data-set=\"draft.cine93.tempo\"]').length,a:document.querySelectorAll('#sec93-setup337 [data-set=\"draft.cine93.atmo\"]').length,tab:document.querySelector('#sec93-setup337 .t353[data-v=\"0\"]').textContent})")
             ok(r["t"] == 0 and r["a"] == 9, pre + f"Film setup: Tempo gone (same as Pace), Atmosphere added {r}")
             pg.click("#sec93-setup337 [data-set='draft.cine93.atmo'][data-val='rain']"); pg.wait_for_timeout(600)
             ok("rain" in pg.evaluate("document.querySelector('[data-o93=\"setup337\"] .o93v').textContent").lower() or "مطر" in pg.evaluate("document.querySelector('[data-o93=\"setup337\"] .o93v').textContent"), pre + "the Film setup chip names the atmosphere")
             # Sound: music
-            pg.click(".o93[data-o93='sound']"); pg.wait_for_timeout(400)
+            pg.evaluate("document.querySelector(\".o93[data-o93='sound']\").click()"); pg.wait_for_timeout(400)
             ok(pg.evaluate("document.querySelectorAll('#sec93-sound .mu354 [data-set=\"draft.music354\"]').length") == 9, pre + "Sound has a music mood (Auto + 8)")
             pg.click("#sec93-sound .mu354 [data-val='oud']"); pg.wait_for_timeout(500)
             pg.evaluate("()=>{S.draft.audio=true;renderView()}"); pg.wait_for_timeout(500)

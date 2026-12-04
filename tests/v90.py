@@ -65,7 +65,7 @@ CARDS = r"""async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms)),res={};
   go('home');renderAll();await wait(250);
   res.homeCards=[...document.querySelectorAll('#main .tool[data-go]')].map(b=>{const ico=b.querySelector('.ico');return [b.dataset.go,getComputedStyle(ico).color===want(sec90(b.dataset.go))]});
   res.homeAll=!!document.querySelector('#main .spread.sec [data-go="apps"]');
-  go('video');renderAll();ST93().open='type';renderView();await wait(250);   // v93: the option tiles live in nooi Studio's box sections
+  go('video');renderAll();ST93().open='takes';renderView();await wait(250);   // v93: the option tiles live in nooi Studio's box sections (v357: Type has pictures now, so Takes)
   res.tiles=[...new Set([...document.querySelectorAll('#main .tile:not(.brand) .gl')].filter(g=>g.querySelector(':scope>svg')&&g.offsetParent).map(g=>{const r=g.getBoundingClientRect(),s=g.querySelector('svg').getBoundingClientRect();return Math.round(r.width)+'/'+Math.round(s.width)}))];
   ST93().open=null;res.side=[...document.querySelectorAll('#side .nav[data-go]')].map(b=>b.dataset.go);
   go('audio');renderAll();await wait(250);res.audio=[S.view,[...document.querySelectorAll('#main .hubtabs [data-go]')].map(b=>b.dataset.go),document.body.dataset.sec90,

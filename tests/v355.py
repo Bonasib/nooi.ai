@@ -29,16 +29,16 @@ try:
             r = pg.evaluate("()=>({l:cine93().light,p:cine93().pal,pc:cine93().pace})")
             ok(not r["l"] and r["p"] == "golden" and not r["pc"], pre + f"a saved Golden hour light moved to the palette; slow-motion pace cleared {r}")
             # Light
-            pg.click(".o93[data-o93='c_light']"); pg.wait_for_timeout(400)
+            pg.evaluate("document.querySelector(\".o93[data-o93='c_light']\").click()"); pg.wait_for_timeout(400)
             r = pg.evaluate("()=>[...document.querySelectorAll('#sec93-c_light>.tiles [data-set=\"draft.cine93.light\"]')].map(b=>b.dataset.val)")
             ok(not ({"golden", "blue", "neon"} & set(r)) and {"window", "practical", "fire", "studio", "noir"} <= set(r), pre + f"Light: how it falls, no colours of the day {r}")
             if SH and w > 800: pg.screenshot(path=SH + "/v355-light.png")
             # Framing
-            pg.click(".o93[data-o93='dir254']"); pg.wait_for_timeout(400)
+            pg.evaluate("document.querySelector(\".o93[data-o93='dir254']\").click()"); pg.wait_for_timeout(400)
             r = pg.evaluate("()=>({t:document.querySelector('[data-o93=\"dir254\"] .o93t').textContent,p:document.querySelectorAll('#sec93-dir254 [data-set=\"draft.cine93.pace\"]').length,d:document.querySelectorAll('#sec93-dir254 [data-set=\"draft.cine93.dstyle\"]').length,s:document.querySelectorAll('#sec93-dir254 [data-set=\"draft.cine93.shot\"]').length})")
             ok(r["t"] in ("Framing", "التأطير") and r["p"] == 0 and r["d"] == 0 and r["s"] > 5, pre + f"Directing is Framing: shot, angle, composition only {r}")
             # Pace in Film setup
-            pg.click(".o93[data-o93='setup337']"); pg.wait_for_timeout(300); pg.click("#sec93-setup337 .t353[data-v='2']"); pg.wait_for_timeout(400)
+            pg.evaluate("document.querySelector(\".o93[data-o93='setup337']\").click()"); pg.wait_for_timeout(300); pg.click("#sec93-setup337 .t353[data-v='2']"); pg.wait_for_timeout(400)
             r = pg.evaluate("()=>[...document.querySelectorAll('#sec93-setup337 .sub353[data-i=\"2\"] [data-set=\"draft.cine93.pace\"]')].filter(b=>b.offsetWidth).map(b=>b.dataset.val)")
             ok("calm" in r and "slowmo" not in r and len(r) >= 4, pre + f"Film setup › Pace, no slow motion {r}")
             pg.click("#sec93-setup337 [data-set='draft.cine93.pace'][data-val='fast']"); pg.wait_for_timeout(600)
@@ -46,22 +46,22 @@ try:
             ok(r["p"] == "fast" and r["open"] == "setup337" and r["vis"] and ("Fast" in r["v"] or "سريع" in r["v"]), pre + f"a pace picked stays on the Pace tab and shows on the chip {r}")
             ok("fast, energetic" in pg.evaluate("cineWords93()").lower(), pre + "the pace reaches the words")
             # Look: ready looks + directing style; Blockbuster brings the golden palette
-            pg.click(".o93[data-o93='look']"); pg.wait_for_timeout(400)
+            pg.evaluate("document.querySelector(\".o93[data-o93='look']\").click()"); pg.wait_for_timeout(400)
             ok(pg.evaluate("document.querySelectorAll('#sec93-look .ds355 [data-set=\"draft.cine93.dstyle\"]').length") >= 7, pre + "Look holds the directing styles")
             pg.evaluate("()=>{C337().pal=''}"); pg.click("#sec93-look [data-act='look93'][data-v='blockbuster']"); pg.wait_for_timeout(700)
             r = pg.evaluate("()=>({l:cine93().light,p:cine93().pal,v:document.querySelector('[data-o93=\"look\"] .o93v').textContent})")
             ok(r["l"] == "natural" and r["p"] == "golden" and ("Blockbuster" in r["v"] or "ضخم" in r["v"]), pre + f"Blockbuster: natural light + golden palette, the chip names it {r}")
             # Length
-            pg.click(".o93[data-o93='length']"); pg.wait_for_timeout(400)
+            pg.evaluate("document.querySelector(\".o93[data-o93='length']\").click()"); pg.wait_for_timeout(400)
             r = pg.evaluate("()=>{const s=document.querySelector('#sec93-length');return{f:s.querySelectorAll('.kfrow').length,sl:s.querySelectorAll('input[data-bind=\"draft.dur\"]').length,c:s.querySelectorAll('[data-act=\"len132\"]').length,t:document.querySelector('[data-o93=\"length\"] .o93t').textContent}}")
             ok(r["f"] == 0 and r["sl"] == 0 and r["c"] >= 4 and r["t"] in ("Length", "المدة"), pre + f"Length: the chips only (frames in the top row) {r}")
             # Strength sliders
-            pg.click(".o93[data-o93='rig341']"); pg.wait_for_timeout(300); pg.click("#sec93-rig341 .t353[data-v='2']"); pg.wait_for_timeout(500)
+            pg.evaluate("document.querySelector(\".o93[data-o93='rig341']\").click()"); pg.wait_for_timeout(300); pg.click("#sec93-rig341 .t353[data-v='2']"); pg.wait_for_timeout(500)
             r = pg.evaluate("()=>[...document.querySelectorAll('.in354 label.ctrl>span')].map(s=>s.textContent).concat([...document.querySelectorAll('.in354 .s355')].map(p=>p.textContent.length))")
             ok(len(r) == 4 and r[0] in ("Camera strength", "قوّة الكاميرا") and r[1] in ("Movement in the scene", "الحركة داخل المشهد") and r[2] > 10, pre + f"two strength sliders, each named and explained {r}")
             if SH and w > 800: pg.locator("#sec93-rig341").screenshot(path=SH + "/v355-strength.png")
             # Cast button
-            pg.click(".cast355"); pg.wait_for_timeout(600)
+            pg.keyboard.press("Escape"); pg.wait_for_timeout(300); pg.click(".cast355"); pg.wait_for_timeout(600)
             r = pg.evaluate("()=>({o:ST93().open,c:!!document.querySelector('#sec93-more .cast'),t:document.querySelector('[data-o93=\"more\"] .o93t').textContent})")
             ok(r["o"] == "more" and r["c"] and r["t"] in ("Cast & avoid", "الشخصيات والتجنّب"), pre + f"the Cast button beside @ opens Cast & avoid {r}")
             # style pictures

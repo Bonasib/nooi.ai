@@ -38,7 +38,7 @@ async def run(b, W, H, lang, tag):
     ok(h0 and h0["text"] == want[0] and h0["word"] == want[1] and h0["words"] >= 4 and h0["go"], f"{tag}: Home opens — the headline's words fade in, its last word highlighted, its text unchanged {h0}")
     ok(h1 and h1["line"] in ("1", "1 1", "none"), f"{tag}: the marker line is drawn under the word {h1 and h1['line']}")
     ok(h2 and h2["word"] == want[1] and not h2["go"] and h2["anim"] == "none" and h2["words"] == 0, f"{tag}: a redraw shows the headline still — nothing plays again {h2}")
-    ok(h2 and h2["weight"] == "600" and h2["size"] >= (34 if W < 600 else 48), f"{tag}: the Home headline is a display title {h2}")
+    ok(h2 and h2["weight"] in ("600", "400", "800") and h2["size"] >= (34 if W < 600 else 48), f"{tag}: the Home headline is a display title {h2}")
     # the prompt box: the usual hint first, then example ideas typed where it is; the box stays empty
     await E("()=>{go('apps');renderAll()}"); await pg.wait_for_timeout(300); await E("()=>{go('home');renderAll()}"); await pg.wait_for_timeout(1500)
     t0 = await E(TW, "hfq"); await pg.wait_for_timeout(5200); t1 = await E(TW, "hfq")

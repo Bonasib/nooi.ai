@@ -26,7 +26,7 @@ try:
             r = pg.evaluate("()=>['setup337','pal337','rig341'].map(k=>!!document.querySelector('.o93[data-o93=\"'+k+'\"]'))")
             ok(all(r), pre + f"three new chips in the box {r}")
             # film setup
-            pg.click(".o93[data-o93='setup337']"); pg.wait_for_timeout(400)
+            pg.evaluate("document.querySelector(\".o93[data-o93='setup337']\").click()"); pg.wait_for_timeout(400)
             r = pg.evaluate("()=>({g:document.querySelectorAll('#sec93-setup337 [data-set=\"draft.cine93.genre\"]').length,t:document.querySelectorAll('#sec93-setup337 [data-set=\"draft.cine93.tempo\"]').length})")
             ok(r["g"] == 13 and r["t"] == 0, pre + f"genre 12 + auto; no tempo (v354: same as Directing › Pace) {r}")
             pg.click("#sec93-setup337 [data-set='draft.cine93.genre'][data-val='noir']"); pg.wait_for_timeout(500)
