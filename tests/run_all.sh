@@ -344,3 +344,4 @@ echo "▶ v356: examples on the choices — palettes on the same woman (live, al
 echo "▶ v357: an example picture on every choice of the box, the top cards as film-set dialogs with a big example, the start screen in the reference order"; python3 tests/v357.py
 echo "▶ v357: the same file kept once (upload by content, library by name + size) · 120 fps made with even steps (×2 / ×4 first), only on your own videos"; node tests/v357.mjs
 echo "▶ v357b: the agents' lines & crowd sound, cut-out copies follow their original, the preview keeps its room, piano & violin"; python3 tests/v357b.py
+echo "▶ v358: 120 fps copies as long as their video, cut-outs made half by half, 4K capped, the editor picks up a copy after a reload"; node tests/v358.mjs && python3 tests/v358.py
