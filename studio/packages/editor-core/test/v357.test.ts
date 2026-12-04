@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyProject, mediaClip, addClip, mergeSameAssets, sameAsset, sameKey } from "../src";
+import { emptyProject, mediaClip, addClip, mergeSameAssets, sameAsset, sameKey, compose } from "../src";
 import type { Asset } from "../src";
 const A = (id: string, name: string, size: number, src = "local:f_" + id, kind: Asset["kind"] = "audio"): Asset => ({ id, kind, name, size, src, createdAt: 1, duration: 2 });
 describe("v357 the same file once", () => {
@@ -23,5 +23,17 @@ describe("v357 the same file once", () => {
     expect(Object.keys(p.assets).sort()).toEqual(["b", "d"]);
     expect(p.tracks.flatMap((t) => t.clips).map((c) => (c as { asset: string }).asset).sort()).toEqual(["b", "b", "b", "d"]);
     expect(mergeSameAssets(p)).toBe(0);
+  });
+});
+
+describe("v357 piano & violin", () => {
+  it("every note starts at 0 or later, has piano and violin, ends on the length", () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) for (const secs of [15, 30, 60]) {
+      const s = compose("pianoviolin", secs, seed);
+      expect(s.notes.every((n) => n.t >= 0 && n.d > 0)).toBe(true);
+      expect(s.notes.some((n) => n.inst === "piano")).toBe(true);
+      expect(s.notes.some((n) => n.inst === "violin")).toBe(true);
+      expect(s.dur).toBeGreaterThanOrEqual(secs - 0.01);
+    }
   });
 });

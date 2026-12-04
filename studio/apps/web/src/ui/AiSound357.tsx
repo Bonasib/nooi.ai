@@ -25,6 +25,10 @@ const IDEAS: Record<Kind, { en: string; ar: string }[]> = {
     { en: "Footsteps on a wet street at night with light rain", ar: "خطوات على شارع مبتل ليلاً مع مطر خفيف" },
   ],
 };
+// the words → nooi's own sound that comes closest (English or Arabic)
+const OWN357: [RegExp, string][] = [[/crowd|people|talk|chatter|murmur|street|حشد|ناس|أناس|همهم|شارع|زحام/i, "crowd"], [/applau|clap|تصفيق/i, "applause"], [/laugh|ضحك/i, "laugh"],
+  [/car|engine|road|pass|سيار|محرك|طريق/i, "whoosh"], [/wind|sky|رياح|ريح|هواء/i, "wind"], [/heart|قلب/i, "heartbeat"], [/hit|impact|boom|ضرب|انفجار/i, "impact"]];
+export const ownFor357 = (w: string) => (OWN357.find(([re]) => re.test(w)) || ["", ""])[1];
 const LENS: Record<Kind, string[]> = { music: ["30", "60", "120"], sfx: ["3", "6", "10"] };
 
 export function AiSound() {
@@ -40,16 +44,21 @@ export function AiSound() {
     const prompt = words.trim(); if (!prompt) { toast(t("as357.words"), "info"); return; }
     setBusy(t("as357.making"));
     try {
-      const j = await api.startJob({ kind, prompt, dur: +len, title: (kind === "music" ? "Music · " : "Sound · ") + prompt.slice(0, 40), ...(kind === "music" ? { meta: { instrumental: true } } : {}) }) as unknown as { id: string; status: string; url?: string; error?: string };
+      const j = await api.startJob({ kind, prompt, dur: +len, title: (kind === "music" ? "Music · " : "Sound · ") + prompt.slice(0, 40), ...(kind === "music" ? { meta: { instrumental: true } } : {}) }) as unknown as { id: string; status: string; url?: string; error?: string; errorAr?: string };
       let r = j; for (let i = 0; i < 240 && r.status !== "done" && r.status !== "failed"; i++) { await new Promise((x) => setTimeout(x, 2500)); r = (await api.job(j.id).catch(() => r)) as unknown as typeof r; }
-      if (r.status !== "done" || !r.url) throw new Error(r.error || t("as357.fail"));
+      if (r.status !== "done" || !r.url) throw Object.assign(new Error(r.error || t("as357.fail")), { errorAr: r.errorAr });
       setBusy(t("as357.adding")); const b = await (await fetch(at(r.url))).blob();
       const f = new File([b], (kind === "music" ? "music-" : "sound-") + prompt.replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 40) + ".mp3", { type: b.type || "audio/mpeg" });
       const vis = Math.max(0, ...editor.project.tracks.filter((tr) => tr.kind === "video").flatMap((tr) => tr.clips).map((c) => c.start + c.dur));
       const c = await A.addMade(f, kind === "music" ? { kind: "sound", at: 0 } : { kind: "sound" });
       if (c && kind === "music") A.run("music", (q) => { const x = C.findClip(q, c.id)?.clip as MediaClip | undefined; if (!x) return; if (vis > 0 && x.start + x.dur > vis + 0.05) x.dur = Math.max(0.5, vis - x.start); x.fadeIn = Math.max(x.fadeIn || 0, 0.6); x.fadeOut = Math.max(x.fadeOut || 0, Math.min(2.5, x.dur / 4)); x.volume = 0.7; });
       toast(t("as357.added"), "ok");
-    } catch (e) { toast((e as Error).message || t("as357.fail"), "warn"); }
+    } catch (e) {
+      const ee = e as Error & { errorAr?: string }; toast((lang === "ar" && ee.errorAr) || ee.message || t("as357.fail"), "warn");
+      // (v357) a sound the engine couldn't make: nooi's own sound that is closest to the words goes in instead (free, on the device)
+      const own = kind === "sfx" ? ownFor357(prompt) : "";
+      if (own) { const sx = await import("../media/sfx"); const f = await sx.sfxFile(own); if (f) { await A.addMade(f, { kind: "sound" }); toast(t("as357.own"), "info"); } }
+    }
     finally { setBusy(""); }
   };
   return (
@@ -57,7 +66,7 @@ export function AiSound() {
       <Seg label={t("as357.kind")} value={kind} onChange={(v) => setKind(v as Kind)} options={[{ v: "music", label: t("as357.music") }, { v: "sfx", label: t("as357.sfx") }]} />
       <textarea className="ns-input" dir="auto" rows={2} value={words} onChange={(e) => setWords(e.target.value)} placeholder={t(kind === "music" ? "as357.phMusic" : "as357.phSfx")} data-testid="as357-words" />
       <div className="chips">{IDEAS[kind].map((x, i) => <button key={i} type="button" className="chip" onClick={() => setWords(lang === "ar" ? x.ar : x.en)} data-testid={"as357-idea-" + i}>{(lang === "ar" ? x.ar : x.en).split(/[,،]/)[0]}</button>)}</div>
-      <Seg label={t("as357.len")} value={len} onChange={setLen} options={LENS[kind].map((v) => ({ v, label: t("ex.secs", { n: v }) }))} />
+      <Seg label={t("as357.len")} value={len} onChange={setLen} options={LENS[kind].map((v) => ({ v, label: t("as357.secs", { n: v }) }))} />
       <Btn icon="sparkle" primary disabled={!!busy} onClick={() => void make()} testid="as357-make">{busy || (t("as357.make") + (cost ? " · " + t("as357.cost", { n: cost }) : ""))}</Btn>
       <p className="hint"><Icon name="audio" size={14} /> {t(kind === "music" ? "as357.hintMusic" : "as357.hintSfx")}</p>
     </div>

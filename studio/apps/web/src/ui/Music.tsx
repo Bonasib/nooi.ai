@@ -10,7 +10,7 @@ import { renderScore } from "../media/synth";
 import { encodeWav } from "../engine/wav";
 import { importFiles } from "../media/library";
 
-const ICON: Record<string, string> = { calm: "moon", upbeat: "speed", epic: "film", lofi: "notes", corporate: "chart", tension: "eye", happy: "sun", cinematic: "sparkle" };
+const ICON: Record<string, string> = { calm: "moon", upbeat: "speed", epic: "film", lofi: "notes", corporate: "chart", tension: "eye", happy: "sun", cinematic: "sparkle", pianoviolin: "notes" };
 export function CodeMusic() {
   const { t } = useTranslation(); const lang = useUI((s) => s.lang);
   const [mood, setMood] = useState("upbeat"); const [len, setLen] = useState("30"); const [seed, setSeed] = useState(1); const [busy, setBusy] = useState(""); const play = useRef<{ ctx: AudioContext; src: AudioBufferSourceNode } | null>(null);

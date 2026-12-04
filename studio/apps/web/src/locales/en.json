@@ -1729,6 +1729,8 @@
     "fail": "The 120 fps copy couldn't be made — nothing was charged."
   },
   "as357": {
+    "own": "nooi's own sound closest to your words went on instead (free).",
+    "secs": "{{n}} s",
     "title": "Real music & sounds from words (AI)",
     "kind": "What to make",
     "music": "Music",
