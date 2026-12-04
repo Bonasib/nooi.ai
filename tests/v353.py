@@ -55,7 +55,7 @@ try:
             ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), pre + "nothing wider than the screen")
             # styles
             pg.evaluate("()=>{ST93().open='';renderView();[...document.querySelectorAll('.pk84row button')].find(b=>b.offsetWidth&&/Style|الأسلوب/.test(b.innerText)).click()}"); pg.wait_for_timeout(800)
-            r = pg.evaluate("()=>({n:document.querySelectorAll('#modalRoot img.st353').length,real:!!document.querySelector('#modalRoot .pk84o[data-val=\"realistic\"] img.st353[src$=\"style353/realistic.webp\"]'),loaded:[...document.querySelectorAll('#modalRoot img.st353')].every(i=>!i.complete||i.naturalWidth>0)})")
+            r = pg.evaluate("()=>({n:document.querySelectorAll('#modalRoot img.st353').length,real:!!document.querySelector('#modalRoot .pk84o[data-val=\"realistic\"] img.st353[src$=\"style353/realistic.webp\"],#modalRoot .pk84o[data-val=\"realistic\"] img.st353[data-s359=\"style353/realistic\"]'),loaded:[...document.querySelectorAll('#modalRoot img.st353')].every(i=>!i.complete||i.naturalWidth>0)})")
             ok(r["n"] >= 9 and r["real"] and r["loaded"], pre + f"the Style sheet shows the owner's pictures {r}")
             pg.evaluate("()=>{document.getElementById('modalRoot').innerHTML='';go('home')}"); pg.wait_for_timeout(1300)
             pg.evaluate("()=>an205Sheet()"); pg.wait_for_timeout(800)

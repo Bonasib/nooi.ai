@@ -68,7 +68,7 @@ try:
             pg.evaluate("()=>{document.getElementById('modalRoot').innerHTML=''}")
             st = pg.locator(".pk84c").filter(has_text="Style" if lang == "en" else "الأسلوب").first
             st.click(); pg.wait_for_timeout(1200)
-            r = pg.evaluate("()=>{const src=[...document.querySelectorAll('#modalRoot img.st353')].map(i=>i.getAttribute('src'));const has=k=>src.includes('style353/'+k+'.webp');return['realistic','anime','anim3d','anim2d','clay','comic','an205chibi'].map(k=>[k,has(k)])}")
+            r = pg.evaluate("()=>{const src=[...document.querySelectorAll('#modalRoot img.st353')].map(i=>i.dataset.s359?i.dataset.s359+'.webp':i.getAttribute('src'));const has=k=>src.includes('style353/'+k+'.webp');return['realistic','anime','anim3d','anim2d','clay','comic','an205chibi'].map(k=>[k,has(k)])}")
             ok(all(x[1] for x in r), pre + f"every style shows the same woman's picture {r}")
             if SH and w > 800: pg.screenshot(path=SH + "/v355-styles.png")
             br = pg.evaluate("()=>Promise.all([...document.querySelectorAll('#modalRoot img.st353')].map(i=>i.decode().then(()=>i.naturalWidth).catch(()=>0)))")

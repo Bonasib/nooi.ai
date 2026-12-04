@@ -53,7 +53,7 @@ try:
             ok(r["c"] == "#ff0000" and "#ff0000" in r["sw"] and r["own"] and ("Your" in r["cap"] or "ألوانك" in r["cap"]), pre + f"your own colours: the example follows the colour picker {r}")
             # Light pictures
             pg.evaluate("document.querySelector(\".o93[data-o93='c_light']\").click()"); pg.wait_for_timeout(1000)
-            r = pg.evaluate("()=>{const q=s=>[...document.querySelectorAll('#sec93-c_light [data-set$=\"'+s+'\"]')].filter(b=>b.dataset.val);const pic=a=>a.filter(b=>b.querySelector('img.bg284[src*=\"ex356/l_\"]')).length;const L=q('cine93.light'),D=q('cine93.lightdir'),K=q('cine93.lightk'),Q=q('cine93.lightq');return{l:[L.length,pic(L)],d:[D.length,pic(D)],k:[K.length,pic(K)],q:[Q.length,pic(Q)]}}")
+            r = pg.evaluate("()=>{const q=s=>[...document.querySelectorAll('#sec93-c_light [data-set$=\"'+s+'\"]')].filter(b=>b.dataset.val);const pic=a=>a.filter(b=>b.querySelector('img.bg284[src*=\"ex356/l_\"],img.bg284[data-s359^=\"ex356/l_\"]')).length;const L=q('cine93.light'),D=q('cine93.lightdir'),K=q('cine93.lightk'),Q=q('cine93.lightq');return{l:[L.length,pic(L)],d:[D.length,pic(D)],k:[K.length,pic(K)],q:[Q.length,pic(Q)]}}")
             ok(all(v[0] and v[0] == v[1] for v in r.values()), pre + f"every light choice has its picture {r}")
             r = pg.evaluate("async()=>{const ks=['natural','studio','noir','window','practical','fire','front','side','back','top','under','silhouette','warm','cool','mixed'];const bad=[];for(const k of ks){const ok=await new Promise(z=>{const i=new Image();i.onload=()=>z(i.naturalWidth>=200);i.onerror=()=>z(false);i.src='ex356/l_'+k+'.webp'});if(!ok)bad.push(k)}return bad}")
             ok(r == [], pre + f"the light pictures load {r}")
