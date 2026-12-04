@@ -15,7 +15,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import url, { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const noBoot = process.argv.includes("--no-boot");
@@ -50,6 +50,13 @@ scripts.forEach((m, i) => {
   if (m[2].length > main.length) main = m[2];
 });
 ok(`public/index.html: ${scripts.length} inline script(s), the main one ${(main.length / 1e6).toFixed(2)} MB`);
+// v352: the script is sent in parts — no part may use, while it loads, a function that only a later part declares
+{ const { splitPage352 } = await import(url.pathToFileURL(path.join(ROOT, "lib/static124.js")).href); const { hazards352 } = await import(url.pathToFileURL(path.join(ROOT, "scripts/hazard352.mjs")).href);
+  const sp = splitPage352(fs.readFileSync(path.join(ROOT, "public/index.html")));
+  if (!sp) fail("v352: the page couldn't be cut into parts (a version block marker inside a statement?)");
+  else { const js = sp.parts.filter((p) => p.name.endsWith(".js")).map((p) => p.code); const hz = hazards352(js);
+    hz.length ? fail("v352: a part uses at load time a function declared only in a later part — move it earlier or call it later:\n" + hz.slice(0, 8).map((h) => `  ${h.name} (part ${h.usedIn + 1} → declared in part ${h.declaredIn + 1}): …${h.near.replace(/\s+/g, " ")}…`).join("\n"))
+      : ok(`v352: the page is sent as ${js.length} script parts + its style sheet (page ${(sp.html.length / 1024).toFixed(0)} KB); no part needs a later one while it loads`); } }
 const names = [...main.matchAll(/(?:^|[;{}\n])\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g)].map((m) => m[1]);
 const seen = new Map(); for (const n of names) seen.set(n, (seen.get(n) || 0) + 1);
 const dup = [...seen].filter(([, c]) => c > 1).map(([n]) => n);
@@ -93,7 +100,8 @@ async function boot() {
     for (let i = 0; i < 60 && !up; i++) { await new Promise((r) => setTimeout(r, 500)); if (srv.exitCode !== null) break; try { up = (await get("/v1/health")).s === 200; } catch {} }
     if (!up) return fail(`the server didn't start (exit ${srv.exitCode}):\n${log.split("\n").slice(-12).join("\n")}`);
     const h = await get("/v1/health"); /"ok"\s*:\s*true/.test(h.t) ? ok("server starts · /v1/health ok") : fail("/v1/health: " + h.t.slice(0, 200));
-    const p = await get("/"); (p.s === 200 && p.t.includes("<script") && p.t.length > 500000) ? ok(`the page is served (${(p.t.length / 1e6).toFixed(2)} MB)`) : fail(`the page: HTTP ${p.s}, ${p.t.length} bytes`);
+    const p = await get("/"); let tot = p.t.length; for (const m of p.t.matchAll(/<(?:script src|link rel="stylesheet" href)="(\/p\/[0-9a-f]{16}\.(?:js|css))"/g)) { const q = await get(m[1]); tot += q.s === 200 ? q.t.length : -1e9; }
+    (p.s === 200 && p.t.includes("<script") && tot > 500000) ? ok(`the page is served (${(tot / 1e6).toFixed(2)} MB with its parts)`) : fail(`the page: HTTP ${p.s}, ${tot} bytes with its parts`);
     const c = await get("/v1/config"); try { JSON.parse(c.t); c.s === 200 ? ok("/v1/config answers JSON") : fail("/v1/config HTTP " + c.s); } catch { fail("/v1/config isn't JSON"); }
     const s = await get("/studio/"); s.s === 200 && /<div id="root"|<script/.test(s.t) ? ok("/studio/ served") : fail("/studio/ HTTP " + s.s);
     const sec = p.h.get("x-content-type-options"); sec === "nosniff" ? ok("security headers on") : fail("security headers missing (x-content-type-options)");
