@@ -54,7 +54,7 @@ try:
             ok(pg.evaluate("cine93().era") == "farfuture", pre + f"dragging the needle to the end tunes Far future ({pg.evaluate('cine93().era')})")
             pg.evaluate("()=>{ST93().open='';renderView()}"); pg.wait_for_timeout(300)
             pg.evaluate("pk84sheet([...document.querySelectorAll('.pk84c')].find(c=>c.dataset.key.startsWith('move')).dataset.key)"); pg.wait_for_timeout(800)
-            r = pg.evaluate("()=>({n:document.querySelectorAll('#modalRoot .pk84o.ph284').length,whip:!!document.querySelector('#modalRoot .pk84o[data-val=\"whip\"] .bg284[src$=\"m_whip.webp\"]'),int:!!document.querySelector('#modalRoot .in284 input[data-bind=\"draft.camI284\"]')})")
+            r = pg.evaluate("()=>({n:document.querySelectorAll('#modalRoot .pk84o.ph284').length,whip:!!document.querySelector('#modalRoot .pk84o[data-val=\"whip\"] .bg284[src$=\"m_whip.webp\"],#modalRoot .pk84o[data-val=\"whip\"] .bg284[data-s359$=\"m_whip\"]'),int:!!document.querySelector('#modalRoot .in284 input[data-bind=\"draft.camI284\"]')})")
             ok(r["n"] >= 18 and r["whip"] and r["int"], pre + f"camera-move sheet: 18 pictures, the new moves, intensity {r}")
             pg.click("#modalRoot .pk84o[data-val='whip']"); pg.wait_for_timeout(500)
             ok(pg.evaluate("S.draft.camera") == "whip", pre + "whip pan picked")
