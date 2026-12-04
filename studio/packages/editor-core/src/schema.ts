@@ -49,6 +49,7 @@ export interface Asset {
   script?: string;             // (v300) the words an AI voice-over says — captions are timed from them, no speech-to-text
   offline?: string;            // (v355) brought in from another editor and not found yet: where that editor had the file (relink by name)
   orig?: { url: string; codec?: string; note?: string } | null;   // (v355) a pro camera / cinema file: the original kept on the server, `src` is its proxy
+  smooth120?: string;          // (v357) the same video at 120 fps, its in-between frames made on nooi's server (motion-compensated) — used by 100+ fps exports
   alpha?: "stacked" | "own";   // (v234) a cut-out: a video with the picture on the top half and its mask (grey) below; "own": a picture with its own transparency
 }
 export interface Folder { id: Id; name: string; parent?: Id | null }

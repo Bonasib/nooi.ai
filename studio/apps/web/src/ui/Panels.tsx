@@ -1,5 +1,6 @@
 // The rail and its panels: Media (the library), Audio, Text, Captions, Effects (+ transitions), Color, AI.
 import { AiVoice } from "./Voice297";
+import { AiSound } from "./AiSound357";
 import { AvatarsPanel } from "./Avatars328";   // (v328) the AI avatars
 import { useTranslation } from "react-i18next";
 import { CodeMusic } from "./Music";
@@ -79,8 +80,10 @@ export function MediaPanel() {
     if (r.signIn?.length) toast(t("cine355.signIn", { names: r.signIn.slice(0, 3).join(", ") }), "warn");
     // (v355) a file an imported edit was waiting for takes the offline one's place — its clips play again
     const moved = relinkOffline(r.assets); if (moved.size) toast(t("ix355.relinked", { n: moved.size }), "ok");
-    if (r.assets.length) toast(t("media.added", { n: r.assets.length }), "ok");
-    for (const a0 of r.assets) if (a0.kind !== "font") { const id = moved.get(a0.id) || a0.id; const a = { ...a0, id }; uploadAsset(a, (k) => setProg((s) => ({ ...s, [id]: k }))).then((url) => {
+    const fresh = r.assets.filter((a) => !r.reusedIds?.includes(a.id));
+    if (r.reused?.length) toast(t("media.already", { n: r.reused.length, names: r.reused.slice(0, 3).join(", ") }), "info");
+    if (fresh.length) toast(t("media.added", { n: fresh.length }), "ok");
+    for (const a0 of fresh) if (a0.kind !== "font") { const id = moved.get(a0.id) || a0.id; const a = { ...a0, id }; uploadAsset(a, (k) => setProg((s) => ({ ...s, [id]: k }))).then((url) => {
       setProg((s) => { const o = { ...s }; delete o[id]; return o; });
       if (url) { editor.run("uploaded", (d) => { if (d.assets[id]) d.assets[id] = { ...d.assets[id], src: url }; }); editor.past.pop(); autosave(); }
     }); }
@@ -172,6 +175,8 @@ function AudioPanel() {
       <span className="hint">{t("pro2.duckEach")}</span>
       {p.tracks.filter((x) => x.kind !== "text" && !p.ducking.voiceTracks.includes(x.id)).map((tr) => <div key={tr.id} className="duck278"><Slider label={tr.name} value={tr.duck ?? p.ducking.amount} min={0} max={0.95} step={0.05} fmt={(v) => Math.round(v * 100) + "%"} onChange={(v) => setTrackDuck(tr.id, v)} testid={"duck-" + tr.name} />{tr.duck != null && <Btn icon="undo" ghost label={t("pro2.duckSame")} onClick={() => setTrackDuck(tr.id, null)} />}</div>)}
     </>}
+    <span className="ns-lbl">{t("as357.title")}</span>
+    <AiSound />
     <span className="ns-lbl">{t("cm.title")}</span>
     <CodeMusic />
     <span className="ns-lbl">{t("audio.yours")}</span>

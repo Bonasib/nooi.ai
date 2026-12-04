@@ -925,3 +925,17 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .cine355 summary { display: flex; align-items: center; gap: 6px; cursor: pointer; font: 600 12.5px var(--f); }
 .cine355 .chip277 small { color: var(--mute); font-size: 10px; }
 @media (max-width: 767px) { .lsstick { position: static; } .lstage { --lsh: 120px; } }
+/* (v357) smooth 120 fps — each video's 120 fps copy */
+.f357 { border: 1px solid var(--line); border-radius: var(--r2); padding: 8px; margin: 6px 0 8px; background: var(--panel2); display: grid; gap: 6px; }
+.f357 .hint { margin: 0; display: flex; gap: 6px; align-items: flex-start; }
+.f357l { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 180px; overflow: auto; }
+.f357l li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; font: 500 12px var(--f); }
+.f357l .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.f357l .r { color: var(--mute); font-variant-numeric: tabular-nums; }
+.f357l .ok { color: var(--lime-ink, #3E7B22); font-weight: 600; }
+.f357l .bar { display: block; width: 70px; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.f357l .bar i { display: block; height: 100%; background: var(--lime, #D9F43B); }
+/* (v357) real music & sounds from words */
+.as357 { display: grid; gap: 8px; margin-bottom: 8px; }
+.as357 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.as357 .hint { margin: 0; display: flex; gap: 6px; align-items: flex-start; }

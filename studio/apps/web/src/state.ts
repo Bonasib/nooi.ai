@@ -1,6 +1,6 @@
 // Shared state: the editor (project + history), the UI (panels, tools, zoom…), the player, toasts. Small stores, no framework.
 import { useSyncExternalStore } from "react";
-import { Editor, emptyProject, migrate } from "@nooi/editor-core";
+import { Editor, emptyProject, migrate, mergeSameAssets } from "@nooi/editor-core";
 import type { Project } from "@nooi/editor-core";
 import { getJSON, putJSON } from "./media/idb";
 import { api } from "./api";
@@ -88,7 +88,8 @@ export async function saveCloud(): Promise<boolean> {
   }
 }
 export const cloudId = (id: string) => ("st" + id.replace(/[^a-z0-9]/gi, "").toLowerCase()).slice(0, 24).padEnd(8, "0");
-export async function openProject(p: Project | unknown) { cloudBase = 0; editor.load(migrate(p)); playerRef.current?.resize(); playerRef.current?.seek(0); }
+// (v357) copies of the same file saved before are merged into one asset as the project opens
+export async function openProject(p: Project | unknown) { cloudBase = 0; const m = migrate(p); mergeSameAssets(m); editor.load(m); playerRef.current?.resize(); playerRef.current?.seek(0); }
 let i18nText: (k: string) => string = (k) => k;
 export function setI18nText(f: (k: string) => string) { i18nText = f; }
 

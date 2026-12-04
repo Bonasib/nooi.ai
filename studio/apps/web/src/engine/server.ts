@@ -21,7 +21,7 @@ export async function exportOnServer(p: Project, o: ExportSettings & { signal?: 
   if (!duration(p)) throw new Error("empty");
   const used = new Set<string>(); for (const t of p.tracks) for (const c of t.clips) if (c.type === "media") { used.add(c.asset); if (c.lut) used.add(c.lut.asset); }
   const media: Record<string, string> = {}, todo: string[] = [];
-  for (const id of used) { const a = p.assets[id]; if (!a) continue; const sp = serverPath(a.src); if (sp) media[id] = sp; else todo.push(id); }
+  for (const id of used) { const a = p.assets[id]; if (!a) continue; const sp = (o.fps >= 100 && a.smooth120 && serverPath(a.smooth120)) || serverPath(a.src); if (sp) media[id] = sp; else todo.push(id); }   // (v357: a 120 fps export uses the 120 fps copy)
   let i = 0;
   for (const id of todo) {
     const a = p.assets[id], key = id + ":" + (a.size || 0);

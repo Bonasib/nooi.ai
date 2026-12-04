@@ -13,6 +13,7 @@ import { prepareCode } from "../motion/code";
 import { preparePics } from "../motion/pics";
 import { barsAt, levelAt } from "../motion/render";
 import { decodeSound, fileOf } from "../media/library";
+import { at } from "../site";
 import { encodeGif } from "./gif";
 import { encodeWav } from "./wav";
 import { zipBlobs } from "../media/pack";
@@ -25,7 +26,7 @@ export interface ExportOpts extends ExportSettings { range?: [number, number]; l
 export function videoBitrate(o: { preset?: string; quality?: string; res?: string; fps?: number }): number {
   const base = PRESETS.find((x) => x.id === o.preset)?.bitrate || 8e6;
   const q = o.quality === "low" ? 0.4 : o.quality === "medium" ? 0.7 : 1, r = o.res === "4k" ? 3 : o.res === "720p" ? 0.5 : 1;
-  const f = Math.max(0.5, Math.min(2, (o.fps || 30) / 30)) ** 0.6;    // 60 fps needs more, but not twice as much
+  const f = Math.max(0.5, Math.min(4, (o.fps || 30) / 30)) ** 0.6;    // 60 fps needs more, but not twice as much (v357: 120 fps ×2.3)
   return Math.round(base * q * r * f);
 }
 export interface ExportResult { blob: Blob; name: string; mime: string; width: number; height: number; seconds: number }
@@ -87,7 +88,8 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
   // (v318) an animated map's shapes before the first frame
   if (p.tracks.some((t) => t.clips.some((c) => c.type === "text" && String((c as { motion?: { tpl?: string } }).motion?.tpl || "").startsWith("mp-")))) await (await import("../motion/maps318")).mapReady318();   // (v247: the pictures in motion scenes, before the first frame)
   for (const id of need) {
-    const a = p.assets[id]; if (!a) continue; const b = await fileOf(a); if (!b) continue;
+    // (v357) a 100+ fps export reads a video's 120 fps copy (its real in-between frames, made on nooi's server) when it has one
+    const a = p.assets[id]; if (!a) continue; const b = (fps >= 100 && a.kind === "video" && a.smooth120 ? await fetch(at(a.smooth120)).then((r) => (r.ok ? r.blob() : null)).catch(() => null) : null) || await fileOf(a); if (!b) continue;
     if (a.kind === "image") { try { imgs.set(id, await createImageBitmap(b)); } catch { /* unreadable */ } }
     if (a.kind === "video") { const inp = new Input({ source: new BlobSource(b), formats: ALL_FORMATS }); inputs.set(id, inp); const vt = await inp.getPrimaryVideoTrack(); if (vt) sinks.set(id, new CanvasSink(vt, { poolSize: 3 })); }
     if (a.kind === "lut") { try { const { size, data } = parseCube(await b.text()); luts.set(id, { tex: comp.makeLut(data, size), size }); } catch { /* bad lut */ } }
