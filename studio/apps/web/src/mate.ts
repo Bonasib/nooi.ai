@@ -93,7 +93,7 @@ export function understandAll(text: string, t: T): { cards: Card[]; missed: stri
     if (!got.length && SOUNDS318.test(part) && part.replace(SOUNDS318, "").replace(/[\s,.،و]|and|with|add|أضف|اضف|مع/gi, "").length < 4) got = [{ title: t("mate.sounds319"), late: 3, run: async () => { if (!editor.project.tracks.some((x) => x.kind === "audio" && x.clips.some((c) => c.type === "media" && /^sfx-/.test(editor.project.assets[(c as MediaClip).asset]?.name || "")))) await cutSounds(); } }];
     if (!got.length) missed.push(part); for (const c of got) if (!seen.has(c.title)) { seen.add(c.title); out.push(c); } }
   // (v359) the quoted words are the band's title / the hand-written line — not another plain title as well
-  if (Q359.length && out.some((c) => c.title === t("mate.band359") || c.title.startsWith(t("mate.hand359")))) { const dup = new Set(Q359.map((q) => t("mate.addTitle", { text: q.slice(0, 60) }))); for (let i = out.length - 1; i >= 0; i--) if (dup.has(out[i].title)) out.splice(i, 1); }
+  if (Q359.length && out.some((c) => c.title === t("mate.band359") || c.title.startsWith(t("mate.hand359")) || c.title.startsWith(t("mate.behind359")))) { const dup = new Set(Q359.map((q) => t("mate.addTitle", { text: q.slice(0, 60) }))); for (let i = out.length - 1; i >= 0; i--) if ([...dup].some((d) => out[i].title === d || out[i].title.startsWith(d + " · "))) out.splice(i, 1); }
   return { cards: out, missed };
 }
 // (v305) "2 seconds" / "ثانيتين" / "ثلاث ثوان" → seconds
@@ -793,10 +793,13 @@ export async function textBehind359(t: T, words: string, which?: "first" | "last
   const copy = id ? C.findClip(editor.project, id)?.clip as MediaClip | undefined : undefined; if (!copy) return null;
   const { cutClip } = await import("./ui/Backdrop"); const ok = await cutClip(t, copy).catch(() => false);
   if (!ok) { A.run("undo cut", (p) => { const f = C.findClip(p, id); if (f) { f.track.clips = f.track.clips.filter((x) => x.id !== id); if (!f.track.clips.length) p.tracks = p.tracks.filter((x) => x.id !== f.track.id); } }); return null; }
+  // the title sits across the top of the person (the head and shoulders cover part of it), where the device finds the person
+  const { subjectBox } = await import("./media/track"); const bx = await subjectBox(editor.project, c0, { fast: true }).catch(() => null);
+  const yT = bx ? Math.max(-0.38, Math.min(0.3, C.srcToFrame(c0, editor.project.assets[c0.asset], editor.project.width, editor.project.height, bx[0] + bx[2] / 2, bx[1] + bx[3] * 0.12, 0)[1])) : -0.05;
   let tid = "";
   A.run("title behind the person", (q) => { const j = q.tracks.findIndex((x) => x.id === trId); if (j < 0) return; const tr = C.addTrack(q, "text", j + 1);
     const c = C.textClip(words, c0.start, { dur: c0.dur, style: C.textStyle0({ font: "Anton", weight: 900, size: 0.17, color: "#ffffff", align: "center" } as Partial<C.TextStyle>), animIn: { type: "wordRise", dur: 0.8 }, animOut: { type: "fade", dur: 0.3 } });
-    c.transform.y = -0.18; tr.clips.push(c); tid = c.id; });
+    c.transform.y = yT; tr.clips.push(c); tid = c.id; });
   editor.select([]); return tid || null;
 }
 /** (v359) the talking-head band: a tall frame, the wide video whole as a band across the middle, a title above it and a line under it */
@@ -1003,12 +1006,12 @@ function understandOne(text: string, t: T): Card[] {
       if (tpl === "pm-race" && q320.length) props.items = q320.join(" | ");
       if (tpl === "pm-code" && q320.length) props.code = q320.join(" | ");
       if (tpl === "pm-photos") { props.pics = imgs320().slice(0, 6); if (q0) props.caption = q0; }
-      if (tpl === "pr-aiedit") { if (q0) props.title = q0; if (q320[1]) props.prompt = q320[1]; props.pics = imgs320().slice(0, 4); }
+      if (tpl === "pr-aiedit") { if (q0) props.title = q0; if (q320[1]) props.prompt = q320[1]; const arQ = /[\u0600-\u06FF]/.test(q320.join(" ")); if (q320.length) props.button = arQ ? "إنشاء" : "Generate"; props.pics = []; }
       if (tpl === "mk-slide") { const im = imgs320().slice(0, 8); props.pics = mainPics318().length && !im.length ? [] : im; if (q320.length) props.words = q320.join(", "); props.tint = /natural|colou?r|طبيعي|ملون/i.test(bare320) ? "natural" : /black and white|b&w|أبيض وأسود/i.test(bare320) ? "bw" : "mono"; }
       if (tpl === "pm-phone") props.pics = imgs320().slice(0, 4);
       if (tpl === "pr-inline") props.pics = imgs320().slice(0, 3);
       const whole = tpl === "pr-tabs" || tpl === "pr-aiedit" || (tpl === "mk-slide" && !imgs320().length);
-      cards.push({ title: t(tpl.startsWith("pm-") ? "mate.design325" : "mate.promoScene320", { name: nmT(tpl) }) + (props.mood && props.mood !== "happy" ? " · " + ((templateOf("pr-blob")?.fields.find((f) => f.k === "mood")?.options || []).find((o) => o[0] === props.mood)?.[ui.get().lang === "ar" ? 2 : 1] || String(props.mood)) : "") + (q0 ? " «" + q0.slice(0, 30) + "»" : ""), late: true, run: () => { if (promo320(tpl, props, whole && mainPics318().length ? "over" : w320) == null) toast(t("mate.noClips"), "info"); } }); } }
+      cards.push({ title: t(tpl.startsWith("pm-") ? "mate.design325" : "mate.promoScene320", { name: nmT(tpl) }) + (props.mood && props.mood !== "happy" ? " · " + ((templateOf("pr-blob")?.fields.find((f) => f.k === "mood")?.options || []).find((o) => o[0] === props.mood)?.[ui.get().lang === "ar" ? 2 : 1] || String(props.mood)) : "") + (q0 ? " «" + q0.slice(0, 30) + "»" : ""), late: true, run: () => { if (promo320(tpl, props, w320 != null ? w320 : whole && mainPics318().length ? "over" : null) == null) toast(t("mate.noClips"), "info"); } }); } }
   // (v318) a Vox-style explainer: paper, the subject cut out and followed, drawings that point at it, a slow turn, a radio voice
   { const lang = ui.get().lang, nmL = (l: { id: string; en: string; ar: string }[], id: string) => { const x = l.find((y) => y.id === id); return x ? (lang === "ar" ? x.ar : x.en) : id; };
     const place = (c: MediaClip | null) => { const i = idxOf318(c); return i === 0 ? t("mate.firstClip") : t("mate.nthClip", { n: i + 1 }); };
@@ -1134,11 +1137,13 @@ function understandOne(text: string, t: T): Card[] {
   { const fx314 = sfxOf313(s), ec = has(s, "every cut", "each cut", "the cuts", "all cuts", "between clips", "كل قطع", "القطعات", "كل انتقال", "بين المقاطع");
     if (fx314 && ec && !(has(s, "transition", "انتقال") && !SOUNDW313.test(text)) && !has(s, "whoosh", "woosh", "ووش")) { const fx = SFX.find((x) => x.id === fx314)!; cards.push({ title: t("mate.cutSfxNamed", { name: ui.get().lang === "ar" ? fx.ar : fx.en }), run: async () => { if (!(await cutSounds(fx314))) toast(t("mate.noCuts"), "info"); }, late: true }); }
     else if (has(s, "whoosh", "swoosh", "woosh", "ووش", "سووش", "حفيف") || (has(s, "sound", "صوت") && ec)) cards.push({ title: t("mate.cutSfx"), run: async () => { if (!(await cutSounds())) toast(t("mate.noCuts"), "info"); }, late: true }); }
-  if (has(s, "add all", "add the clips", "add clips", "add the videos", "add my clips", "to the timeline", "all the clips", "أضف المقاطع", "اضف المقاطع", "كل المقاطع", "جميع المقاطع", "الخط الزمني", "أضف الفيديوهات", "اضف الفيديوهات", "كل الملفات")
+  // (v359) a scene that uses the library's pictures itself (mask slide, photos bursting, the AI edit timeline…) — "my photos" and
+  // "timeline" there aren't "put the photos on the timeline"
+  if (!PR320.some(([, re]) => re.test(bareQ)) && (has(s, "add all", "add the clips", "add clips", "add the videos", "add my clips", "to the timeline", "all the clips", "أضف المقاطع", "اضف المقاطع", "كل المقاطع", "جميع المقاطع", "الخط الزمني", "أضف الفيديوهات", "اضف الفيديوهات", "كل الملفات")
     && has(s, "add", "put", "place", "to the timeline", "أضف", "اضف", "ضع", "حط", "ادخل", "أدخل", "الخط الزمني")
     // (v312) a slideshow of my photos: the library's pictures go on the timeline
     || has(s, "slideshow", "slide show", "photo montage", "my photos", "my pictures", "عرض صور", "عرض شرائح", "من صوري", "صوري", "سلايد شو", "سلايدشو")
-    || (has(s, "add", "put", "أضف", "اضف", "ضع") && has(s, "the photos", "the pictures", "photos", "الصور")))   // (v310) "a ramp on all the clips" isn't "add them"
+    || (has(s, "add", "put", "أضف", "اضف", "ضع") && has(s, "the photos", "the pictures", "photos", "الصور"))))   // (v310) "a ramp on all the clips" isn't "add them"
     cards.push({ title: t("mate.addClips"), late: -2, run: async () => { if (!addLibraryClips()) { toast(t("mate.noClips"), "info"); return; } if (FIT319) await fit319(); } });   // (v319) first: the looks and moves asked before it need the clips
   const each = secondsIn(s);
   if (each != null && each > 0 && has(s, "each clip", "every clip", "each shot", "every shot", "كل مقطع", "كل لقطة", "كل فيديو", "المقاطع", "اللقطات", "each photo", "every photo", "each picture", "every picture", "each slide", "per photo", "كل صورة", "الصور", "كل شريحة"))

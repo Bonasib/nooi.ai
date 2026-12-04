@@ -17,8 +17,11 @@ function coverRect(im: HTMLImageElement, W: number, H: number) { const k = Math.
 const TINT: Record<string, string> = { mono: "grayscale(1) sepia(.25) hue-rotate(95deg) saturate(.55) contrast(1.08)", natural: "none", bw: "grayscale(1) contrast(1.12)" };
 
 /** hand-written words: the pen runs along the word (a soft front), as the text titles' "Written by hand" */
-function written(m: MCtx, s: string, X: number, Y: number, px: number, k: number, color: string) {
-  const x = m.ctx; if (k <= 0) return; x.save(); x.font = `400 ${px}px ${SCRIPT}`; const w = x.measureText(s).width, rtl = /[؀-ۿ]/.test(s);
+function written(m: MCtx, s: string, X0: number, Y: number, px0: number, k: number, color: string) {
+  const x = m.ctx; if (k <= 0) return; x.save(); x.font = `400 ${px0}px ${SCRIPT}`; let w = x.measureText(s).width, px = px0; const rtl = /[؀-ۿ]/.test(s);
+  // (v359) the word stays inside the frame: smaller when it is wider than 86 % of it, moved in from an edge
+  if (w > m.W * 0.86) { px = px0 * (m.W * 0.86) / w; x.font = `400 ${px}px ${SCRIPT}`; w = x.measureText(s).width; }
+  const X = Math.max(w / 2 + m.W * 0.05, Math.min(m.W - w / 2 - m.W * 0.05, X0));
   x.beginPath(); const cut = w * cl(k); if (rtl) x.rect(X + w / 2 - cut, Y - px, cut + 2, px * 2); else x.rect(X - w / 2 - 2, Y - px, cut + 2, px * 2); x.clip();
   x.fillStyle = color; x.textAlign = "center"; x.textBaseline = "middle"; x.direction = rtl ? "rtl" : "ltr"; x.fillText(s, X, Y); x.restore();
 }

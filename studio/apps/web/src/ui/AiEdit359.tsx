@@ -47,7 +47,7 @@ export function AiEditPanel() {
   useEffect(() => ui.subscribe(() => { const f = ui.get().ae359; if (f) { setKind((f.kind as Kind359) || "place"); setTxt(f.text || ""); ui.set({ ae359: null }); } }), []);
   useEffect(() => { if (ui.get().ae359) ui.set({ ae359: null }); }, []); const [part, setPart] = useState<"all" | "range">("all");
   const [rng, setRng] = useState<[number, number]>([0, 4]); const [show, setShow] = useState<"smooth" | "flash">("flash");
-  const [q, setQ] = useState<{ total: number; secs: number; ready?: boolean } | null>(null); const [why, setWhy] = useState(""); const [busy, setBusy] = useState<{ k: number; step: string } | null>(null);
+  const [q, setQ] = useState<{ total: number; secs: number; ready?: boolean } | null>(null); const [why, setWhy] = useState(""); const [busy, setBusy] = useState<{ k: number; step: string } | null>(null); const [fail, setFail] = useState("");
   const c = picked?.clip; const span = c ? c.dur * c.speed : 0;
   useEffect(() => { if (c) setRng([0, r1(Math.min(span, Math.max(4, Math.min(8, span))))]); }, [c?.id]);
   // source seconds the change covers (what the server cuts from the clip's own file)
@@ -64,7 +64,7 @@ export function AiEditPanel() {
   const k = KINDS359.find((x) => x.id === kind)!; const w = words359(kind, txt, ar); const orig = (c as Orig).orig359;
   const go = async () => {
     if (!w || !src) return; const clipId = c.id, a0 = picked.asset;
-    try { setBusy({ k: 0.03, step: t("ae.sending") }); const where2 = where || (await ensureOnServer(a0)); if (!where2) throw new Error(t("ai.failed"));
+    try { setFail(""); setBusy({ k: 0.03, step: t("ae.sending") }); const where2 = where || (await ensureOnServer(a0)); if (!where2) throw new Error(t("ai.failed"));
       const j = await api.startJob({ kind: "video", prompt: w, title: `${a0.name} · ${ar ? k.ar : k.en}`, meta: { edit135: { ...where2, ...src }, ae359: kind } });
       const r = await waitJob(j.id, (x) => setBusy({ k: 0.05 + 0.9 * (x.progress || 0.05), step: t("ae.making") }));
       if (r.status !== "done") throw Object.assign(new Error(r.error || t("ai.failed")), { errorAr: (r as unknown as { errorAr?: string }).errorAr });
@@ -74,7 +74,7 @@ export function AiEditPanel() {
         // "Light flash": cut where the change begins and put a light burst on the cut
         if (show === "flash" && src.from > c.in + 0.4) { const tl = m.start + (src.from - m.in) / m.speed; const b = C.split(p, m.id, tl); if (b) C.addTransition(p, m.id, "flareBurst", 0.5); } });
       setBusy(null); toast(t("ae.done"), "ok"); api.refresh(); playerRef.current?.seek(c.start + Math.max(0, (src.from - c.in) / c.speed - 0.5));
-    } catch (e) { setBusy(null); const er = e as { message?: string; errorAr?: string }; toast((ar && er.errorAr) || er.message || t("ai.failed"), "warn"); }
+    } catch (e) { setBusy(null); const er = e as { message?: string; errorAr?: string }; const msg = (ar && er.errorAr) || er.message || t("ai.failed"); toast(msg, "warn"); setFail(msg); }
   };
   const back = () => A.run("back to the original", (p) => { const f = C.findClip(p, c.id); if (!f || f.clip.type !== "media") return; const m = f.clip as Orig; if (m.orig359) { m.asset = m.orig359; delete m.orig359; } });
   return (<div className="ae359" data-testid="ae359">
@@ -92,9 +92,10 @@ export function AiEditPanel() {
     <div className="seg" role="radiogroup"><button type="button" role="radio" aria-checked={show === "flash"} className={show === "flash" ? "on" : ""} onClick={() => setShow("flash")} data-testid="ae-flash">{t("ae.flash")}</button>
       <button type="button" role="radio" aria-checked={show === "smooth"} className={show === "smooth" ? "on" : ""} onClick={() => setShow("smooth")} data-testid="ae-smooth">{t("ae.smooth")}</button></div>
     {why && <p className="hint warnline" data-testid="ae-why">{why}</p>}
+    {fail && !busy && <p className="hint warnline" data-testid="ae-fail">{fail}</p>}
     {busy ? <div className="ae359b" data-testid="ae-busy"><div className="bar"><i style={{ width: Math.round(busy.k * 100) + "%" }} /></div><small>{busy.step}</small></div>
       : <Btn primary icon="ai" disabled={!w || !q || q.ready === false} onClick={go} testid="ae-go">{q ? (q.total ? t("ae.goCost", { n: q.total }) : t("ae.goFree")) : t("ae.go")}</Btn>}
     {orig && <Btn icon="undo" onClick={back} testid="ae-back">{t("ae.back")}</Btn>}
-    <p className="hint">{t("ae.keeps")}</p>
+    <p className="hint">{t("ae.keeps")}</p><p className="hint">{t("ae.faces")}</p>
   </div>);
 }

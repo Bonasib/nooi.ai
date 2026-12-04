@@ -22,7 +22,7 @@ export function CodeMusic() {
       const r = await importFiles([file], null, (x) => A.addAssets([x])); const a = r.assets[0] ? editor.project.assets[r.assets[0].id] || r.assets[0] : null;
       // (v292) music is the video's bed: it starts at 0 (not at the playhead, which left silence before it) and ends with the
       // pictures, fading out — the playhead is used only when there are no pictures yet
-      const vis = Math.max(0, ...editor.project.tracks.filter((tr) => tr.kind === "video").flatMap((tr) => tr.clips).map((c) => c.start + c.dur));
+      const vis = Math.max(0, ...editor.project.tracks.filter((tr) => tr.kind !== "audio").flatMap((tr) => tr.clips).map((c) => c.start + c.dur));
       if (a) { A.addAsset(a, vis > 0 ? 0 : playerRef.current ? editor.playhead : 0); A.run("beats", (q) => { const at = q.tracks.flatMap((tr) => tr.clips).find((c) => c.type === "media" && c.asset === a.id); const off = at ? at.start : 0;
         if (at && at.type === "media" && vis > 0 && at.start + at.dur > vis + 0.05) { at.dur = Math.max(0.5, vis - at.start); at.fadeOut = Math.max(at.fadeOut || 0, Math.min(2, at.dur / 4)); }
         q.beats = s.beats.map((b) => Math.round((b + off) * 1000) / 1000).filter((b) => !(vis > 0) || b <= vis); }); }
