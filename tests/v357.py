@@ -97,7 +97,7 @@ try:
             pg.evaluate("()=>go('home')"); pg.wait_for_timeout(2200)
             r = pg.evaluate("""()=>{const v=document.querySelector('#main .view'),h=v.querySelector('.hfhero'),k=[...h.children].map(c=>c.classList[0]);const top=[...v.children].map(c=>c.classList[0]);
               const sp=v.querySelector('.split357');return{hero:k.slice(0,3),top:top.slice(0,5),cta:!!v.querySelector('.pb357 [data-act=hm357]'),hl:!!v.querySelector('.pb357 h1 .hl121'),
-              fc:v.querySelectorAll('.fc357 .bnc345').length,tiles:sp?sp.querySelectorAll('.ftg355 .ft355i').length:0,pr:!!(sp&&sp.querySelector('.pr357 h2')),cm:v.querySelectorAll('.cm357 .xpcard').length,
+              fc:v.querySelectorAll('.fc357 .bnc345').length,tiles:sp?sp.querySelectorAll('.ftg355 .ft355i').length:0,pr:!!(sp&&sp.querySelector('.pr357 .h357[role=heading]')),cm:v.querySelectorAll('.cm357 .xpcard').length,
               ls:!!v.querySelector('.ls357 [data-go=edit]')}}""")
             ok(r["hero"] == ["hero355", "bn345", "hfbox"] and r["top"][:4] == ["hfhero", "ls357", "ft355", "cm357"], pre + f"the reference's order: banner → feature cards → box → strip → split → community {r}")
             ok(r["cta"] and r["hl"] and r["fc"] >= 3 and r["tiles"] == 6 and r["pr"] and r["cm"] >= 5 and r["ls"], pre + f"banner CTA, highlighted word, feature cards, promo + 6 tools, community, editor strip {r}")
