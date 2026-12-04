@@ -97,7 +97,7 @@ async def browser_checks(p):
         await pg.wait_for_timeout(500); return ctx, pg
     COLLECT = r"""(v)=>{const vis=e=>{const r=e.getBoundingClientRect();if(r.width<2||r.height<2)return false;const cs=getComputedStyle(e);return cs.visibility!=='hidden'&&cs.display!=='none'&&+cs.opacity>0.05};
       const h1=[...document.querySelectorAll('#main h1')].filter(vis).map(h=>h.textContent.trim());
-      const big=[...document.querySelectorAll('#main svg')].filter(vis).map(s=>{const r=s.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height),(s.parentElement.className.baseVal??s.parentElement.className)+'']}).filter(x=>x[0]>44&&x[1]>44&&!/plane|bot|crew|nmark|logo|brand|hero|stage|thumb|tpl|art|world|face|empty|^sav$/i.test(x[2]));
+      const big=[...document.querySelectorAll('#main svg')].filter(vis).map(s=>{const r=s.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height),(s.parentElement.className.baseVal??s.parentElement.className)+'']}).filter(x=>x[0]>44&&x[1]>44&&!/plane|bot|crew|nmark|logo|brand|hero|stage|thumb|tpl|art|world|face|empty|352|^sav$/i.test(x[2]));
       const emoji=[...document.querySelectorAll('#side,#bottomnav,#main')].flatMap(r=>[...r.querySelectorAll('button,a,.tile,.chip,.nav')]).filter(vis).map(e=>e.textContent).filter(t=>/\p{Extended_Pictographic}/u.test(t)||/[\u{1F1E6}-\u{1F1FF}]/u.test(t)).slice(0,3);
       const txt=document.querySelector('#main').innerText;
       return {view:S.view,h1,name:name82(S.view),big,emoji,fake:/Encoding prompt|Denoising|ترميز الوصف/.test(txt)&&!/Enhance|التحسين/.test(name82(S.view)||''),admin:/Admin →|الإدارة ←/.test(txt),
@@ -142,8 +142,8 @@ async def browser_checks(p):
     # aperture, light and ready looks; a look fills the choices; the shot carries them; a double tap makes one video
     ctx, pg = await page("en", 1280)
     await pg.evaluate("()=>{go('cinema');renderAll();S.draft.variations=1}"); await pg.wait_for_timeout(400)
-    r = await pg.evaluate("()=>({view:S.view,secs:['c_cam','c_lens','c_focal','c_ap','c_light','look'].filter(k=>document.querySelector('.box93 [data-o93=\"'+k+'\"]')).length})")
-    ok(r["view"] == "video" and r["secs"] == 6, f"cinema: opens nooi Studio with the camera choices and ready looks in its box {r}")
+    r = await pg.evaluate("()=>({view:S.view,secs:['rig341','c_light','look'].filter(k=>document.querySelector('.box93 [data-o93=\"'+k+'\"]')).length+['c_cam','c_lens','c_focal','c_ap'].filter(k=>document.getElementById('sec93-'+k)).length})")
+    ok(r["view"] == "video" and r["secs"] == 7, f"cinema: opens nooi Studio with the camera choices and ready looks in its box {r}")
     await pg.click('[data-o93="look"]'); await pg.wait_for_timeout(150)
     await pg.click('[data-act="look93"][data-v="noir"]'); await pg.wait_for_timeout(200)
     r = await pg.evaluate("()=>({n:S.jobs.filter(j=>j.meta&&j.meta.cinema).length,c:{...S.draft.cine93},w:cineWords93()})")

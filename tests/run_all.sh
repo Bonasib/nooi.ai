@@ -336,3 +336,5 @@ echo "▶ v350: the whole-site audit (Arabic phone, 2 of 3)"; AUDIT_DEV=ar AUDIT
 echo "▶ v350: the whole-site audit (Arabic phone, 3 of 3)"; AUDIT_DEV=ar AUDIT_PART=3/3 python3 tests/v350_audit.py | tail -1
 echo "▶ v350: nooi Studio audit — every rail section, every tab, every button, the clip's settings, the top bar (English computer)"; AUDIT_DEV=en python3 tests/v350_studio.py | tail -1
 echo "▶ v350: nooi Studio audit (Arabic phone)"; AUDIT_DEV=ar python3 tests/v350_studio.py | tail -1
+echo "▶ v352: the page sent in parts (kept a year, an update changes one part) · the crew scene above the home box (the agents come out of the door and go to their places)"; python3 tests/v352.py
+echo "▶ v353: nooi Studio's box grouped — Camera (Setup wheels · Lens & body cards with pictures · Movement with pictures) and Film setup (Genre & tempo · Era dial with pictures); the owner's pictures on the styles"; python3 tests/v353.py

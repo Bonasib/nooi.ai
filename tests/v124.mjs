@@ -62,15 +62,18 @@ try {
   ok(lv.status === 200 && lv.d.jobs[ids[0]]?.status === "done" && lv.d.jobs.nosuchjob === null, "one request answers for several jobs; one it doesn't know is null");
   // 3) the page, compressed, with an ETag
   // (since v279 the page is sent minified: compare with what the server really sends)
-  const { minifyPage } = await import(url.pathToFileURL(ROOT + "/lib/static124.js").href);
-  const raw = minifyPage(fs.readFileSync(ROOT + "/public/index.html")).length; await wait(9000);   // (brotli at its best takes a few seconds once)
+  const { servePage } = await import(url.pathToFileURL(ROOT + "/lib/static124.js").href);
+  const raw = servePage(fs.readFileSync(ROOT + "/public/index.html")).length; await wait(9000);   // (brotli at its best takes a few seconds once)
   // (raw bytes: Node's fetch would unpack them by itself)
   const get = (p, h) => new Promise((ok2, no) => http.get({ host: "localhost", port: NPORT, path: p, headers: h }, (r) => { const c = []; r.on("data", (x) => c.push(x)); r.on("end", () => ok2({ status: r.statusCode, h: r.headers, body: Buffer.concat(c) })); }).on("error", no));
   const br = await get("/", { "accept-encoding": "br, gzip" }), brBody = br.body, gz = await get("/index.html", { "accept-encoding": "gzip" }), gzBody = gz.body;
   const et = br.h.etag, again = await get("/", { "accept-encoding": "br", "if-none-match": et });
   let same = false; try { same = zlib.brotliDecompressSync(brBody).length === raw && zlib.gunzipSync(gzBody).length === raw; } catch {}
-  ok(br.h["content-encoding"] === "br" && brBody.length < raw * 0.4 && gz.h["content-encoding"] === "gzip" && gzBody.length < raw * 0.5 && same,
-    `the page leaves compressed: ${Math.round(raw / 1024)} KB → brotli ${Math.round(brBody.length / 1024)} KB · gzip ${Math.round(gzBody.length / 1024)} KB, and opens to the same page`);
+  // (since v352 the page itself is small — its script goes in parts named by their content; check the biggest part too)
+  const pn = [...zlib.brotliDecompressSync(brBody).toString("utf8").matchAll(/<script src="(\/p\/[0-9a-f]{16}\.js)"/g)].map((m) => m[1]); let partOk = pn.length >= 10;
+  for (const n of pn.slice(0, 3)) { const r = await get(n, { "accept-encoding": "br, gzip" }); let un = 0; try { un = r.h["content-encoding"] === "br" ? zlib.brotliDecompressSync(r.body).length : r.h["content-encoding"] === "gzip" ? zlib.gunzipSync(r.body).length : r.body.length; } catch {} partOk = partOk && r.status === 200 && /immutable/.test(r.h["cache-control"] || "") && (un < 20000 || r.body.length < un * 0.45); }
+  ok(br.h["content-encoding"] === "br" && brBody.length < raw * 0.7 && gz.h["content-encoding"] === "gzip" && gzBody.length < raw * 0.8 && same && partOk,
+    `the page and its parts leave compressed: ${Math.round(raw / 1024)} KB → brotli ${Math.round(brBody.length / 1024)} KB · gzip ${Math.round(gzBody.length / 1024)} KB, and opens to the same page`);
   ok(!!et && again.status === 304 && again.body.length === 0, "a returning visitor: 304, nothing downloaded");
   // 4) Admin → Speed: the line and the engine's limit
   const sp = await api("/v1/admin/speed");

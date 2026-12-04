@@ -101,9 +101,9 @@ async def main():
             ok(r == {"a": "9:16", "open": False, "chip": "9:16"}, f"video: the format sheet sets the format and closes {r}")
             await pg.evaluate(GO, "cinema"); await pg.wait_for_timeout(200)
             for sec, v in (("c_lens", "anamorphic"), ("c_focal", "85"), ("c_ap", "1.4")):
-                await pg.click(f'[data-o93="{sec}"]'); await pg.wait_for_timeout(150); await pg.click(f'.box93 [data-set="draft.cine93.{sec[2:]}"][data-val="{v}"]'); await pg.wait_for_timeout(250)
-            r = await pg.evaluate("()=>({view:S.view,c:{...S.draft.cine93},chips:['c_lens','c_focal','c_ap'].map(k=>(document.querySelector('[data-o93='+k+'] .o93v')||{}).textContent),p:cineWords93()})")
-            ok(r["view"] == "video" and r["c"].get("lens") == "anamorphic" and str(r["c"].get("focal")) == "85" and str(r["c"].get("ap")) == "1.4" and r["chips"][0] == "Anamorphic" and "85" in r["chips"][1] and "1.4" in r["chips"][2], f"nooi Studio: the box sets lens, focal length and aperture, each chip shows its choice {r}")
+                await pg.evaluate("k=>open353(k)", sec); await pg.wait_for_timeout(250); await pg.click(f'#sec93-{sec} [data-set="draft.cine93.{sec[2:]}"][data-val="{v}"]'); await pg.wait_for_timeout(250)
+            r = await pg.evaluate("()=>({view:S.view,c:{...S.draft.cine93},chips:[(document.querySelector('[data-o93=rig341] .o93v')||{}).textContent],p:cineWords93()})")
+            ok(r["view"] == "video" and r["c"].get("lens") == "anamorphic" and str(r["c"].get("focal")) == "85" and str(r["c"].get("ap")) == "1.4" and "Anamorphic" in r["chips"][0] and "85" in r["chips"][0] and "1.4" in r["chips"][0], f"nooi Studio: the box sets lens, focal length and aperture, each chip shows its choice {r}")
             ok("anamorphic" in r["p"].lower() and "85mm" in r["p"] and "f/1.4" in r["p"], f"nooi Studio: the words the engine receives follow the lens choices {r['p']}")
             await pg.evaluate(GO, "image"); await pick("style", '[data-val="anime"]')
             ok(await pg.evaluate("()=>S.img.style") == "anime", "image: the style sheet sets the style")

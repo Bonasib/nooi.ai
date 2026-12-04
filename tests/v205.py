@@ -57,12 +57,12 @@ async def main():
             bt = await E("()=>{const b=document.querySelector('.hfbox .an205b');return{label:b.getAttribute('aria-label'),pal:!!b.querySelector('.an205p'),row:!!b.closest('.hf187row')}}")
             chk(f"{tag}: the box has the Animation style button in its row (a palette until a look is picked)", bt["pal"] and bt["row"] and ("Animation style" in bt["label"] or "الأنيميشن" in bt["label"]), bt)
             await pg.click(".hfbox .an205b"); await pg.wait_for_selector(".sh205 .an205t", timeout=5000)
-            sh = await E("""()=>{const t=[...document.querySelectorAll('.sh205 .an205t')];return{n:t.length,vals:t.map(x=>x.dataset.v),art:t.every(x=>x.querySelector('svg')&&x.querySelector('svg').childElementCount>1),
+            sh = await E("""()=>{const t=[...document.querySelectorAll('.sh205 .an205t')];return{n:t.length,vals:t.map(x=>x.dataset.v),art:t.every(x=>(x.querySelector('svg')&&x.querySelector('svg').childElementCount>1)||x.querySelector('img.st353')),
               named:t.every(x=>x.querySelector('b').textContent.trim().length>1&&x.querySelector('small').textContent.trim().length>3),first:t[0].getAttribute('aria-pressed'),wide:document.documentElement.scrollWidth<=innerWidth+1,
               cols:getComputedStyle(document.querySelector('.an205g')).gridTemplateColumns.split(' ').length}}""")
             chk(f"{tag}: the sheet shows 19 drawn tiles (From your words + 18 looks), each with a name and a line, three to a row", sh["n"] == 19 and sh["art"] and sh["named"] and sh["first"] == "true" and sh["cols"] == 3 and sh["wide"], sh)
             await pg.click('.sh205 .an205t[data-v="an205pixel"]'); await pg.wait_for_timeout(500)
-            st = await E("()=>({k:S.hf.an205,open:!!document.querySelector('.sh205'),on:document.querySelector('.hfbox .an205b').classList.contains('on'),art:!!document.querySelector('.hfbox .an205b svg rect[shape-rendering], .hfbox .an205b svg g[shape-rendering]')})")
+            st = await E("()=>({k:S.hf.an205,open:!!document.querySelector('.sh205'),on:document.querySelector('.hfbox .an205b').classList.contains('on'),art:!!document.querySelector('.hfbox .an205b svg rect[shape-rendering], .hfbox .an205b svg g[shape-rendering], .hfbox .an205b img.st353')})")
             chk(f"{tag}: a tap picks Pixel art, closes the sheet and the button shows its drawing", st["k"] == "an205pixel" and not st["open"] and st["on"] and st["art"], st)
             await E("()=>set187()"); await pg.wait_for_selector(".sh187 .r205", timeout=5000)
             r = await E("()=>document.querySelector('.sh187 .r205').innerText")
@@ -97,7 +97,7 @@ async def main():
         chk("agents: the plan request carries the picked look", "A city at night" in bp and "Neon line-art" in bp, bp)
         await pg.unroute("**/v1/agents/plan")
         # the Video and Images pages list the same looks, with the same drawings
-        pages = await E("""()=>({v:AN205.every(r=>VSTYLES.some(x=>x[0]===r[0])),i:AN205.every(r=>IMG_STYLES.some(x=>x[0]===r[0])),art:AN205.every(r=>typeof ART86.style[r[0]]==='function'&&/<svg/.test(ART86.style[r[0]]())),
+        pages = await E("""()=>({v:AN205.every(r=>VSTYLES.some(x=>x[0]===r[0])),i:AN205.every(r=>IMG_STYLES.some(x=>x[0]===r[0])),art:AN205.every(r=>typeof ART86.style[r[0]]==='function'&&/<svg|st353/.test(ART86.style[r[0]]())),
           desc:AN205.every(r=>PKV84.style[r[0]]&&PKV84.style[r[0]][2])})""")
         chk("Video and Images pages: the 18 looks are Style choices with drawings and lines", all(pages.values()), pages)
         await E("()=>{go('video');renderAll()}"); await pg.wait_for_timeout(800)

@@ -126,7 +126,7 @@ async def page_run(p, W, lang):
     for k, need in (("style", 8), ("move", 12)):
         await E("()=>{document.getElementById('modalRoot').innerHTML=''}")
         await E("(k)=>{const c=document.querySelector('#main .pk84c[data-pk84=\"'+k+'\"]');c&&c.click()}", k); await pg.wait_for_timeout(500)
-        n = await E("()=>document.querySelectorAll('#modalRoot .pk84s .pk86art svg').length")
+        n = await E("()=>document.querySelectorAll('#modalRoot .pk84s .pk86art svg, #modalRoot .pk84s .pk86art img.st353').length")
         ok(n >= need, f"{tag}: the {k} sheet shows a picture per choice ({n})")
     ok(await E("()=>document.querySelectorAll('#modalRoot .pk86art .mvw86').length>=10"), f"{tag}: camera moves are moving diagrams")
     await E("()=>{document.getElementById('modalRoot').innerHTML='';go('home')}"); await pg.wait_for_timeout(600)
