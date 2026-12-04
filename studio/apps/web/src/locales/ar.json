@@ -1702,8 +1702,16 @@
    "nested": "المجموعات المتداخلة تدخل كفراغ",
    "other": "بعض الأجزاء لم تنتقل"
   },
+  "clips_zero": "لا مقاطع",
   "clips_one": "مقطع واحد",
+  "clips_two": "مقطعان",
+  "clips_few": "{{n}} مقاطع",
+  "clips_many": "{{n}} مقطعًا",
+  "titles_zero": "لا عناوين",
   "titles_one": "عنوان واحد",
+  "titles_two": "عنوانان",
+  "titles_few": "{{n}} عناوين",
+  "titles_many": "{{n}} عنوانًا",
   "clips_other": "{{n}} مقطع",
   "titles_other": "{{n}} عنوان"
  },
