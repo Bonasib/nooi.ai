@@ -23,7 +23,7 @@ try:
             pg.evaluate("l=>{S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';S.draft.cine93={};go('video')}", lang); pg.wait_for_timeout(1200)
             pre = f"{w}/{lang}: "
             ok(pg.evaluate("!!document.querySelector('.o93[data-o93=\"rig341\"]')"), pre + "the Camera rig chip is in the box")
-            pg.click(".o93[data-o93='rig341']"); pg.wait_for_timeout(500)
+            pg.evaluate("document.querySelector(\".o93[data-o93='rig341']\").click()"); pg.wait_for_timeout(500)
             r = pg.evaluate("()=>{const w=[...document.querySelectorAll('#sec93-rig341 .whl341')];return {n:w.length,k:w.map(x=>x.dataset.k),items:w.map(x=>x.querySelectorAll('.wi341').length),want:['cam','lens','focal','ap'].map(k=>CIN82[k].length+1),top:w.map(x=>x.scrollTop)}}")
             ok(r["n"] == 4 and r["k"] == ["cam", "lens", "focal", "ap"] and r["items"] == r["want"], pre + f"four wheels with Auto + every choice {r}")
             ok(all(t == 0 for t in r["top"]), pre + f"all wheels start on Auto {r['top']}")

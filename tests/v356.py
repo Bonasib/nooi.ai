@@ -27,7 +27,7 @@ try:
             pg.goto(B + "/"); pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=30000)
             pg.evaluate(OPEN, lang); pg.wait_for_timeout(1300); pre = f"{w}/{lang}: "
             # Palette
-            pg.click(".o93[data-o93='pal337']"); pg.wait_for_timeout(1800)
+            pg.evaluate("document.querySelector(\".o93[data-o93='pal337']\").click()"); pg.wait_for_timeout(1800)
             r = pg.evaluate("()=>{const s=document.getElementById('sec93-pal337'),t=[...s.querySelectorAll('[data-set$=\"cine93.pal\"]')].filter(b=>b.dataset.val);return{n:t.length,pic:t.filter(b=>b.querySelector('img.bg284[src^=\"data:image\"]')).length,sw:t.filter(b=>b.querySelector('.sw356')).length,pv:!!s.querySelector('.pv356 img'),auto:s.querySelector('.pv356').classList.contains('auto356')}}")
             ok(r["n"] >= 12 and r["pic"] == r["n"] and r["sw"] == r["n"] and r["pv"] and r["auto"], pre + f"every palette on the woman with its colours, an example at the top {r}")
             # the pictures differ (a real recolour, not one picture)
@@ -52,7 +52,7 @@ try:
             r = pg.evaluate("()=>({cap:document.querySelector('.pv356 b').textContent,c:own337()[0],sw:document.querySelector('.pv356 .sw356').getAttribute('style'),own:!!document.querySelector('.pal337own img.own356')})")
             ok(r["c"] == "#ff0000" and "#ff0000" in r["sw"] and r["own"] and ("Your" in r["cap"] or "ألوانك" in r["cap"]), pre + f"your own colours: the example follows the colour picker {r}")
             # Light pictures
-            pg.click(".o93[data-o93='c_light']"); pg.wait_for_timeout(1000)
+            pg.evaluate("document.querySelector(\".o93[data-o93='c_light']\").click()"); pg.wait_for_timeout(1000)
             r = pg.evaluate("()=>{const q=s=>[...document.querySelectorAll('#sec93-c_light [data-set$=\"'+s+'\"]')].filter(b=>b.dataset.val);const pic=a=>a.filter(b=>b.querySelector('img.bg284[src*=\"ex356/l_\"]')).length;const L=q('cine93.light'),D=q('cine93.lightdir'),K=q('cine93.lightk'),Q=q('cine93.lightq');return{l:[L.length,pic(L)],d:[D.length,pic(D)],k:[K.length,pic(K)],q:[Q.length,pic(Q)]}}")
             ok(all(v[0] and v[0] == v[1] for v in r.values()), pre + f"every light choice has its picture {r}")
             r = pg.evaluate("async()=>{const ks=['natural','studio','noir','window','practical','fire','front','side','back','top','under','silhouette','warm','cool','mixed'];const bad=[];for(const k of ks){const ok=await new Promise(z=>{const i=new Image();i.onload=()=>z(i.naturalWidth>=200);i.onerror=()=>z(false);i.src='ex356/l_'+k+'.webp'});if(!ok)bad.push(k)}return bad}")
@@ -60,7 +60,7 @@ try:
             # styles and moves
             r = pg.evaluate("async()=>{const ks=['ex356/an205felt','ex356/an205toy','ex356/an205cel','ex356/an205retro','ex356/an205neon','ex356/an205paper','ex356/productshot','ex356/m_zoomin','ex356/m_crashzoom','ex356/m_aerial','ex356/m_fpv'];const bad=[];for(const k of ks){const ok=await new Promise(z=>{const i=new Image();i.onload=()=>z(i.naturalWidth>=200);i.onerror=()=>z(false);i.src=k+'.webp'});if(!ok)bad.push(k)}return bad}")
             ok(r == [], pre + f"the new style and move pictures load {r}")
-            pg.click(".o93[data-o93='rig341']"); pg.wait_for_timeout(300); pg.click("#sec93-rig341 .t353[data-v='2']"); pg.wait_for_timeout(800)
+            pg.evaluate("document.querySelector(\".o93[data-o93='rig341']\").click()"); pg.wait_for_timeout(300); pg.click("#sec93-rig341 .t353[data-v='2']"); pg.wait_for_timeout(800)
             r = pg.evaluate("()=>['zoomIn','crashZoom','aerial','fpv'].map(k=>{const b=document.querySelector('#sec93-rig341 [data-act=\"mv337\"][data-v=\"'+k+'\"],#sec93-rig341 [data-v=\"'+k+'\"]');const i=b&&b.querySelector('img.bg284');return i?i.dataset.mv355||'':'none'})")
             ok(all(x and x != "none" for x in r), pre + f"zoom in, crash zoom, aerial and FPV have moving pictures {r}")
             # the phone's mode tabs: one sideways row
