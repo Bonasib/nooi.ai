@@ -39,8 +39,8 @@ try:
             ok(pg.evaluate("cine93().focus") == "rackbg" and pg.evaluate("ST93().open") == "rig341", pre + "rack focus picked, the Camera chip stays open")
             # Light
             pg.click(".o93[data-o93='c_light']"); pg.wait_for_timeout(400)
-            r = pg.evaluate("()=>{const s=document.querySelector('#sec93-c_light');return{d:s.querySelectorAll('[data-set=\"draft.cine93.lightdir\"]').length,q:s.querySelectorAll('[data-set=\"draft.cine93.lightq\"]').length,k:s.querySelectorAll('[data-set=\"draft.cine93.lightk\"]').length,svg:s.querySelectorAll('.lx354 .gl svg').length}}")
-            ok(r["d"] == 7 and r["q"] == 3 and r["k"] == 5 and r["svg"] >= 15, pre + f"Light: where it comes from, soft or hard, colour — each drawn {r}")
+            r = pg.evaluate("()=>{const s=document.querySelector('#sec93-c_light');return{d:s.querySelectorAll('[data-set=\"draft.cine93.lightdir\"]').length,q:s.querySelectorAll('[data-set=\"draft.cine93.lightq\"]').length,k:s.querySelectorAll('[data-set=\"draft.cine93.lightk\"]').length,svg:s.querySelectorAll('.lx354 .gl svg,.lx354 img.bg284').length}}")
+            ok(r["d"] == 7 and r["q"] == 3 and r["k"] == 5 and r["svg"] >= 15, pre + f"Light: where it comes from, soft or hard, colour — each drawn or pictured (v356) {r}")
             pg.click("#sec93-c_light [data-set='draft.cine93.lightdir'][data-val='side']"); pg.wait_for_timeout(500)
             pg.click("#sec93-c_light [data-set='draft.cine93.lightk'][data-val='warm']"); pg.wait_for_timeout(600)
             v = pg.evaluate("document.querySelector('[data-o93=\"c_light\"] .o93v').textContent")
