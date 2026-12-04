@@ -338,3 +338,4 @@ echo "▶ v350: nooi Studio audit — every rail section, every tab, every butto
 echo "▶ v350: nooi Studio audit (Arabic phone)"; AUDIT_DEV=ar python3 tests/v350_studio.py | tail -1
 echo "▶ v352: the page sent in parts (kept a year, an update changes one part) · the crew scene above the home box (the agents come out of the door and go to their places)"; python3 tests/v352.py
 echo "▶ v353: nooi Studio's box grouped — Camera (Setup wheels · Lens & body cards with pictures · Movement with pictures) and Film setup (Genre & tempo · Era dial with pictures); the owner's pictures on the styles"; python3 tests/v353.py
+echo "▶ v354: the box's missing settings — light direction / quality / colour, focus, atmosphere, music mood; moves strength in Camera › Movement; the Camera move chip and Tempo (duplicates) gone"; python3 tests/v354.py
