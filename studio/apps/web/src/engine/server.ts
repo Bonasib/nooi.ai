@@ -1,7 +1,7 @@
 // Export on the nooi server (FFmpeg on the VPS): files only on this device go up first (resumable), titles are drawn here as
 // full-frame pictures (right shaping for every script) and the server lays everything out. Status comes back live.
 import { duration, type Project, type TextClip, type ExportSettings } from "@nooi/editor-core";
-import { frameSize, aspectOf } from "@nooi/editor-core";
+import { exportFrame } from "@nooi/editor-core";
 import { api, type RenderJob } from "../api";
 import { fileOf, serverPath } from "../media/library";
 import { textCanvas } from "./text";
@@ -17,7 +17,7 @@ async function pngOf(c: TextClip, W: number, H: number): Promise<string> {
 }
 
 export async function exportOnServer(p: Project, o: ExportSettings & { signal?: AbortSignal; onProgress?: (k: number, note: string) => void }): Promise<RenderJob> {
-  const { w, h } = frameSize(aspectOf(p.width, p.height), o.res);
+  const { w, h } = exportFrame(p, o);   // (v355) a cinema frame when chosen
   if (!duration(p)) throw new Error("empty");
   const used = new Set<string>(); for (const t of p.tracks) for (const c of t.clips) if (c.type === "media") { used.add(c.asset); if (c.lut) used.add(c.lut.asset); }
   const media: Record<string, string> = {}, todo: string[] = [];
@@ -41,7 +41,7 @@ export async function exportOnServer(p: Project, o: ExportSettings & { signal?: 
     motions[c.id] = await api.tus(blob, "motion-" + c.id + ext, (k) => part(0.8 + k * 0.2), o.signal);
   }
   o.onProgress?.(mcs.length ? 0.4 : 0.3, "queued");
-  const job = await api.startRender({ project: p, media, texts, motions, format: o.format, width: w, height: h, fps: o.fps, quality: o.quality });
+  const job = await api.startRender({ project: p, media, texts, motions, format: o.format, width: w, height: h, fps: o.fps, quality: o.quality, codec: o.codec || null });
   const stop = () => void api.cancelRender(job.id); o.signal?.addEventListener("abort", stop);
   try {
     const b0 = mcs.length ? 0.4 : 0.3;

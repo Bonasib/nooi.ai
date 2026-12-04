@@ -15,6 +15,7 @@ import { resolveSrc, sendFile } from "./files";
 import { tusServer } from "./uploads";
 
 const FORMATS = ["mp4", "webm", "mov", "gif", "mp3", "wav"] as const;
+const CODECS = ["prores422hq", "prores4444", "prores422lt", "dnxhrhq", "dnxhr444", "hevc", "hevc10"];   // (v355)
 type Fmt = (typeof FORMATS)[number];
 const pub = (r: RenderRow) => ({ id: r.id, status: r.status, progress: r.progress, format: r.format, width: r.width, height: r.height, fps: r.fps, seconds: r.seconds, url: r.url, error: r.error, createdAt: r.createdAt, finishedAt: r.finishedAt, expiresAt: r.expiresAt });
 const hdrs = (req: FastifyRequest) => { const h = { ...req.headers } as Record<string, string | string[] | undefined>; const q = req.query as { token?: string }; if (!h.authorization && q?.token) h.authorization = "Bearer " + q.token; return h; };
@@ -48,12 +49,14 @@ export async function buildApp(o: { store: Store; queue: RenderQueue; logger?: b
   // ---- renders
   app.post("/renders", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req, reply) => {
     const w = await who(req);
-    const b = (req.body || {}) as { project?: unknown; media?: Record<string, string>; texts?: Record<string, string>; motions?: Record<string, string>; format?: string; width?: number; height?: number; fps?: number; quality?: string; range?: [number, number] };
+    const b = (req.body || {}) as { project?: unknown; media?: Record<string, string>; texts?: Record<string, string>; motions?: Record<string, string>; format?: string; width?: number; height?: number; fps?: number; quality?: string; range?: [number, number]; codec?: string };
     const tier = w.staff ? "staff" : w.plan, limit = CFG.planLimit[tier] ?? 1;
     if ((await store.activeRenders(w.uid)) >= limit) return reply.code(429).send({ error: `Your plan renders ${limit} at a time — wait for the one running.`, code: "busy" });
     const format = (FORMATS as readonly string[]).includes(String(b.format)) ? (b.format as Fmt) : "mp4";
-    const width = Math.round(Number(b.width) || 0), height = Math.round(Number(b.height) || 0), fps = Math.round(Number(b.fps) || 30);
-    if (!(width >= 16 && width <= 3840 && height >= 16 && height <= 3840 && fps >= 1 && fps <= 60)) return reply.code(400).send({ error: "size or frame rate out of range" });
+    // (v355) cinema frames up to DCI 4K (4096) and the 1000/1001 rates (23.976, 29.97, 59.94); a cinema codec by name
+    const width = Math.round(Number(b.width) || 0), height = Math.round(Number(b.height) || 0), fpsX = Math.round((Number(b.fps) || 30) * 1000) / 1000, fps = Math.round(fpsX);
+    if (!(width >= 16 && width <= 4096 && height >= 16 && height <= 4096 && fpsX >= 1 && fpsX <= 60)) return reply.code(400).send({ error: "size or frame rate out of range" });
+    const codec = CODECS.includes(String(b.codec)) ? String(b.codec) : null;
     const project = migrate(b.project), secs = duration(project);
     if (secs <= 0) return reply.code(400).send({ error: "the timeline is empty" });
     if (secs > CFG.maxSeconds) return reply.code(400).send({ error: `Longer than ${CFG.maxSeconds} s — split it into parts.` });
@@ -83,7 +86,7 @@ export async function buildApp(o: { store: Store; queue: RenderQueue; logger?: b
     const quality = (["high", "medium", "low"].includes(String(b.quality)) ? b.quality : "high") as "high" | "medium" | "low";
     const priority = CFG.planPriority[tier] ?? 5, now = new Date();
     await store.addRender({ id, owner: w.uid, plan: tier, status: "queued", progress: 0, format, width, height, fps, seconds: secs, outputPath: null, url: null, error: null, priority, createdAt: now, startedAt: null, finishedAt: null, expiresAt: new Date(+now + CFG.keepDays * 864e5) });
-    await queue.add({ id, owner: w.uid, project, media, texts, luts, motions, format, width, height, fps, quality }, priority);
+    await queue.add({ id, owner: w.uid, project, media, texts, luts, motions, format: codec === "hevc" || codec === "hevc10" ? "mp4" : codec ? "mov" : format, width, height, fps, fpsX, codec, quality }, priority);
     return reply.code(202).send(pub((await store.getRender(id))!));
   });
   app.get("/renders", async (req) => { const w = await who(req); return { renders: (await store.listRenders({ owner: w.uid, limit: 30 })).map(pub) }; });

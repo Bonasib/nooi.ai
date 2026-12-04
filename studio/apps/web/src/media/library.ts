@@ -30,6 +30,7 @@ export function sitePath(src: string): string {
   return src;
 }
 export async function urlOf(a: Asset, preferProxy = true): Promise<string | null> {
+  if (!a.src && !(preferProxy && a.proxy)) return null;   // (v355) offline: brought in from another editor, its file not added yet
   const src = sitePath(preferProxy && a.proxy ? a.proxy : a.src);
   if (!src.startsWith("local:")) return at(src);
   if (urls.has(src)) return urls.get(src)!;
@@ -37,6 +38,7 @@ export async function urlOf(a: Asset, preferProxy = true): Promise<string | null
   const u = URL.createObjectURL(b); urls.set(src, u); return u;
 }
 export async function fileOf(a: Asset): Promise<Blob | null> {
+  if (!a.src) return null;
   if (a.src.startsWith("local:")) return (await getFile(a.src.slice(6))) || null;
   try { const r = await fetch(at(sitePath(a.src))); return r.ok ? await r.blob() : null; } catch { return null; }
 }
@@ -87,16 +89,37 @@ export async function decodeSound(b: Blob): Promise<AudioBuffer | null> {
 const mono = (ab: AudioBuffer) => { const d = new Float32Array(ab.length); for (let c = 0; c < ab.numberOfChannels; c++) { const ch = ab.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] += ch[i] / ab.numberOfChannels; } return d; };
 export const monoOf = mono;
 
-export interface ImportResult { assets: Asset[]; skipped: string[] }
-export async function importFiles(files: File[] | FileList, folder: string | null = null, onAsset?: (a: Asset) => void): Promise<ImportResult> {
-  const out: Asset[] = [], skipped: string[] = [];
+export interface ImportResult { assets: Asset[]; skipped: string[]; signIn?: string[] }
+// (v355) cinema and pro camera files a browser can't play: the nooi server turns them into a playable copy (the original stays there)
+export const PRO_EXT = /\.(mxf|r3d|braw|ari|arx|crm|dng|exr|dpx|cin|tiff?|cr2|cr3|crw|nef|nrw|arw|raf|orf|rw2|pef|srw|x3f|iiq|heic|heif|hif|psd|tga|avi|mts|m2ts|mpg|mpeg|vob|wmv|flv|3gp|dv|aif|aiff|aifc|caf|ac3|eac3|dts|wma|w64|rf64|bwf|ape)$/i;
+async function proAsset(f: File, folder: string | null, onStep?: (k: number, step: string) => void): Promise<Asset> {
+  const r = await api.ingest(f, onStep); const id = uid("a"); const meta = (r.meta || {}) as { video?: { codec?: string; bits?: number }; container?: string };
+  const a: Asset = { id, kind: r.kind, name: f.name.replace(/\.\w+$/, "").slice(0, 80), src: r.url, size: f.size, mime: r.kind === "image" ? "image/png" : r.kind === "audio" ? "audio/mpeg" : "video/mp4", folder, createdAt: Date.now(),
+    orig: { url: r.original || "", codec: [meta.video?.codec, meta.video?.bits ? meta.video.bits + "-bit" : "", meta.container].filter(Boolean).join(" · ").slice(0, 120), note: f.name } };
+  const u = at(r.url);
+  if (r.kind === "video") { const p = await probeVideo(u); Object.assign(a, { w: p.w, h: p.h, duration: p.duration, thumb: p.thumb }); const sp = await filmStrip(u, p.duration); if (sp) a.strip = sp; }
+  if (r.kind === "image") { const p = await probeImage(u); Object.assign(a, { w: p.w, h: p.h, thumb: p.thumb }); }
+  if (r.kind !== "image") { try { const b = await (await fetch(u)).blob(); const ab = await decodeSound(b); if (ab) { a.hasAudio = true; if (r.kind === "audio") a.duration = ab.duration; a.waveform = peaks(mono(ab), Math.min(2000, Math.max(100, Math.round(ab.duration * 25)))); } else a.hasAudio = r.kind === "audio"; } catch { a.hasAudio = r.kind === "audio"; } }
+  return a;
+}
+export async function importFiles(files: File[] | FileList, folder: string | null = null, onAsset?: (a: Asset) => void, onStep?: (name: string, k: number, step: string) => void): Promise<ImportResult> {
+  const out: Asset[] = [], skipped: string[] = [], signIn: string[] = [];
   for (const f of Array.from(files)) {
-    let kind = kindOf(f); if (!kind) { skipped.push(f.name); continue; }
+    let kind = kindOf(f);
+    if (!kind && !PRO_EXT.test(f.name)) { skipped.push(f.name); continue; }
+    if (!kind || PRO_EXT.test(f.name)) {
+      await api.init(); if (!api.online || !api.me.signedIn) { signIn.push(f.name); continue; }
+      try { const a = await proAsset(f, folder, (k, st) => onStep?.(f.name, k, st)); out.push(a); onAsset?.(a); } catch { skipped.push(f.name); }
+      continue;
+    }
     if (f.size > 4 * 1024 ** 3) { skipped.push(f.name); continue; }
     const id = uid("a"), key = "f_" + id; await putFile(key, f);
     const a: Asset = { id, kind, name: f.name.replace(/\.\w+$/, "").slice(0, 80), src: "local:" + key, size: f.size, mime: f.type, folder, createdAt: Date.now() };
     const u = (await urlOf(a))!;
     if (kind === "video") { const p = await probeVideo(u);
+      // (v355) a .mov / .mxf / .mkv with no picture the browser can read (ProRes, DNxHR, 10-bit) → the server's playable copy
+      if (!p.w && !p.h && /\.(mov|mkv|mp4|m4v)$/i.test(f.name) && f.size > 2e6 && api.online && api.me.signedIn) {
+        try { const pa = await proAsset(f, folder, (k, st) => onStep?.(f.name, k, st)); pa.id = id; out.push(pa); onAsset?.(pa); continue; } catch { /* treated as before below */ } }
       // (v305) a .webm / .mp4 with sound and no picture (a browser recording, a song saved as webm) is a sound, not a black video
       if (!p.w && !p.h) { kind = "audio"; a.kind = "audio"; }
       else { Object.assign(a, { w: p.w, h: p.h, duration: p.duration, thumb: p.thumb }); const sp = await filmStrip(u, p.duration); if (sp) a.strip = sp; } }
@@ -109,7 +132,7 @@ export async function importFiles(files: File[] | FileList, folder: string | nul
     if (kind === "font") { try { const ff = new FontFace(a.name, await f.arrayBuffer()); await ff.load(); document.fonts.add(ff); } catch { /* not a font */ } }
     out.push(a); onAsset?.(a);
   }
-  return { assets: out, skipped };
+  return { assets: out, skipped, signIn };
 }
 // send a device file to the account (the server's disk); returns the server address
 // the file's path on this site when it is already on the server (/media/… from nooi or an upload, or a render-service upload),
