@@ -43,7 +43,7 @@ export function Smooth120({ fps }: { fps: number }) {
       let src = serverPath(a.src); if (!src) { const up = await uploadAsset(a, (k) => setBusy((s) => ({ ...s, [a.id]: k * 0.25 }))); src = up ? serverPath(up) || up : null; if (up) { editor.run("uploaded", (d) => { if (d.assets[a.id]) d.assets[a.id].src = up; }); editor.past.pop(); } }
       if (!src) throw new Error(t("f357.signIn"));
       const j = await api.startJob({ kind: "finish", title: "120 fps · " + a.name, prompt: "", meta: { tool: "interp", fps: 120, sourceUrl: src, isVideo: true, f357: a.id } });
-      const done = await waitJob(j.id, (x) => setBusy((s) => ({ ...s, [a.id]: 0.25 + 0.75 * Math.min(0.95, (x.progress || 0) / 100) })));
+      const done = await waitJob(j.id, (x) => setBusy((s) => ({ ...s, [a.id]: !x.progress && (x.status === "rendering" || x.status === "queued") ? -1 : 0.25 + 0.75 * Math.min(0.95, (x.progress || 0) / 100) })));   // -1: being made on the server (no percent)
       const url = (done as unknown as { url?: string }).url || done.resultUrl;   // (the job's answer carries `url`)
       if (done.status !== "done" || !url) throw new Error(done.error || t("f357.fail"));
       editor.run("120 fps", (d) => { if (d.assets[a.id]) d.assets[a.id].smooth120 = serverPath(url) || url; }); autosave();
@@ -57,7 +57,7 @@ export function Smooth120({ fps }: { fps: number }) {
       <ul className="f357l">{vids.map((a) => { const r = rates[a.id], b = busy[a.id];
         return <li key={a.id} data-testid={"f357-" + a.id}><span className="n" dir="auto">{a.name}</span>
           <span className="r" dir="ltr">{r == null ? (r === null ? "?" : "…") : r + " fps"}</span>
-          <span className="s">{a.smooth120 ? <b className="ok">{t("f357.ready")}</b> : b != null ? <i className="bar"><i style={{ width: Math.round(b * 100) + "%" }} /></i> : r != null && r >= 100 ? <b className="ok">{t("f357.already")}</b> : <button type="button" className="linkbtn" onClick={() => void smooth(a)} data-testid={"f357-go-" + a.id}>{t("f357.one")}</button>}</span></li>; })}</ul>
+          <span className="s">{a.smooth120 ? <b className="ok">{t("f357.ready")}</b> : b != null ? (b < 0 ? <i className="bar ind" title={t("f357.making")}><i /></i> : <i className="bar"><i style={{ width: Math.round(b * 100) + "%" }} /></i>) : r != null && r >= 100 ? <b className="ok">{t("f357.already")}</b> : <button type="button" className="linkbtn" onClick={() => void smooth(a)} data-testid={"f357-go-" + a.id}>{t("f357.one")}</button>}</span></li>; })}</ul>
       {need.length > 0 && api.me.signedIn && <Btn icon="sparkle" onClick={() => void all()} disabled={Object.keys(busy).length > 0} testid="f357-all">{t("f357.all", { n: need.length })}{cost ? t("f357.cost", { n: cost * need.length }) : ""}</Btn>}
       {need.length > 0 && !api.me.signedIn && <p className="hint motionnote">{t("f357.signIn")}</p>}
       {need.length > 0 && <p className="hint">{t("f357.without")}</p>}
