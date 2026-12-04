@@ -39,7 +39,7 @@ Audio: Text to speech · Voice change · Translate; upload up to 3 voices/audio/
 
 | Control | nooi | Status |
 |---|---|---|
-| Camera / lens / focal length / aperture / light / moves | nooi Studio box (v93), picture sheets (v84/v86) | ✅ — **v341** Camera rig: camera · lens · focal length · aperture on four scroll wheels ; **v353** grouped like the reference: one Camera chip (Setup wheels · Lens & body cards with pictures · Movement with pictures) and Film setup (Genre & tempo · Era dial) — 14 chips instead of 20 |
+| Camera / lens / focal length / aperture / light / moves | nooi Studio box (v93), picture sheets (v84/v86) | ✅ — **v341** Camera rig: camera · lens · focal length · aperture on four scroll wheels ; **v353** grouped like the reference: one Camera chip (Setup wheels · Lens & body cards with pictures · Movement with pictures) and Film setup (Genre & tempo · Era dial) — 14 chips instead of 20 ; **v354** the missing settings: light direction · soft or hard · colour, focus (rack, shallow, split diopter), atmosphere, music mood, strength of the moves; the separate Camera move chip and Tempo (duplicates) removed |
 | Film setup: genre · era · tempo | **v337** Film setup chip: genre (12) · tempo (4); era dial since v254/v284 | ✅ |
 | Colour palettes (named, own palette) | **v337** Palette chip: 12 named palettes drawn as colours + your own three colours | ✅ |
 | Lighting presets with pictures + own preset | light chip; **v338** My looks: save the whole set-up (light included) under a name, one tap back | ✅ |

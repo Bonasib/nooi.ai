@@ -28,9 +28,9 @@ try:
             # film setup
             pg.click(".o93[data-o93='setup337']"); pg.wait_for_timeout(400)
             r = pg.evaluate("()=>({g:document.querySelectorAll('#sec93-setup337 [data-set=\"draft.cine93.genre\"]').length,t:document.querySelectorAll('#sec93-setup337 [data-set=\"draft.cine93.tempo\"]').length})")
-            ok(r["g"] == 13 and r["t"] == 5, pre + f"genre 12 + auto, tempo 4 + auto {r}")
+            ok(r["g"] == 13 and r["t"] == 0, pre + f"genre 12 + auto; no tempo (v354: same as Directing › Pace) {r}")
             pg.click("#sec93-setup337 [data-set='draft.cine93.genre'][data-val='noir']"); pg.wait_for_timeout(500)
-            pg.click("#sec93-setup337 [data-set='draft.cine93.tempo'][data-val='calm']"); pg.wait_for_timeout(500)
+            pg.evaluate("()=>{cine93();S.draft.cine93.tempo='calm';persist();renderView()}"); pg.wait_for_timeout(500)   # (v354: a tempo kept from before still goes in the words)
             r = pg.evaluate("()=>[cine93().genre,cine93().tempo,document.querySelector('.o93[data-o93=\"setup337\"]').textContent]")
             ok(r[0] == "noir" and r[1] == "calm" and ("Noir" in r[2] or "نوار" in r[2]), pre + f"genre + tempo picked, chip says it {r}")
             # palette

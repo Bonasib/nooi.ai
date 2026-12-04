@@ -29169,6 +29169,98 @@ img.st353{display:block;width:100%;height:100%;object-fit:cover}
 .an205a img.st353,.an205b img.st353,.an205m img.st353{border-radius:inherit}
 .pk86art img.st353{aspect-ratio:16/10}
 .mv337>.tile{position:relative}.n337.o353{position:absolute;top:6px;inset-inline-start:6px;z-index:2;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--lime);color:#0b0d08;font-size:12px}`;document.head.appendChild(st)})();
+/* ================= v354: THE BOX'S MISSING SETTINGS — light direction, quality & colour; focus; atmosphere; music; one place for camera moves
+   What the audit of nooi Studio's box found, and what this block does:
+   · duplicated: the separate "Camera move" chip (draft.camera, one move) and Camera › Movement (up to three moves in order) both set
+     the camera move → the separate chip is gone from the box; its Intensity and the old "Motion strength" (it sat in More) now live
+     in Camera › Movement; a move picked before with the old chip becomes the first move; the video no longer sends both.
+   · duplicated: Film setup › Tempo (calm … frantic) and Directing › Pace (slow & calm … fast & energetic) → Tempo is gone, Pace stays.
+   · missing: Light had only six looks → + where the light comes from, soft or hard, and its colour (warm … mixed), each drawn;
+     Lens & body had no focus → + Focus (deep, shallow, rack to the back / to the front, soft, split diopter);
+     Film setup had no weather or air → + Atmosphere (mist, fog, rain, snow, dust, haze, smoke, embers);
+     Sound had no music → + Music mood (with native audio on).
+   All of them are words in the prompt (cineWords93) and are kept in My looks. */
+Object.assign(CIN82,{
+ lightdir:[["front","From the front","من الأمام","even light from the front, open and clear",'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="7" fill="currentColor" fill-opacity=".35" stroke="none"/>'],
+  ["side","From the side","من الجانب","side light from one side, half of the face in shadow",'<circle cx="12" cy="12" r="7"/><path d="M12 5a7 7 0 0 0 0 14z" fill="currentColor" fill-opacity=".45" stroke="none"/><path d="M1.5 12h3"/>'],
+  ["back","Back & rim","خلفية وحافّة","backlight and a rim of light outlining the subject",'<circle cx="12" cy="12" r="7" fill="currentColor" fill-opacity=".12"/><path d="M6 7.5a7 7 0 0 1 12 0" stroke-width="3"/>'],
+  ["top","From above","من الأعلى","top light falling from above, shadows under the eyes",'<circle cx="12" cy="13" r="7"/><path d="M5 13a7 7 0 0 1 14 0z" fill="currentColor" fill-opacity=".45" stroke="none"/><path d="M12 1.5v3"/>'],
+  ["under","From below","من الأسفل","light from below, eerie and dramatic",'<circle cx="12" cy="11" r="7"/><path d="M5 11a7 7 0 0 0 14 0z" fill="currentColor" fill-opacity=".45" stroke="none"/><path d="M12 19.5v3"/>'],
+  ["silhouette","Silhouette","ظِلّية","the subject as a dark silhouette against a bright background",'<rect x="3" y="4" width="18" height="16" rx="2" fill="currentColor" fill-opacity=".18"/><circle cx="12" cy="10" r="3" fill="currentColor"/><path d="M6.5 20c1-4 3-5.5 5.5-5.5s4.5 1.5 5.5 5.5" fill="currentColor"/>']],
+ lightq:[["soft","Soft","ناعم","soft, diffused light with gentle shadow edges",'<circle cx="12" cy="12" r="7" fill="currentColor" fill-opacity=".15" stroke-opacity=".35"/><circle cx="12" cy="12" r="4.5" fill="currentColor" fill-opacity=".2" stroke="none"/>'],
+  ["hard","Hard","حادّ","hard, crisp light with sharp-edged shadows",'<circle cx="10" cy="12" r="6"/><path d="M14.5 7.5l6 0-4 9-6 0z" fill="currentColor" fill-opacity=".45" stroke="none"/>']],
+ lightk:[["warm","Warm","دافئ","a warm colour temperature, about 3200 K, amber tones",'<circle cx="12" cy="12" r="7" fill="#F5A742" stroke="none"/>'],
+  ["neutral","Neutral","محايد","neutral daylight white balance, about 5600 K",'<circle cx="12" cy="12" r="7" fill="#EDEDE6" stroke="currentColor" stroke-opacity=".4"/>'],
+  ["cool","Cool","بارد","a cool colour temperature, a blue cast",'<circle cx="12" cy="12" r="7" fill="#6FA8FF" stroke="none"/>'],
+  ["mixed","Mixed","مختلط","mixed colour temperatures: warm practical lamps against cool ambient light",'<path d="M12 5a7 7 0 0 0 0 14z" fill="#F5A742"/><path d="M12 5a7 7 0 0 1 0 14z" fill="#6FA8FF"/>']],
+ focus:[["deep","Deep focus","تركيز عميق","deep focus, sharp from the front to the back",'<path d="M3 18h18"/><path d="M6 18v-5M12 18V8M18 18v-8"/>'],
+  ["shallow","Shallow","عمق ضحل","shallow focus on the subject, the background melted into blur",'<path d="M3 18h18"/><path d="M12 18V8"/><circle cx="5.5" cy="12" r="2.5" fill="currentColor" fill-opacity=".25" stroke-opacity=".35"/><circle cx="18.5" cy="12" r="2.5" fill="currentColor" fill-opacity=".25" stroke-opacity=".35"/>'],
+  ["rackbg","Rack to the back","انتقال للخلف","a rack focus from the subject in front to the background",'<path d="M4 16h5M15 8h5"/><path d="M9 16l6-8M12.5 8H15v2.5"/>'],
+  ["rackfg","Rack to the front","انتقال للأمام","a rack focus from the background to the subject in front",'<path d="M4 16h5M15 8h5"/><path d="M15 8l-6 8M11.5 16H9v-2.5"/>'],
+  ["soft","Soft focus","تركيز حالم","a dreamy soft-focus glow around the highlights",'<circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8" stroke-opacity=".3"/><circle cx="12" cy="12" r="6" stroke-opacity=".5"/>'],
+  ["split","Split diopter","عدسة مزدوجة","a split-diopter shot: a near face and a far one both sharp",'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="7.5" cy="13" r="2.5"/><circle cx="16.5" cy="10" r="1.5"/>']],
+ atmo:[["mist","Mist","ضباب خفيف","a light morning mist in the air",'<path d="M3 9h12M6 13h15M3 17h11"/>'],
+  ["fog","Fog","ضباب كثيف","a thick fog, shapes fading into it",'<path d="M3 8h18M3 12h18M3 16h18" stroke-width="2.4" stroke-opacity=".55"/>'],
+  ["rain","Rain","مطر","falling rain, wet surfaces and reflections",'<path d="M7 4l-2 5M12 6l-2 5M17 4l-2 5M9 13l-2 5M15 13l-2 5"/>'],
+  ["snow","Snow","ثلج","falling snow",'<path d="M12 4v16M5 8l14 8M19 8L5 16"/>'],
+  ["dust","Dust","غبار","dust floating in the air, catching the light",'<circle cx="6" cy="8" r="1" fill="currentColor"/><circle cx="12" cy="6" r="1.4" fill="currentColor"/><circle cx="17" cy="10" r="1" fill="currentColor"/><circle cx="9" cy="14" r="1.2" fill="currentColor"/><circle cx="15" cy="17" r="1" fill="currentColor"/>'],
+  ["haze","Haze & light rays","ضبابية وأشعة","atmospheric haze with visible light rays",'<path d="M4 4l6 16M9 4l5 16M14 4l4 16" stroke-opacity=".6"/>'],
+  ["smoke","Smoke","دخان","drifting smoke",'<path d="M8 20c-3-3 3-5 0-8s3-5 1-8M15 20c-3-3 3-5 0-8s3-5 1-8"/>'],
+  ["embers","Embers","جمر متطاير","floating embers and sparks",'<path d="M7 18l1-3M12 14l1-4M17 17l1-3M9 8l1-3M15 7l1-2"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/>']]});
+const MUS354=[["score","Film score","موسيقى سينمائية","a cinematic orchestral score"],["epic","Epic","ملحمية","epic drums and brass"],["tension","Suspense","تشويق","tense suspense music"],
+  ["calm","Calm piano","بيانو هادئ","calm, soft piano"],["upbeat","Upbeat","حيوية","upbeat pop music"],["lofi","Lo-fi","لو-فاي","a relaxed lo-fi beat"],["oud","Oud & percussion","عود وإيقاع","Arabic oud with light percussion"],["none","No music","بلا موسيقى","no music, only the sound of the scene"]];
+const NEW354=["lightdir","lightq","lightk","focus","atmo"];
+if(typeof LK338!=="undefined"&&Array.isArray(LK338))NEW354.forEach(k=>{if(!LK338.includes(k))LK338.push(k)});
+const pick354=(k,v)=>(CIN82[k]||[]).find(x=>String(x[0])===String(v));
+const row354=(k,en,ar)=>'<span class="lbl l354">'+esc(L(en,ar))+"</span>"+cineSec93(k);
+// the words: light, focus, atmosphere, music and the strength of the moves
+cineWords93=(o=>function(){const base=o.apply(this,arguments),c=cine93(),w=[];
+  const lp=[];for(const k of["lightdir","lightq","lightk"]){const p=c[k]&&pick354(k,c[k]);if(p)lp.push(p[3])}if(lp.length)w.push("light: "+lp.join(", "));
+  for(const k of["focus","atmo"]){const p=c[k]&&pick354(k,c[k]);if(p)w.push(p[3])}
+  const ms=typeof mv337==="function"?mv337():[],I=S.draft&&S.draft.camI284;
+  if(ms.length&&!(ms.length===1&&ms[0]==="static")&&I!=null&&I!==""){if(+I<=35)w.push("the camera moves are gentle and subtle");else if(+I>=75)w.push("the camera moves are bold and pronounced")}
+  const mu=S.draft&&S.draft.audio&&S.draft.music354&&MUS354.find(x=>x[0]===S.draft.music354);if(mu)w.push("music: "+mu[3]);
+  if(!w.length)return base;const t=w.join("; ");return(base?base+" ":"")+t[0].toUpperCase()+t.slice(1)+"."})(cineWords93);
+// a move picked with the old chip becomes the first move; the video sends the moves once (not the old camera line as well)
+const mig354=()=>{const d=S.draft;if(!d)return;const ch=d.chosen155;if(!ch||!ch.camera)return;cine93();const c=C337();
+  if(!(Array.isArray(c.moves)&&c.moves.length)&&d.camera&&CAMS.some(x=>x[0]===d.camera))c.moves=[d.camera];delete ch.camera};
+addJob=(o=>function(j){try{if(j&&j.kind==="video"&&j.meta&&j.meta.cinema&&S.view==="video"){const m=Object.assign({},j.meta);delete m.camera;delete m.camI284;
+  if(Array.isArray(m.chosen155))m.chosen155=m.chosen155.filter(k=>k!=="camera");j.meta=m}}catch(_){}return o.apply(this,arguments)})(addJob);
+const MUSSEC354=()=>{const d=S.draft||{},on=!!d.audio;
+  return'<div class="mu354"><span class="lbl l354">'+esc(L("Music mood","مزاج الموسيقى"))+'</span><div class="chips">'+
+    '<button class="chip" data-set="draft.music354" data-val="" aria-pressed="'+!d.music354+'">'+esc(L("Auto","تلقائي"))+"</button>"+
+    MUS354.map(x=>'<button class="chip" data-set="draft.music354" data-val="'+x[0]+'" aria-pressed="'+(d.music354===x[0])+'">'+esc(L(x[1],x[2]))+"</button>").join("")+"</div>"+
+    (on?"":'<p class="small mute">'+esc(L("Heard when native audio is on — on engines that make sound.","تُسمع عند تشغيل الصوت الأصلي — مع المحركات التي تصنع الصوت."))+"</p>")+"</div>"};
+function box354(panel){if(!panel)return;
+  // 0 · Light: where it comes from, soft or hard, its colour; Lens & body: focus
+  const ls=panel.querySelector("#sec93-c_light");if(ls&&!ls.querySelector(".lx354")){ls.insertAdjacentHTML("afterbegin",'<span class="lbl l354" style="margin-top:0">'+esc(L("Look of the light","طابع الإضاءة"))+"</span>");
+    ls.insertAdjacentHTML("beforeend",'<div class="lx354">'+row354("lightdir","Where it comes from","من أين تأتي")+row354("lightq","Soft or hard","ناعمة أم حادّة")+row354("lightk","Colour","لونها")+"</div>");
+    const v=panel.querySelector('[data-o93="c_light"] .o93v'),c=cine93(),a=[];for(const x of["lightdir","lightk"]){const p=c[x]&&pick354(x,c[x]);if(p)a.push(L(p[1],p[2]))}
+    if(v&&a.length)v.textContent=(c.light?v.textContent+" · ":"")+a.join(" · ")}
+  const ap=panel.querySelector("#sec93-c_ap");if(ap&&!ap.querySelector(".fo354"))ap.insertAdjacentHTML("beforeend",'<div class="fo354">'+row354("focus","Focus","التركيز")+"</div>");
+  // 1 · the separate Camera move chip is the same thing as Camera › Movement → hidden in nooi Studio's box
+  if(S.view==="video")panel.querySelectorAll('.pk84c[data-key^="move|draft.camera"]').forEach(c=>{c.hidden=true;c.classList.add("gone354")});
+  // 2 · Movement gets the strength of the moves and the motion strength (it sat in More)
+  const mv=panel.querySelector('#sec93-rig341 .sub353[data-i="2"]');
+  if(mv&&!mv.querySelector(".in354")){const v=S.draft.camI284==null?60:+S.draft.camI284;
+    mv.insertAdjacentHTML("beforeend",'<div class="in354"><span class="lbl l354">'+esc(L("How strong","القوّة"))+"</span>"+slider("draft.camI284",L("Strength of the moves","قوّة الحركات"),v,0,100,5,"%")+'<p class="small mute">'+esc(L("From a gentle hint to a bold move.","من لمسة خفيفة إلى حركة جريئة."))+"</p></div>");
+    const ms=panel.querySelector('#sec93-more [data-bind="draft.motion"]'),lab=ms&&ms.closest("label.ctrl");if(lab)mv.querySelector(".in354").appendChild(lab);
+    const more=panel.querySelector('[data-o93="more"] .o93v');if(more)more.textContent=String(S.draft.neg||"").trim()?L("Avoid","تجنّب"):L("Cast & avoid","العناصر والتجنّب")}
+  // 3 · Film setup: Genre (Tempo was the same as Directing › Pace) + Atmosphere
+  const fs=panel.querySelector('#sec93-setup337 .sub353[data-i="0"]');
+  if(fs&&!fs.querySelector(".at354")){fs.innerHTML='<p class="small mute" style="margin:0 0 8px">'+esc(L("What kind of film this is, and the air it is shot in.","أي نوع من الأفلام هذا، والجو الذي يُصوَّر فيه."))+"</p>"+
+      '<span class="lbl">'+esc(L("Genre","النوع"))+"</span>"+cineSec93("genre")+'<div class="at354">'+row354("atmo","Atmosphere","الأجواء")+"</div>";
+    const t=panel.querySelector('#sec93-setup337 .t353[data-v="0"]');if(t)t.textContent=L("Genre & atmosphere","النوع والأجواء");
+    const v=panel.querySelector('[data-o93="setup337"] .o93v');if(v){const c=cine93(),a=[];for(const k of["genre","era","atmo"]){const p=c[k]&&pick354(k,c[k]);if(p)a.push(L(p[1],p[2]))}v.textContent=a.length?a.join(" · "):L("Auto","تلقائي")}}
+  // 4 · Sound: the music mood
+  const sd=panel.querySelector("#sec93-sound");if(sd&&!sd.querySelector(".mu354")){sd.insertAdjacentHTML("beforeend",MUSSEC354());
+    const v=panel.querySelector('[data-o93="sound"] .o93v'),mu=MUS354.find(x=>x[0]===S.draft.music354);if(v&&mu&&S.draft.audio)v.textContent+=" · "+L(mu[1],mu[2])}}
+box93=(o=>function(panel,spec){try{mig354()}catch(_){}const r=o.apply(this,arguments);try{box354(panel)}catch(e){console.warn("v354",e)}return r})(box93);
+(()=>{const st=document.createElement("style");st.id="v354";st.textContent=`
+.pk84c.gone354,#main .box93 .pk84c[data-key="move|draft.camera"]{display:none!important}
+.l354{display:block;margin-top:12px}
+.in354,.at354,.mu354{margin-top:6px}
+.mu354 .chips{flex-wrap:wrap}`;document.head.appendChild(st)})();
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){
