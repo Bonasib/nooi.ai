@@ -29107,7 +29107,7 @@ html[data-theme="light"] .st285.sc352,html.lt201 .st285.sc352{background:radial-
      frames, the far-future one) replace the drawings for Realistic / Photoreal, Cinematic, Vintage film, Cyberpunk, Portrait,
      Concept art; Watercolor, Pencil sketch, Oil painting, Pixel art and Low-poly are the same portrait made into that look here
      (scripts/style353.py, OpenCV). Looks with no honest picture yet (anime, 3D, clay…) keep their drawing. */
-const PIC353=new Set(["realistic","photo","cinematic","still","vintage","cyberpunk","portrait","concept","watercolor","an205sketch","an205oil","an205pixel","an205lowpoly"]);
+const PIC353=new Set(["realistic","photo","cinematic","still","vintage","cyberpunk","portrait","concept","watercolor","an205sketch","an205oil","an205pixel","an205lowpoly","anime","anim3d","anim2d","clay","comic","an205paint","an205chibi","render3d","illustration"]);   // (v355: one woman in every look — scripts/style355.py from the owner's board)
 const img353=k=>'<img class="st353" src="style353/'+k+'.webp" alt="" loading="lazy" decoding="async">';
 (()=>{if(typeof ART86==="object"&&ART86.style)PIC353.forEach(k=>{ART86.style[k]=()=>img353(k)})})();
 cat205=(o=>function(k){return k&&PIC353.has(k)?img353(k):o.apply(this,arguments)})(cat205);
@@ -29261,6 +29261,189 @@ box93=(o=>function(panel,spec){try{mig354()}catch(_){}const r=o.apply(this,argum
 .l354{display:block;margin-top:12px}
 .in354,.at354,.mu354{margin-top:6px}
 .mu354 .chips{flex-wrap:wrap}`;document.head.appendChild(st)})();
+/* ================= v355: THE BOX LAID OUT LIKE A FILM SET — one place for each choice (after Higgsfield's Cinema Studio cards)
+   The owner asked what the reference does with the overlaps found in v354. Its Cinema Studio box has five cards — References ·
+   Film setup (Genre · Era · Tempo) · Camera (Setup · Movement) · Colour palette · Lighting (schemes + build your own light: colour,
+   brightness, diffuse, direction) — and the length / shape / sound / count as small chips. So, in nooi Studio's box:
+   · Light keeps how the light falls (Natural, Soft studio, Window, Practical lamps, Firelight, Noir) + where from / soft or hard /
+     its colour. Golden hour, Blue hour and Neon night are colours → Palette (a saved one moves there; the ready looks too).
+   · Directing becomes "Framing" (shot size, camera angle, composition). Pace moves to Film setup › Pace (the reference's Tempo),
+     without "Slow motion" (slow motion comes from the words since v187). Directing style moves to Look, beside the ready looks.
+   · Length & frames → Length: the first / end frames live only in the top row (the same pictures were shown twice), and the
+     "seconds from first to end frame" slider was a second control for the same length.
+   · Camera › Movement: "Camera strength" (how big the camera moves are) and "Movement in the scene" (how much the people and things
+     move), each with its own line.
+   · More → "Cast & avoid", and a Cast button beside the @ character picker opens it. */
+const GONE355=new Set(["golden","blue","neon"]),PALOF355={golden:"golden",neon:"neon",blue:"cool"};
+CIN82.light.push(
+  ["window","Window light","ضوء النافذة","soft daylight falling through a window from one side, gentle falloff into shadow",'<rect x="4" y="3" width="10" height="14" rx="1"/><path d="M9 3v14M4 10h10"/><path d="M14 17l6 4" opacity=".5"/>'],
+  ["practical","Practical lamps","مصابيح في المشهد","lit by practical lamps visible in the frame, warm pools of light, natural darkness around them",'<path d="M8 3h8l2 7H6z"/><path d="M12 10v8M8 21h8"/>'],
+  ["fire","Firelight","ضوء النار","warm flickering firelight, dancing orange glow and deep shadows",'<path d="M12 21c-4 0-6-3-5-6 1-2 3-3 3-6 2 1 4 3 4 5 1-1 1-2 1-3 2 2 3 4 3 6 0 2-2 4-6 4z"/>']);
+CINLOOK82.forEach(l=>{const s=l[3];if(GONE355.has(s.light)){l.pal355=PALOF355[s.light];s.light=l[0]==="music"?"practical":"natural"}});
+function mig355(){const c=S.draft&&S.draft.cine93;if(!c)return;
+  if(GONE355.has(c.light)){if(!c.pal)c.pal=PALOF355[c.light];c.light=""}
+  if(c.pace==="slowmo")c.pace=""}
+// a ready look also sets its palette (Blockbuster → golden, Music video → neon)
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="look93"]');if(!a)return;const l=CINLOOK82.find(x=>x[0]===a.dataset.v);
+  setTimeout(()=>{const c=C337();if(!c)return;if(l&&l.pal355)c.pal=l.pal355;else if(!l&&Object.values(PALOF355).includes(c.pal))c.pal="";persist();renderView()},0)});
+const val355=(k)=>{const c=cine93(),x=c[k]&&cinPick82(k,c[k]);return x?L(x[1],x[2]):""};
+function box355(panel){if(!panel||!panel.querySelector(".o93"))return;const sec=k=>panel.querySelector('.sec93[data-sec93="'+k+'"]'),chip=k=>panel.querySelector('[data-o93="'+k+'"]');
+  // 1 · Light: no colours of the day in the light looks
+  const ls=panel.querySelector("#sec93-c_light>.tiles");if(ls)ls.querySelectorAll("[data-val],[data-v]").forEach(b=>{if(GONE355.has(b.dataset.val||b.dataset.v))b.remove()});
+  // 2 · Directing → Framing; Pace → Film setup; Directing style → Look
+  const dr=sec("dir254"),lk=sec("look");
+  if(dr&&!dr.dataset.v355){dr.dataset.v355="1";const lb=[...dr.querySelectorAll(":scope>.lbl")];
+    const grab=t=>{const s=lb.find(x=>x.textContent.trim()===t);if(!s)return null;const n=s.nextElementSibling;s.remove();return n};
+    const pace=grab(L("Pace","الإيقاع")),ds=grab(L("Directing style","أسلوب الإخراج"));if(pace)pace.remove();
+    const p=dr.querySelector(":scope>p");if(p)p.textContent=L("How the shot is framed. Leave any on Auto and the engine decides.","كيف تُؤطَّر اللقطة. اترك أياً منها على «تلقائي» ويقرّر المحرّك.");
+    const ct=chip("dir254");if(ct){const t=ct.querySelector(".o93t"),v=ct.querySelector(".o93v");if(t)t.textContent=L("Framing","التأطير");
+      if(v){const a=["shot","angle","comp"].map(val355).filter(Boolean);v.textContent=a.length?a.slice(0,2).join(" · ")+(a.length>2?" +"+(a.length-2):""):L("Auto","تلقائي")}}
+    if(ds&&lk&&!lk.querySelector(".ds355")){const w=document.createElement("div");w.className="ds355";w.innerHTML='<span class="lbl">'+esc(L("Directing style","أسلوب الإخراج"))+"</span>";w.appendChild(ds);
+      const ml=lk.querySelector(".ml338");lk.insertBefore(w,ml||null);
+      const v=chip("look")&&chip("look").querySelector(".o93v"),d=val355("dstyle");if(v&&d)v.textContent=(v.textContent===L("Auto","تلقائي")?"":v.textContent+" · ")+d}}
+  const fs=sec("setup337");
+  if(fs&&!fs.querySelector('.sub353[data-i="2"]')){const bar=fs.querySelector(".tb353");
+    if(bar){const sb=sub353(),cur=sb.setup337===2;
+      bar.insertAdjacentHTML("beforeend",'<button type="button" role="tab" class="t353" data-act="sub353" data-h="setup337" data-v="2" aria-selected="'+cur+'">'+esc(L("Pace","الإيقاع"))+"</button>");
+      const d=document.createElement("div");d.className="sub353 pc355";d.dataset.i="2";d.hidden=!cur;
+      d.innerHTML='<p class="small mute" style="margin:0 0 8px">'+esc(L("How fast the film moves. Slow motion comes from your words (\"in slow motion\").","سرعة إيقاع الفيلم. الحركة البطيئة تأتي من كلماتك («بحركة بطيئة»)."))+"</p>"+cineSec93("pace");
+      d.querySelectorAll('[data-val="slowmo"],[data-v="slowmo"]').forEach(b=>b.remove());fs.appendChild(d);
+      if(cur){fs.querySelectorAll(":scope>.sub353").forEach(x=>x.hidden=x!==d);bar.querySelectorAll(".t353").forEach(t=>t.setAttribute("aria-selected",String(t===bar.lastElementChild)))}
+      const v=chip("setup337")&&chip("setup337").querySelector(".o93v"),pc=val355("pace");if(v&&pc)v.textContent=(v.textContent===L("Auto","تلقائي")?"":v.textContent+" · ")+pc}}
+  // 3 · Length: the frames are in the top row only
+  const ln=sec("length");if(ln&&!ln.dataset.v355){ln.dataset.v355="1";const k=ln.querySelector(".kfbox");
+    if(k){k.querySelectorAll(":scope>.kfrow,:scope>label.ctrl,:scope>.small.dim").forEach(x=>x.remove())}
+    const l0=ln.querySelector(":scope>.lbl");if(l0)l0.remove();
+    const t=chip("length")&&chip("length").querySelector(".o93t");if(t)t.textContent=L("Length","المدة");
+    const v=chip("length")&&chip("length").querySelector(".o93v");if(v)v.textContent=v.textContent.replace(/\s*·.*$/,"")}
+  // 4 · the two strength sliders say what each one does
+  const ins=panel.querySelector(".in354");if(ins&&!ins.dataset.v355){ins.dataset.v355="1";const hd=ins.querySelector(".l354");if(hd)hd.textContent=L("Strength","القوّة");
+    const set=(bind,name,line)=>{const i=ins.querySelector('[data-bind="'+bind+'"]'),lab=i&&i.closest("label.ctrl");if(!lab)return;const s=lab.querySelector("span");if(s)s.textContent=name;
+      lab.insertAdjacentHTML("afterend",'<p class="small mute s355">'+esc(line)+"</p>")};
+    ins.querySelectorAll(":scope>p.small.mute").forEach(p=>p.remove());
+    set("draft.camI284",L("Camera strength","قوّة الكاميرا"),L("How big the camera's moves are — a gentle hint or a bold sweep.","حجم حركات الكاميرا — لمسة خفيفة أو حركة جريئة."));
+    set("draft.motion",L("Movement in the scene","الحركة داخل المشهد"),L("How much the people and things in the shot move.","كم يتحرّك الناس والأشياء داخل اللقطة."))}
+  // 5 · More → Cast & avoid, and a Cast button beside the @ character picker
+  const mc=chip("more");if(mc){const t=mc.querySelector(".o93t");if(t)t.textContent=L("Cast & avoid","الشخصيات والتجنّب");
+    const v=mc.querySelector(".o93v");if(v)v.textContent=String(S.draft.neg||"").trim()?L("Avoid set","تجنّب محدد"):L("Optional","اختياري")}
+}
+// the top row is drawn after the box, so the Cast button goes in after the page is drawn
+function cast355(){if(S.view!=="video")return;const ch=document.querySelector("#main .rf130 label.char98");if(!ch||!document.querySelector('#main [data-o93="more"]')||ch.parentElement.querySelector(".cast355"))return;
+  ch.insertAdjacentHTML("beforebegin",'<button type="button" class="t136 add cast355" data-act="cast355" title="'+esc(L("Cast & elements","الشخصيات والعناصر"))+'">'+ic("crew")+"<small>"+esc(L("Cast","الشخصيات"))+"</small></button>")}
+// the four film-set choices sit beside the references as cards, like the reference's box (Film setup · Camera · Palette · Light)
+const CARDS355=["setup337","rig341","pal337","c_light"];
+function cards355(){if(S.view!=="video")return;const rf=document.querySelector("#main .box93 .rf130");if(!rf)return;const box=rf.closest(".box93");
+  let row=rf.querySelector(".cards355");const cs=CARDS355.map(k=>box.querySelector('.opt93>[data-o93="'+k+'"],.cards355>[data-o93="'+k+'"]')).filter(Boolean);if(!cs.length)return;
+  if(!row){row=document.createElement("div");row.className="cards355";const at=rf.querySelector("label.char98");rf.insertBefore(row,at||null)}
+  cs.forEach(c=>{c.classList.add("cd355");if(c.parentElement!==row)row.appendChild(c)})}
+renderView=(o=>function(){const r=o.apply(this,arguments);try{cast355();cards355()}catch(e){console.warn("v355",e)}return r})(renderView);
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-act="cast355"]');if(!b)return;e.preventDefault();ST93().open="more";persist();renderView();
+  requestAnimationFrame(()=>{const s=document.querySelector('#main .sec93[data-sec93="more"] .cast');if(s)s.scrollIntoView({block:"nearest"})})});
+box93=(o=>function(panel,spec){try{mig355()}catch(_){}const r=o.apply(this,arguments);try{box355(panel)}catch(e){console.warn("v355",e)}return r})(box93);
+(()=>{const st=document.createElement("style");st.id="v355";st.textContent=`
+#main .box93 .lx354>.lbl,#main .box93 .lx354 .lbl,#main .box93 .at354 .lbl,#main .box93 .fo354 .lbl,#main .box93 .ds355>.lbl{display:block;margin-top:14px}
+#main .box93 .lx354{margin-top:4px}
+#main .box93 .s355{margin:-2px 0 10px}
+#main .box93 .cards355{display:flex;gap:8px;flex:none;margin-inline-start:4px}
+#main .box93 .o93.cd355{flex:none;width:150px;height:54px;padding:6px 8px;border-radius:12px;display:grid;grid-template-columns:40px 1fr;grid-template-rows:auto auto;column-gap:8px;align-content:center;text-align:start;background:var(--panel2);border:1px solid var(--line2)}
+#main .box93 .o93.cd355 .o93i{grid-row:1/3;width:40px;height:40px;border-radius:8px;overflow:hidden;display:grid;place-items:center;background:var(--panel)}
+#main .box93 .o93.cd355 .o93i svg{width:20px;height:20px}#main .box93 .o93.cd355 .o93i img{width:100%;height:100%;object-fit:cover}
+#main .box93 .o93.cd355 .o93t{font-size:11px;color:var(--mute);line-height:1.2;align-self:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#main .box93 .o93.cd355 .o93v{font-size:13px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:start}
+#main .box93 .o93.cd355[aria-expanded=true]{border-color:var(--lime)}
+@media (max-width:767px){#main .box93 .o93.cd355{width:128px}}
+`;document.head.appendChild(st)})();
+
+// ---- moving examples: every camera-move picture moves the way its move does (CSS only, nothing downloaded twice), and a
+// tile can be fed from one shared "atlas" — ONE video (or picture) cut into a grid, so all examples cost one making.
+// ATLAS355[field] = {src, cols, rows, keys:[...in reading order]}: the tile draws its own cell from the shared video on a canvas
+// (one decode for the whole sheet). Empty until the owner's grid video is made (docs/HIGGSFIELD_PARITY.md has the prompts).
+const ATLAS355={};
+const MV355={dollyin:"in",dollyout:"out",dollyzoom:"vert",pan:"pan",truck:"pan",tracking:"pan",tilt:"tilt",crane:"crane",orbit:"orbit",spin:"spin",whip:"whip",handheld:"hand",shake:"shake",float:"float",lowpush:"rise",ramp:"ramp",bullet:"bullet",static:"still"};
+function move355(){document.querySelectorAll("img.bg284[src*='cine284/m_']:not([data-mv355])").forEach(i=>{const k=(i.getAttribute("src").match(/m_([a-z]+)\./)||[])[1];i.dataset.mv355=MV355[k]||"in"})}
+// Higgsfield-style names ON the picture: the style tiles get their name in big capitals over the photo
+function lab355(){document.querySelectorAll(".pk84o:not([data-l355])").forEach(o=>{const im=o.querySelector(".pk84oi img.st353,.pk86art img.st353");const b=o.querySelector(":scope>b");if(!im||!b)return;o.dataset.l355="1";
+    const w=im.parentElement;w.classList.add("ov355");w.insertAdjacentHTML("beforeend",'<i class="lb355" aria-hidden="true">'+esc(b.textContent)+"</i>");o.classList.add("hb355")})}
+const AT355={v:{},raf:0};
+function atlas355(){for(const [f,a] of Object.entries(ATLAS355)){if(!a||!a.src)continue;
+  document.querySelectorAll(".c284.ph284:not([data-at355])").forEach(b=>{if(F284(b)!==f)return;const v=b.dataset.val!=null?b.dataset.val:b.dataset.v,i=a.keys.indexOf(v);if(i<0)return;b.dataset.at355=f+":"+i;
+    const s=b.querySelector(".ph284i");if(s)s.insertAdjacentHTML("afterbegin",'<canvas class="at355" width="240" height="'+Math.round(240*(a.h||9)/(a.w||16))+'"></canvas>')});
+  if(!AT355.v[f]&&document.querySelector('[data-at355^="'+f+':"]')){const el=document.createElement(/\.(mp4|webm)$/i.test(a.src)?"video":"img");el.src=a.src;if(el.tagName==="VIDEO"){el.muted=true;el.loop=true;el.playsInline=true;el.autoplay=true;el.play().catch(()=>{})}AT355.v[f]=el}}
+  if(!AT355.raf&&Object.keys(AT355.v).length)AT355.raf=requestAnimationFrame(atDraw355)}
+function atDraw355(){AT355.raf=0;let any=false;for(const [f,el] of Object.entries(AT355.v)){const a=ATLAS355[f],W=el.videoWidth||el.naturalWidth,H=el.videoHeight||el.naturalHeight;if(!W)continue;const cw=W/a.cols,chh=H/a.rows;
+    document.querySelectorAll('[data-at355^="'+f+':"] canvas.at355').forEach(c=>{if(!c.isConnected||!c.offsetWidth)return;any=true;const i=+c.closest("[data-at355]").dataset.at355.split(":")[1];
+      c.getContext("2d").drawImage(el,(i%a.cols)*cw,Math.floor(i/a.cols)*chh,cw,chh,0,0,c.width,c.height)})}
+  if(any||document.querySelector("canvas.at355"))AT355.raf=requestAnimationFrame(atDraw355)}
+new MutationObserver(()=>{if(AT355.q)return;AT355.q=requestAnimationFrame(()=>{AT355.q=0;try{move355();lab355();atlas355()}catch(_){}})}).observe(document.documentElement,{childList:true,subtree:true});
+(()=>{if(!document.querySelector('link[href*="family=Anton"]')){const l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Anton&display=swap";document.head.appendChild(l)}
+  const st=document.createElement("style");st.id="v355m";st.textContent=`
+.ph284i{overflow:hidden}.ph284i canvas.at355{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+img.bg284[data-mv355]{will-change:transform;animation:mv355-in 4s ease-in-out infinite alternate}
+img.bg284[data-mv355=out]{animation-name:mv355-out}img.bg284[data-mv355=vert]{animation:mv355-vert 4s ease-in-out infinite alternate}
+img.bg284[data-mv355=pan]{animation:mv355-pan 5s ease-in-out infinite alternate}img.bg284[data-mv355=tilt]{animation:mv355-tilt 5s ease-in-out infinite alternate}
+img.bg284[data-mv355=crane]{animation:mv355-crane 5s ease-in-out infinite alternate}img.bg284[data-mv355=orbit]{animation:mv355-orbit 6s ease-in-out infinite alternate}
+img.bg284[data-mv355=spin]{animation:mv355-spin 9s linear infinite}img.bg284[data-mv355=whip]{animation:mv355-whip 2.6s cubic-bezier(.7,0,.3,1) infinite}
+img.bg284[data-mv355=hand]{animation:mv355-hand 2.2s ease-in-out infinite}img.bg284[data-mv355=shake]{animation:mv355-shake .5s steps(2) infinite}
+img.bg284[data-mv355=float]{animation:mv355-float 6s ease-in-out infinite alternate}img.bg284[data-mv355=rise]{animation:mv355-rise 5s ease-in-out infinite alternate}
+img.bg284[data-mv355=ramp]{animation:mv355-ramp 3s cubic-bezier(.9,0,.1,1) infinite}img.bg284[data-mv355=bullet]{animation:mv355-bullet 6s ease-in-out infinite alternate}
+img.bg284[data-mv355=still]{animation:mv355-still 6s ease-in-out infinite alternate}
+@keyframes mv355-in{from{transform:scale(1.02)}to{transform:scale(1.18)}}@keyframes mv355-out{from{transform:scale(1.18)}to{transform:scale(1.02)}}
+@keyframes mv355-vert{from{transform:scale(1.2);filter:none}to{transform:scale(1.02) perspective(400px) translateZ(20px)}}
+@keyframes mv355-pan{from{transform:scale(1.15) translateX(-6%)}to{transform:scale(1.15) translateX(6%)}}
+@keyframes mv355-tilt{from{transform:scale(1.15) translateY(6%)}to{transform:scale(1.15) translateY(-6%)}}
+@keyframes mv355-crane{from{transform:scale(1.2) translateY(7%)}to{transform:scale(1.08) translateY(-5%)}}
+@keyframes mv355-orbit{from{transform:scale(1.2) translateX(-6%) rotate(-2deg)}to{transform:scale(1.2) translateX(6%) rotate(2deg)}}
+@keyframes mv355-spin{from{transform:scale(1.45) rotate(0)}to{transform:scale(1.45) rotate(360deg)}}
+@keyframes mv355-whip{0%,40%{transform:scale(1.15) translateX(-7%);filter:blur(0)}50%{filter:blur(6px)}60%,100%{transform:scale(1.15) translateX(7%);filter:blur(0)}}
+@keyframes mv355-hand{0%{transform:scale(1.12) translate(0,0) rotate(0)}33%{transform:scale(1.12) translate(-1.2%,.8%) rotate(-.6deg)}66%{transform:scale(1.12) translate(1%,-.6%) rotate(.5deg)}100%{transform:scale(1.12) translate(0,0) rotate(0)}}
+@keyframes mv355-shake{0%{transform:scale(1.1) translate(-1%,.6%)}100%{transform:scale(1.1) translate(1%,-.6%)}}
+@keyframes mv355-float{from{transform:scale(1.12) translate(-2%,2%) rotate(-1deg)}to{transform:scale(1.12) translate(2%,-2%) rotate(1deg)}}
+@keyframes mv355-rise{from{transform:scale(1.05) translateY(6%)}to{transform:scale(1.18) translateY(-3%)}}
+@keyframes mv355-ramp{0%{transform:scale(1.02)}70%{transform:scale(1.06)}100%{transform:scale(1.2)}}
+@keyframes mv355-bullet{from{transform:scale(1.15) translateX(-5%)}to{transform:scale(1.15) translateX(5%)}}
+@keyframes mv355-still{from{transform:scale(1.04)}to{transform:scale(1.05)}}
+.ov355{position:relative!important}
+.lb355{position:absolute;inset:auto 0 0 0;padding:16px 10px 7px;font:400 clamp(15px,2.2vw,22px)/1 "Anton","Arial Narrow",var(--sans),sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.6);background:linear-gradient(180deg,transparent,rgba(0,0,0,.7));pointer-events:none;font-style:normal;text-align:start}
+html[dir=rtl] .lb355{font-family:var(--sans);font-weight:800;letter-spacing:0}
+.pk84o[aria-pressed=true] .lb355{color:var(--lime)}
+.pk84o.hb355>b{display:none}
+.pk84o .pk84oi img.st353{transition:transform .5s ease}.pk84o:hover .pk84oi img.st353{transform:scale(1.06)}
+@media (prefers-reduced-motion:reduce){img.bg284[data-mv355]{animation:none!important}}`;document.head.appendChild(st)})();
+// ---- the start screen in the reference's order: a framed hero (big condensed capitals, a lime glow over a perspective grid,
+// the agents' set inside it), the prompt box, the big banner cards with their names in capitals, then the newest features as
+// a grid of tiles with NEW / TOP badges.
+function home355(){if(S.view!=="home")return;const h=document.querySelector("#main .hfhero");if(!h||h.dataset.h355)return;h.dataset.h355="1";
+  const mk=h.querySelector(":scope>img.hfmark204");if(mk)mk.remove();
+  const t=h.querySelector(":scope>h1"),st=h.querySelector(":scope>.st285");
+  if(t){const f=document.createElement("div");f.className="hero355";h.insertBefore(f,t);f.appendChild(t);
+    t.insertAdjacentHTML("afterend",'<p class="sub355">'+esc(L("Nine AI agents plan every shot, pick the best engine and keep your people, places and look the same.","تسعة وكلاء ذكاء يخطّطون كل لقطة، ويختارون أفضل محرّك، ويحافظون على شخصياتك وأماكنك وأسلوبك."))+"</p>");
+    if(st)f.appendChild(st)}
+  const bn=document.querySelector("#main .bn345");if(bn&&!document.querySelector("#main .ft355")&&typeof DROPS336!=="undefined"){
+    const tl=v=>(typeof TOOLS82!=="undefined"&&TOOLS82.find(x=>x[1]===v))||null;
+    const it=DROPS336.filter(d=>tl(d[0])).slice(0,6).map(d=>{const t=tl(d[0]),bd=d[1]<=14?L("NEW","جديد"):L("TOP","الأفضل");
+      return'<button type="button" class="ft355i" data-go="'+esc(d[0])+'"><span class="ft355c">'+ic(t[2])+'</span><i class="ft355b'+(d[1]<=14?"":" top")+'">'+esc(bd)+"</i><b>"+esc(L(d[2],d[3]))+"</b><small>"+esc(L(d[4],d[5]))+"</small></button>"}).join("");
+    if(it)bn.insertAdjacentHTML("afterend",'<section class="ft355" aria-label="'+esc(L("Latest features","أحدث المزايا"))+'"><div class="spread sec"><h2>'+esc(L("Latest features","أحدث المزايا"))+'</h2></div><div class="ftg355">'+it+"</div></section>")}}
+renderView=(o=>function(){const r=o.apply(this,arguments);try{home355()}catch(e){console.warn("v355 home",e)}return r})(renderView);
+(()=>{const st=document.createElement("style");st.id="v355h";st.textContent=`
+#main .hfhero .hero355{position:relative;width:100%;border-radius:24px;padding:34px 18px 14px;margin:2px 0 18px;overflow:hidden;isolation:isolate;
+ background:radial-gradient(120% 70% at 50% 120%,rgba(217,244,59,.55),rgba(217,244,59,.12) 45%,transparent 70%),#0c0d0a;border:1px solid rgba(217,244,59,.35);box-shadow:inset 0 0 60px rgba(217,244,59,.12)}
+#main .hfhero .hero355::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.35;background:
+ linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px) 0 0/100% 38px,linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px) 0 0/48px 100%;
+ transform:perspective(500px) rotateX(55deg) scale(2.2);transform-origin:50% 100%;-webkit-mask:linear-gradient(transparent,#000 70%);mask:linear-gradient(transparent,#000 70%)}
+#main .hfhero .hero355>h1{font:400 clamp(34px,6vw,72px)/.95 "Anton","Arial Narrow",var(--sans),sans-serif!important;text-transform:uppercase;letter-spacing:.005em;color:#fff;max-width:none!important;margin:0 auto;text-align:center}
+html[dir=rtl] #main .hfhero .hero355>h1{font-family:var(--sans)!important;font-weight:800!important;line-height:1.15!important}
+#main .hfhero .hero355>h1 .hl121{color:var(--lime);-webkit-text-fill-color:var(--lime);background:none}
+#main .hfhero .hero355 .sub355{max-width:640px;margin:12px auto 6px;text-align:center;color:#c9ccc0;font-size:15px;line-height:1.5}
+#main .hfhero .hero355 .st285{margin-top:10px;background:transparent}
+html:not(.dark) #main .hfhero .hero355{background:radial-gradient(120% 70% at 50% 120%,rgba(201,236,42,.6),rgba(201,236,42,.15) 45%,transparent 70%),#101208}
+.bnc345>b{font:400 18px/1.05 "Anton","Arial Narrow",var(--sans),sans-serif;text-transform:uppercase;letter-spacing:.01em;margin-top:10px}
+html[dir=rtl] .bnc345>b{font-family:var(--sans);font-weight:800;font-size:16px}
+.ft355{margin:22px 0 6px}.ftg355{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ft355i{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:start;padding:16px;min-height:118px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);color:var(--text);font:inherit;cursor:pointer;transition:border-color .2s,transform .2s}
+.ft355i:hover{border-color:var(--lime);transform:translateY(-1px)}.ft355c svg{width:20px;height:20px}.ft355i b{font-size:14px;margin-top:6px}.ft355i small{color:var(--mute);font-size:12.5px;line-height:1.4}
+.ft355b{position:absolute;top:12px;inset-inline-end:12px;font:800 10.5px/1 var(--sans);font-style:italic;padding:4px 7px;border-radius:6px;background:var(--lime);color:#111;letter-spacing:.02em}
+.ft355b.top{background:#2f80ff;color:#fff}
+@media (max-width:900px){.ftg355{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:520px){#main .hfhero .hero355{padding:24px 10px 8px;border-radius:18px}.ftg355{grid-template-columns:1fr}}`;document.head.appendChild(st)})();
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){

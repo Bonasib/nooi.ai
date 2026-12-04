@@ -59,7 +59,7 @@ try:
             ok(r["n"] >= 9 and r["real"] and r["loaded"], pre + f"the Style sheet shows the owner's pictures {r}")
             pg.evaluate("()=>{document.getElementById('modalRoot').innerHTML='';go('home')}"); pg.wait_for_timeout(1300)
             pg.evaluate("()=>an205Sheet()"); pg.wait_for_timeout(800)
-            ok(pg.evaluate("document.querySelectorAll('.sh205 img.st353').length") == 5, pre + "the home box's animation looks: watercolor, sketch, oil, pixel, low-poly as pictures")
+            ok(pg.evaluate("document.querySelectorAll('.sh205 img.st353').length") >= 10, pre + "the home box's animation looks are pictures (v355: one woman in every look)")
             ok(not errs, pre + f"no page errors {errs}")
             pg.close()
         b.close()

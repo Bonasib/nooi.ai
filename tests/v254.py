@@ -33,9 +33,11 @@ async def run(p, lang, phone=False):
     await E("()=>{const c=document.querySelector('#main [data-o93=\"dir254\"]');c.scrollIntoView({block:'nearest',inline:'center'})}")
     await pg.click('#main [data-o93="dir254"]', force=True); await pg.wait_for_timeout(250)
     sec = await E("()=>{const s=document.getElementById('sec93-dir254');if(!s||s.hidden)return null;return{lbl:[...s.querySelectorAll('.lbl')].map(x=>x.textContent),tiles:s.querySelectorAll('.tile').length,first:s.querySelector('.tile .lb').textContent,svg:[...s.querySelectorAll('.tile .gl svg')].length}}")
-    chk(f"{tag}: Directing opens shot size, angle, pace, composition and style tiles (each with its drawing, Auto first)", sec and len(sec["lbl"]) == 5 and sec["tiles"] >= 35 and sec["svg"] == sec["tiles"] and sec["first"] in ("Auto", "تلقائي"), sec)
-    for k, v in (("angle", "low"), ("shot", "close"), ("dstyle", "epic")):
+    chk(f"{tag}: Framing opens shot size, angle and composition tiles (v355: pace → Film setup, style → Look; each with its drawing, Auto first)", sec and len(sec["lbl"]) == 3 and sec["tiles"] >= 20 and sec["svg"] == sec["tiles"] and sec["first"] in ("Auto", "تلقائي"), sec)
+    for k, v in (("angle", "low"), ("shot", "close")):
         await pg.click(f'#sec93-dir254 [data-set="draft.cine93.{k}"][data-val="{v}"]', force=True); await pg.wait_for_timeout(250)
+    await E("()=>open353('look')"); await pg.wait_for_timeout(400)   # v355: the directing styles live in Look
+    await pg.click('#sec93-look [data-set="draft.cine93.dstyle"][data-val="epic"]', force=True); await pg.wait_for_timeout(250)
     await E("()=>open353('era254')"); await pg.wait_for_timeout(400)   # v353: Era lives in Film setup's second tab
     await pg.click('#sec93-era254 [data-set="draft.cine93.era"][data-val="heritage"]', force=True); await pg.wait_for_timeout(300)
     st = await E("()=>({c:S.draft.cine93,words:cineWords93(),dir:document.querySelector('#main [data-o93=\"dir254\"] .o93v').textContent,era:document.querySelector('#main [data-o93=\"setup337\"] .o93v').textContent,page:document.documentElement.scrollWidth-innerWidth})")
