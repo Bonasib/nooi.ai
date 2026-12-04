@@ -25,6 +25,7 @@ const VEO = new Set(["veo3", "veo3_fast", "veo3_lite"]);
 const VEO_RATIOS = new Set(["16:9", "9:16"]);
 const IMAGE_KINDS = new Set(["image", "look", "sheet"]);
 const MUSIC_KINDS = new Set(["music", "sfx"]);
+const SFX_NAMES357 = ["elevenlabs/sound-effect-v3", "elevenlabs/sound-effect-v2", "elevenlabs/sound-effects-v3", "elevenlabs/text-to-sound-v3"], SFX357 = { ok: "" };
 
 const rawPrompt = (p) => [p.prompt, p.character && `Main character: ${p.character.description}`, ...(p.meta?.refs || []).map((r) => `${r.type}: ${r.description}`), p.camera && `Camera: ${p.camera}`].filter(Boolean).join("\n");
 const fullPrompt = (p) => castNames161(rawPrompt(p), p.meta?.cast161);   // (v161: the characters' #cast tags are names again for every engine but Kling 4.0)
@@ -305,10 +306,21 @@ export const kie = (model) => {
         p = { ...p, prompt: "", inputs: { ...(p.inputs || {}), lsA: await lipVoice({ ...p, prompt: words165(p) }, call, await planFor165(p)) } };
       }
       const suno = mo.startsWith("suno:");
-      const apiModel = suno ? "ai-music-api/generate" : mo;
+      let apiModel = suno ? "ai-music-api/generate" : mo;
+      if (/^elevenlabs\/sound-effect/.test(apiModel) && SFX357.ok) apiModel = SFX357.ok;   // (v357) the sound-effect name the engine took last
       const input = { ...kieInput(apiModel, p), ...(suno ? { model: mo.slice(5) || "V5" } : {}), ...extraInputs(c, mo) };
       let d; try { d = await call("/api/v1/jobs/createTask", { method: "POST", body: JSON.stringify(drop({ model: apiModel, callBackUrl: p.callbackUrl, input })) }); }
-      catch (e) {   // v96: a voice whose tone / speed settings the engine refuses → the same voice without them
+      catch (e) {
+        // (v357) the engine renamed its ElevenLabs sound-effect model (v3 replaced v2 in Nov 2026): "the model name you specified is
+        // not supported" → the other names, the one that works kept for the next job; none → a plain message (nothing charged)
+        if (/^elevenlabs\/sound-effect/.test(apiModel) && e.status === 422 && /model name|not supported/i.test(e.message)) {
+          for (const alt of SFX_NAMES357.filter((x) => x !== apiModel)) {
+            try { d = await call("/api/v1/jobs/createTask", { method: "POST", body: JSON.stringify(drop({ model: alt, callBackUrl: p.callbackUrl, input })) }); SFX357.ok = alt; break; }
+            catch (e2) { if (!(e2.status === 422 && /model name|not supported/i.test(e2.message))) throw e2; }
+          }
+          if (d) return { remoteId: "m:" + d.taskId, sent: sentView(input) };
+          throw Object.assign(new Error(e.message), { status: e.status, noFallback: true, userMsg: "AI sound effects aren't available on the engine right now — nothing was charged. nooi's own sound effects (Audio → Sound effects) are free.", userMsgAr: "المؤثرات الصوتية بالذكاء غير متاحة الآن على المحرك — لم يُخصم شيء. مؤثرات nooi الخاصة (الصوت ← المؤثرات الصوتية) مجانية." });
+        }   // v96: a voice whose tone / speed settings the engine refuses → the same voice without them
         // v105: a resolution the engine refuses (e.g. "2K") → the same request at the engine's own default
         const res = input.resolution != null && [400, 422].includes(e.status) && /resolution/i.test(e.message);
         if (!res && !(/^elevenlabs\/text-to-speech/.test(apiModel) && (input.stability != null || input.speed != null) && [400, 422].includes(e.status))) throw e;
@@ -440,7 +452,7 @@ export function kieAuto(cap, body = {}) {
   if (!configured("kie")) return null;
   const c = cfg("kie"), kind = body.kind || cap, inp = body.inputs || {}, isVid = (u) => /\.(mp4|mov|webm|mkv|m4v)(\?|$)/i.test(String(u || ""));
   if (cap === "tts") return kind === "voice" ? "elevenlabs/text-to-speech-multilingual-v2" : null;      // cloning / conversion need their own provider
-  if (cap === "music" || MUSIC_KINDS.has(kind)) return kind === "sfx" ? "elevenlabs/sound-effect-v2" : c.musicModel || "suno:V5";
+  if (cap === "music" || MUSIC_KINDS.has(kind)) return kind === "sfx" ? SFX357.ok || "elevenlabs/sound-effect-v3" : c.musicModel || "suno:V5";
   if (cap === "matting") return isVid(inp.bgFg) ? null : "recraft/remove-background";
   if (cap === "isolate") return "elevenlabs/audio-isolation";                                           // v144: the voice of an editor clip, alone
   if (cap === "enhance") { const tool = body.meta?.tool || "upscale"; return tool !== "upscale" ? null : isVid(inp.fin) || body.meta?.isVideo ? "topaz/video-upscale" : "topaz/image-upscale"; }

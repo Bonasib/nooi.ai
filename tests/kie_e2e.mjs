@@ -44,7 +44,7 @@ try {
     ["video · WAN 3.0", { kind: "video", model: "wan30", prompt: "a city", dur: 5, aspect: "16:9" }, "wan/3-0-video"],
     ["music · Suno", { kind: "music", prompt: "calm piano", dur: 30 }, "ai-music-api/generate"],
     ["voice · ElevenLabs", { kind: "voice", prompt: "Welcome to nooi", meta: { gender: "female" } }, "elevenlabs/text-to-speech-multilingual-v2"],
-    ["sound effect · ElevenLabs", { kind: "sfx", prompt: "a door creaks" }, "elevenlabs/sound-effect-v2"],
+    ["sound effect · ElevenLabs", { kind: "sfx", prompt: "a door creaks" }, "elevenlabs/sound-effect-v3"],
     ["background removal · Recraft", { kind: "bg", prompt: "cut out", inputs: { bgFg: ref } }, "recraft/remove-background"],
     ["upscale · Topaz", { kind: "finish", prompt: "upscale", meta: { tool: "upscale", opt: { scale: "2x" } }, inputs: { fin: ref } }, "topaz/image-upscale"],
     ["lip-sync · Kling avatar", { kind: "lipsync", prompt: "", inputs: { lsV: ref, lsA: `http://localhost:${KPORT}/out.mp3` } }, "kling/ai-avatar-standard"],

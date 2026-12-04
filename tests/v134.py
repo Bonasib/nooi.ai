@@ -174,7 +174,7 @@ def server_side():
     w0 = wallet(); n0 = len(stats()["reqs"]); l0 = len(stats()["llmImages"])
     s = api("/v1/jobs", {"kind": "video", "prompt": "", "meta": {"sound134": {"job": base["id"], "scope": "all", "want": {"voice": True, "sfx": True, "amb": True, "music": True}, "lang": "ar", "who": "auto"}}})
     r = waitjob(s.get("id", "x"), 240); rq = sent(n0); w1 = wallet()
-    tts = [x for x in rq if str(model(x)).startswith("elevenlabs/text-to-speech")]; sfx = [x for x in rq if model(x) == "elevenlabs/sound-effect-v2"]; mus = [x for x in rq if model(x) == "ai-music-api/generate"]; lip = [x for x in rq if model(x) == "volcengine/video-to-video-lip-sync"]
+    tts = [x for x in rq if str(model(x)).startswith("elevenlabs/text-to-speech")]; sfx = [x for x in rq if str(model(x)).startswith("elevenlabs/sound-effect")]; mus = [x for x in rq if model(x) == "ai-music-api/generate"]; lip = [x for x in rq if model(x) == "volcengine/video-to-video-lip-sync"]
     f = mfile(r["url"]) if r.get("url") else None; pl = (r.get("snd134") or {}).get("plan") or {}
     out["all"] = {"status": r.get("status"), "error": r.get("error"), "stages": r.get("_stages"), "tts": [inp(x).get("text", "")[:40] for x in tts], "langs": [inp(x).get("language_code") for x in tts], "sfx": [inp(x).get("text", "")[:50] for x in sfx], "music": len(mus), "lips": len(lip),
                   "images": stats()["llmImages"][l0:], "file": info(f) if f else None, "plan": {k: pl.get(k) for k in ("by", "voices", "ambience", "music", "lips")}, "lines": [(x.get("who"), x.get("s"), x.get("voice")) for x in (pl.get("lines") or [])], "cost": [s.get("cost"), r.get("cost"), w0, w1]}
@@ -190,7 +190,7 @@ def server_side():
     s = api("/v1/jobs", {"kind": "video", "prompt": "a door slams", "meta": {"sound134": {"job": base["id"], "scope": "moment", "at": 3, "want": {"voice": False, "sfx": True}}}})
     r = waitjob(s.get("id", "x"), 120); rq = sent(n0); f = mfile(r["url"]) if r.get("url") else None
     out["moment"] = {"status": r.get("status"), "error": r.get("error"), "models": [model(x) for x in rq], "vol": [vol(f, 1.0, 2.8), vol(f, 3.05, 3.9)] if f else None}
-    chk("one moment: a single sound at 3 s, nothing else", r.get("status") == "done" and out["moment"]["models"] == ["elevenlabs/sound-effect-v2"] and out["moment"]["vol"] and out["moment"]["vol"][1] > out["moment"]["vol"][0] + 3, out["moment"])
+    chk("one moment: a single sound at 3 s, nothing else", r.get("status") == "done" and len(out["moment"]["models"]) == 1 and out["moment"]["models"][0].startswith("elevenlabs/sound-effect") and out["moment"]["vol"] and out["moment"]["vol"][1] > out["moment"]["vol"][0] + 3, out["moment"])
     # one shot (2–6 s), a narrator only (no lips); a sound engine that fails is left out and not charged
     n0 = len(stats()["reqs"])
     s = api("/v1/jobs", {"kind": "video", "prompt": "", "meta": {"sound134": {"job": base["id"], "scope": "shot", "from": 2, "to": 8, "who": "narrator", "say": "FAILSFX", "want": {"voice": True, "sfx": True, "amb": False}}}})

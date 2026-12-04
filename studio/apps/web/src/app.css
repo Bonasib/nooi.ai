@@ -323,6 +323,12 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .mcard > span { flex: 1; min-width: 0; } .mcard.done { border-color: color-mix(in srgb, var(--teal) 50%, transparent); }
 .hint.small { font-size: 11px; color: var(--dim); }
 .app.full.mated .workspace { margin-inline-end: 340px; }
+/* (v357) a window under 1600 px with the agents open: the agents take the clip settings' place (they come back when the agents
+   close) — before, the preview was squeezed to a sliver between the panels */
+@media (max-width: 1599px) and (orientation: landscape) {
+  .app.full.mated .workspace:not(.compact) { grid-template-columns: 64px minmax(200px, 260px) minmax(0, 1fr) 0; }
+  .app.full.mated .workspace:not(.compact) > .inspector { display: none; }
+  .app.full.mated .workspace:not(.compact) > .timeline { grid-column: 2 / 4; } }
 /* the voice-over: 3-2-1, then a recording pill */
 .countdown { position: fixed; inset: 0; z-index: 70; display: grid; place-content: center; justify-items: center; gap: 10px; background: rgba(0, 0, 0, 0.55); color: #fff; }
 .countdown b { font: 700 120px/1 var(--mono); text-shadow: 0 6px 30px rgba(0, 0, 0, 0.5); }
@@ -939,3 +945,8 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .as357 { display: grid; gap: 8px; margin-bottom: 8px; }
 .as357 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .as357 .hint { margin: 0; display: flex; gap: 6px; align-items: flex-start; }
+
+/* (v357) a 120 fps copy being made on the server (no percent): a bar that runs */
+.f357 .bar.ind { overflow: hidden; position: relative; } .f357 .bar.ind > i { position: absolute; width: 35% !important; animation: f357ind 1.4s ease-in-out infinite; }
+@keyframes f357ind { 0% { left: -35%; } 100% { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .f357 .bar.ind > i { animation: none; left: 0; width: 100% !important; opacity: .5; } }

@@ -36,6 +36,28 @@ export const SFX: { id: string; en: string; ar: string; sec: number; make: Make 
     const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 28; lg.gain.value = 180; lfo.connect(lg).connect(o.frequency); const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 3000; o.connect(f).connect(g); o.start(0); o.stop(1.2); lfo.start(0); lfo.stop(1.2);
     const n = noise(c, 1.2), hf = c.createBiquadFilter(); hf.type = "highpass"; hf.frequency.value = 3000; const gn = env(c, [[0, 0.0001], [0.1, 0.15], [1.2, 0.0001]], "exp"); n.connect(hf).connect(gn).connect(out); n.start(); } },
   { id: "applause", en: "Applause", ar: "تصفيق", sec: 2.5, make: (c, out) => { for (let i = 0; i < 160; i++) { const t = Math.random() * 2.3, n = noise(c, 0.03), f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1200 + Math.random() * 2500; f.Q.value = 1.5; const v = 0.25 * Math.sin(Math.PI * Math.min(1, t / 2.4)); const g = env(c, [[t, v + 0.02], [t + 0.025, 0.001]], "exp"); n.connect(f).connect(g).connect(out); n.start(t); } } },
+  // (v357) a crowd murmuring: 16 voices, each a buzzing voice (a saw at its own pitch, a little jitter) through two vowel filters that
+  // change every syllable, spoken in bursts with breaths between, spread left to right, softened as if heard across a street
+  { id: "crowd", en: "Crowd murmur", ar: "همهمة حشد", sec: 6, make: (c, out) => {
+    const room = c.createBiquadFilter(); room.type = "lowpass"; room.frequency.value = 3200; const lvl = c.createGain(); lvl.gain.value = 1.5; room.connect(lvl).connect(out);
+    const F: [number, number][] = [[730, 1090], [570, 840], [300, 2290], [440, 1020], [520, 1190], [490, 1350], [400, 2000], [660, 1700]];
+    for (let v = 0; v < 16; v++) {
+      const f0 = (v % 2 ? 110 : 200) * (0.85 + Math.random() * 0.35), o = c.createOscillator(); o.type = "sawtooth"; o.frequency.value = f0;
+      const pan = c.createStereoPanner(); pan.pan.value = Math.random() * 1.6 - 0.8; const g = c.createGain(); g.gain.value = 0;
+      const b1 = c.createBiquadFilter(), b2 = c.createBiquadFilter(); b1.type = b2.type = "bandpass"; b1.Q.value = 6; b2.Q.value = 9;
+      o.connect(b1); o.connect(b2); b1.connect(g); b2.connect(g); g.connect(pan).connect(room);
+      let t = Math.random() * 0.6;
+      while (t < 5.9) {
+        const n = 2 + Math.floor(Math.random() * 6);   // a phrase of a few syllables, then a pause
+        for (let k = 0; k < n && t < 5.9; k++) { const d = 0.09 + Math.random() * 0.16, [a, b] = F[Math.floor(Math.random() * F.length)], pk = 0.05 + Math.random() * 0.05;
+          b1.frequency.setTargetAtTime(a, t, 0.02); b2.frequency.setTargetAtTime(b, t, 0.02); o.frequency.setTargetAtTime(f0 * (0.9 + Math.random() * 0.25), t, 0.05);
+          g.gain.setTargetAtTime(pk, t, 0.015); g.gain.setTargetAtTime(0.0001, t + d * 0.7, 0.03); t += d; }
+        t += 0.2 + Math.random() * 0.7;
+      }
+      o.start(0); o.stop(6);
+    }
+    const n = noise(c, 6), hp = c.createBiquadFilter(); hp.type = "bandpass"; hp.frequency.value = 900; hp.Q.value = 0.4; const ng = c.createGain(); ng.gain.value = 0.025; n.connect(hp).connect(ng).connect(out); n.start(0);   // the street's air
+  } },
   // (v318) an explainer's paper desk: paper rustling, a marker scribbling, a slide projector, a soft thud, vinyl crackle and radio
   // static, room tone, a sub drop — all made here from noise and tones
   { id: "paper", en: "Paper rustle", ar: "حفيف ورق", sec: 0.8, make: (c, out) => { for (const [t, d, f0] of [[0, 0.32, 2400], [0.22, 0.28, 3800], [0.45, 0.33, 1800]] as [number, number, number][]) { const n = noise(c, d), f = c.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 0.8; f.frequency.setValueAtTime(f0, t); f.frequency.linearRampToValueAtTime(f0 * 1.6, t + d);
