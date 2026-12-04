@@ -78,3 +78,8 @@ Audio: Text to speech · Voice change · Translate; upload up to 3 voices/audio/
    moves per shot, wheel picker for camera/lens/aperture, badges on home tiles, model spec pills.
 3. New studios: photo → animated greeting (✅ v342), short-drama season (✅ v346), picture face swap (✅ v343), relight/inpaint (✅ v344), visual canvas + moodboard (✅ v347), AI influencer / avatars (✅ v348) — phase 3 done.
 4. Platform: plugins, Telegram/CLI connect page, agent workspace, academy and prompt guide, mega footer.
+
+## Moving examples from one grid video (v355)
+One video, 3 × 3 equal panels, makes nine moving examples for the price of one. In nooi Studio (16:9, 10 s, Seedance or Kling), words:
+"A 3×3 grid split-screen video: nine equal panels separated by thin black lines. In every panel the same young woman in a cream dress stands on a misty cliff at golden hour. Each panel has a different camera move, all at once: 1 top-left slow zoom in; 2 top-centre crash zoom; 3 top-right aerial drone rising; 4 middle-left FPV drone dive past her; 5 centre orbit around her; 6 middle-right crane up; 7 bottom-left whip pan; 8 bottom-centre handheld; 9 bottom-right dolly zoom. No text, no logos."
+Put the file in `public/cine284/` and set `ATLAS355.move = {src:"cine284/moves-grid.mp4", cols:3, rows:3, keys:["zoomIn","crashZoom","aerial","fpv","orbit","crane","whip","handheld","dollyZoom"]}` (the keys are the move ids in `CAMS`). The same works for stickers, icons and avatars with one 4 × 4 picture: cut it with `scripts/style355.py`-style cropping, or set an `ATLAS355` entry with a `.webp`.
