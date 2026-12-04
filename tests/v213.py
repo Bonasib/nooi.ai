@@ -55,7 +55,7 @@ async def main():
         pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
         await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=20000)
         await pg.evaluate("()=>{S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang('en');document.getElementById('modalRoot').innerHTML='';go('world');renderAll()}")
-        await pg.wait_for_timeout(600)
+        await pg.wait_for_function("typeof NW!=='undefined'&&!!NW.E&&!!nwStage()", timeout=30000); await pg.wait_for_timeout(300)   # the 3D engine loads first (nwBuild returns without it)
         r = await pg.evaluate("""async()=>{const M=await nwMods();await nwBuild(M.localPlan('a small leak inside a house'));const W=NW.W;
           const types=(W.info||[]).map(x=>x.type);return{place:W.stats().place,leak:types.includes('leak'),sofa:types.includes('sofa'),
           trees:types.filter(t=>['tree','pine','palm','bush','house'].includes(t)).length,cost:nwRealCost(),caps:!!(NW.caps&&NW.caps.objects3d)}}""")

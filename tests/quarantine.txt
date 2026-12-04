@@ -18,7 +18,6 @@ v143: the editor in the CapCut / D | to investigate — classic editor (?classic
 v147: AI extras — Auto reframe ( | to investigate — classic editor (?classic=1): tools covered by the top bar
 v173: NVIDIA Cosmos picked by hand | to investigate — v176/v180/v181 changed what happens when NVIDIA refuses
 v200: Explore worth opening every | to investigate — Explore (v204 added stories and Community)
-v213: 'a small leak inside a house | to investigate — the world isn't there when the test reads it (timing, or a real fault)
 v221: nooi Studio on phones, table | to investigate — the studio's layouts on 11 sizes
 v222: nooi Studio gets the classic | to investigate — the studio's effects/stickers/sounds panels
 v226: nooi Studio — the preview | to investigate — the test crashes reading an element in the studio
@@ -27,5 +26,4 @@ v246: the engine balance read from | to investigate — the stand-in face is ref
 
 
 v130: Sketch checked line by line | GitHub only — passes in the sandbox, fails twice on GitHub's machines (timing); to investigate
-v212: a garage prompt builds the g | GitHub only — passes in the sandbox, fails twice on GitHub's machines (timing); to investigate
 v245: For another editor (FCPXML/E | GitHub only — passes in the sandbox, fails twice on GitHub's machines (timing); to investigate

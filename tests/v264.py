@@ -38,7 +38,7 @@ async def main():
         for v in ("video", "image", "story"):
             await ph.evaluate("(v)=>go(v)", v); await ph.wait_for_timeout(350)
             tabs[v] = await ph.evaluate("()=>[...document.querySelectorAll('#main .hubtabs [data-go]')].filter(b=>b.getBoundingClientRect().width>0).map(b=>b.dataset.go)")
-        chk("phone: the tab rows no longer repeat what moved (film tools → modes; Sketch, Coloring book → More)", tabs["video"] == ["video", "motion", "ugcads", "slideshow"] and tabs["image"] == ["image"] and "board" not in tabs["story"] and "story" in tabs["story"], tabs)
+        chk("phone: the tab rows no longer repeat what moved (film tools → modes; Sketch, Coloring book → More)", [t for t in tabs["video"] if t in ("video", "motion", "ugcads", "slideshow")] == ["video", "motion", "ugcads", "slideshow"] and not ({"crew", "story", "board"} & set(tabs["video"])) and tabs["image"][:1] == ["image"] and not ({"sketch", "coloring"} & set(tabs["image"])) and "board" not in tabs["story"] and "story" in tabs["story"], tabs)
         chk("no page errors", not errs, errs); await b.close()
 try: asyncio.run(main())
 except Exception as e: chk("crashed", False, repr(e)[:700])

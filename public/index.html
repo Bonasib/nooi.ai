@@ -878,10 +878,10 @@ html.thfade *,html.thfade *::before,html.thfade *::after{transition:background-c
 
 .topm .row{flex-wrap:nowrap}
 @media (max-width:480px){.topm .langpick .t,.topm .langpick .flagi+.t{display:none}.topm .langpick{padding:6px 8px}.topm .row{gap:6px}.topm .thtoggle{width:34px;height:34px}.topm .thtoggle svg{width:18px;height:18px}.topm .crpill{padding:4px 8px 4px 5px}}
-@media (max-width:360px){.topm .brand span{display:none}}
+@media (max-width:360px){.topm .brand span:not(.nbrand){display:none}}
 
 @media (max-width:480px){.lpnav .row{gap:6px}.lpnav .langpick .t{display:none}.lpnav .langpick{padding:6px 8px}.lpnav .thtoggle{width:34px;height:34px}.lpnav .thtoggle svg{width:18px;height:18px}.lpnav .btn{padding-inline:10px}}
-@media (max-width:380px){.lpnav .brand span{display:none}}
+@media (max-width:380px){.lpnav .brand span:not(.nbrand){display:none}}
 
 .brandkit{display:grid;gap:4px}
 .bkrow{display:flex;gap:12px;align-items:flex-start}
@@ -3054,7 +3054,7 @@ function postComposer(p){
   '<span class="lbl">'+L("Platforms","المنصات")+'</span><div class="toggles">'+PLATFORMS.map(x=>'<button class="chip" data-arr="post.platforms" data-val="'+x[0]+'" aria-pressed="'+p.platforms.includes(x[0])+'">'+x[1]+(S.pub.accounts[x[0]]?"":" ·"+L(" not linked"," غير مرتبط"))+"</button>").join("")+"</div>"+
   '<label class="lbl">'+L("Title (YouTube / internal)","العنوان (يوتيوب / داخلي)")+'</label><input type="text" data-bind="post.title" value="'+esc(p.title)+'"><div class="spread"><label class="lbl">'+L("Caption","النص")+'</label><button class="btn sm ghost" data-act="post-ai">'+ic("wand")+L("Write with AI","اكتب بالذكاء")+'</button></div><textarea id="pcap" data-bind="post.caption" style="min-height:110px" dir="auto">'+esc(p.caption)+'</textarea><label class="lbl">'+L("Hashtags","الوسوم")+'</label><input type="text" data-bind="post.hashtags" value="'+esc(p.hashtags)+'" dir="auto">'+
   '<div class="grid2"><div><label class="lbl">'+L("Date","التاريخ")+'</label><input type="date" data-bind="post.date" data-rerender="1" value="'+p.date+'" style="width:100%;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:8px"></div><div><label class="lbl">'+L("Time","الوقت")+'</label><input type="time" data-bind="post.time" data-rerender="1" value="'+p.time+'" style="width:100%;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:8px"></div></div><div class="row" style="margin-top:8px"><span class="small dim">'+L("Best times:","أفضل الأوقات:")+"</span>"+tags.map(t=>'<button class="chip" data-set="post.time" data-val="'+esc(t)+'">'+esc(t)+"</button>").join("")+"</div>"+
-  '<div class="row" style="margin-top:16px"><button class="btn primary" data-act="post-schedule">'+ic("calendar")+L("Schedule","جدولة")+'</button><button class="btn" data-act="post-now">'+ic("send")+L("Publish now","انشر الآن")+'</button><button class="btn ghost" data-act="post-draft">'+L("Save draft","حفظ كمسودة")+'</button><button class="btn ghost danger sm" data-act="post-del">'+ic("trash")+"</button></div>";
+  '<div class="row" style="margin-top:16px"><button class="btn primary" data-act="post-schedule">'+ic("calendar")+L("Schedule","جدولة")+'</button><button class="btn" data-act="post-now">'+ic("send")+L("Publish now","انشر الآن")+'</button><button class="btn ghost" data-act="post-draft">'+L("Save draft","حفظ كمسودة")+'</button><button class="btn ghost danger sm" data-act="post-del" aria-label="'+L("Delete post","احذف المنشور")+'" title="'+L("Delete post","احذف المنشور")+'">'+ic("trash")+"</button></div>";
 }
 function publishPost(p){
   if(API.mode==="server"){serverPost(p,true);return}
@@ -3482,7 +3482,7 @@ function hookTopic(ctx,id){if(ctx==="video")return S.draft.prompt;if(ctx==="edit
 function hookBody(){
   const H=S.hk,t=(H.topic||"").trim()||L("this","هذا"),ar=H.lang!=="en";const short=t.length>60?t.slice(0,57)+"…":t;
   const card=(h,i,src)=>'<div class="panel hookc"><div class="spread"><span class="pl">'+esc(h.type)+"</span>"+(h.why?'<span class="small dim">'+esc(h.why)+"</span>":"")+'</div><div class="hline" dir="auto">'+esc(h.line)+"</div>"+(h.onscreen&&h.onscreen!==h.line?'<div class="small"><b class="lime">'+L("On screen: ","على الشاشة: ")+'</b><span dir="auto">'+esc(h.onscreen)+"</span></div>":"")+'<div class="small mute" style="margin-top:4px"><b>'+L("First 2 seconds: ","أول ثانيتين: ")+"</b>"+esc(h.visual)+'</div><div class="small mute"><b>'+L("Keep them to the end: ","أبقِهم حتى النهاية: ")+"</b>"+esc(h.retention)+'</div><div class="row" style="margin-top:10px">'+hookApplyBtns(src,i)+"</div></div>";
-  const formulas=HOOKF.map(f=>({type:L(f[1],f[2]),line:(ar?f[4]:f[3]).replace("{t}",short),onscreen:"",visual:L(f[5],f[6]),retention:L(f[7],f[8])}));
+  const formulas=HOOKF.map(f=>({type:L(f[1],f[2]),line:(H.lang==="ar"?f[4]:f[3]).replace("{t}",short),onscreen:"",visual:L(f[5],f[6]),retention:L(f[7],f[8])}));
   return'<label class="lbl" style="margin-top:0">'+L("What is the video about?","عن ماذا يتحدث الفيديو؟")+'</label><input type="text" id="hktopic" data-bind="hk.topic" value="'+esc(H.topic)+'" dir="auto"><div class="grid2"><div><span class="lbl">'+L("Audience","الجمهور")+'</span><input type="text" data-bind="hk.audience" value="'+esc(H.audience)+'" placeholder="'+esc(L("e.g. young travelers in the Gulf","مثال: مسافرون شباب في الخليج"))+'" dir="auto"></div><div><span class="lbl">'+L("Hook language","لغة الخطاف")+'</span><div class="tiles sm">'+["ar","en"].map(l=>'<button class="tile" data-act="hk-lang" data-code="'+l+'" aria-pressed="'+(H.lang===l)+'"><span class="gl"><span class="tx" style="font-family:inherit">'+lang(l)[3]+'</span></span><span class="lb">'+langName(l)+"</span></button>").join("")+'</div></div></div><span class="lbl">'+L("Platform","المنصة")+'</span><div class="tiles">'+PLATFORMS.map(p=>'<button class="tile brand" style="--pc:'+p[2]+'" data-act="hk-plat" data-p="'+p[0]+'" aria-pressed="'+(H.platform===p[0])+'"><span class="gl">'+svg(PI[p[0]])+'</span><span class="lb">'+p[1]+"</span></button>").join("")+'</div><button class="btn primary big" style="margin-top:14px" data-act="hk-ai">'+ic("wand")+L("Suggest hooks for this video","اقترح خطافات لهذا الفيديو")+'</button><div class="status" id="hkstatus"></div>'+
   (H.results.length?'<h2 class="sec">'+L("Suggested for you","مقترحة لك")+'</h2><div class="hooks">'+H.results.map((h,i)=>card(h,i,"ai")).join("")+"</div>"+(H.structure.length?'<div class="panel pad" style="margin-top:12px"><h3>'+L("Retention map","خريطة الإبقاء")+'</h3><div class="beats">'+H.structure.map(b=>'<div><span class="mono lime">'+esc(b.time)+"</span><span>"+esc(b.beat)+"</span></div>").join("")+"</div></div>":""):"")+
   '<h2 class="sec">'+L("Proven hook formulas","صيغ خطافات مجرّبة")+'</h2><div class="hooks">'+formulas.map((h,i)=>card(h,i,"f")).join("")+'</div><div class="panel pad" style="margin-top:14px"><h3>'+L("How to keep viewers to the end","كيف تُبقي المشاهد حتى النهاية")+'</h3><ul class="small mute" style="margin:0;padding-inline-start:18px;line-height:1.9"><li>'+L("Say the hook in the first 1–2 seconds, with text on screen — many watch muted.","قل الخطاف في أول 1–2 ثانية مع نص على الشاشة — كثيرون يشاهدون بلا صوت.")+"</li><li>"+L("Promise a payoff and deliver it at the end, not the middle.","اوعد بنتيجة واعرضها في النهاية، لا في المنتصف.")+"</li><li>"+L("Change the shot, angle or text every 2–3 seconds.","غيّر اللقطة أو الزاوية أو النص كل 2–3 ثوانٍ.")+"</li><li>"+L("Cut every pause and filler word.","احذف كل توقف وكل كلمة حشو.")+"</li><li>"+L("End on a frame that flows into the first one so the video loops.","انتهِ بإطار يتصل بالإطار الأول ليعيد الفيديو نفسه.")+"</li></ul></div>";
@@ -3504,7 +3504,7 @@ async function hookAI(){
     if(!out||!Array.isArray(out.hooks))throw{code:"bad"};H.results=out.hooks.slice(0,8).map(h=>({type:String(h.type||""),line:String(h.line||""),onscreen:String(h.onscreen||""),visual:String(h.visual||""),retention:String(h.retention||""),why:String(h.why||"")}));H.structure=(out.structure||[]).slice(0,8).map(b=>({time:String(b.time||""),beat:String(b.beat||"")}));persist();rerenderHooks()}
   catch(e){const b=$("#hkstatus");if(b){b.className="status err";b.textContent=aiErr(e)}const bb=document.querySelector('[data-act="hk-ai"]');if(bb)bb.disabled=false}
 }
-function hookAt(src,i){if(src==="ai")return S.hk.results[i];const f=HOOKF[i],t=(S.hk.topic||"").trim()||L("this","هذا"),short=t.length>60?t.slice(0,57)+"…":t;return{type:L(f[1],f[2]),line:(S.hk.lang!=="en"?f[4]:f[3]).replace("{t}",short),onscreen:"",visual:L(f[5],f[6]),retention:L(f[7],f[8])}}
+function hookAt(src,i){if(src==="ai")return S.hk.results[i];const f=HOOKF[i],t=(S.hk.topic||"").trim()||L("this","هذا"),short=t.length>60?t.slice(0,57)+"…":t;return{type:L(f[1],f[2]),line:(S.hk.lang==="ar"?f[4]:f[3]).replace("{t}",short),onscreen:"",visual:L(f[5],f[6]),retention:L(f[7],f[8])}}
 function applyHook(h,target){
   if(target==="video"){S.draft.vo=h.line;S.draft.prompt=(L("Opening shot: ","اللقطة الافتتاحية: ")+h.visual+". ")+S.draft.prompt.replace(/^(Opening shot|اللقطة الافتتاحية): [^.]*\. /,"");toast(L("Hook added to the prompt and voiceover","أُضيف الخطاف إلى الوصف والتعليق"))}
   else if(target==="editor"){S.ed.texts.unshift({id:uid(),text:h.onscreen||h.line,start:0,end:2.5,pos:"center",style:"caption",size:8,anim:"pop"});S.ed.selText=S.ed.texts[0].id;S.ed.tab="text";toast(L("Opening text added at 0:00","أُضيف النص الافتتاحي عند 0:00"))}
@@ -6451,7 +6451,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.c
 document.addEventListener("input",e=>{const t=e.target;if(t&&t.id==="au-code"){const v=t.value.replace(/\D/g,"").slice(0,6);if(t.value!==v)t.value=v;if(v.length===6)otpVerify()}});
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target&&e.target.id==="au-code"){e.preventDefault();otpVerify()}});
 /* --- credits: a button the same size as the language button, live count, opens Credits & transactions --- */
-const crCompact=n=>{n=Math.max(0,Math.round(+n||0));return n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace(/\.0$/,"")+"M":n>=1e5?Math.round(n/1e3)+"k":n.toLocaleString("en")};
+const crCompact=n=>{n=Math.max(0,Math.round(+n||0));return n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace(/\.0$/,"")+"M":n>=1e4?(n/1e3).toFixed(n>=1e5?0:1).replace(/\.0$/,"")+"k":n.toLocaleString("en")};   // (v350: from 10,000 — "50,000" made the phone top bar wider than the screen)
 function crBtn(){const n=S.credits||0;return'<button class="btn ghost sm crbtn2" data-go="wallet" aria-label="'+esc(L("Credits left: ","الرصيد المتبقي: ")+n.toLocaleString("en"))+'" title="'+esc(L("Credits left: ","الرصيد المتبقي: ")+n.toLocaleString("en"))+'">'+ic("coin")+'<em class="crn">'+crCompact(n)+"</em></button>"}
 topMobile=(o=>function(){return o().replace(/<button class="crbtn"[\s\S]*?<\/span><\/button>/,crBtn())})(topMobile);
 let crShown=null;
@@ -19690,14 +19690,14 @@ setInterval(stale156,60e3);setTimeout(stale156,5000);
 
 // 2. a tap keeps your place: the lists you scrolled inside the page (an engine list, a row of chips, the editor's tool row) stay where
 // they were when the page is drawn again — before, every tap brought them back to the first option
-const SCR156={view:null,els:new Set()};
+const SCR156={view:null,els:new Set(),inp:0};["wheel","pointerdown","touchstart","keydown"].forEach(k=>addEventListener(k,()=>{SCR156.inp=performance.now()},{capture:true,passive:true}));
 addEventListener("scroll",e=>{const t=e.target,m=document.getElementById("main");if(t&&t.nodeType===1&&m&&t!==m&&m.contains(t))SCR156.els.add(t)},{capture:true,passive:true});
 function key156(el,m){if(el.id)return["#"+CSS.escape(el.id),0];const s=el.tagName.toLowerCase()+[...el.classList].filter(c=>!/^(on|sel|active|open|fe154|fs154|has)$/.test(c)).map(c=>"."+CSS.escape(c)).join("");return[s,[...m.querySelectorAll(s)].indexOf(el)]}
 renderView=(o=>function(){const m=document.getElementById("main"),keep=[];
   // (the editor's own rows — not its tool bar — scroll to their open tab themselves)
   if(m&&SCR156.view===S.view)SCR156.els.forEach(el=>{if(!el.isConnected||!m.contains(el)||(el.closest(".ed143")&&!el.matches(".e-bar")))return;if(el.scrollTop||el.scrollLeft)keep.push([key156(el,m),el.scrollTop,el.scrollLeft])});
   SCR156.els.clear();SCR156.view=S.view;const r=o.apply(this,arguments);
-  if(keep.length&&m)for(const[[s,i],t,l]of keep){let el=null;try{el=m.querySelectorAll(s)[i]||null}catch(e){}if(!el)continue;el.scrollTop=t;el.scrollLeft=l;SCR156.els.add(el)}
+  if(keep.length&&m)for(const[[s,i],t,l]of keep){let el=null;try{el=m.querySelectorAll(s)[i]||null}catch(e){}if(!el)continue;el.scrollTop=t;el.scrollLeft=l;SCR156.els.add(el);if(Math.abs(el.scrollTop-t)>1||Math.abs(el.scrollLeft-l)>1){const at=performance.now();let n=0;const again=()=>{if(!el.isConnected||(SCR156.inp||0)>at)return;el.scrollTop=t;el.scrollLeft=l;if((Math.abs(el.scrollTop-t)>1||Math.abs(el.scrollLeft-l)>1)&&++n<6){requestAnimationFrame(again)}};requestAnimationFrame(()=>requestAnimationFrame(again))}}
   const bar=m&&m.querySelector(".ed143.mob .e-bar");if(bar){const on=bar.querySelector('[aria-pressed="true"]');if(on){const a=on.getBoundingClientRect(),b=bar.getBoundingClientRect();if(a.left<b.left||a.right>b.right)bar.scrollLeft+=(a.left+a.width/2)-(b.left+b.width/2)}}
   return r})(renderView);
 
@@ -26670,7 +26670,8 @@ shell253=(o=>function(){const r=o.apply(this,arguments);if(ON282)document.queryS
 /* a page's tab row lists the same tools as its section in the top bar (the old hubs put Sketch with Image while the bar
    puts it in Extras, and left Image with one lone tab); a section with one tool has no tab row */
 hubTabsHTML=(o=>function(v){if(!ON282||!matchMedia("(min-width:768px)").matches)return o(v);let secs;try{secs=tnSecs279()}catch(e){return o(v)}
-  const w=ALIAS82[v]||v,has=s=>s[4].some(t=>t[0]===w),cs=typeof tnCur279==="function"?tnCur279():"",sec=secs.find(s=>s[0]===cs&&has(s))||secs.find(has);
+  // (v350) Chapter story and Storyboard are modes of nooi Studio: they take the Video row with nooi Studio picked; the Studios catalogue is never a page's tab row
+  const w0=ALIAS82[v]||v,w=({story:"video",board:"video"})[w0]||w0,has=s=>s[0]!=="studios336"&&s[4].some(t=>t[0]===w),cs=typeof tnCur279==="function"?tnCur279():"",sec=secs.find(s=>s[0]===cs&&has(s))||secs.find(has);
   if(!sec)return o(v);if(sec[4].length<2)return"";
   return'<nav class="hubtabs" role="tablist" aria-label="'+esc(L(sec[2],sec[3]))+'">'+sec[4].map(t=>'<button role="tab" data-go="'+t[0]+'" aria-selected="'+(t[0]===w)+'">'+esc(L(t[1],t[2]))+"</button>").join("")+"</nav>"})(hubTabsHTML);
 /* the tab row is drawn last, from the section (earlier wrappers trimmed it to one tab on some pages: Sketch, Agents) */
@@ -27980,7 +27981,7 @@ function ar343(m){const el=m&&m.el,w=el&&(el.naturalWidth||el.videoWidth),h=el&&
 function drop343(slot,big,small,flag){const p=M[slot]&&M[slot].url;
   return'<label class="drop fpic343'+(p?" has":"")+'">'+(p?'<img src="'+esc(p)+'" alt="'+esc(big)+'"><span class="gch342">'+ic("upload")+L("Change","غيّر")+"</span>":ic(flag)+"<div><b>"+esc(big)+"</b><small>"+esc(small)+"</small></div>")+'<input type="file" accept="image/*" data-fs343up="'+slot+'"></label>'}
 VIEWS.swap343=()=>{const g=FS343(),srv=API.mode==="server",ready=!!(M.fs343f&&M.fs343t),price=cost343();
-  const seg=(k,opts)=>'<div class="seg eq">'+opts.map(x=>'<button data-set="fs343.'+k+'" data-val="'+x[0]+'"'+(typeof x[0]==="number"?' data-num="1"':"")+' aria-pressed="'+(g[k]===x[0])+'">'+esc(x[1])+"</button>").join("")+"</div>";
+  const seg=(k,opts)=>'<div class="seg '+(k==="who"?"wr350":"eq")+'">'+opts.map(x=>'<button data-set="fs343.'+k+'" data-val="'+x[0]+'"'+(typeof x[0]==="number"?' data-num="1"':"")+' aria-pressed="'+(g[k]===x[0])+'">'+esc(x[1])+"</button>").join("")+"</div>";
   const form='<div class="panel pad fform343">'+(srv?"":'<p class="small warn83" style="margin-top:0">'+L("Face swaps are made on the server — sign in on the live site to make one.","تبديل الوجوه يتم على الخادم — سجّل الدخول في الموقع لصنعه.")+"</p>")+
     '<div class="fpair343"><div><span class="lbl" style="margin-top:0">1 · '+L("The face","الوجه")+"</span>"+drop343("fs343f",L("A photo of the face","صورة الوجه"),L("One clear face, looking at the camera.","وجه واحد واضح ينظر إلى الكاميرا."),"char")+
     '</div><div class="farrow343" aria-hidden="true">'+ic("swap343")+'</div><div><span class="lbl" style="margin-top:0">2 · '+L("The picture","الصورة")+"</span>"+drop343("fs343t",L("The picture to change","الصورة المراد تغييرها"),L("The face in it becomes the face from 1.","يصبح الوجه فيها هو الوجه من 1."),"image")+"</div></div>"+
@@ -28092,7 +28093,7 @@ document.addEventListener("pointerup",end344,true);document.addEventListener("po
 addEventListener("resize",()=>{if(S.view==="relight344")paint344()});
 VIEWS.relight344=()=>{const g=RL344(),srv=API.mode==="server",pic=M.rl344&&M.rl344.url,fix=g.mode==="fix",price=cost344();
   setTimeout(paint344,0);
-  const seg=(k,opts)=>'<div class="seg eq">'+opts.map(x=>'<button data-set="rl344.'+k+'" data-val="'+x[0]+'"'+(typeof x[0]==="number"?' data-num="1"':"")+(typeof x[0]==="boolean"?' data-bool="1"':"")+' aria-pressed="'+(g[k]===x[0])+'">'+esc(x[1])+"</button>").join("")+"</div>";
+  const seg=(k,opts)=>'<div class="seg '+(k==="dir"?"wr350":"eq")+'">'+opts.map(x=>'<button data-set="rl344.'+k+'" data-val="'+x[0]+'"'+(typeof x[0]==="number"?' data-num="1"':"")+(typeof x[0]==="boolean"?' data-bool="1"':"")+' aria-pressed="'+(g[k]===x[0])+'">'+esc(x[1])+"</button>").join("")+"</div>";
   const photo=pic?'<div class="rpic344"><img src="'+esc(pic)+'" alt="'+esc(L("Your picture","صورتك"))+'" onload="paint344()">'+(fix?'<canvas id="mk344" aria-label="'+esc(L("Paint over the part to change","لوّن فوق الجزء المراد تغييره"))+'"></canvas>':"")+'<label class="gch342">'+ic("upload")+L("Change","غيّر")+'<input type="file" accept="image/*" data-rl344up="1"></label></div>'
     :'<label class="drop fpic343">'+ic("image")+"<div><b>"+L("Your picture","صورتك")+"</b><small>"+L("A photo, a product shot or a portrait.","صورة أو لقطة منتج أو بورتريه.")+'</small></div><input type="file" accept="image/*" data-rl344up="1"></label>';
   const lights='<div class="rlg344" role="radiogroup" aria-label="'+esc(L("Light","الإضاءة"))+'">'+LIGHT344.map(x=>'<button class="rlt344" role="radio" data-set="rl344.light" data-val="'+x[0]+'" aria-checked="'+(g.light===x[0])+'" style="--lc:'+x[4]+'"><i></i><b>'+esc(L(x[1],x[2]))+"</b></button>").join("")+"</div>";
@@ -28103,7 +28104,7 @@ VIEWS.relight344=()=>{const g=RL344(),srv=API.mode==="server",pic=M.rl344&&M.rl3
     '<span class="lbl">1 · '+L("The picture","الصورة")+"</span>"+photo+
     (fix?'<p class="small mute" style="margin:6px 0 0">'+L("Paint over the part you want to change — only that part changes.","لوّن فوق الجزء الذي تريد تغييره — يتغيّر هذا الجزء فقط.")+"</p>"+tools+
       '<span class="lbl">2 · '+L("What goes there","ماذا يوضع مكانه")+'</span><input id="rl344fix" type="text" dir="auto" maxlength="200" value="'+esc(g.fix||"")+'" data-bind="rl344.fix" placeholder="'+esc(L("e.g. a red handbag — or leave empty to remove it","مثال: حقيبة حمراء — أو اتركه فارغاً لإزالته"))+'">'
-     :'<span class="lbl">2 · '+L("The light","الإضاءة")+"</span>"+lights+'<div class="grid2"><div><span class="lbl">'+L("Direction","الاتجاه")+"</span>"+seg("dir",DIR344.map(x=>[x[0],L(x[1],x[2])]))+'</div><div><span class="lbl">'+L("Strength","القوة")+"</span>"+seg("strong",[[false,L("Natural","طبيعية")],[true,L("Strong","قوية")]])+"</div></div>")+
+     :'<span class="lbl">2 · '+L("The light","الإضاءة")+"</span>"+lights+'<span class="lbl">'+L("Direction","الاتجاه")+"</span>"+seg("dir",DIR344.map(x=>[x[0],L(x[1],x[2])]))+'<span class="lbl">'+L("Strength","القوة")+"</span>"+seg("strong",[[false,L("Natural","طبيعية")],[true,L("Strong","قوية")]]))+
     '<span class="lbl">'+L("Versions","النسخ")+"</span>"+seg("n",[[1,"1"],[2,"2"],[4,"4"]])+
     '<div class="gogo342"><button class="btn primary big" data-act="rl344-make"'+(ready?"":" disabled")+">"+ic(fix?"brush":"relight344")+(RUN344.busy?L("Uploading…","نرفع الصورة…"):(fix?L("Change that part","غيّر هذا الجزء"):L("Relight","غيّر الإضاءة"))+" · "+price+" cr")+'</button><p class="small mute">'+(fix?L("Everything outside your marks stays as it is.","يبقى كل ما خارج تلوينك كما هو."):L("Only the light changes — people, faces and the scene stay.","تتغيّر الإضاءة فقط — يبقى الأشخاص والوجوه والمشهد."))+"</p></div></div>";
   const mine=S.jobs.filter(j=>j.meta&&j.meta.rl344).slice().reverse(),cards=mine.map(j=>{const f=j.meta.rl344,u=j.status==="complete"&&mediaUrl(j),o=f.orig||RUN344.orig[f.gid],ar=String(f.aspect||"1:1").replace(":","/");
@@ -28892,7 +28893,7 @@ renderView=(o=>function(){const r=o.apply(this,arguments);try{gatos348()}catch(e
 .inf348{max-width:1280px;margin:0 auto}
 .hero348{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:20px;align-items:center;padding:22px;border-radius:16px;border:1px solid var(--line);
   background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb,var(--lime) 22%,transparent),transparent 60%),var(--card);margin-bottom:16px;overflow:hidden}
-.hero348 h1{margin:6px 0 8px;font-size:clamp(26px,3.2vw,40px);line-height:1.1}
+.hero348 h1{margin:6px 0 8px;font-size:27px;line-height:1.15}
 .kick348{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--lime) 30%,transparent)}
 .kick348 svg{width:14px;height:14px}
 .ty348{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
@@ -28956,8 +28957,23 @@ renderView=(o=>function(){const r=o.apply(this,arguments);try{gatos348()}catch(e
 .hear348{position:absolute;top:6px;inset-inline-end:6px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;cursor:pointer}.hear348 svg{width:16px;height:16px}
 .faq348 details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px;background:var(--card)}.faq348 summary{cursor:pointer;font-weight:600}.faq348 p{margin:8px 0 0}
 @media (max-width:900px){.hero348{grid-template-columns:1fr}.hp348{height:170px}.mk348,.go348{grid-template-columns:1fr}.pv348{max-width:200px}}
-@media (max-width:560px){.ty348{grid-template-columns:repeat(3,minmax(0,1fr))}.tyb348{padding:10px 8px;align-items:center;text-align:center}.tyb348 small{display:none}.hp348{height:120px}.tyd348{display:block!important}.hp348 img{width:30%}.hero348 h1{font-size:24px}.st348 button{flex-direction:column;gap:4px;font-size:12px;padding:8px 4px}.hero348{padding:14px}.gg348{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.ty348{grid-template-columns:repeat(3,minmax(0,1fr))}.tyb348{padding:10px 8px;align-items:center;text-align:center}.tyb348 small{display:none}.hp348{height:120px}.tyd348{display:block!important}.hp348 img{width:30%}.hero348 h1{font-size:22px}.st348 button{flex-direction:column;gap:4px;font-size:12px;padding:8px 4px}.hero348{padding:14px}.gg348{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;document.head.appendChild(st)})();
+
+/* ================= v350: THE WHOLE-SITE AUDIT — fixes =================
+   Found by tests/v350_audit.py (every page and Admin tab, every control and the options inside its sheets) and
+   tests/v350_studio.py (nooi Studio): the logo shows on 360 px phones and the top bar still fits, credits shorten
+   from 10,000, the calendar's delete button has a name, the Hook lab's ready lines follow the language picked. */
+(()=>{const st=document.createElement("style");st.id="v350";st.textContent=`
+@media (max-width:374px){
+  #main>.topm>.row{gap:4px!important}
+  #main>.topm>.row>.btn.sm:not(.crbtn2),#main>.topm>.row>.thtoggle,#main>.topm>.row>.av{width:31px!important;min-width:31px!important;height:31px!important;padding:0!important}
+  #main>.topm>.row>.crbtn2{padding-inline:8px!important;gap:4px!important}
+  #main>.topm .brand .nbrand svg{width:46px!important;height:auto}
+}
+html[dir=rtl] .auth .form>.brand{justify-content:flex-end}
+.seg.wr350{display:flex!important;flex-wrap:wrap;gap:4px}
+.seg.wr350>button{flex:1 0 auto;white-space:nowrap;min-width:auto}`;document.head.appendChild(st)})();
 
 /* ================= LOOP + BOOT ================= */
 let playing=true;

@@ -75,7 +75,7 @@ async def main():
         pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
         await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=20000)
         await pg.evaluate("()=>{S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang('en');document.getElementById('modalRoot').innerHTML='';go('world');renderAll()}")
-        await pg.wait_for_timeout(600)
+        await pg.wait_for_function("typeof NW!=='undefined'&&!!NW.E&&!!nwStage()", timeout=30000); await pg.wait_for_timeout(300)   # the 3D engine loads first (nwBuild returns without it)
         r = await pg.evaluate("""async()=>{const M=await nwMods();await nwBuild(M.localPlan('a garage with an old car in a meadow'));const W=NW.W;
           return{built:!!W,garage:(W.info||[]).filter(x=>x.type==='garage').map(x=>[Math.round(x.x),Math.round(x.z)]),movers:W.stats().movers,note:!!document.querySelector('.nw211')}}""")
         chk("the world builds with the garage at its spot", r["built"] and r["garage"] == [[0, -6]] and r["movers"] >= 1, r)

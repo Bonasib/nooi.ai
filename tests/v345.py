@@ -68,7 +68,8 @@ try:
             ok(pg.evaluate("S.view") == "relight344", pre + "a banner opens its tool")
             pg.evaluate("()=>go('home')"); pg.wait_for_timeout(800)
             pg.click(".st285 .stk345w[data-v=avatars]"); pg.wait_for_timeout(1500)
-            ok(pg.evaluate("S.hf.tab") == "avatar", pre + "the stage's 'Avatars that talk' sticker opens the avatars")
+            ok(pg.evaluate("S.view") == "avatars348", pre + "the stage's 'Avatars that talk' sticker opens the avatars (v348: the AI avatars page)")
+            pg.evaluate("()=>{S.hf=S.hf||{};S.hf.tab='avatar';go('home')}"); pg.wait_for_timeout(1200)
             # ---- avatars that talk
             pg.wait_for_function("document.querySelectorAll('.hfav[data-v^=cast-] .avp345').length>=30", timeout=20000)
             pg.click(".hfav[data-v='cast-grumpo'] .avp345"); pg.wait_for_timeout(1500)

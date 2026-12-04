@@ -42,7 +42,7 @@ async def page():
         b = await p.chromium.launch(); pg = await (await b.new_context(viewport={"width": 1440, "height": 900}, extra_http_headers={"X-Dev-User": "someone"})).new_page(); errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)[:200])); posts = []; pg.on("request", lambda rq: rq.method == "POST" and rq.url.endswith("/v1/jobs") and posts.append(rq.post_data))
         await pg.goto(B + "/"); await pg.wait_for_timeout(1500); await pg.evaluate(SIGN); await pg.wait_for_timeout(400)
-        await pg.click('#sb253 [data-go="chars"]'); await pg.wait_for_function("document.querySelectorAll('#main .cast273 .cc273').length>0", timeout=20000)
+        await pg.evaluate("go('chars')"); await pg.wait_for_function("document.querySelectorAll('#main .cast273 .cc273').length>0", timeout=20000)
         out["cards"] = await pg.evaluate("()=>document.querySelectorAll('#main .cast273:not(.gatos280) .cc273').length")
         out["gatos"] = await pg.evaluate("()=>{const g=document.querySelector('#main .gatos280');return g?{n:g.querySelectorAll('.cc273').length,h:g.querySelector('h2').textContent,first:g===document.querySelector('#main .cast273'),line:(g.querySelector('.cc273 small')||{}).textContent||''}:null}")
         out["imgs"] = await pg.evaluate("async()=>{const im=[...document.querySelectorAll('#main .cast273:not(.gatos280) .cc273 img')];await new Promise(r=>setTimeout(r,1500));return im.filter(i=>i.complete&&i.naturalWidth>100).length}")

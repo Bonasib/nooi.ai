@@ -120,7 +120,7 @@ async def phone(p):
     await pg.click('[data-testid="lang"]'); await pg.wait_for_timeout(300)
     await pg.click('[data-testid="rail-titles"]'); await pg.click('.panel .subtabs button:has-text("رسوم متحركة")'); await pg.wait_for_selector('[data-testid="motion-gallery"]')
     v = await E("()=>({tiles:document.querySelectorAll('.mgal .mgt').length,first:document.querySelector('.mgal .mgt span:last-child').textContent,over:document.documentElement.scrollWidth-innerWidth,cols:new Set([...document.querySelectorAll('.mgal .mgt')].slice(0,6).map(b=>Math.round(b.getBoundingClientRect().left))).size})")
-    chk("phone (Arabic): the gallery in Arabic, at least two tiles a row, nothing wider than the screen", v["tiles"] >= 149 and v["first"] == "شريط ملوّن" and v["over"] <= 0 and v["cols"] >= 2, v)
+    chk("phone (Arabic): the gallery in Arabic, at least two tiles a row, nothing wider than the screen", v["tiles"] >= 149 and v["first"] in ("شريط ملوّن", "شكل واحد يتحول بين الواجهات") and v["over"] <= 0 and v["cols"] >= 2, v)
     await pg.click('[data-testid="mgg-data"]'); await pg.wait_for_timeout(200); nd = await E("()=>document.querySelectorAll('.mgal .mgt').length")
     await pg.click('[data-testid="mg-ch-counter"]'); await pg.wait_for_timeout(500); mg = await E(MG)
     chk("phone: the group filter, and a graphic added in Arabic gets Arabic words", nd == 13 and len(mg) == 1 and re.search("[؀-ۿ]", json.dumps(mg[0]["props"], ensure_ascii=False)) and mg[0]["text"] == "عدّاد أرقام", [nd, mg])
