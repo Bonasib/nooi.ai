@@ -714,6 +714,8 @@
   "flip": "Flip the picture (mirror)",
   "fadeOutEnd": "Fade out at the end",
   "xfadeEnd": "A cross dissolve into the last clip",
+  "lines357p": "Lines behind the person (the person cut out on top)",
+  "lines357c": "Light trails that move with the car (tracked)",
   "cutout": "Cut the person out of the background · {{which}}",
   "track": "Track the subject · {{which}}",
   "trackFail": "Couldn't follow the subject through this clip — the drawings stay where the subject starts.",
