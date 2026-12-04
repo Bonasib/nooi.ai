@@ -2417,4 +2417,8 @@ The owner sent the target card (two columns; media with play · sound · length;
   - Sound effects: "Crowd murmur" / «همهمة حشد» (made on the device).
   - MiniMax closed its music API to new users (2153): the job moves once to the site's other music engine (`mmShut357` kept through `classify`), and MiniMax isn't asked for music for 12 h.
   - The AI engine renamed its ElevenLabs sound-effect model (v3 replaced v2): "model name not supported" → the other name, the one that works kept; none → a plain message and, in nooi Studio, nooi's own sound closest to the words goes in instead (`ownFor357`).
+  - The agents: "a crowd sound on the fourth clip" (crowd / murmur / people talking / حشد / همهمة / أصوات الناس) → the crowd murmur from that clip's start, no longer than the clip; "lines behind the person on the second clip" uses that clip, and "lines behind the person / with the car" no longer also adds hand-drawn lines; the car is found by the site's vision AI on the clip's first frame (`objectBox357`, `/v1/vision/locate`) before it is tracked (the middle of the picture without it).
+  - A cut-out copy has `twin` = its original (`twinOf` in editor-core): drawn with the original's place, moves, colour, look and effects (its own cut-out key kept), so a move or look added later never leaves two people side by side.
+  - A window under 1600 px with the agents open: the clip settings step aside so the preview keeps its room (it was squeezed to ~70 px at 1054 px).
+  - Test: `tests/v357b.py` (port 8458; EN + AR at 1054 px).
 
