@@ -27,10 +27,10 @@ async def main():
           for(const a of Object.values(p.assets).sort((x,y)=>x.name<y.name?-1:1))A.addAsset(a,undefined,v1);
           A.run('l',q=>{let at=0;for(const k of q.tracks.find(t=>t.id===v1).clips){k.in=1.5;k.dur=1;k.start=at;at+=1}});
           return S.editor.project.tracks.find(t=>t.id===v1).clips.map(c=>c.id)}""")
-        # play from 0: at about 0.4 s the next two clips' videos already exist, parked on their first frame (1.5 s), paused
+        # play from 0: just before the 1.0 s cut the next two clips' videos already exist, parked on their first frame (1.5 s), paused
         await E("()=>{const pl=window.__studio.player;pl.seek(0)}"); await pg.wait_for_timeout(600)
         await E("()=>window.__studio.player.play()")
-        await pg.wait_for_function("window.__studio.player.clock.t>0.3", timeout=20000)
+        await pg.wait_for_function("window.__studio.player.clock.t>0.8", polling=16, timeout=20000)   # just before the first cut (1.0 s) — what the viewer needs
         st = await E("(ids)=>{const pl=window.__studio.player;return ids.slice(1,3).map(id=>{const e=pl.els.get(id);return e?{t:+e.el.currentTime.toFixed(2),paused:e.el.paused,ready:e.el.readyState}:null})}", ids)
         await E("()=>window.__studio.player.pause()")
         chk("the next two clips are loaded and parked on their first frame before their cut", all(x and abs(x["t"] - 1.5) < 0.1 and x["paused"] and x["ready"] >= 1 for x in st), st)

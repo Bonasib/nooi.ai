@@ -31,7 +31,7 @@ async def main():
         want = lambda v: [k + ":" + ("true" if k == v else "false") for k in ("video", "crew", "story", "board")]
         chk("the mode row (4 ways to make a film) is on all four pages, the open one marked, each opens its page; the menu marks nooi Studio", all(r["m"] == want(v) and r["n"] == 1 and r["view"] == v and r["cur"] == "video" and r["page"] <= 0 for v, r in res.items()), res)
         menu = await E("()=>({all:[...document.querySelectorAll('#sb253 [data-go]')].map(b=>b.dataset.go),groups:[...document.querySelectorAll('#sb253 .sbh253')].map(b=>b.dataset.sb253),single:[...document.querySelectorAll('#sb253 .sb1262 [data-go]')].map(b=>b.dataset.go)})")
-        chk("the menu: the three film tools left it; Image, Characters, 3D and Workflows are plain items; More is the last group", not ({"crew", "story", "board"} & set(menu["all"])) and set(menu["single"]) == {"image", "chars", "world", "flow256"} and menu["groups"][-1] == "more", menu)
+        chk("the menu: the three film tools left it; 3D and Workflows are plain items (Image and Characters have several tools since v343/v348); More is the last group", not ({"crew", "story", "board"} & set(menu["all"])) and {"world", "flow256"} <= set(menu["single"]) <= {"image", "chars", "world", "flow256"} and menu["groups"][-1] == "more", menu)
         await pg.click('#sb253 [data-sb253="more"]'); await pg.wait_for_timeout(200)
         more = await E("()=>[...document.querySelectorAll('#sb253 .sbg253.open .sbi253')].map(b=>b.dataset.go)")
         opened = {}

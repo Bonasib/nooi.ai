@@ -47,7 +47,7 @@ async def desktop(p):
     rails = await E("()=>[...document.querySelectorAll('.rail button')].map(b=>b.dataset.testid)")
     await pg.click('[data-testid="rail-auto"]'); await pg.wait_for_selector('[data-testid="auto-panel"]')
     cards = await E("()=>[...document.querySelectorAll('.autoc')].map(c=>({id:c.dataset.testid,anim:[...c.querySelectorAll('.autodemo *')].some(x=>getComputedStyle(x).animationName!=='none'),btn:!!c.querySelector('button')}))")
-    chk("the rail's ninth section is Auto: 8 tools, each a card with a moving example and a button", rails[2] == "rail-auto" and len(rails) == 9 and len(cards) == 11 and all(c["anim"] and c["btn"] for c in cards), [rails, cards])
+    chk("the rail's ninth section is Auto: 8 tools, each a card with a moving example and a button", [r for r in rails if r != "rail-people"][2] == "rail-auto" and len(rails) in (9, 10) and len(cards) == 11 and all(c["anim"] and c["btn"] for c in cards), [rails, cards])
     # the edit: the talk twice on V1 (a cut at 6 s), the dark clip after it, the music under them
     await E("()=>{const s=window.__studio,as=Object.values(s.editor.project.assets),f=n=>as.find(a=>a.name===n);s.actions.addAsset(f('talk'));s.actions.addAsset(f('talk'));s.actions.addAsset(f('dark'));s.actions.addAsset(f('music'),0);s.editor.select([])}")
     await pg.wait_for_timeout(400); v0 = await E(V1)
@@ -106,7 +106,7 @@ async def phone(p):
     m = await E("()=>{const r=document.querySelector('.mrail');return{n:r.querySelectorAll('button').length,scroll:r.scrollWidth>r.clientWidth,page:document.documentElement.scrollWidth-innerWidth,minw:Math.min(...[...r.querySelectorAll('button')].map(b=>b.getBoundingClientRect().width))}}")
     await pg.locator('[data-testid="rail-auto"]').scroll_into_view_if_needed(); await pg.click('[data-testid="rail-auto"]'); await pg.wait_for_selector('[data-testid="auto-panel"]')
     a = await E("()=>({title:document.querySelector('[data-testid=auto-pauses] .autot b').textContent,all:document.querySelector('[data-testid=auto-all]').textContent,page:document.documentElement.scrollWidth-innerWidth})")
-    chk("phone: nine sections in the bottom bar (it scrolls sideways, none squeezed), Auto in Arabic, nothing wider than the screen", m["n"] == 9 and m["minw"] >= 56 and m["page"] <= 0 and a["title"] == "حذف الصمت" and "مونتاج تلقائي" in a["all"] and a["page"] <= 0, [m, a])
+    chk("phone: nine sections (ten with Avatars since v329) in the bottom bar (it scrolls sideways, none squeezed), Auto in Arabic, nothing wider than the screen", m["n"] in (9, 10) and m["minw"] >= 56 and m["page"] <= 0 and a["title"] == "حذف الصمت" and "مونتاج تلقائي" in a["all"] and a["page"] <= 0, [m, a])
     chk("phone: no page errors", not errs, errs); await b.close()
 
 async def main():

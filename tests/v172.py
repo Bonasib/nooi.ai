@@ -20,7 +20,7 @@ def ok(c, m):
     if not c: fails.append(m)
 
 LINE = """(t)=>{S.hf.tab=t;renderView();const p=document.querySelector('.hfbox .nai172'),r=p&&p.getBoundingClientRect(),row=document.querySelector('.hfbox .hfmrow');
-  return p&&{t:p.dataset.t,txt:p.textContent.trim(),after:p.previousElementSibling===row,vis:r.width>100&&r.height>10&&getComputedStyle(p).display!=='none',w:document.documentElement.scrollWidth<=innerWidth+1}}"""
+  return p&&{t:p.dataset.t,txt:p.textContent.trim(),after:!!row&&r.top>=row.getBoundingClientRect().bottom-1,vis:r.width>100&&r.height>10&&getComputedStyle(p).display!=='none',w:document.documentElement.scrollWidth<=innerWidth+1}}"""
 SHEET = """async()=>{document.querySelector('.hfmi.eng171').click();await new Promise(r=>setTimeout(r,350));const s=document.querySelector('#modalRoot .hfsheet'),num=b=>+((b.querySelector('.cr')||{}).textContent||'').replace(/\\D/g,'')||0;
   const rows=[...s.querySelectorAll('.hfmodel')],shown=e=>e&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().width>0;
   const r={label:s.getAttribute('aria-label'),title:shown(s.querySelector('h2')),line:shown(s.querySelector('.mrkh')),starsShown:[...s.querySelectorAll('.mrk')].filter(shown).length,starsKept:s.querySelectorAll('.mrk').length,

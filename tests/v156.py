@@ -103,7 +103,7 @@ async def page_checks():
           const sc=[sec,...sec.querySelectorAll('*')].find(x=>x.scrollHeight>x.clientHeight+30&&/auto|scroll/.test(getComputedStyle(x).overflowY));if(!sc)return {none:'scroll'};sc.scrollTop=sc.scrollHeight;await new Promise(x=>setTimeout(x,200));
           const top0=sc.scrollTop,sr=sc.getBoundingClientRect(),t=[...sec.querySelectorAll('button')].filter(x=>{const q=x.getBoundingClientRect();return q.top>sr.top+sr.height*.45&&q.bottom<sr.bottom&&q.width>20&&!/add|upload|close|new|remove/i.test(x.textContent+(x.dataset.act||''))}).pop();
           if(!t)return {none:'button'};t.click();await new Promise(x=>setTimeout(x,600));const s2=document.getElementById('sec93-model');const c2=s2&&[s2,...s2.querySelectorAll('*')].find(x=>x.scrollHeight>x.clientHeight+30&&/auto|scroll/.test(getComputedStyle(x).overflowY));
-          return {top0,after:c2?c2.scrollTop:null}}""")
+          return {top0,after:c2?c2.scrollTop:null,max0:sc.scrollHeight-sc.clientHeight,max:c2?c2.scrollHeight-c2.clientHeight:null,same:c2===sc}}""")
         out["engines"] = r; ok(r.get("top0", 0) > 50 and (r.get("after") or 0) >= r["top0"] * .8, f"the engine list stays where it was scrolled after a pick {r}")
 
         print('step 3.', flush=True)

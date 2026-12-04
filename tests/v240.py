@@ -98,8 +98,10 @@ async def studio(p):
     await pg.click('[data-testid="rail-stock"]'); await pg.wait_for_timeout(200)
     seen = {}
     for tab in ("Replace", "Recast", "Restyle"):
+        if tab == "Recast": await pg.click('[data-testid="rail-people"]'); await pg.wait_for_timeout(200)   # v329: Recast is in Avatars
         await pg.click(f'.panel .subtabs button:has-text("{tab}")'); await pg.wait_for_timeout(300)
         seen[tab] = await E("()=>!!document.querySelector('[data-testid=engine-off]')")
+        if tab == "Recast": await pg.click('[data-testid="rail-stock"]'); await pg.wait_for_timeout(200)
     await pg.click('.panel .subtabs button:has-text("Make with AI")'); await pg.wait_for_timeout(300)
     seen["Make with AI"] = await E("()=>!!document.querySelector('[data-testid=engine-off]')")
     chk("studio: Replace / Recast / Restyle say the tool isn't available; Make with AI (MiniMax) stays", seen == {"Replace": True, "Recast": True, "Restyle": True, "Make with AI": False}, seen)

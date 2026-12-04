@@ -19690,14 +19690,14 @@ setInterval(stale156,60e3);setTimeout(stale156,5000);
 
 // 2. a tap keeps your place: the lists you scrolled inside the page (an engine list, a row of chips, the editor's tool row) stay where
 // they were when the page is drawn again — before, every tap brought them back to the first option
-const SCR156={view:null,els:new Set()};
+const SCR156={view:null,els:new Set(),inp:0};["wheel","pointerdown","touchstart","keydown"].forEach(k=>addEventListener(k,()=>{SCR156.inp=performance.now()},{capture:true,passive:true}));
 addEventListener("scroll",e=>{const t=e.target,m=document.getElementById("main");if(t&&t.nodeType===1&&m&&t!==m&&m.contains(t))SCR156.els.add(t)},{capture:true,passive:true});
 function key156(el,m){if(el.id)return["#"+CSS.escape(el.id),0];const s=el.tagName.toLowerCase()+[...el.classList].filter(c=>!/^(on|sel|active|open|fe154|fs154|has)$/.test(c)).map(c=>"."+CSS.escape(c)).join("");return[s,[...m.querySelectorAll(s)].indexOf(el)]}
 renderView=(o=>function(){const m=document.getElementById("main"),keep=[];
   // (the editor's own rows — not its tool bar — scroll to their open tab themselves)
   if(m&&SCR156.view===S.view)SCR156.els.forEach(el=>{if(!el.isConnected||!m.contains(el)||(el.closest(".ed143")&&!el.matches(".e-bar")))return;if(el.scrollTop||el.scrollLeft)keep.push([key156(el,m),el.scrollTop,el.scrollLeft])});
   SCR156.els.clear();SCR156.view=S.view;const r=o.apply(this,arguments);
-  if(keep.length&&m)for(const[[s,i],t,l]of keep){let el=null;try{el=m.querySelectorAll(s)[i]||null}catch(e){}if(!el)continue;el.scrollTop=t;el.scrollLeft=l;SCR156.els.add(el)}
+  if(keep.length&&m)for(const[[s,i],t,l]of keep){let el=null;try{el=m.querySelectorAll(s)[i]||null}catch(e){}if(!el)continue;el.scrollTop=t;el.scrollLeft=l;SCR156.els.add(el);if(Math.abs(el.scrollTop-t)>1||Math.abs(el.scrollLeft-l)>1){const at=performance.now();let n=0;const again=()=>{if(!el.isConnected||(SCR156.inp||0)>at)return;el.scrollTop=t;el.scrollLeft=l;if((Math.abs(el.scrollTop-t)>1||Math.abs(el.scrollLeft-l)>1)&&++n<6){requestAnimationFrame(again)}};requestAnimationFrame(()=>requestAnimationFrame(again))}}
   const bar=m&&m.querySelector(".ed143.mob .e-bar");if(bar){const on=bar.querySelector('[aria-pressed="true"]');if(on){const a=on.getBoundingClientRect(),b=bar.getBoundingClientRect();if(a.left<b.left||a.right>b.right)bar.scrollLeft+=(a.left+a.width/2)-(b.left+b.width/2)}}
   return r})(renderView);
 
