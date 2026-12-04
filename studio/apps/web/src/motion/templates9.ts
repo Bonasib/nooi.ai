@@ -319,3 +319,5 @@ export const PROMO: Template[] = [
       x.restore();
     } },
 ];
+// (v359) the drawing helpers, for the editor templates of v359 (the AI edit in action)
+export const K9 = { card, pointer, ripple, glide, hexA, pic, ink, sub, panel, isAr, life9, spinner, tick };

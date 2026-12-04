@@ -1,4 +1,5 @@
 // The rail and its panels: Media (the library), Audio, Text, Captions, Effects (+ transitions), Color, AI.
+import { AiEditPanel } from "./AiEdit359";   // v359: edit a part of a clip with AI (place, outfit, light, view, camera, look)
 import { AiVoice } from "./Voice297";
 import { AiSound } from "./AiSound357";
 import { AvatarsPanel } from "./Avatars328";   // (v328) the AI avatars
@@ -206,7 +207,7 @@ function AudioTabs() { const tabs = ["audio", "sfx"]; const sub = subOf(useUI((s
 function PeopleTabs() { const tabs = ["avatars", "recast"]; const sub = subOf(useUI((s) => s.sub.people), tabs); return (<><Sub rail="people" tabs={tabs} />{sub === "recast" ? <RecastPanel /> : <AvatarsPanel />}</>); }
 function TitleTabs() { const sub = useUI((s) => s.sub.titles) || "text"; return (<><Sub rail="titles" tabs={["text", "mgfx", "captions"]} />{sub === "captions" ? <CaptionsPanel /> : sub === "mgfx" ? <MotionGallery /> : <TextPanel />}</>); }
 function StickerTabs() { const sub = useUI((s) => s.sub.stickers) || "stickers"; return (<><Sub rail="stickers" tabs={["stickers", "logo"]} />{sub === "logo" ? <LogoPanel /> : <StickersPanel />}</>); }
-function StockTabs() { const tabs = ["aigen", "extend", "restyle", "replace", "background", "aitools"]; const sub = subOf(useUI((s) => s.sub.stock), tabs); return (<><Sub rail="stock" tabs={tabs} />{sub === "aitools" ? <AIPanel /> : sub === "extend" ? <ExtendPanel /> : sub === "restyle" ? <RestylePanel /> : sub === "replace" ? <ReplacePanel /> : sub === "background" ? <BackdropPanel /> : <AiGenPanel />}</>); }
+function StockTabs() { const tabs = ["aigen", "aiedit", "extend", "restyle", "replace", "background", "aitools"]; const sub = subOf(useUI((s) => s.sub.stock), tabs); return (<><Sub rail="stock" tabs={tabs} />{sub === "aitools" ? <AIPanel /> : sub === "extend" ? <ExtendPanel /> : sub === "restyle" ? <RestylePanel /> : sub === "replace" ? <ReplacePanel /> : sub === "background" ? <BackdropPanel /> : sub === "aiedit" ? <AiEditPanel /> : <AiGenPanel />}</>); }
 function EffectsPanel() {
   const { t } = useTranslation(); const sub = useUI((s) => s.sub.effects) || "effects"; const lang = useUI((s) => s.lang);
   const hover = (id: string | null) => ui.set({ preview: id });

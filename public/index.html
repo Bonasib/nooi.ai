@@ -29718,6 +29718,17 @@ html[dir=rtl] .cmh357 .h357{font-family:var(--sans);font-weight:800}.cmh357 p{ma
 @media (max-width:900px){section.ft355.split357{grid-template-columns:minmax(0,1fr)}.split357 .ftg355{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media (max-width:640px){.ls357{flex-direction:column;align-items:flex-start;padding:16px}.cmg357{columns:2 140px}.pr357{min-height:0;padding:22px 14px}#main .hfhero .hero355.pb357{padding:22px 10px 8px}}
 `;document.head.appendChild(st)})();
+/* ================= v359: ONE LANGUAGE FOR THE SITE AND THE EDITOR. The editor (/studio/) kept its own language, so a person who had
+   switched the site to Arabic found the editor in English. Both now write the latest choice to localStorage "nooi.lang359" ({l, at});
+   the editor reads it first (then the site's own "nooi.lang279"), and the site takes a newer choice made in the editor when it opens,
+   and follows one made in another tab. ================= */
+const LG359={last:""};
+(function(){try{const sh=JSON.parse(localStorage.getItem("nooi.lang359")||"null");
+  if(sh&&sh.l&&(+sh.at||0)>(+S.lang359at||0)&&sh.l!==S.lang&&(typeof UI_LANGS==="undefined"||UI_LANGS.some(x=>(x[0]||x.code||x)===sh.l))){S.lang=sh.l;S.lang359at=+sh.at||Date.now()}}catch(e){}
+  LG359.last=S.lang})();
+renderView=(o=>function(){const r=o.apply(this,arguments);try{if(S.lang!==LG359.last){LG359.last=S.lang;const at=Date.now();S.lang359at=at;localStorage.setItem("nooi.lang359",JSON.stringify({l:S.lang,at}))}}catch(e){}return r})(renderView);
+addEventListener("storage",e=>{if(e.key!=="nooi.lang359"||!e.newValue)return;try{const sh=JSON.parse(e.newValue);if(sh&&sh.l&&sh.l!==S.lang){S.lang=sh.l;S.lang359at=+sh.at||Date.now();LG359.last=S.lang;persist();renderAll()}}catch(x){}});
+
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){

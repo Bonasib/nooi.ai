@@ -48,7 +48,7 @@ async def run(p, lang, vw, vh):
         await E("()=>{const b=[...document.querySelectorAll('button')].find(x=>/sound effects|المؤثرات الصوتية|مؤثرات صوتية/i.test(x.textContent)&&x.closest('.e-sub,.chips,[role=tablist]'));b&&b.click()}"); await pg.wait_for_timeout(500)
     heads = await E("()=>[...document.querySelectorAll('.sfxh335')].map(h=>h.textContent).filter(Boolean)")
     n = await E("()=>document.querySelectorAll('[data-testid^=sfx-]:not([data-testid=sfx-search])').length")
-    chk(tag + "sound effects in 7 groups, all 40 there", len(heads) == 7 and n == 40, [heads, n])
+    chk(tag + "sound effects in 7 groups, all 41 there (v357: crowd murmur)", len(heads) == 7 and n == 41, [heads, n])
     await pg.fill('[data-testid=sfx-search]', "عملة" if lang == "ar" else "coin"); await pg.wait_for_timeout(250)
     hit = await E("()=>[...document.querySelectorAll('[data-testid^=sfx-]:not([data-testid=sfx-search])')].map(b=>b.dataset.testid)")
     chk(tag + "searching finds the coin sounds only", sorted(hit) == ["sfx-coin", "sfx-coinSpin"], hit)

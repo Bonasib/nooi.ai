@@ -15,6 +15,7 @@ import { editor, openProject, toast, autosave, playerRef, ui } from "./state";
 import * as A from "./actions";
 import { getJSON } from "./media/idb";
 import { installShortcuts } from "./shortcuts";
+import { syncCloud359, watchCloud359, checkCloud359 } from "./cloud359";
 import { hasLegacy, importLegacy } from "./legacy";
 import { assetFromJob, visualsFor, urlOf, knownAssets, uploadAsset } from "./media/library";
 knownAssets(() => editor.project.assets);
@@ -36,6 +37,11 @@ async function boot() {
   // ?job=<id>: a nooi.ai result opened in the studio (from the site's "Edit in the studio")
   const job = q.get("job");
   if (job && api.online) { try { const j = await api.job(job); const a = assetFromJob({ ...j, resultUrl: (j as unknown as { url?: string }).url || j.resultUrl }); if (a) { editor.run("open job", (d) => { d.assets[a.id] = a; addClip(d, mediaClip(a, 0)); }); autosave(); } } catch { toast(i18n.t("proj.jobMissing"), "warn"); } }
+  // (v359) your projects on this device too: once signed in, an empty editor opens the newest project on the account, and a project
+  // changed on another device opens in its newer version; then it keeps looking while open (cloud359.ts)
+  { const fresh = !job && !pid && !q.has("new"); let synced = false;
+    const once = () => { if (synced || !api.online || !api.me.signedIn) return; synced = true; void syncCloud359(fresh).then((r) => { (window as unknown as { __sync359?: string }).__sync359 = r; }); };
+    once(); api.on(once); watchCloud359(); }
   if (q.has("job") || q.has("project") || q.has("new")) history.replaceState(null, "", location.pathname);
   void migrate;
 }
@@ -78,4 +84,4 @@ if ("serviceWorker" in navigator && location.protocol === "https:" && !NATIVE &&
 window.addEventListener("beforeunload", (e) => { if (editor.dirty) { autosave(); e.preventDefault(); } });
 // for tests and the agents (the same named commands the AI prompt edit will use)
 initPics(async (id) => { const a = editor.project.assets[id]; return a ? (await urlOf(a)) || null : null; }, () => playerRef.current?.redraw());   // (v247) pictures in motion scenes
-(window as unknown as Record<string, unknown>).__studio = { editor, api, actions: A, pro: P278, engine: { exportProject, mixSound }, motion: { drawTemplate, defaultsOf, templateOf }, ui, core: { addTrack, textClip, addClip, followOffset, twinOf }, agents: { subjectBox: (c: unknown) => import("./media/track").then((m) => m.subjectBox(editor.project, c as never)), fit319: () => import("./mate").then((m) => m.fit319()) }, v327: () => import("./ui/Voice327"), sfx: () => import("./media/sfx"), synth357: () => import("./media/synth"), v325: () => Promise.all([import("./ui/Backdrop"), import("./media/hand"), import("./ui/Pro"), import("./media/backdrop")]), get player() { return playerRef.current; } };
+(window as unknown as Record<string, unknown>).__studio = { editor, api, actions: A, pro: P278, engine: { exportProject, mixSound }, motion: { drawTemplate, defaultsOf, templateOf }, ui, core: { addTrack, textClip, addClip, followOffset, twinOf }, agents: { subjectBox: (c: unknown) => import("./media/track").then((m) => m.subjectBox(editor.project, c as never)), fit319: () => import("./mate").then((m) => m.fit319()) }, v327: () => import("./ui/Voice327"), sfx: () => import("./media/sfx"), synth357: () => import("./media/synth"), v325: () => Promise.all([import("./ui/Backdrop"), import("./media/hand"), import("./ui/Pro"), import("./media/backdrop")]), get player() { return playerRef.current; }, v359: { syncCloud359, checkCloud359, aiEdit: () => import("./ui/AiEdit359"), mate: () => import("./mate"), text: () => import("./engine/text") } };
