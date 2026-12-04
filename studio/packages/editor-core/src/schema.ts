@@ -126,6 +126,7 @@ export interface TextStyle {
   outline2?: { color: string; width: number } | null;
   // (v332) words written between *stars* drawn in this colour (the stars aren't shown); unset = stars are ordinary letters
   accent?: string | null;
+  accentFont?: string | null;   // (v359) the *accent* words in another font (an italic script, like a hand-written word in a bold title)
   // (v332) where the clip's place is: the middle of the text (default), or its start / end edge (left / right, mirrored in Arabic) —
   // so a title can sit by its edge, like a label next to a picture, whatever its length
   anchor?: "start" | "end" | null;

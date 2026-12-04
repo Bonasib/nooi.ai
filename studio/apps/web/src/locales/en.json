@@ -88,7 +88,8 @@
   "replace": "Replace person / voice",
   "background": "Background",
   "recast": "Recast",
-  "extend": "Extend with AI"
+  "extend": "Extend with AI",
+  "aiedit": "Edit with AI"
  },
  "media": {
   "upload": "Upload",
@@ -161,7 +162,9 @@
   "accent": "Accent words",
   "accentColor": "Accent colour",
   "accentHint": "Write *words* between stars to colour them",
-  "anchor": "Place by"
+  "anchor": "Place by",
+  "accentFont": "Accent words' font",
+  "accentFontSame": "Same as the title"
  },
  "cap": {
   "hint": "Write one caption per line (or bring an .srt / .vtt file). Each line becomes a caption from the playhead.",
@@ -492,7 +495,11 @@
   "broughtOver": "Your edit from the previous editor is here.",
   "jobMissing": "That nooi.ai result couldn't be opened.",
   "classic": "Classic editor",
-  "classicHint": "Some tools of the previous editor (motion graphics, stickers, captions from speech, the AI agents' edits) are still there while they move over:"
+  "classicHint": "Some tools of the previous editor (motion graphics, stickers, captions from speech, the AI agents' edits) are still there while they move over:",
+  "fromCloud": "Opened “{{name}}” — your latest project on your account",
+  "newer": "This project was changed on another device — the newer version is open now",
+  "newerAsk": "This project was changed on another device",
+  "openNewer": "Open the newer one"
  },
  "stk": {
   "hint": "Tap a sticker to put it over the video at the playhead (3 s). Drag it on the preview, or change its size and time like any clip.",
@@ -748,7 +755,12 @@
   "noCuts": "There are no cuts yet — add two clips or more first.",
   "allClips": "on every clip",
   "hand325": "Track the hand ({{point}}) and attach the clips over it",
-  "design325": "A motion design scene: {{name}}"
+  "design325": "A motion design scene: {{name}}",
+  "ae359": "Edit with AI · {{name}}",
+  "hand359": "Words written by hand",
+  "behind359": "A title behind the person",
+  "band359": "The talking-head band (a wide video in a tall frame)",
+  "noText": "There's no text to write by hand — put the words in quotes"
  },
  "hub": {
   "avatars": "AI avatars",
@@ -1717,38 +1729,71 @@
   "cubeDone": "Saved {{name}} — use it in Resolve, Premiere, Final Cut or a monitor",
   "cubeFail": "Couldn't make the LUT on this device"
  },
-  "f357": {
-    "making": "Being made on nooi's server, one clip after another — about 5–20 minutes a clip. You can keep editing or close this; it goes on its video when it's ready",
-    "what": "At 120 fps each video needs its in-between frames. A 24 fps clip would otherwise repeat each frame 5 times. nooi's server makes real in-between frames (motion-compensated) for each clip below 100 fps.",
-    "ready": "120 fps ready",
-    "already": "Already smooth",
-    "one": "Make 120 fps",
-    "all": "Make 120 fps for {{n}} clips",
-    "cost": " · {{n}} credits",
-    "without": "Clips without a 120 fps copy repeat their own frames.",
-    "signIn": "Sign in so nooi's server can make the 120 fps copies.",
-    "fail": "The 120 fps copy couldn't be made — nothing was charged."
-  },
-  "as357": {
-    "own": "nooi's own sound closest to your words went on instead (free).",
-    "secs": "{{n}} s",
-    "title": "Real music & sounds from words (AI)",
-    "kind": "What to make",
-    "music": "Music",
-    "sfx": "Sound effect",
-    "len": "Length",
-    "make": "Make it",
-    "cost": "{{n}} credits",
-    "phMusic": "The instruments, mood and tempo — e.g. solo piano with a warm violin, slow",
-    "phSfx": "What you hear — e.g. a small crowd murmuring in a street",
-    "hintMusic": "Real instruments from nooi's music engine — it goes under the whole video, fading out at the end.",
-    "hintSfx": "From nooi's sound-effects engine — placed at the playhead on a free sound track.",
-    "making": "Making it…",
-    "adding": "Adding it…",
-    "added": "Added to the timeline.",
-    "fail": "It couldn't be made — nothing was charged.",
-    "words": "Write what you want to hear first.",
-    "signIn": "Sign in to make real music and sounds with nooi's AI engines.",
-    "offline": "Real music and sounds need nooi's server."
-  }
+ "f357": {
+  "making": "Being made on nooi's server, one clip after another — about 5–20 minutes a clip. You can keep editing or close this; it goes on its video when it's ready",
+  "what": "At 120 fps each video needs its in-between frames. A 24 fps clip would otherwise repeat each frame 5 times. nooi's server makes real in-between frames (motion-compensated) for each clip below 100 fps.",
+  "ready": "120 fps ready",
+  "already": "Already smooth",
+  "one": "Make 120 fps",
+  "all": "Make 120 fps for {{n}} clips",
+  "cost": " · {{n}} credits",
+  "without": "Clips without a 120 fps copy repeat their own frames.",
+  "signIn": "Sign in so nooi's server can make the 120 fps copies.",
+  "fail": "The 120 fps copy couldn't be made — nothing was charged."
+ },
+ "as357": {
+  "own": "nooi's own sound closest to your words went on instead (free).",
+  "secs": "{{n}} s",
+  "title": "Real music & sounds from words (AI)",
+  "kind": "What to make",
+  "music": "Music",
+  "sfx": "Sound effect",
+  "len": "Length",
+  "make": "Make it",
+  "cost": "{{n}} credits",
+  "phMusic": "The instruments, mood and tempo — e.g. solo piano with a warm violin, slow",
+  "phSfx": "What you hear — e.g. a small crowd murmuring in a street",
+  "hintMusic": "Real instruments from nooi's music engine — it goes under the whole video, fading out at the end.",
+  "hintSfx": "From nooi's sound-effects engine — placed at the playhead on a free sound track.",
+  "making": "Making it…",
+  "adding": "Adding it…",
+  "added": "Added to the timeline.",
+  "fail": "It couldn't be made — nothing was charged.",
+  "words": "Write what you want to hear first.",
+  "signIn": "Sign in to make real music and sounds with nooi's AI engines.",
+  "offline": "Real music and sounds need nooi's server."
+ },
+ "ae": {
+  "what": "Change one thing in the clip you picked — the place, the clothes, the light, what is in the view, how the camera moves, or the whole look. Only the seconds you choose change; the person, the movements, the lips and the sound stay as they were.",
+  "pick": "Pick a video clip on the timeline to edit it with AI.",
+  "kind": "What to change",
+  "change": "The change",
+  "where": "Which seconds",
+  "all": "The whole clip ({{s}} s)",
+  "part": "Only a part",
+  "from": "From (s)",
+  "to": "To (s)",
+  "here": "Playhead",
+  "min": "At least 4 seconds are changed (a shorter part grows to 4).",
+  "show": "How the change appears",
+  "flash": "Light flash",
+  "smooth": "Smooth dissolve",
+  "short": "This clip is shorter than 4 seconds — the AI edit needs at least 4.",
+  "notReady": "The AI edit isn't available right now — nothing will be charged.",
+  "go": "Edit with AI",
+  "goCost": "Edit with AI · {{n}} credits",
+  "goFree": "Edit with AI · free for you",
+  "sending": "Getting the clip ready…",
+  "making": "The AI is making the change…",
+  "done": "The change is in — the clip now plays the edited video",
+  "back": "Back to the original",
+  "keeps": "Credits are taken only when the change is made. The original stays in your library.",
+  "place": "Change location",
+  "outfit": "Change the outfit",
+  "light": "Relight",
+  "view": "Add to the view",
+  "camera": "Move the camera",
+  "look": "Another look",
+  "words": "Edit with words"
+ }
 }

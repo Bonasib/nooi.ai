@@ -24,6 +24,7 @@ export interface UI {
   tracking?: { clip: string; k: number } | null;
   mateQ?: string | null;   // (v325) words to hand to the agents when they open (an example tapped in the motion gallery)
   ixOpen?: boolean;   // (v355) open an edit from another editor
+  ae359?: { kind: string; text: string } | null;   // (v359) the agents open Edit with AI filled in
   saveErr: string;   // why the last save to the account did not go through
 }
 function createStore<T extends object>(init: T) {
@@ -34,13 +35,28 @@ function createStore<T extends object>(init: T) {
   };
 }
 const saved = (() => { try { return JSON.parse(localStorage.getItem("nooi-studio-ui") || "{}"); } catch { return {}; } })();
+// (v359) one language for the site and the editor. The editor kept its own choice ("nooi-studio-ui"), so a person who had switched
+// the site to Arabic found the editor in English (its old choice, or the browser's English). Now: the address (?lang=ar), else the
+// latest choice made on either side ("nooi.lang359" = {l, at}, written by both), else the site's own language, else the editor's
+// old choice, else the browser's.
+export function lang359(): "en" | "ar" {
+  try { const q = new URLSearchParams(location.search).get("lang"); if (q === "ar" || q === "en") return q;
+    const sh = JSON.parse(localStorage.getItem("nooi.lang359") || "null") as { l?: string } | null; if (sh && sh.l) return sh.l === "ar" ? "ar" : "en";
+    const site = localStorage.getItem("nooi.lang279"); if (site) return site === "ar" ? "ar" : "en"; } catch { /* private mode */ }
+  return saved.lang === "ar" || (!saved.lang && /^ar/.test(navigator.language)) ? "ar" : "en";
+}
 export const ui = createStore<UI>({
   rail: "media", sub: {}, tool: "select", zoom: 60, snap: true, scrollX: 0, inspector: "video", exportOpen: false, paletteOpen: false, projectsOpen: false, panelOpen: false,
-  theme: saved.theme === "light" ? "light" : "dark", lang: saved.lang === "ar" || (!saved.lang && /^ar/.test(navigator.language)) ? "ar" : "en",
+  theme: saved.theme === "light" ? "light" : "dark", lang: lang359(),
   saved: "saved", folder: null, loop: false, safe: false, safePl: null, preview: null, trSound: true,
   workspace: "classic", mate: false, hub: false, cloudOpen: false, fileOpen: false, settingsOpen: false, reframeOpen: false, speedOpen: false, historyOpen: false, rec: "idle", count: 0, saveErr: "", pick: null, tracking: null,
 });
-ui.subscribe(() => { const s = ui.get(); try { localStorage.setItem("nooi-studio-ui", JSON.stringify({ theme: s.theme, lang: s.lang })); } catch { /* private mode */ } });
+let lang0 = ui.get().lang;
+ui.subscribe(() => { const s = ui.get(); try { localStorage.setItem("nooi-studio-ui", JSON.stringify({ theme: s.theme, lang: s.lang }));
+  // (v359) a language picked here is the site's language too (the latest choice wins on both sides)
+  if (s.lang !== lang0) { lang0 = s.lang; localStorage.setItem("nooi.lang359", JSON.stringify({ l: s.lang, at: Date.now() })); localStorage.setItem("nooi.lang279", s.lang); } } catch { /* private mode */ } });
+// (v359) the site changed its language in another tab → the editor follows
+if (typeof window !== "undefined") window.addEventListener("storage", (e) => { if (e.key !== "nooi.lang359" || !e.newValue) return; try { const l = (JSON.parse(e.newValue) as { l?: string }).l === "ar" ? "ar" : "en"; if (l !== ui.get().lang) { lang0 = l; ui.set({ lang: l }); } } catch { /* */ } });
 export function useUI<K>(pick: (s: UI) => K): K { return useSyncExternalStore(ui.subscribe, () => pick(ui.get())); }
 
 // ---- toasts
@@ -87,6 +103,9 @@ export async function saveCloud(): Promise<boolean> {
     return false;
   }
 }
+// (v359) the account copy this device has seen (its devAt): the editor's saves send it, so an older device can't overwrite a newer edit
+export const setCloudBase = (n: number) => { cloudBase = n; };
+export const getCloudBase = () => cloudBase;
 export const cloudId = (id: string) => ("st" + id.replace(/[^a-z0-9]/gi, "").toLowerCase()).slice(0, 24).padEnd(8, "0");
 // (v357) copies of the same file saved before are merged into one asset as the project opens
 export async function openProject(p: Project | unknown) { cloudBase = 0; const m = migrate(p); mergeSameAssets(m); editor.load(m); playerRef.current?.resize(); playerRef.current?.seek(0); }

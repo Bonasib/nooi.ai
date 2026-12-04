@@ -82,7 +82,7 @@ export function understandAll(text: string, t: T): { cards: Card[]; missed: stri
   const out: Card[] = [], seen = new Set<string>(), missed: string[] = [];
   VOX318 = { track: /\btrack|tracking|follows? the (?:subject|person)|تتب[عّ]|يتب[عّ]|تعق[بّ]/i.test(text), which: null, subj: null,   // (v318)
     border: BORDER318.test(text), shadow: SHADOW318.test(text), parallax: PARA318.test(text), sounds: SOUNDS318.test(text) };
-  CLAIM318.clear();
+  CLAIM318.clear(); Q359 = quotesIn(text);
   { const b = text.replace(/["“«][^"”»]*["”»]/g, " "); WANT331 = { drone: DRONE331.test(b), orbit: ORBIT331.test(b), zoom: ZOOM331.test(b), trans: TRANS331.test(b) || CINE331.test(b), look: CINE331.test(b), done: false, sounds: false }; }
   THEME320 = /\bdark\b|night mode|داكن|ليلي/i.test(text) ? "dark" : /\blight (?:background|theme|mode)\b|bright background|خلفية فاتحة|فاتح/i.test(text) ? "light" : null;
   // (v319) a vertical video from wide footage fills the frame (the person kept in the picture) — unless blurred bars were asked for
@@ -92,6 +92,8 @@ export function understandAll(text: string, t: T): { cards: Card[]; missed: stri
     // (v319) "and the sound effects" alone: the pieces bring their own sounds (VOX318.sounds); with none, a whoosh on every cut
     if (!got.length && SOUNDS318.test(part) && part.replace(SOUNDS318, "").replace(/[\s,.،و]|and|with|add|أضف|اضف|مع/gi, "").length < 4) got = [{ title: t("mate.sounds319"), late: 3, run: async () => { if (!editor.project.tracks.some((x) => x.kind === "audio" && x.clips.some((c) => c.type === "media" && /^sfx-/.test(editor.project.assets[(c as MediaClip).asset]?.name || "")))) await cutSounds(); } }];
     if (!got.length) missed.push(part); for (const c of got) if (!seen.has(c.title)) { seen.add(c.title); out.push(c); } }
+  // (v359) the quoted words are the band's title / the hand-written line — not another plain title as well
+  if (Q359.length && out.some((c) => c.title === t("mate.band359") || c.title.startsWith(t("mate.hand359")))) { const dup = new Set(Q359.map((q) => t("mate.addTitle", { text: q.slice(0, 60) }))); for (let i = out.length - 1; i >= 0; i--) if (dup.has(out[i].title)) out.splice(i, 1); }
   return { cards: out, missed };
 }
 // (v305) "2 seconds" / "ثانيتين" / "ثلاث ثوان" → seconds
@@ -582,6 +584,9 @@ const PR320: [string, RegExp][] = [
   ["pr-inline", /pictures? between (?:the )?words|images? between (?:the )?words|صور[ةه]? بين الكلمات/i],
   ["pr-listicle", /numbered list|listicle|top \d+ list|قائمة مرقمة|ليستة|عد[ّ]? (?:الأساليب|العناصر)/i],
   ["pr-orb", /glowing (?:orb|sphere|ball)|\borb\b|كرة (?:متوهجة|مضيئة|ملونة)/i],
+  // (v359) the AI edit shown as it happens (a timeline under the picture, a card, Generate, a new layer); faces in sliding strips
+  ["pr-aiedit", /ai edit(?:ing)? (?:in action|timeline|ui|interface)|editing timeline (?:ui|animation|under)|show(?:ing)? the (?:ai )?edit(?:ing)?|timeline (?:ui|animation) (?:under|below)|تعديل (?:بالذكاء|ذكي) (?:أثناء العمل|على الخط الزمني)|واجهة (?:ال)?مونتاج|خط زمني (?:متحرك|تحت الفيديو)/i],
+  ["mk-slide", /mask slide|face strips|faces? in strips|strips? of faces|face collage|sliding faces|قناع منزلق|شرائح (?:ال)?وجوه|وجوه (?:في|ب)شرائح|كولاج (?:ال)?وجوه|وجوه منزلقة/i],
   // (v335) photos bursting toward the camera
   ["pr-burst", /(?:photos?|pictures?|images?) (?:burst|fly(?:ing)?|explod\w*|rush\w*) (?:toward|towards|at|into|to) (?:the )?(?:camera|lens|viewer)|photo burst|picture burst|صور (?:تندفع|تطير|تنفجر) (?:نحو|باتجاه|إلى|الى) (?:ال)?(?:كاميرا|عدسة|مشاهد)|انفجار (?:ال)?صور/i],
   // (v325) motion design pieces
@@ -760,6 +765,49 @@ export async function realSounds331(): Promise<{ ai: number; own: number }> {
   editor.select([]); return { ai, own };
 }
 const bareQ0 = (x: string) => x.replace(/["“«][^"”»]*["”»]/g, " ");
+// (v359) the AI edit of a part of a clip, by what is asked (the panel opens filled in; the price is shown there first)
+let Q359: string[] = [];   // the quotes of the whole request (a step may have lost them to the step before)
+const AE359: [string, RegExp][] = [
+  ["place", /change (?:the )?(?:location|place|room|background|setting) (?:to|into)|(?:move|take) (?:him|her|them|the person) to|غي[ّ]?ر (?:ال)?(?:مكان|موقع|غرفة|خلفية) (?:إلى|الى|ل)|انقل(?:ه|ها)? (?:إلى|الى)/i],
+  ["outfit", /change (?:his|her|their|the)? ?(?:outfit|clothes|clothing|shirt|sweater|jacket) (?:to|into)|put (?:him|her) in (?:a|an)|غي[ّ]?ر (?:ال)?(?:ملابس|لبس|ثوب|قميص|كنزة)(?:ه|ها)? (?:إلى|الى|ل)|ألبس(?:ه|ها)/i],
+  ["view", /add (?:a |an )?(?:view|window) (?:of|with)|add to the view|أضف (?:إلى )?(?:ال)?(?:منظر|مشهد|إطلالة) /i],
+  ["camera", /move the camera (?:with ai|ai)|ai camera move|حرك[ّ]? الكاميرا بالذكاء/i],
+  ["light", /relight (?:with ai|the scene with ai)|ai relight|أعد (?:ال)?إضاءة بالذكاء/i],
+  ["look", /make (?:the )?(?:whole )?(?:video|clip|picture) look like|غي[ّ]?ر (?:مظهر|شكل) (?:الفيديو|المقطع) (?:إلى|الى|ليصبح)/i],
+  ["words", /edit (?:it|the clip|the video) with (?:ai|words)|عد[ّ]?ل (?:المقطع|الفيديو) بالذكاء/i],
+];
+/** (v359) words written by hand: a quoted line as a new text (the pen writes it), or the texts already there written by hand */
+export function handwrite359(q: string[]): number {
+  let n = 0; const at = A.now();
+  if (q.length) { const T = C.TEXT_TEMPLATES.find((x) => x.id === "handwrite") || C.TEXT_TEMPLATES[0];
+    A.run("hand-written words", (p) => { q.slice(0, 3).forEach((w, i) => { const c = C.textClip(w, at + i * 0.4, { dur: 3.5, style: C.textStyle0({ ...(T.style as Partial<C.TextStyle>) }), animIn: { type: "handwrite", dur: Math.min(2, 0.5 + w.length * 0.06) }, animOut: { type: "fade", dur: 0.3 }, template: T.id });
+      c.transform.y = -0.25 + i * 0.16; C.addClip(p, c, freeTextTrack(p, at, at + 4).id); n++; }); }); editor.select([]); return n; }
+  A.run("written by hand", (p) => { for (const tr of p.tracks) for (const c of tr.clips) { if (c.type !== "text" || (c as { motion?: unknown }).motion) continue; (c as C.TextClip).animIn = { type: "handwrite", dur: Math.min(2, 0.5 + (c as C.TextClip).text.length * 0.06) }; n++; } });
+  return n;
+}
+/** (v359) a title behind the person: the person cut out onto a track above (on this device), the title on a track between */
+export async function textBehind359(t: T, words: string, which?: "first" | "last" | number | null): Promise<string | null> {
+  const c0 = await clip357("person", undefined, which); if (!c0) return null; let id = "", trId = "";
+  A.run("cut out the person", (p) => { const f = C.findClip(p, c0.id); if (!f || f.clip.type !== "media") return; const copy = JSON.parse(JSON.stringify(f.clip)) as MediaClip; copy.id = C.uid("c"); copy.muted = true; copy.track = null;
+    const tr = C.addTrack(p, "video"); C.addClip(p, copy, tr.id); id = copy.id; trId = tr.id; });
+  const copy = id ? C.findClip(editor.project, id)?.clip as MediaClip | undefined : undefined; if (!copy) return null;
+  const { cutClip } = await import("./ui/Backdrop"); const ok = await cutClip(t, copy).catch(() => false);
+  if (!ok) { A.run("undo cut", (p) => { const f = C.findClip(p, id); if (f) { f.track.clips = f.track.clips.filter((x) => x.id !== id); if (!f.track.clips.length) p.tracks = p.tracks.filter((x) => x.id !== f.track.id); } }); return null; }
+  let tid = "";
+  A.run("title behind the person", (q) => { const j = q.tracks.findIndex((x) => x.id === trId); if (j < 0) return; const tr = C.addTrack(q, "text", j + 1);
+    const c = C.textClip(words, c0.start, { dur: c0.dur, style: C.textStyle0({ font: "Anton", weight: 900, size: 0.17, color: "#ffffff", align: "center" } as Partial<C.TextStyle>), animIn: { type: "wordRise", dur: 0.8 }, animOut: { type: "fade", dur: 0.3 } });
+    c.transform.y = -0.18; tr.clips.push(c); tid = c.id; });
+  editor.select([]); return tid || null;
+}
+/** (v359) the talking-head band: a tall frame, the wide video whole as a band across the middle, a title above it and a line under it */
+export function band359(title: string, under: string): void {
+  A.format("9:16");
+  A.run("band layout", (p) => { p.background = "#000000"; for (const c of (mainTrack(p)?.clips || [])) { if (c.type !== "media") continue; const m = c as MediaClip; m.transform.scale = 1; m.transform.x = 0; m.transform.y = -0.04; m.fillBg = null; delete m.keyframes.scale; delete m.keyframes.x; delete m.keyframes.y; }
+    const clips = (mainTrack(p)?.clips || []), a = clips.length ? Math.min(...clips.map((c) => c.start)) : 0, b = clips.length ? Math.max(...clips.map((c) => c.start + c.dur)) : 5;
+    const add = (w: string, y: number, size: number, font: string) => { const c = C.textClip(w, a, { dur: Math.max(1, b - a), style: C.textStyle0({ font, weight: 800, size, color: "#ffffff", italic: y < 0, align: "center" } as Partial<C.TextStyle>), animIn: { type: "fade", dur: 0.3 }, animOut: { type: "fade", dur: 0.2 } }); c.transform.y = y; C.addClip(p, c, freeTextTrack(p, a, b).id); };
+    if (title) add(title.toUpperCase(), -0.36, 0.05, "Archivo Black"); if (under) add(under.toUpperCase(), 0.3, 0.03, "Space Grotesk"); });
+  editor.select([]);
+}
 function understandOne(text: string, t: T): Card[] {
   const s = text.toLowerCase().trim(); const cards: Card[] = []; if (!s) return cards;
   // (v320) words inside quotes are what the client wants written or typed — never commands ("find your desk", "Open the map", "Paper")
@@ -955,9 +1003,11 @@ function understandOne(text: string, t: T): Card[] {
       if (tpl === "pm-race" && q320.length) props.items = q320.join(" | ");
       if (tpl === "pm-code" && q320.length) props.code = q320.join(" | ");
       if (tpl === "pm-photos") { props.pics = imgs320().slice(0, 6); if (q0) props.caption = q0; }
+      if (tpl === "pr-aiedit") { if (q0) props.title = q0; if (q320[1]) props.prompt = q320[1]; props.pics = imgs320().slice(0, 4); }
+      if (tpl === "mk-slide") { const im = imgs320().slice(0, 8); props.pics = mainPics318().length && !im.length ? [] : im; if (q320.length) props.words = q320.join(", "); props.tint = /natural|colou?r|طبيعي|ملون/i.test(bare320) ? "natural" : /black and white|b&w|أبيض وأسود/i.test(bare320) ? "bw" : "mono"; }
       if (tpl === "pm-phone") props.pics = imgs320().slice(0, 4);
       if (tpl === "pr-inline") props.pics = imgs320().slice(0, 3);
-      const whole = tpl === "pr-tabs";
+      const whole = tpl === "pr-tabs" || tpl === "pr-aiedit" || (tpl === "mk-slide" && !imgs320().length);
       cards.push({ title: t(tpl.startsWith("pm-") ? "mate.design325" : "mate.promoScene320", { name: nmT(tpl) }) + (props.mood && props.mood !== "happy" ? " · " + ((templateOf("pr-blob")?.fields.find((f) => f.k === "mood")?.options || []).find((o) => o[0] === props.mood)?.[ui.get().lang === "ar" ? 2 : 1] || String(props.mood)) : "") + (q0 ? " «" + q0.slice(0, 30) + "»" : ""), late: true, run: () => { if (promo320(tpl, props, whole && mainPics318().length ? "over" : w320) == null) toast(t("mate.noClips"), "info"); } }); } }
   // (v318) a Vox-style explainer: paper, the subject cut out and followed, drawings that point at it, a slow turn, a radio voice
   { const lang = ui.get().lang, nmL = (l: { id: string; en: string; ar: string }[], id: string) => { const x = l.find((y) => y.id === id); return x ? (lang === "ar" ? x.ar : x.en) : id; };
@@ -969,6 +1019,20 @@ function understandOne(text: string, t: T): Card[] {
     const lnW = /\blines?\b|streaks?|trails?|خطوط|خط |شعاع/i.test(bareQ);
     const lnCar = lnW && /\bcar\b|vehicle|السيار|سيارة|العربية/i.test(bareQ), lnPerson = lnW && /behind (?:the )?(?:person|man|woman|subject|him|her)|خلف (?:ال)?(?:شخص|رجل|امرأة|المتحدث)|وراء (?:ال)?(?:شخص|رجل)/i.test(bareQ);
     if (lnPerson) cards.push({ title: t("mate.lines357p"), late: 2, run: async () => { const id = await linesBehind357(t, /flow|neon|نيون|منساب/i.test(bareQ) ? "flow" : /ring|orbit|حلق/i.test(bareQ) ? "orbit" : "speed", wch); if (!id) toast(t("bk.cutFail"), "warn"); } });
+    // (v359) the owner's reference edits: the AI edit of one clip (opens Edit with AI, filled in — it is priced first, never charged
+    // from here), words written by hand, a title behind the person, the talking-head band (a wide video as a band in a tall frame)
+    { const q359 = quotesIn(text), ae = AE359.find(([, re]) => re.test(bareQ));
+      if (ae) { const m = bareQ.match(ae[1]); const raw = text.replace(/["“«][^"”»]*["”»]/g, " "), m2 = raw.match(ae[1]) || m; const what = (q359[0] || (m2 ? raw.slice((m2.index || 0) + m2[0].length) : "")).replace(/^[\s:،,]+|[\s.،,]+$/g, "").trim();
+        cards.push({ title: t("mate.ae359", { name: t("ae." + ae[0]) }) + (what ? " «" + what.slice(0, 40) + "»" : ""), run: () => { const c = A.sel1(); if (!c || c.type !== "media" || editor.project.assets[(c as MediaClip).asset]?.kind !== "video") { const v = mainPics318().find((x) => editor.project.assets[x.asset]?.kind === "video"); if (v) editor.select([v.id]); }
+          ui.set((u) => ({ rail: "stock", sub: { ...u.sub, stock: "aiedit" }, panelOpen: true, ae359: { kind: ae[0] as never, text: what } })); } }); }
+      const hand = /hand[- ]?written|handwriting|written by hand|(?:in )?script font|بخط اليد|كتابة يدوية|خط يدوي|مكتوب(?:ة)? باليد/i.test(bareQ);
+      if (hand) cards.push({ title: t("mate.hand359") + (q359[0] ? " «" + q359[0].slice(0, 30) + "»" : ""), late: 2, run: () => { if (!handwrite359(q359)) toast(t("mate.noText"), "info"); } });
+      const behind = /(?:text|words?|title|word)s? behind (?:the )?(?:person|man|woman|subject|him|her|speaker)|(?:نص|كلمات|كتابة|عنوان|الكلمة|الكلمات|النص|العنوان) (?:خلف|وراء) (?:ال)?(?:شخص|رجل|امرأة|المتحدث)/i.test(bareQ);
+      if (behind && q359[0]) cards.push({ title: t("mate.behind359") + " «" + q359[0].slice(0, 30) + "»", late: 2, run: async () => { const id = await textBehind359(t, q359[0], wch); if (!id) toast(t("bk.cutFail"), "warn"); } });
+      if (/band layout|talking[- ]head (?:band|layout)|video (?:as a band|in a band)|wide video in (?:a )?(?:tall|vertical) frame|(?:الفيديو )?(?:كشريط|في شريط) (?:في )?(?:ال)?منتصف|شريط في المنتصف/i.test(bareQ))
+        cards.push({ title: t("mate.band359"), late: -1, run: () => band359(q359[0] || Q359[0] || "", q359[1] || Q359[1] || "") });
+      // the quoted words are the hand-written line / the band's title — not another plain title as well
+      if ((hand || cards.some((c) => c.title === t("mate.band359"))) && q359.length) { const dup = new Set(q359.map((q) => t("mate.addTitle", { text: q.slice(0, 60) }))); for (let i = cards.length - 1; i >= 0; i--) if (dup.has(cards[i].title)) cards.splice(i, 1); } }
     if (lnCar) cards.push({ title: t("mate.lines357c"), late: 2, run: async () => { const id = await linesCar357(t, lnPerson ? LAST357.person : undefined); if (!id) toast(t("mate.trackFail"), "info"); } });
     // the subject: cut out of its background, followed through its clip
     const cut = /\bcut (?:out|the person|him|her|them)\b|\bremove bg\b|\bisolate\b|remove (?:the )?background|background removal|\bcut-?out\b|اعزل|عزل|افصل|فصل الشخص|إزالة الخلفية|ازالة الخلفية|أزل الخلفية|ازل الخلفية|احذف الخلفية|قص الشخص|اقطع الشخص|قص الخلفية|اقطع الخلفية|قص المتحدث|اقطع المتحدث/i.test(s) && !/pause|silence|صمت|سكوت/i.test(s);

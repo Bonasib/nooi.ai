@@ -281,7 +281,9 @@ LK("portrait", "Portrait", "بورتريه", { temperature: 0.08, saturation: -0
 for (const [id, en, ar] of [["rotateIn", "Rotate", "دوران"], ["dropIn", "Drop", "سقوط"], ["riseUp", "Rise", "صعود"], ["swing", "Swing", "تأرجح"], ["elastic", "Elastic", "مطاطي"],
   ["shrink", "Shrink", "تصغير"], ["glitchIn", "Glitch", "تشويش"], ["wordByWord", "Word by word", "كلمة كلمة"], ["flicker", "Flicker", "وميض"], ["slideR", "Slide from the other side", "انزلاق من الجهة الأخرى"],
   // v334: letters close in from wide apart (blurred to sharp); each word rises and grows into its place, one after another
-  ["trackIn", "Tracking in", "تقارب الحروف"], ["wordRise", "Words rise", "صعود الكلمات"]]) TEXT_ANIMS.push({ id, en, ar });
+  ["trackIn", "Tracking in", "تقارب الحروف"], ["wordRise", "Words rise", "صعود الكلمات"],
+  // v359: written by hand — the line appears behind a moving pen, line after line, in the reading direction
+  ["handwrite", "Written by hand", "كتابة باليد"]]) TEXT_ANIMS.push({ id, en, ar });
 
 // text templates (32 more): a style and in / out animations, drawn by the same text engine as the titles
 const TT = (id: string, en: string, ar: string, style: Record<string, unknown>, animIn: string, animOut: string) => TEXT_TEMPLATES.push({ id, en, ar, style, animIn, animOut });
@@ -292,7 +294,7 @@ TT("price", "Price tag", "سعر", { font: "Archivo Black", weight: 400, size: 0
 TT("sale", "Sale", "تخفيضات", { font: "Lilita One", weight: 400, size: 0.14, color: "#ffffff", stroke: { color: "#d0021b", width: 0.008 }, extrude: { color: "#7a0010", depth: 0.08 } }, "bounce", "pop");
 TT("cinemaT", "Movie title", "عنوان فيلم", { font: "Cinzel", weight: 700, size: 0.09, color: "#f3efe6", letterSpacing: 0.3, shadow: { color: "rgba(0,0,0,0.6)", blur: 0.02, x: 0, y: 0 } }, "fade", "fade");
 TT("credits", "Credits", "شارة الختام", { font: "Montserrat", weight: 600, size: 0.04, color: "#ffffff", letterSpacing: 0.2 }, "riseUp", "fade");
-TT("handwrite", "Handwriting", "خط يدوي", { font: "Caveat", weight: 700, size: 0.1, color: "#ffffff" }, "typewriter", "fade");
+TT("handwrite", "Handwriting", "خط يدوي", { font: "Caveat", weight: 700, size: 0.1, color: "#ffffff" }, "handwrite", "fade");   // (v359) written by a pen
 TT("signature", "Signature", "توقيع", { font: "Great Vibes", weight: 400, size: 0.11, color: "#ffffff" }, "wordByWord", "fade");
 TT("marker", "Marker", "قلم عريض", { font: "Permanent Marker", weight: 400, size: 0.09, color: "#ffeb3b", shadow: { color: "#000000", blur: 0, x: 0.004, y: 0.004 } }, "dropIn", "fade");
 TT("gameOver", "Game", "لعبة", { font: "Press Start 2P", weight: 400, size: 0.05, color: "#7CFF6B", glow: { color: "#2bff6b", blur: 0.02 } }, "glitchIn", "flicker");

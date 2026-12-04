@@ -6,7 +6,7 @@ import { FONTS } from "@nooi/editor-core";
 export function firstStrongRtl(t: string): boolean { const m = /[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u0900-\u0DFF\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]|[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.exec(t); return !!m && /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(m[0]); }
 const AR = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
 const FALLBACK = '"IBM Plex Sans Arabic","Noto Sans Arabic","Geist",system-ui,sans-serif';
-export interface TextLook { opacity: number; dx: number; dy: number; scale: number; blur: number; chars: number; rot: number; track: number; words?: number }   // (v334) track: extra letter spacing (em); words: the words-rise progress
+export interface TextLook { opacity: number; dx: number; dy: number; scale: number; blur: number; chars: number; rot: number; track: number; words?: number; write?: number }   // (v359) write: the hand-writing reveal (0 → 1)   // (v334) track: extra letter spacing (em); words: the words-rise progress
 
 // how the in / out animations change the text at `local` seconds
 export function textLook(c: TextClip, local: number): TextLook {
@@ -41,6 +41,8 @@ export function textLook(c: TextClip, local: number): TextLook {
       case "trackIn": if (AR.test(c.text)) L.scale *= 1 + (1 - e) * (out ? 0.15 : 0.3); else L.track += (1 - e) * (out ? 0.5 : 0.85); L.opacity *= Math.min(1, k * 2.2); L.blur = Math.max(L.blur, (1 - e) * 0.009); break;
       // (v334) each word in turn rises from below the line, small and faded, and grows into its place
       case "wordRise": if (!out) L.words = k; else { L.opacity *= e; L.dy += (1 - e) * -0.03; } break;
+      // (v359) written by hand: a pen runs along each line in turn (the ink follows it, softly); out = written away backwards
+      case "handwrite": L.write = out ? e : k; break;
       default: break;
     }
   };
@@ -57,7 +59,7 @@ export function textCanvas(c: TextClip, local: number, W: number, H: number): { 
   const look = textLook(c, local);
   const chars = look.chars === Infinity ? -1 : look.chars;
   const font = fontFor292(c.style.font, c.text, c.style.weight);
-  const key = [c.text, JSON.stringify(c.style), W, H, chars, Math.round(look.blur * 1000), font, fontV292, Math.round(look.track * 400), look.words == null ? -1 : Math.round(look.words * 300)].join("|");
+  const key = [c.text, JSON.stringify(c.style), W, H, chars, Math.round(look.blur * 1000), font, fontV292, Math.round(look.track * 400), look.words == null ? -1 : Math.round(look.words * 300), look.write == null ? -1 : Math.round(look.write * 600)].join("|");
   let e = cache.get(c.id);
   if (e && e.key === key) return { cv: e.cv, look, changed: false };
   if (!e || e.cv.width !== W || e.cv.height !== H) { e = { cv: mk(W, H), key: "" }; cache.set(c.id, e); }
@@ -82,6 +84,10 @@ export function textCanvas(c: TextClip, local: number, W: number, H: number): { 
   // (v332) accent words: *word* drawn in the accent colour; widths and the fitting below use the text without the stars
   const mk332 = !!s.accent && /\*[^*\n]+\*/.test(c.text);
   const plain = (l: string) => (mk332 ? l.replace(/\*/g, "") : l);
+  // (v359) accent words in their own font (an italic script beside a bold title): each run is measured and drawn in its font
+  const accF = mk332 && s.accentFont ? fontFor292(s.accentFont, c.text, 400) : "";
+  const fontOf = (acc: boolean) => (acc && accF ? `italic 400 ${px * 1.08}px "${accF}",${FALLBACK}` : `${s.italic ? "italic " : ""}${s.weight} ${px}px "${font}",${FALLBACK}`);
+  const mw = (t: string, acc: boolean) => { if (!accF) return ctx.measureText(t).width; const f0 = ctx.font; ctx.font = fontOf(acc); const w = ctx.measureText(t).width; ctx.font = f0; return w; };
   // (v292) a title never runs past the frame: the full text's widest line (measured once, not the typing-in part) must fit
   // 90 % of the width with its box — a tall 9:16 frame made sizes chosen on 16:9 overflow
   { const pad = s.box ? s.box.pad * 2 : 0, full = c.text.split("\n").map(plain), wid = Math.max(1, ...full.map((l) => ctx.measureText(l).width)) + pad * px;
@@ -116,10 +122,10 @@ export function textCanvas(c: TextClip, local: number, W: number, H: number): { 
         ctx.textAlign = al0; return;
       }
       if (!segs) { fn(plain(l), x, false); return; }
-      const al0 = ctx.textAlign, tw = segs.reduce((a, q) => a + ctx.measureText(q.t).width, 0);
+      const al0 = ctx.textAlign, tw = segs.reduce((a, q) => a + mw(q.t, q.acc), 0), f0 = ctx.font;
       let cur = rtl ? (al0 === "center" ? x + tw / 2 : al0 === "left" ? x + tw : x) : (al0 === "center" ? x - tw / 2 : al0 === "left" ? x : x - tw);
       ctx.textAlign = rtl ? "right" : "left";
-      for (const q of segs) { fn(q.t, cur, q.acc); cur += (rtl ? -1 : 1) * ctx.measureText(q.t).width; }
+      for (const q of segs) { const ww = mw(q.t, q.acc); if (accF) ctx.font = fontOf(q.acc); fn(q.t, cur, q.acc); ctx.font = f0; cur += (rtl ? -1 : 1) * ww; }
       ctx.textAlign = al0;
     };
     if (s.box) {
@@ -139,6 +145,25 @@ export function textCanvas(c: TextClip, local: number, W: number, H: number): { 
     const fill0 = ctx.fillStyle; runs((t, xx, acc) => { ctx.fillStyle = acc ? s.accent! : fill0; ctx.fillText(t, xx, y); }); ctx.shadowColor = "transparent";
   });
   ctx.filter = "none";
+  // (v359) written by hand: what the pen hasn't reached yet is taken away — line after line, from the line's start edge — with a
+  // soft front (the ink still flowing) and a small dot of ink at the pen
+  if (look.write != null && look.write < 1) {
+    const n = lines.length, k = Math.max(0, look.write) * n, soft = px * 0.5;
+    ctx.save(); ctx.globalCompositeOperation = "destination-out";
+    lines.forEach((l, i) => {
+      const y = top + i * lh, w = widths[i] + px * 0.3, pi = Math.max(0, Math.min(1, k - i)), x0 = ctx.textAlign === "center" ? xFor() - w / 2 : ctx.textAlign === "left" ? xFor() - px * 0.15 : xFor() - w + px * 0.15;
+      const y0 = y - lh * 0.75, hh = lh * 1.5;
+      if (pi <= 0) { ctx.fillStyle = "#000"; ctx.fillRect(x0 - px, y0, w + px * 2, hh); return; }
+      if (pi >= 1) return;
+      const pen = rtl ? x0 + w * (1 - pi) : x0 + w * pi;
+      const g = ctx.createLinearGradient(pen - (rtl ? -soft : soft) * 0, y, pen + (rtl ? -soft : soft), y); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "#000");
+      ctx.fillStyle = g; if (rtl) ctx.fillRect(pen - soft, y0, soft, hh); else ctx.fillRect(pen, y0, soft, hh);
+      ctx.fillStyle = "#000"; if (rtl) ctx.fillRect(x0 - px, y0, pen - soft - x0 + px, hh); else ctx.fillRect(pen + soft, y0, x0 + w + px - pen - soft, hh);
+      ctx.globalCompositeOperation = "source-over"; ctx.fillStyle = s.accent || s.color; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(pen, y + Math.sin(pi * 40) * px * 0.12, px * 0.045, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = "destination-out";
+    });
+    ctx.restore();
+  }
   // (v335) arched text: the finished line is cut into thin upright strips laid along an arc (its length kept) — every script works,
   // Arabic letters stay joined because the words are shaped before they bend
   if (s.arc && Math.abs(s.arc) > 0.01) arc335(e.cv, ctx, Math.max(-1, Math.min(1, s.arc)), mid, H / 2, maxW + 2 * pad0 + px * 0.6, lines.length * lh + px);
