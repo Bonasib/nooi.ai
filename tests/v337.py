@@ -23,7 +23,7 @@ try:
             pg.goto(B + "/"); pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=30000)
             pg.evaluate("l=>{S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';S.draft.cine93={};go('video')}", lang); pg.wait_for_timeout(1200)
             pre = f"{w}/{lang}: "
-            r = pg.evaluate("()=>['setup337','pal337','moves337'].map(k=>!!document.querySelector('.o93[data-o93=\"'+k+'\"]'))")
+            r = pg.evaluate("()=>['setup337','pal337','rig341'].map(k=>!!document.querySelector('.o93[data-o93=\"'+k+'\"]'))")
             ok(all(r), pre + f"three new chips in the box {r}")
             # film setup
             pg.click(".o93[data-o93='setup337']"); pg.wait_for_timeout(400)
@@ -42,7 +42,7 @@ try:
             pg.evaluate("()=>{const i=document.querySelector('#sec93-pal337 input[data-pal337=\"1\"]');i.value='#123456';i.dispatchEvent(new Event('change',{bubbles:true}))}"); pg.wait_for_timeout(500)
             ok(pg.evaluate("cine93().own337[1]") == "#123456", pre + "a colour changed")
             # moves in order
-            pg.evaluate("()=>{ST93().open='moves337';renderView()}"); pg.wait_for_timeout(500)
+            pg.evaluate("()=>open353('moves337')"); pg.wait_for_timeout(500)
             for k in ["dollyIn", "orbit", "crane"]:
                 pg.click(f"#sec93-moves337 [data-act='mv337'][data-v='{k}']"); pg.wait_for_timeout(400)
             r = pg.evaluate("()=>({m:cine93().moves,dis:document.querySelector('#sec93-moves337 [data-act=\"mv337\"][data-v=\"pan\"]').disabled,seq:document.querySelectorAll('#sec93-moves337 .st337').length,n2:(document.querySelector('#sec93-moves337 [data-v=\"orbit\"] .n337')||{}).textContent})")

@@ -29091,6 +29091,84 @@ html[data-theme="light"] .st285.sc352,html.lt201 .st285.sc352{background:radial-
 .sc352.narrow .stk352{top:8px;left:64px;right:64px;gap:6px}
 @media (prefers-reduced-motion:reduce){.sc352 *,.sc352 .ag352 img{animation:none!important}.sc352 .wr352 path,.sc352 .pt352>*{stroke-dashoffset:0}.sc352 .nt352{opacity:1}.sc352 .fl352{opacity:0}}
 `;document.head.appendChild(st)})();
+/* ================= v353: THE BOX'S CAMERA & FILM SETUP GROUPED · THE OWNER'S PICTURES ON THE STYLES =================
+   The owner, on the live nooi Studio box: "where are the lens pictures and their settings, where are the era pictures? the box's
+   icons aren't like the reference". Found: twenty chips in one sideways row — Camera, Lens, Focal length, Aperture, the Camera rig,
+   Camera moves, Era… sat 1,400–2,900 px to the side, past the box's 774 px, so the pictures (v284) were never seen; the rig and the
+   four camera chips set the same things twice. The reference keeps four picture buttons: Film setup (genre · era · tempo), Camera
+   (setup on wheels · movement), Palette, Lighting. Now:
+   · "Camera" (the rig's chip) opens three tabs: Setup (the four wheels with what the lens sees) · Lens & body (the camera, lens,
+     focal-length and aperture cards — lenses and focal lengths with their pictures) · Movement (moves in order, with the move
+     pictures). Its chip shows the chosen lens.
+   · "Film setup" opens two tabs: Genre & tempo · Era (the radio dial with the era pictures). Its chip shows the era's picture.
+   · The separate Camera, Lens, Focal length, Aperture, Camera moves and Era chips go (their choices are inside the two groups);
+     nothing about what is sent changes — the same draft.cine93 keys.
+   · Styles: the owner's own uploaded pictures (/cine284: the portrait in today's street, the anamorphic, vintage and neon-rain
+     frames, the far-future one) replace the drawings for Realistic / Photoreal, Cinematic, Vintage film, Cyberpunk, Portrait,
+     Concept art; Watercolor, Pencil sketch, Oil painting, Pixel art and Low-poly are the same portrait made into that look here
+     (scripts/style353.py, OpenCV). Looks with no honest picture yet (anime, 3D, clay…) keep their drawing. */
+const PIC353=new Set(["realistic","photo","cinematic","still","vintage","cyberpunk","portrait","concept","watercolor","an205sketch","an205oil","an205pixel","an205lowpoly"]);
+const img353=k=>'<img class="st353" src="style353/'+k+'.webp" alt="" loading="lazy" decoding="async">';
+(()=>{if(typeof ART86==="object"&&ART86.style)PIC353.forEach(k=>{ART86.style[k]=()=>img353(k)})})();
+cat205=(o=>function(k){return k&&PIC353.has(k)?img353(k):o.apply(this,arguments)})(cat205);
+// which chip each choice now lives under, and in which tab
+const MERGE353={c_cam:["rig341",1],c_ap:["rig341",1],c_lens:["rig341",1],c_focal:["rig341",1],moves337:["rig341",2],era254:["setup337",1]};
+const TABS353=()=>({rig341:[L("Setup","الإعداد"),L("Lens & body","العدسة والكاميرا"),L("Movement","الحركة")],setup337:[L("Genre & tempo","النوع والإيقاع"),L("Era","الحقبة")]});
+const PARTS353={rig341:[["rig341"],["c_cam","c_lens","c_focal","c_ap"],["moves337"]],setup337:[["setup337"],["era254"]]};
+const sub353=()=>{const st=ST93();st.sub353=Object.assign({rig341:0,setup337:0},st.sub353||{});return st.sub353};   // (ST93() makes a new copy each call: take sub353() first, then ST93())
+box93=(o=>function(panel,spec){
+  const ks=Array.isArray(spec)?spec.map(x=>x.key):[];
+  // the spec isn't complete yet here (inner wrappers add rig / setup / era), so an open chip that moved is mapped first
+  {const m=MERGE353[ST93().open];if(m){sub353()[m[0]]=m[1];ST93().open=m[0]}}
+  const r=o.apply(this,arguments);
+  try{group353(panel)}catch(e){console.warn("v353",e)}
+  return r})(box93);
+function group353(panel){if(!panel||!panel.querySelector('[data-o93="rig341"],[data-o93="setup337"]'))return;const sb=sub353(),T=TABS353();
+  for(const host of ["rig341","setup337"]){const hs=panel.querySelector("#sec93-"+host),chip=panel.querySelector('[data-o93="'+host+'"]');if(!hs||!chip||hs.querySelector(".tb353"))continue;
+    const parts=PARTS353[host].map(keys=>keys.map(k=>panel.querySelector('.sec93[data-sec93="'+k+'"]')).filter(Boolean));if(parts.slice(1).every(p=>!p.length))continue;
+    const cur=Math.min(sb[host]||0,parts.length-1);
+    const bar=document.createElement("div");bar.className="tb353";bar.setAttribute("role","tablist");
+    T[host].forEach((t,i)=>{if(!parts[i].length)return;bar.insertAdjacentHTML("beforeend",'<button type="button" role="tab" class="t353" data-act="sub353" data-h="'+host+'" data-v="'+i+'" aria-selected="'+(i===cur)+'">'+esc(t)+"</button>")});
+    const own=document.createElement("div");own.className="sub353";own.dataset.i="0";while(hs.firstChild)own.appendChild(hs.firstChild);
+    hs.appendChild(bar);hs.appendChild(own);if(cur!==0)own.hidden=true;
+    parts.forEach((secs,i)=>{if(!i)return;const d=document.createElement("div");d.className="sub353";d.dataset.i=String(i);if(i!==cur)d.hidden=true;
+      secs.forEach(s=>{const k=s.dataset.sec93,c=panel.querySelector('[data-o93="'+k+'"]');
+        if(secs.length>1&&c){const h=document.createElement("div");h.className="h353";h.textContent=(c.querySelector(".o93t")||{}).textContent||"";d.appendChild(h)}
+        const w=document.createElement("div");w.className="was353";w.dataset.was353=k;while(s.firstChild)w.appendChild(s.firstChild);s.remove();w.id="sec93-"+k;d.appendChild(w);if(c)c.remove()});   // (keeps its old id: links and checks still find it)
+      hs.appendChild(d)});
+    for(const [k,m] of Object.entries(MERGE353))if(m[0]===host){const c=panel.querySelector('[data-o93="'+k+'"]'),s=panel.querySelector('.sec93[data-sec93="'+k+'"]');if(c)c.remove();if(s)s.remove()}
+    if(host==="rig341"){const t=chip.querySelector(".o93t");if(t)t.textContent=L("Camera","الكاميرا")}
+    else{const v=chip.querySelector(".o93v");if(v)v.textContent=filmVal353()}}
+  chips284()}
+const open353=k=>{const m=MERGE353[k];if(m)sub353()[m[0]]=m[1];ST93().open=m?m[0]:k;persist();renderView()};   // (used by links and the checks)
+const filmVal353=()=>{const c=cine93(),a=[];for(const k of["genre","era","tempo"])if(c[k]){const x=typeof cinPick82==="function"&&cinPick82(k,c[k]);if(x)a.push(L(x[1],x[2]))}return a.length?a.join(" · "):L("Auto","تلقائي")};
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-act="sub353"]');if(!b)return;e.preventDefault();
+  const host=b.dataset.h,i=+b.dataset.v,sb=sub353();sb[host]=i;persist();const hs=b.closest(".sec93");if(!hs)return;
+  hs.querySelectorAll(".t353").forEach(t=>t.setAttribute("aria-selected",String(+t.dataset.v===i)));
+  hs.querySelectorAll(":scope>.sub353").forEach(d=>d.hidden=+d.dataset.i!==i);
+  hs.querySelectorAll(".whl341").forEach(w=>delete w.dataset.p341);if(typeof whPlace341==="function")requestAnimationFrame(whPlace341)});
+// the group chips carry the picture: Camera → the chosen lens (or what that focal length sees), Film setup → the era
+chips284=(o=>function(){o.apply(this,arguments);const c=typeof cine93==="function"?cine93():{},P=typeof PIC284==="object"?PIC284:{};
+  const lens=c.lens&&P.lens&&P.lens[nk84(c.lens)],foc=+c.focal&&P.focal&&P.focal[nk84(c.focal)],era=c.era&&P.era&&P.era[nk84(c.era)];
+  const W={rig341:lens||foc,setup337:era};
+  document.querySelectorAll('.o93[data-o93="rig341"] .o93i,.o93[data-o93="setup337"] .o93i').forEach(i=>{const k=i.parentElement.dataset.o93,p=W[k],want=p?(p.ln||p.ph):"";
+    if((i.dataset.p353||"")===want)return;if(!i.dataset.svg353)i.dataset.svg353=i.innerHTML;i.dataset.p353=want;
+    i.innerHTML=want?'<img src="'+want+'" alt="" class="'+(p.ln?"cl284":"cp284")+'">':i.dataset.svg353;i.classList.toggle("ci284",!!want)})})(chips284);
+// the Movement tab's tiles show the owner's move pictures too (the order number stays on the picture)
+let RQ353=0;const mv353=()=>{RQ353=0;document.querySelectorAll(".mv337>.tile[data-act='mv337']:not(.c284)").forEach(b=>{const n=b.querySelector(".n337"),num=n&&n.textContent;
+  const p=PIC284.move&&PIC284.move[nk84(b.dataset.v)];if(!p)return;b.dataset.set="x.move";try{deco284(b)}finally{delete b.dataset.set}
+  if(num)b.insertAdjacentHTML("afterbegin",'<b class="n337 o353">'+esc(num)+"</b>")})};
+new MutationObserver(()=>{if(!RQ353)RQ353=requestAnimationFrame(mv353)}).observe(document.documentElement,{childList:true,subtree:true});
+(()=>{const st=document.createElement("style");st.id="v353";st.textContent=`
+.tb353{display:flex;gap:4px;padding:3px;margin:0 0 10px;border-radius:12px;background:color-mix(in srgb,var(--text) 6%,transparent);width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.t353{border:0;background:none;color:var(--mute);font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.t353[aria-selected="true"]{background:var(--panel);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.t353:focus-visible{outline:2px solid var(--lime);outline-offset:1px}
+.h353{font-size:13px;font-weight:600;color:var(--mute);margin:10px 0 6px}.h353:first-child{margin-top:0}
+img.st353{display:block;width:100%;height:100%;object-fit:cover}
+.an205a img.st353,.an205b img.st353,.an205m img.st353{border-radius:inherit}
+.pk86art img.st353{aspect-ratio:16/10}
+.mv337>.tile{position:relative}.n337.o353{position:absolute;top:6px;inset-inline-start:6px;z-index:2;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--lime);color:#0b0d08;font-size:12px}`;document.head.appendChild(st)})();
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){

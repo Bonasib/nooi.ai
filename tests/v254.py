@@ -29,17 +29,16 @@ async def run(p, lang, phone=False):
         chk("directing lists and eras (Arabian heritage, Islamic golden age, decades, future)", lists["shot"] >= 6 and lists["angle"] >= 7 and lists["pace"] >= 4 and lists["comp"] >= 5 and lists["dstyle"] >= 6 and {"heritage", "golden", "d1920", "d1980", "farfuture", "ancient"} <= set(lists["era"]), lists)
     chips = await E("()=>[...document.querySelectorAll('#main [data-o93]')].map(c=>c.dataset.o93+'='+c.querySelector('.o93t').textContent+':'+c.querySelector('.o93v').textContent)")
     has = lambda k: any(c.startswith(k + "=") for c in chips)
-    chk(f"{tag}: Directing and Era chips in the bar (Auto at first)", has("dir254") and has("era254") and any(c.startswith("dir254=") and c.endswith(("Auto", "تلقائي")) for c in chips), chips)
+    chk(f"{tag}: Directing and Era chips in the bar (Auto at first)", has("dir254") and has("setup337") and any(c.startswith("dir254=") and c.endswith(("Auto", "تلقائي")) for c in chips), chips)
     await E("()=>{const c=document.querySelector('#main [data-o93=\"dir254\"]');c.scrollIntoView({block:'nearest',inline:'center'})}")
     await pg.click('#main [data-o93="dir254"]', force=True); await pg.wait_for_timeout(250)
     sec = await E("()=>{const s=document.getElementById('sec93-dir254');if(!s||s.hidden)return null;return{lbl:[...s.querySelectorAll('.lbl')].map(x=>x.textContent),tiles:s.querySelectorAll('.tile').length,first:s.querySelector('.tile .lb').textContent,svg:[...s.querySelectorAll('.tile .gl svg')].length}}")
     chk(f"{tag}: Directing opens shot size, angle, pace, composition and style tiles (each with its drawing, Auto first)", sec and len(sec["lbl"]) == 5 and sec["tiles"] >= 35 and sec["svg"] == sec["tiles"] and sec["first"] in ("Auto", "تلقائي"), sec)
     for k, v in (("angle", "low"), ("shot", "close"), ("dstyle", "epic")):
         await pg.click(f'#sec93-dir254 [data-set="draft.cine93.{k}"][data-val="{v}"]', force=True); await pg.wait_for_timeout(250)
-    await E("()=>{const c=document.querySelector('#main [data-o93=\"era254\"]');c.scrollIntoView({block:'nearest',inline:'center'})}")
-    await pg.click('#main [data-o93="era254"]', force=True); await pg.wait_for_timeout(250)
+    await E("()=>open353('era254')"); await pg.wait_for_timeout(400)   # v353: Era lives in Film setup's second tab
     await pg.click('#sec93-era254 [data-set="draft.cine93.era"][data-val="heritage"]', force=True); await pg.wait_for_timeout(300)
-    st = await E("()=>({c:S.draft.cine93,words:cineWords93(),dir:document.querySelector('#main [data-o93=\"dir254\"] .o93v').textContent,era:document.querySelector('#main [data-o93=\"era254\"] .o93v').textContent,page:document.documentElement.scrollWidth-innerWidth})")
+    st = await E("()=>({c:S.draft.cine93,words:cineWords93(),dir:document.querySelector('#main [data-o93=\"dir254\"] .o93v').textContent,era:document.querySelector('#main [data-o93=\"setup337\"] .o93v').textContent,page:document.documentElement.scrollWidth-innerWidth})")
     chk(f"{tag}: the picks are kept and shown on the chips; nothing wider than the screen", st["c"].get("angle") == "low" and st["c"].get("era") == "heritage" and st["page"] <= 0 and st["dir"] not in ("Auto", "تلقائي") and st["era"] in ("Arabian heritage", "التراث العربي"), st)
     if not phone and lang == "en":
         w = st["words"]
