@@ -23,7 +23,8 @@ function diffMask325(k: Key): string[] {
 // motions: a nooi Motion graphic drawn by the editor frame by frame into a video with its colour on top (over black) and its
 // transparency as grey below it (any codec carries it); here the two halves become one see-through layer again
 export interface RenderInput { project: Project; media: Record<string, string>; texts?: Record<string, string>; luts?: Record<string, string>; motions?: Record<string, string>;
-  out: string; format: "mp4" | "webm" | "mov" | "gif" | "mp3" | "wav"; width: number; height: number; fps: number; quality?: "high" | "medium" | "low"; range?: [number, number] }
+  out: string; format: "mp4" | "webm" | "mov" | "gif" | "mp3" | "wav"; width: number; height: number; fps: number; quality?: "high" | "medium" | "low"; range?: [number, number];
+  codec?: string | null }   // (v355) cinema codecs: prores422hq · prores4444 · prores422lt · dnxhrhq · dnxhr444 · hevc · hevc10
 export interface Compiled { args: string[]; seconds: number; inputs: string[] }
 
 const n = (x: number, d = 4) => String(Math.round(x * 10 ** d) / 10 ** d);
@@ -31,7 +32,7 @@ const even = (x: number) => Math.max(2, Math.round(x / 2) * 2);
 function atempo(s: number): string { const out: string[] = []; let r = s; while (r > 2) { out.push("atempo=2"); r /= 2; } while (r < 0.5) { out.push("atempo=0.5"); r /= 0.5; } out.push("atempo=" + n(r)); return out.join(","); }
 
 export function compile(R: RenderInput): Compiled {
-  const p = R.project, [t0, t1] = R.range || [0, duration(p)], secs = Math.max(0.1, t1 - t0), W = even(R.width), H = even(R.height), fps = R.fps;
+  const p = R.project, [t0, t1] = R.range || [0, duration(p)], secs = Math.max(0.1, t1 - t0), W = even(R.width), H = even(R.height), fpsN = R.fps, fps = fpsRational(R.fps);
   const args: string[] = ["-y", "-hide_banner", "-loglevel", "error", "-nostdin"]; const inputs: string[] = []; const fv: string[] = []; const fa: string[] = [];
   const input = (path: string, pre: string[] = []) => { args.push(...pre, "-i", path); inputs.push(path); return inputs.length - 1; };
   const bg = p.background && /^#[0-9a-f]{6}$/i.test(p.background) ? p.background.slice(1) : "000000";
@@ -70,7 +71,7 @@ export function compile(R: RenderInput): Compiled {
         let inArgs: string[];
         if (a.kind === "image" || m.freeze != null) {
           src = input(path, inArgs = a.kind === "image" ? ["-loop", "1", "-framerate", String(fps), "-t", n(s1 - s0)] : ["-ss", n(m.freeze ?? 0), "-t", "0.1"]);
-          if (m.freeze != null) time.push("trim=end_frame=1", `loop=loop=-1:size=1`, `trim=duration=${n(s1 - s0)}`, "setpts=N/" + fps + "/TB");
+          if (m.freeze != null) time.push("trim=end_frame=1", `loop=loop=-1:size=1`, `trim=duration=${n(s1 - s0)}`, "setpts=N/(" + fps + ")/TB");
         } else {
           const srcA = m.reverse ? m.in + (m.dur - (s1 - c.start)) * m.speed : m.in + local0 * m.speed, len = (s1 - s0) * m.speed;
           src = input(path, inArgs = ["-ss", n(Math.max(0, srcA)), "-t", n(len + 0.05)]);
@@ -150,7 +151,7 @@ export function compile(R: RenderInput): Compiled {
   const graph: string[] = [...(R.format === "mp3" || R.format === "wav" ? [] : fv)];
   const vout = R.format === "gif" ? "vgif" : "vout";
   if (R.format !== "mp3" && R.format !== "wav") {
-    if (R.format === "gif") graph.push(`[${base}]fps=${Math.min(15, fps)},scale=${Math.min(W, 480)}:-2:flags=lanczos,split[g1][g2]`, `[g1]palettegen=stats_mode=diff[pal]`, `[g2][pal]paletteuse=dither=bayer:bayer_scale=3[${vout}]`);
+    if (R.format === "gif") graph.push(`[${base}]fps=${Math.min(15, fpsN)},scale=${Math.min(W, 480)}:-2:flags=lanczos,split[g1][g2]`, `[g1]palettegen=stats_mode=diff[pal]`, `[g2][pal]paletteuse=dither=bayer:bayer_scale=3[${vout}]`);
     else graph.push(`[${base}]format=yuv420p[${vout}]`);
   }
   graph.push(...fa);
@@ -164,6 +165,7 @@ export function compile(R: RenderInput): Compiled {
   else {
     args.push("-map", `[${vout}]`, "-map", "[aout]", "-r", String(fps));
     if (R.format === "webm") args.push("-c:v", "libvpx-vp9", "-b:v", "0", "-crf", String(crf[1]), "-deadline", "good", "-cpu-used", "4", "-row-mt", "1", "-c:a", "libopus", "-b:a", "128k");
+    else if (R.codec && CINE_ARGS[R.codec]) args.push(...CINE_ARGS[R.codec](crf[0]));
     else if (R.format === "mov") args.push("-c:v", "prores_ks", "-profile:v", "2", "-pix_fmt", "yuv422p10le", "-c:a", "pcm_s16le");
     else args.push("-c:v", "libx264", "-preset", "veryfast", "-crf", String(crf[0]), "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-c:a", "aac", "-b:a", "160k");
   }
@@ -174,3 +176,16 @@ export function compile(R: RenderInput): Compiled {
 // (v335) the transitions that pass through a colour: on the server they dip through it instead of a cross-fade
 const DIP335: Record<string, string> = { white: "white", flash: "white", flareBurst: "white", filmFlash: "white", colorFlash: "white", burn: "white", black: "black", passBy: "black", smokeT: "black" };
 export function dip335(type?: string): string { return (type && DIP335[type]) || ""; }
+
+// (v355) the frame rates film and TV use: 23.976 / 29.97 / 59.94 are 24000/1001 … exactly
+export function fpsRational(f: number): string { for (const b of [24, 30, 60, 48, 120]) if (Math.abs(f - (b * 1000) / 1001) < 0.005) return `${b * 1000}/1001`; return String(Math.round(f * 1000) / 1000); }
+// (v355) cinema masters for editing, grading and delivery (the container follows: .mov for ProRes / DNxHR, .mp4 for HEVC)
+const CINE_ARGS: Record<string, (crf: number) => string[]> = {
+  prores422hq: () => ["-c:v", "prores_ks", "-profile:v", "3", "-vendor", "apl0", "-pix_fmt", "yuv422p10le", "-c:a", "pcm_s24le"],
+  prores4444: () => ["-c:v", "prores_ks", "-profile:v", "4", "-vendor", "apl0", "-pix_fmt", "yuva444p10le", "-c:a", "pcm_s24le"],
+  prores422lt: () => ["-c:v", "prores_ks", "-profile:v", "1", "-vendor", "apl0", "-pix_fmt", "yuv422p10le", "-c:a", "pcm_s24le"],
+  dnxhrhq: () => ["-c:v", "dnxhd", "-profile:v", "dnxhr_hq", "-pix_fmt", "yuv422p", "-c:a", "pcm_s24le"],
+  dnxhr444: () => ["-c:v", "dnxhd", "-profile:v", "dnxhr_444", "-pix_fmt", "yuv444p10le", "-c:a", "pcm_s24le"],
+  hevc: (crf) => ["-c:v", "libx265", "-preset", "fast", "-crf", String(crf + 3), "-pix_fmt", "yuv420p", "-tag:v", "hvc1", "-movflags", "+faststart", "-c:a", "aac", "-b:a", "192k"],
+  hevc10: (crf) => ["-c:v", "libx265", "-preset", "fast", "-crf", String(crf + 2), "-pix_fmt", "yuv420p10le", "-profile:v", "main10", "-tag:v", "hvc1", "-movflags", "+faststart", "-c:a", "aac", "-b:a", "256k"],
+};

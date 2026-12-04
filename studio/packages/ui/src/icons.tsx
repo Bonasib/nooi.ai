@@ -2,6 +2,9 @@
 import type { CSSProperties } from "react";
 
 const P: Record<string, string> = {
+  lamp: "M8 4h8l2 6H6z M12 10v8 M8 21h8 M12 18v3 M4 13l2-1 M20 13l-2-1 M12 13v.01",
+  interchange: "M4 8h13l-3-3 M20 16H7l3 3 M4 8v0 M20 16v0",
+  film2: "M4 5h16v14H4z M8 5v14 M16 5v14 M4 9h4 M4 15h4 M16 9h4 M16 15h4",
   target: "M12 3v3 M12 18v3 M3 12h3 M18 12h3 M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z",
   eyedrop: "M15 4l5 5-2 2-5-5z M13 6l-8 8v4h4l8-8 M5 18l-1 2",
   link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",

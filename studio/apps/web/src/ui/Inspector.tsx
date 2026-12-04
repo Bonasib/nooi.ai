@@ -14,6 +14,8 @@ import { BackdropSection } from "./Backdrop";
 import { RampTiles } from "./Ramps";
 import { ColorMaskSection, MatteRow, MotionBlurRow, PanoRow, TrackRow } from "./Pro";
 import { CurvesEditor, WheelsEditor, Scopes, SoundFx, ProClip } from "./Grade278";
+import { lookCube } from "../engine/cube355";
+import { toast } from "../state";
 
 // (v233) the settings in sections, in the order pro editors use: each with its icon and a title; a tap folds or opens it (remembered)
 function Sec({ id, icon, title, children }: { id: string; icon: string; title: string; children: React.ReactNode }) {
@@ -176,6 +178,7 @@ function ColorProps({ c }: { c: MediaClip }) {
     <Sec id="lut" icon="film" title="LUT">
     {c.lut ? <><Slider label={(p.assets[c.lut.asset]?.name || "LUT") + " · " + t("insp.amount")} value={c.lut.amount} min={0} max={1} fmt={(v) => Math.round(v * 100) + "%"} onChange={(v) => A.live.set("lut.amount", v)} onCommit={A.live.end} />
       <Btn icon="close" ghost onClick={() => A.setProp("lut", null)}>{t("col.removeLut")}</Btn></> : <p className="hint">{t("col.lutHint")}</p>}
+      <Btn icon="download" onClick={() => void lookCube(editor.project, c).then((txt) => { const n = (c.name || "look").replace(/[^\p{L}\p{N} _-]+/gu, "").trim().slice(0, 40) || "look"; const u = URL.createObjectURL(new Blob([txt], { type: "text/plain" })); const a = Object.assign(document.createElement("a"), { href: u, download: n + ".cube" }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast(t("cine355.cubeDone", { name: n + ".cube" }), "ok"); }).catch(() => toast(t("cine355.cubeFail"), "warn"))} testid="look-cube">{t("cine355.cube")}</Btn>
     </Sec>
     <Btn icon="undo" ghost onClick={() => A.run("reset color", (q) => { const f = findClip(q, c.id); if (f && f.clip.type === "media") { f.clip.color = { ...f.clip.color, exposure: 0, contrast: 0, saturation: 0, temperature: 0, tint: 0, highlights: 0, shadows: 0, vibrance: 0, hsl: Object.fromEntries(HUE_BANDS.map((b) => [b, [0, 0, 0]])) as MediaClip["color"]["hsl"] }; } })}>{t("col.reset")}</Btn>
   </>);
