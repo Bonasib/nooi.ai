@@ -10,6 +10,7 @@ import { ui, useUI, editor, pickedNow, useProject } from "./state";
 import { Btn } from "@nooi/ui";
 import { ClipBar } from "./ui/ClipBar";
 import { MateDrawer, RecOverlay, ReframeDialog, SettingsDialog } from "./ui/Shell";
+import { ImportDialog } from "./ui/Interchange355";
 import { SiteBar } from "./ui/SiteBar";
 
 // One editor, three arrangements of the same parts:
@@ -25,7 +26,7 @@ type Mode = "full" | "compact" | "phone";
 const modeNow = (): Mode => (matchMedia(phoneQ).matches ? "phone" : matchMedia(compactQ).matches ? "compact" : "full");
 
 export function App() {
-  const { t } = useTranslation(); const exp = useUI((s) => s.exportOpen); const pal = useUI((s) => s.paletteOpen); const prj = useUI((s) => s.projectsOpen); const open = useUI((s) => s.panelOpen); const ws = useUI((s) => s.workspace); const setOpen = useUI((s) => s.settingsOpen); const rf = useUI((s) => s.reframeOpen); const mate = useUI((s) => s.mate);
+  const { t } = useTranslation(); const exp = useUI((s) => s.exportOpen); const ix = useUI((s) => !!s.ixOpen); const pal = useUI((s) => s.paletteOpen); const prj = useUI((s) => s.projectsOpen); const open = useUI((s) => s.panelOpen); const ws = useUI((s) => s.workspace); const setOpen = useUI((s) => s.settingsOpen); const rf = useUI((s) => s.reframeOpen); const mate = useUI((s) => s.mate);
   const [mode, setMode] = useState<Mode>(modeNow);
   const [insp, setInsp] = useState(false);
   useEffect(() => {
@@ -71,7 +72,7 @@ export function App() {
           <Timeline />
         </main>
       )}
-      {exp && <ExportDialog />}{pal && <Palette />}{prj && <Projects />}{setOpen && <SettingsDialog />}{rf && <ReframeDialog />}
+      {exp && <ExportDialog />}{pal && <Palette />}{prj && <Projects />}{setOpen && <SettingsDialog />}{rf && <ReframeDialog />}{ix && <ImportDialog />}
       <MateDrawer /><RecOverlay />
       <Toasts />
     </div>

@@ -1,0 +1,57 @@
+# v356: switch on (or off) nooi Studio's render service on the VPS from GitHub — the server exports (ProRes, DNxHR, HEVC 10-bit)
+# need it. Runs the site's own deploy/render.sh as root over SSH, with the deploy secrets. Actions → Render service → Run workflow.
+#   on     → install Docker if missing, start PostgreSQL + Redis + the render API + a worker, point the site at it, check
+#   status → only report (memory, disk, Docker, whether the site answers /render-api/health)
+#   off    → stop it (exports go back to the device only)
+name: Render service
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do
+        type: choice
+        options: [status, "on", "off"]
+        default: status
+permissions:
+  contents: read
+concurrency:
+  group: deploy-nooi
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER || 'root' }}
+      VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      ACT: ${{ inputs.action }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secrets present?
+        run: |
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_PASSWORD$VPS_SSH_KEY" ]; then echo "::error::No VPS secrets"; exit 1; fi
+      - uses: ./.github/actions/vps-connect
+        with: { host: "${{ secrets.VPS_HOST }}", password: "${{ secrets.VPS_PASSWORD }}", key: "${{ secrets.VPS_SSH_KEY }}" }
+      - name: The server before
+        run: |
+          SUDO=""; [ "$VPS_USER" = root ] || SUDO="sudo"
+          $SSH_WRAP ssh $SSH_OPTS "$VPS_USER@$HOST" "free -m | head -2; df -h / | tail -1; nproc; (docker --version 2>/dev/null || echo 'no docker'); P=\$(grep -E '^PORT=' /opt/nooi/.env | cut -d= -f2); curl -s --max-time 5 http://127.0.0.1:\${P:-8080}/render-api/health; echo"
+      - name: Run render.sh
+        if: env.ACT != 'status'
+        run: |
+          set -euo pipefail
+          SUDO=""; [ "$VPS_USER" = root ] || SUDO="sudo"
+          ARG=""; [ "$ACT" = off ] && ARG="--off"
+          # the free memory first: the service needs about 1 GB beside the site
+          FREE=$($SSH_WRAP ssh $SSH_OPTS "$VPS_USER@$HOST" "free -m | awk '/^Mem:/{print \$7}'")
+          echo "available memory: ${FREE} MB"
+          if [ "$ACT" = on ] && [ "${FREE:-0}" -lt 700 ]; then echo "::error::only ${FREE} MB of memory free — the render service needs ~1 GB; not started"; exit 1; fi
+          $SSH_WRAP ssh $SSH_OPTS "$VPS_USER@$HOST" "$SUDO bash /opt/nooi/deploy/render.sh $ARG" < /dev/null
+      - name: The site after
+        if: always()
+        run: |
+          sleep 5
+          curl -s --max-time 20 https://nooi.ai/render-api/health; echo
+          curl -s --max-time 20 -o /dev/null -w "site %{http_code}\n" https://nooi.ai/v1/health

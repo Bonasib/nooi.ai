@@ -1,7 +1,7 @@
 // WebGL2 compositor: draws a moment of the timeline into a canvas, layer by layer (bottom to top), on the user's device.
 import { BLENDS, FS_ACC, FS_COPY, FS_LAYER, FS_LAYER_LIGHT, FX, NFX, TRANS, VS } from "./shaders";
 import { HUE_BANDS, diffScreen, keyOf, rgbOf, screenOf } from "@nooi/editor-core";
-import type { ColorAdjust, ColorMask, Effect, Transform } from "@nooi/editor-core";
+import type { ColorAdjust, ColorMask, Effect, RigDraw, Transform } from "@nooi/editor-core";
 
 export type Src = TexImageSource;
 export interface LayerDraw {
@@ -17,6 +17,7 @@ export interface LayerDraw {
   tex?: WebGLTexture; flipY?: boolean; premul?: boolean;
   matte?: { tex: WebGLTexture; mode: "alpha" | "luma"; invert: boolean } | null;
   cmask?: ColorMask | null; pano?: { yaw: number; pitch: number; roll: number; fov: number } | null;
+  rig?: RigDraw | null;                           // (v355) studio lights
 }
 
 function compile(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgram {
@@ -46,7 +47,7 @@ export class Compositor {
     this.vao = gl.createVertexArray()!; gl.bindVertexArray(this.vao);
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ["uSrc", "uDst", "uLut", "uFrame", "uSrcSize", "uInv", "uCrop", "uOpacity", "uBlend", "uTime", "uC1", "uC2", "uHsl", "uLutAmt", "uLutSize", "uFxV", "uCurve", "uCurveOn", "uFx278", "uWheelOn", "uLift", "uGamma", "uGain", "uBox", "uTr", "uTrK", "uTrRole", "uSrcFlipY", "uKey", "uKeyP", "uKeyQ", "uStack", "uTexH", "uPremul", "uMatte", "uMatteM", "uCm", "uCm2", "uCm3", "uPano"]) { this.UF[n] = gl.getUniformLocation(this.layer, n); if (this.light) this.UL[n] = gl.getUniformLocation(this.light, n); }
+    for (const n of ["uSrc", "uDst", "uLut", "uFrame", "uSrcSize", "uInv", "uCrop", "uOpacity", "uBlend", "uTime", "uC1", "uC2", "uHsl", "uLutAmt", "uLutSize", "uFxV", "uCurve", "uCurveOn", "uFx278", "uWheelOn", "uLift", "uGamma", "uGain", "uBox", "uTr", "uTrK", "uTrRole", "uSrcFlipY", "uKey", "uKeyP", "uKeyQ", "uStack", "uTexH", "uPremul", "uMatte", "uMatteM", "uCm", "uCm2", "uCm3", "uPano", "uLn", "uAmb", "uHaze", "uLa", "uLb", "uLc"]) { this.UF[n] = gl.getUniformLocation(this.layer, n); if (this.light) this.UL[n] = gl.getUniformLocation(this.light, n); }
     this.U = this.UF;
     this.emptyLut = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_3D, this.emptyLut); gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, 2, 2, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(32));
     this.clear1 = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.clear1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); this.params();
@@ -159,6 +160,8 @@ export class Compositor {
     gl.uniform4f(this.U.uCm2, m ? m.hueShift : 0, m ? m.sat : 0, m ? m.exposure : 0, m?.invert ? 1 : 0);
     gl.uniform4f(this.U.uCm3, m?.show ? 1 : 0, m ? m.minSat : 0, 0, 0);
     const pn = L.pano; gl.uniform4f(this.U.uPano, pn ? pn.yaw : 0, pn ? pn.pitch : 0, pn ? pn.roll : 0, pn ? pn.fov : 0);
+    const rg = L.rig; gl.uniform1i(this.U.uLn, rg ? rg.n : 0); gl.uniform1f(this.U.uAmb, rg ? rg.amb : 1); gl.uniform1f(this.U.uHaze, rg ? rg.haze : 0);
+    if (rg) { gl.uniform4fv(this.U.uLa, rg.A); gl.uniform4fv(this.U.uLb, rg.B); gl.uniform4fv(this.U.uLc, rg.C); }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   /** show the result on the canvas */

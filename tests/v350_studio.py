@@ -90,7 +90,7 @@ def main():
                 pg.wait_for_function("window.__studio&&document.querySelector('[data-testid=preview]')", timeout=30000)
                 pg.evaluate("l=>{try{window.__studio.ui&&0}catch(e){};document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(a)e.preventDefault()},true);window.open=()=>null}", lang)
                 lg = pg.evaluate("document.documentElement.lang")
-                rails = ["rail-" + r for r in ["media", "stock", "people", "auto", "audio", "titles", "transitions", "effects", "stickers", "templates"]]
+                rails = ["rail-" + r for r in ["media", "stock", "templates", "titles", "transitions", "effects", "light", "audio", "stickers", "people", "auto"]]
                 # a clip, a picture and a sound in the library and on the timeline
                 try:
                     pg.evaluate("()=>window.__studio.ui.set({rail:'media',panelOpen:true})"); pg.wait_for_timeout(300); pg.set_input_files('[data-testid="file-input"]', [CLIP, PIC, SND])

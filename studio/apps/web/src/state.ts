@@ -10,7 +10,7 @@ export const editor = new Editor(emptyProject());
 export function useProject(): Project { useSyncExternalStore((f) => editor.subscribe(f), () => editor.version); return editor.project; }
 export function useEditorVersion() { return useSyncExternalStore((f) => editor.subscribe(f), () => editor.version); }
 
-export type Rail = "media" | "stock" | "people" | "auto" | "audio" | "titles" | "transitions" | "effects" | "stickers" | "templates";   // the spec's 8-category dock (§4.2)
+export type Rail = "media" | "stock" | "people" | "auto" | "audio" | "titles" | "transitions" | "effects" | "light" | "stickers" | "templates";   // the spec's 8-category dock (§4.2)
 export type Workspace = "classic" | "vertical" | "color" | "audio";
 export type Tool = "select" | "ripple" | "roll" | "slip" | "slide";
 export interface UI {
@@ -23,6 +23,7 @@ export interface UI {
   pick?: { kind: "track" | "color"; clip: string; hand?: "palm" | "index" | "thumb" | "wrist" } | null;   // (v325) hand: the box only says which hand   // (v277) the preview waits for a box to follow / a colour to mask
   tracking?: { clip: string; k: number } | null;
   mateQ?: string | null;   // (v325) words to hand to the agents when they open (an example tapped in the motion gallery)
+  ixOpen?: boolean;   // (v355) open an edit from another editor
   saveErr: string;   // why the last save to the account did not go through
 }
 function createStore<T extends object>(init: T) {
