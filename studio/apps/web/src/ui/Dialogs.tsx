@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Btn, Icon, Seg } from "@nooi/ui";
-import { PRESETS, PLATFORMS, checkProject, toEDL, toFCPXML, toMLT, duration, frameSize, aspectOf, emptyProject, COMMANDS } from "@nooi/editor-core";
+import { CINE_CODECS, CINE_FPS, CINE_SIZES, exportFrame, PRESETS, PLATFORMS, rigUsed, checkProject, toEDL, toFCPXML, toMLT, duration, frameSize, aspectOf, emptyProject, COMMANDS } from "@nooi/editor-core";
 import type { ExportSettings } from "@nooi/editor-core";
 import { editor, toast, toasts, ui, useProject, useUI, openProject, cloudId, autosave, playerRef } from "../state";
 import { exportProject, loudFor, videoBitrate } from "../engine/export";
@@ -11,6 +11,8 @@ import { getJSON } from "../media/idb";
 import * as A from "../actions";
 import { NATIVE, TAURI, at } from "../site";
 import { exportDesktop, saveFile } from "../engine/native";
+import { sendTo } from "./Interchange355";
+import { Smooth120 } from "./Fps357";
 
 const DEV334 = new Set(["glowEdge", "aurora", "filmGate", "goldFrame", "slit", "styleCycle", "paintFlow", "blurSlideU", "blurSlideD", "focusPull", "passBy", "flareBurst", "filmFlash", "discFlip", "smokeT", "archUp", "filmStrip", "punchCut", "styleFlick", "glowWipe"]);
 export function Modal({ title, onClose, children, wide, cls }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean; cls?: string }) {
@@ -38,15 +40,18 @@ export function ExportDialog() {
   // (v228) nooi Motion graphics are drawn here frame by frame first; the nooi server / this computer's FFmpeg then lays them in
   const moving = p.tracks.some((tr) => !tr.hidden && tr.clips.some((c) => c.type === "text" && !!c.motion)); const placeOf = where;
   // (v277) motion blur, track mattes, colour masks, 360° and tracking are drawn by this device's compositor
-  const proUsed = p.tracks.some((tr) => tr.clips.some((c) => (c.mblur || 0) > 0 || !!c.follow || Object.keys(c.keyframes).some((k) => k.includes(".")) || (c.type === "media" && (!!c.matte || !!c.cmask?.on || !!c.pano?.on || !!c.track?.lock || c.effects.some((e) => e.enabled && (e.type === "roundPic" || e.type === "dropShadow" || DEV334.has(e.type)))))))
+  const proUsed = p.tracks.some((tr) => tr.clips.some((c) => (c.mblur || 0) > 0 || !!c.follow || Object.keys(c.keyframes).some((k) => k.includes(".")) || (c.type === "media" && (!!c.matte || !!c.cmask?.on || !!c.pano?.on || !!c.track?.lock || c.effects.some((e) => e.enabled && (e.type === "roundPic" || e.type === "dropShadow" || DEV334.has(e.type))) || rigUsed(c.rig)))))
     || p.transitions.some((x) => DEV334.has(x.type));   // (v334) the new effects and cuts are drawn on the device only
-  const preset = PRESETS.find((x) => x.id === o.preset); const { w, h } = frameSize(aspectOf(p.width, p.height), o.res); const d = duration(p);
+  const preset = PRESETS.find((x) => x.id === o.preset); const { w, h } = exportFrame(p, o); const d = duration(p);
+  const cine = CINE_CODECS.find((x) => x.id === o.codec) || null;   // (v355) a cinema codec
+  const cineHere = !cine || cine.where === "both" || (cine.where === "device" ? placeOf === "device" : placeOf !== "device");
   const est = Math.round(((videoBitrate(o) + (o.quality === "low" ? 128e3 : 192e3)) * d) / 8 / 1e6);
   const pick = (id: string) => { const x = PRESETS.find((y) => y.id === id)!; const fs = frameSize(x.aspect, "1080p");
     if (aspectOf(p.width, p.height) !== x.aspect) { A.run("format", (q) => { q.width = fs.w; q.height = fs.h; }); playerRef.current?.resize(); }
-    setO({ ...o, preset: id, res: x.res, fps: x.fps, format: x.format }); };
+    setO({ ...o, preset: id, res: x.res, fps: x.fps, format: x.format, codec: null, size: null }); };
   const go = async () => {
     if (!d) { setErr(t("exp.empty")); return; }
+    if (!cineHere) { setErr(cine?.where === "device" ? t("cine355.onlyDevice") : srvOn || TAURI ? t("cine355.pickPlace") : t("cine355.needServer")); return; }
     setErr(""); setRes(null); setKept(null); setSrv(null); setProg({ k: 0, note: placeOf === "server" ? "upload" : "media" }); playerRef.current?.pause(); ab.current = new AbortController();
     A.run("export settings", (q) => { q.export = { ...o }; });
     if (placeOf === "server") {
@@ -89,14 +94,27 @@ export function ExportDialog() {
           <div className="ns-grid">{PRESETS.map((x) => <button key={x.id} type="button" className="ns-tile" aria-pressed={o.preset === x.id} onClick={() => pick(x.id)} data-testid={"preset-" + x.id}><i className="ratio" style={{ aspectRatio: x.aspect.replace(":", "/") }} /><span>{lang === "ar" ? x.nameAr : x.name}</span><small dir="ltr">{x.aspect} · {x.res}</small></button>)}</div>
           <span className="ns-lbl">{t("nle.title")}</span>
           <div className="nlerow" data-testid="nle">{([["fcpxml", "FCPXML", "Final Cut · Resolve · Premiere"], ["edl", "EDL", t("nle.any")], ["mlt", "MLT", "Shotcut · Kdenlive"]] as const).map(([k, name, apps]) =>
-            <button key={k} type="button" className="ns-tile nlet" onClick={() => void nle(k)} data-testid={"nle-" + k}><Icon name="nle" size={18} /><b>{name}</b><small>{apps}</small></button>)}</div>
+            <button key={k} type="button" className="ns-tile nlet" onClick={() => void nle(k)} data-testid={"nle-" + k}><Icon name="nle" size={18} /><b>{name}</b><small>{apps}</small></button>)}
+            {([["xmeml", "Premiere XML", "Premiere · Resolve · Avid"], ["otio", "OTIO", "OpenTimelineIO · Resolve · Nuke"]] as const).map(([k, name, apps]) =>
+            <button key={k} type="button" className="ns-tile nlet" onClick={() => void sendTo(k).then((n) => toast(t("nle.done", { name: n }), "ok"))} data-testid={"nle-" + k}><Icon name="nle" size={18} /><b>{name}</b><small>{apps}</small></button>)}</div>
           <p className="hint">{t("nle.hint")}</p>
         </div>
         <div>
           <span className="ns-lbl">{t("exp.format")}</span>
-          <Seg label={t("exp.format")} value={o.format} onChange={(v) => setO({ ...o, format: v })} options={(["mp4", "webm", "mov", "gif", "mp3", "wav"] as const).map((v) => ({ v, label: v.toUpperCase() }))} />
-          {!["mp3", "wav"].includes(o.format) && <><span className="ns-lbl">{t("exp.res")}</span><Seg label={t("exp.res")} value={o.res} onChange={(v) => setO({ ...o, res: v })} options={[{ v: "720p", label: "720p" }, { v: "1080p", label: "1080p" }, { v: "4k", label: "4K" }]} />
-            <span className="ns-lbl">{t("exp.fps")}</span><Seg label={t("exp.fps")} value={String(o.fps)} onChange={(v) => setO({ ...o, fps: +v })} options={["24", "25", "30", "60"].map((v) => ({ v, label: v }))} />
+          <Seg label={t("exp.format")} value={cine ? ("" as never) : o.format} onChange={(v) => setO({ ...o, format: v, codec: null })} options={(["mp4", "webm", "mov", "gif", "mp3", "wav"] as const).map((v) => ({ v, label: v.toUpperCase() }))} />
+          <details className="cine355" open={!!cine || !!o.size} data-testid="exp-cine"><summary><Icon name="film2" size={16} />{t("cine355.title")}{cine ? " · " + cine.en : o.size ? " · " + o.size.join("×") : ""}</summary>
+            <span className="ns-lbl">{t("cine355.codec")}</span>
+            <div className="chips277">{CINE_CODECS.map((c) => <button key={c.id} type="button" className="chip277" aria-pressed={o.codec === c.id} title={lang === "ar" ? c.dAr : c.dEn}
+              onClick={() => { const off = o.codec === c.id; setO({ ...o, codec: off ? null : c.id, format: off ? "mp4" : c.format }); if (!off && c.where === "ffmpeg" && placeOf === "device") setWhere(TAURI ? "ffmpeg" : srvOn ? "server" : "device"); if (!off && c.where === "device") setWhere("device"); }} data-testid={"cine-" + c.id}>{lang === "ar" ? c.ar : c.en}</button>)}</div>
+            {cine && <p className={"hint" + (cineHere ? "" : " motionnote")} data-testid="cine-where">{lang === "ar" ? cine.dAr : cine.dEn} · {cine.where === "device" ? t("cine355.device") : cine.where === "both" ? t("cine355.both") : t("cine355.ffmpeg")}</p>}
+            <span className="ns-lbl">{t("cine355.frame")}</span>
+            <div className="chips277"><button type="button" className="chip277" aria-pressed={!o.size} onClick={() => setO({ ...o, size: null })} data-testid="cine-size-project">{t("cine355.projectShape")}</button>
+              {CINE_SIZES.map((x) => <button key={x.id} type="button" className="chip277" aria-pressed={!!o.size && o.size[0] === x.w && o.size[1] === x.h} onClick={() => setO({ ...o, size: [x.w, x.h] })} data-testid={"cine-size-" + x.id}>{lang === "ar" ? x.ar : x.en}<small dir="ltr"> {x.w}×{x.h}</small></button>)}</div>
+            {o.size && Math.abs(o.size[0] / o.size[1] - p.width / p.height) > 0.02 && <p className="hint">{t("cine355.letterbox")}</p>}
+          </details>
+          {!["mp3", "wav"].includes(o.format) && <>{!o.size && <><span className="ns-lbl">{t("exp.res")}</span><Seg label={t("exp.res")} value={o.res} onChange={(v) => setO({ ...o, res: v })} options={[{ v: "720p", label: "720p" }, { v: "1080p", label: "1080p" }, { v: "4k", label: "4K" }]} /></>}
+            <span className="ns-lbl">{t("exp.fps")}</span><Seg label={t("exp.fps")} value={String(o.fps)} onChange={(v) => setO({ ...o, fps: +v })} options={(o.codec || o.size ? [...CINE_FPS, 120] : [24, 25, 30, 60, 120]).map((v) => ({ v: String(v), label: String(v) }))} />
+            {o.fps >= 100 && <Smooth120 fps={o.fps} />}
             <span className="ns-lbl">{t("exp.quality")}</span><Seg label={t("exp.quality")} value={o.quality} onChange={(v) => setO({ ...o, quality: v })} options={[{ v: "high", label: t("exp.high") }, { v: "medium", label: t("exp.medium") }, { v: "low", label: t("exp.low") }]} /></>}
           <p className="hint" dir="ltr">{!["mp3", "wav"].includes(o.format) ? `${w}×${h} · ` : ""}{d.toFixed(1)}s · ~{Math.max(1, est)} MB</p>
           {(srvOn || TAURI) && <><span className="ns-lbl">{t("exp.where")}</span><Seg label={t("exp.where")} value={placeOf} onChange={(v) => setWhere(v)} options={[...(TAURI ? [{ v: "ffmpeg" as const, label: t("exp.computer") }] : []), { v: "device" as const, label: TAURI ? t("exp.browser") : t("exp.device") }, ...(srvOn ? [{ v: "server" as const, label: t("exp.server") }] : [])]} /></>}
@@ -136,7 +154,7 @@ export function Palette() {
       { title: t("insp.freeze"), run: A.freeze }, { title: t("insp.detach"), run: A.detach }, { title: t("insp.reverse"), run: A.reverse }, { title: t("text.add"), run: () => A.addText("title"), kbd: "T" },
       { title: t("tl.snap"), run: () => ui.set({ snap: !ui.get().snap }), kbd: "N" }, { title: t("top.projects"), run: () => ui.set({ projectsOpen: true }) },
       ...(["select", "ripple", "roll", "slip", "slide"] as const).map((x) => ({ title: t("tool.label") + ": " + t("tool." + x), run: () => ui.set({ tool: x }) })),
-      ...(["media", "stock", "audio", "titles", "transitions", "effects", "stickers", "templates"] as const).map((x) => ({ title: t("palette.panel") + ": " + t("rail." + x), run: () => ui.set({ rail: x, panelOpen: true }) })),
+      ...(["media", "stock", "templates", "titles", "transitions", "effects", "light", "audio", "stickers"] as const).map((x) => ({ title: t("palette.panel") + ": " + t("rail." + x), run: () => ui.set({ rail: x, panelOpen: true }) })),
       ...Object.entries(COMMANDS).slice(0, 0).map(([k]) => ({ title: k, run: () => undefined })),
     ];
     const s = q.trim().toLowerCase(); return s ? list.filter((x) => x.title.toLowerCase().includes(s)) : list;

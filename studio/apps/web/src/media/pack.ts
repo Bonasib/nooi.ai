@@ -32,6 +32,13 @@ export async function makePack(p: Project, onStep?: (k: number, name: string) =>
     if (a.waveform?.length) items.push({ name: "peaks/" + a.id + ".nooipeaks", data: new Blob([JSON.stringify({ format: "nooipeaks/1", peaks: a.waveform })]), deflate: true });
   }
   items.unshift({ name: "project.nooi", data: new Blob([JSON.stringify(doc)], { type: "application/json" }), deflate: true });
+  const zip = await zipBlobs(items);
+  onStep?.(1, "");
+  return { blob: zip, name: safe(p.name || "project") + ".nooipack", files: items.length - 1, missing };
+}
+
+/** (v355) a standard ZIP of these files (stored, or deflated where asked) — packs and image-sequence exports */
+export async function zipBlobs(items: { name: string; data: Blob; deflate: boolean }[]): Promise<Blob> {
   // the ZIP: local header + data for each file, then the central directory
   const parts: BlobPart[] = [], central: Uint8Array<ArrayBuffer>[] = []; let off = 0;
   for (const it of items) {
@@ -48,8 +55,7 @@ export async function makePack(p: Project, onStep?: (k: number, name: string) =>
   }
   const cdSize = central.reduce((s, r) => s + r.length, 0), e = new DataView(new ArrayBuffer(22));
   e.setUint32(0, 0x06054b50, true); e.setUint16(8, items.length, true); e.setUint16(10, items.length, true); e.setUint32(12, cdSize, true); e.setUint32(16, off, true);
-  onStep?.(1, "");
-  return { blob: new Blob([...parts, ...central, e.buffer], { type: "application/zip" }), name: safe(p.name || "project") + ".nooipack", files: items.length - 1, missing };
+  return new Blob([...parts, ...central, e.buffer], { type: "application/zip" });
 }
 
 export const isZip = async (f: Blob) => { const b = new Uint8Array(await f.slice(0, 4).arrayBuffer()); return b[0] === 0x50 && b[1] === 0x4b && b[2] === 3 && b[3] === 4; };

@@ -7,7 +7,7 @@ import { NATIVE } from "./site";
 import "./app.css";
 import "./i18n";
 import { createRoot } from "react-dom/client";
-import { emptyProject, migrate, mediaClip, addClip, addTrack, textClip, followOffset } from "@nooi/editor-core";
+import { emptyProject, migrate, mediaClip, addClip, addTrack, textClip, followOffset, twinOf } from "@nooi/editor-core";
 import i18n from "./i18n";
 import { App } from "./App";
 import { api } from "./api";
@@ -16,7 +16,8 @@ import * as A from "./actions";
 import { getJSON } from "./media/idb";
 import { installShortcuts } from "./shortcuts";
 import { hasLegacy, importLegacy } from "./legacy";
-import { assetFromJob, visualsFor, urlOf } from "./media/library";
+import { assetFromJob, visualsFor, urlOf, knownAssets, uploadAsset } from "./media/library";
+knownAssets(() => editor.project.assets);
 import { initPics } from "./motion/pics";
 
 async function boot() {
@@ -53,6 +54,23 @@ async function fillVisuals() {
   } finally { filling = false; }
 }
 editor.subscribe(() => { if (Object.values(editor.project.assets).some((x) => !tried.has(x.id) && (x.kind === "video" || x.kind === "audio"))) setTimeout(() => void fillVisuals(), 300); });
+// (v357) files kept only on this device (added before signing in, brought over from the old editor, or whose upload was cut off)
+// are sent to the account in the background, one at a time — the project saved on the account then opens on any device. Files
+// added in the last two minutes are left to the Media panel's own upload; the server keeps one copy of the same bytes anyway.
+const sent357 = new Set<string>(); let sending357 = false;
+async function syncLocal357() {
+  if (sending357 || !api.online || !api.me.signedIn) return; sending357 = true;
+  try {
+    for (;;) {
+      const a = Object.values(editor.project.assets).find((x) => x.src.startsWith("local:") && !sent357.has(x.id) && Date.now() - (x.createdAt || 0) > 120e3 && (x.size || 0) < 1.5e9 && x.kind !== "font");
+      if (!a) break; sent357.add(a.id);
+      const url = await uploadAsset(a).catch(() => null);
+      if (url && editor.project.assets[a.id]?.src === a.src) { editor.run("uploaded", (d) => { if (d.assets[a.id]) d.assets[a.id].src = url; }); editor.past.pop(); autosave(); }
+    }
+  } finally { sending357 = false; }
+}
+let sync357T = 0; editor.subscribe(() => { clearTimeout(sync357T); sync357T = window.setTimeout(() => void syncLocal357(), 4000); });
+api.on(() => { clearTimeout(sync357T); sync357T = window.setTimeout(() => void syncLocal357(), 4000); });
 installShortcuts();
 createRoot(document.getElementById("root")!).render(<App />);
 boot();
@@ -60,4 +78,4 @@ if ("serviceWorker" in navigator && location.protocol === "https:" && !NATIVE &&
 window.addEventListener("beforeunload", (e) => { if (editor.dirty) { autosave(); e.preventDefault(); } });
 // for tests and the agents (the same named commands the AI prompt edit will use)
 initPics(async (id) => { const a = editor.project.assets[id]; return a ? (await urlOf(a)) || null : null; }, () => playerRef.current?.redraw());   // (v247) pictures in motion scenes
-(window as unknown as Record<string, unknown>).__studio = { editor, api, actions: A, pro: P278, engine: { exportProject, mixSound }, motion: { drawTemplate, defaultsOf, templateOf }, ui, core: { addTrack, textClip, addClip, followOffset }, agents: { subjectBox: (c: unknown) => import("./media/track").then((m) => m.subjectBox(editor.project, c as never)), fit319: () => import("./mate").then((m) => m.fit319()) }, v327: () => import("./ui/Voice327"), sfx: () => import("./media/sfx"), v325: () => Promise.all([import("./ui/Backdrop"), import("./media/hand"), import("./ui/Pro"), import("./media/backdrop")]), get player() { return playerRef.current; } };
+(window as unknown as Record<string, unknown>).__studio = { editor, api, actions: A, pro: P278, engine: { exportProject, mixSound }, motion: { drawTemplate, defaultsOf, templateOf }, ui, core: { addTrack, textClip, addClip, followOffset, twinOf }, agents: { subjectBox: (c: unknown) => import("./media/track").then((m) => m.subjectBox(editor.project, c as never)), fit319: () => import("./mate").then((m) => m.fit319()) }, v327: () => import("./ui/Voice327"), sfx: () => import("./media/sfx"), synth357: () => import("./media/synth"), v325: () => Promise.all([import("./ui/Backdrop"), import("./media/hand"), import("./ui/Pro"), import("./media/backdrop")]), get player() { return playerRef.current; } };

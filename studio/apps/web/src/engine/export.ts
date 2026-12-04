@@ -4,7 +4,7 @@ import {
   ALL_FORMATS, AudioBufferSource, BlobSource, BufferTarget, CanvasSink, CanvasSource, Input, MovOutputFormat, Mp3OutputFormat, Mp4OutputFormat, Output,
   WebMOutputFormat, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec, canEncodeAudio,
 } from "mediabunny";
-import { PRESETS, PLATFORMS, lufs as lufsOf, loudGain, peakDb, clipEnd, duckGain, duckOf, denoise278, duration, frameSize, gainAt, aspectOf, layersAt, srcLimit, sourceTime } from "@nooi/editor-core";
+import { exportFrame, PRESETS, PLATFORMS, lufs as lufsOf, loudGain, peakDb, clipEnd, duckGain, duckOf, denoise278, duration, frameSize, gainAt, aspectOf, layersAt, srcLimit, sourceTime } from "@nooi/editor-core";
 import { buildFx, hasFx } from "./audiofx";
 import type { Asset, ExportSettings, MediaClip, Project } from "@nooi/editor-core";
 import { Compositor, parseCube } from "./compositor";
@@ -13,8 +13,10 @@ import { prepareCode } from "../motion/code";
 import { preparePics } from "../motion/pics";
 import { barsAt, levelAt } from "../motion/render";
 import { decodeSound, fileOf } from "../media/library";
+import { at } from "../site";
 import { encodeGif } from "./gif";
 import { encodeWav } from "./wav";
+import { zipBlobs } from "../media/pack";
 import { fontFor292, loadFont } from "./text";
 
 export interface ExportOpts extends ExportSettings { range?: [number, number]; loud?: number | null; onProgress?: (k: number, note: string) => void; signal?: AbortSignal; width?: number; height?: number }
@@ -24,7 +26,7 @@ export interface ExportOpts extends ExportSettings { range?: [number, number]; l
 export function videoBitrate(o: { preset?: string; quality?: string; res?: string; fps?: number }): number {
   const base = PRESETS.find((x) => x.id === o.preset)?.bitrate || 8e6;
   const q = o.quality === "low" ? 0.4 : o.quality === "medium" ? 0.7 : 1, r = o.res === "4k" ? 3 : o.res === "720p" ? 0.5 : 1;
-  const f = Math.max(0.5, Math.min(2, (o.fps || 30) / 30)) ** 0.6;    // 60 fps needs more, but not twice as much
+  const f = Math.max(0.5, Math.min(4, (o.fps || 30) / 30)) ** 0.6;    // 60 fps needs more, but not twice as much (v357: 120 fps ×2.3)
   return Math.round(base * q * r * f);
 }
 export interface ExportResult { blob: Blob; name: string; mime: string; width: number; height: number; seconds: number }
@@ -63,7 +65,7 @@ export function evenLoud(ab: AudioBuffer, target: number): { lufs: number; gain:
 export async function exportProject(p: Project, o: ExportOpts): Promise<ExportResult> {
   const report = o.onProgress || (() => undefined);
   const [t0, t1] = o.range || [0, duration(p)]; const secs = Math.max(0.1, t1 - t0);
-  const { w, h } = o.width && o.height ? { w: o.width, h: o.height } : frameSize(aspectOf(p.width, p.height), o.res);
+  const { w, h } = o.width && o.height ? { w: o.width, h: o.height } : exportFrame(p, o);   // (v355) a cinema frame when chosen
   const fps = o.format === "gif" ? Math.min(15, o.fps) : o.fps;
   const name = (p.name || "nooi").replace(/[^\p{L}\p{N} _-]+/gu, "").trim().slice(0, 60) || "nooi";
   if (o.format === "wav" || o.format === "mp3") {
@@ -86,7 +88,8 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
   // (v318) an animated map's shapes before the first frame
   if (p.tracks.some((t) => t.clips.some((c) => c.type === "text" && String((c as { motion?: { tpl?: string } }).motion?.tpl || "").startsWith("mp-")))) await (await import("../motion/maps318")).mapReady318();   // (v247: the pictures in motion scenes, before the first frame)
   for (const id of need) {
-    const a = p.assets[id]; if (!a) continue; const b = await fileOf(a); if (!b) continue;
+    // (v357) a 100+ fps export reads a video's 120 fps copy (its real in-between frames, made on nooi's server) when it has one
+    const a = p.assets[id]; if (!a) continue; const b = (fps >= 100 && a.kind === "video" && a.smooth120 ? await fetch(at(a.smooth120)).then((r) => (r.ok ? r.blob() : null)).catch(() => null) : null) || await fileOf(a); if (!b) continue;
     if (a.kind === "image") { try { imgs.set(id, await createImageBitmap(b)); } catch { /* unreadable */ } }
     if (a.kind === "video") { const inp = new Input({ source: new BlobSource(b), formats: ALL_FORMATS }); inputs.set(id, inp); const vt = await inp.getPrimaryVideoTrack(); if (vt) sinks.set(id, new CanvasSink(vt, { poolSize: 3 })); }
     if (a.kind === "lut") { try { const { size, data } = parseCube(await b.text()); luts.set(id, { tex: comp.makeLut(data, size), size }); } catch { /* bad lut */ } }
@@ -129,8 +132,27 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
       }
       return { blob: encodeGif(shots, gw, gh, Math.round(100 / fps)), name: name + ".gif", mime: "image/gif", width: gw, height: gh, seconds: secs };
     }
+    // (v355) an image sequence: every frame a lossless PNG named by its frame number, the sound beside them as a 48 kHz WAV, in one .zip
+    if (o.codec === "png") {
+      const items: { name: string; data: Blob; deflate: boolean }[] = []; let bytes = 0; const pad = String(frames).length < 6 ? 6 : String(frames).length;
+      const mixing = mixSound(p, t0, t1, o.signal); mixing.catch(() => undefined);
+      for (let i = 0; i < frames; i++) {
+        if (o.signal?.aborted) throw new DOMException("Cancelled", "AbortError");
+        await frameAt(t0 + i / fps);
+        const png = canvas instanceof OffscreenCanvas ? await canvas.convertToBlob({ type: "image/png" }) : await new Promise<Blob>((r, j) => (canvas as HTMLCanvasElement).toBlob((b) => (b ? r(b) : j(new Error("frame"))), "image/png"));
+        bytes += png.size; if (bytes > 3.8e9) throw Object.assign(new Error("The picture sequence is over 3.8 GB — export a shorter range or a smaller frame."), { code: "TOO_BIG" });
+        items.push({ name: `${name}/${name}_${String(i).padStart(pad, "0")}.png`, data: png, deflate: false }); report(((i + 1) / frames) * 0.9, "frames");
+      }
+      report(0.92, "sound"); try { const ab = await mixing; if (o.loud != null) evenLoud(ab, o.loud); items.push({ name: `${name}/${name}.wav`, data: encodeWav(ab), deflate: false }); } catch { /* a silent edit */ }
+      items.push({ name: `${name}/README.txt`, data: new Blob([`${name}\n${w}x${h} · ${fps} fps · ${frames} frames · PNG (sRGB, 8-bit) + WAV 48 kHz\nImport as an image sequence at ${fps} fps (Resolve, Premiere, After Effects, Nuke, Final Cut).\nMade with nooi Studio.\n`]), deflate: true });
+      const zip = await zipBlobs(items); report(1, "done");
+      return { blob: zip, name: name + "_png_sequence.zip", mime: "application/zip", width: w, height: h, seconds: secs };
+    }
     const format = o.format === "webm" ? new WebMOutputFormat() : o.format === "mov" ? new MovOutputFormat() : new Mp4OutputFormat({ fastStart: "in-memory" });
-    const vcodec = await getFirstEncodableVideoCodec(format.getSupportedVideoCodecs(), { width: w, height: h });
+    // (v355) H.265 when asked (where this device can make it)
+    const wantHevc = o.codec === "hevc" || o.codec === "hevc10";
+    if (wantHevc && !(await getFirstEncodableVideoCodec(["hevc"], { width: w, height: h }))) throw Object.assign(new Error("This device can't make H.265 — choose H.264, or make it on the nooi server / desktop app."), { code: "NO_ENCODER" });
+    const vcodec = await getFirstEncodableVideoCodec(wantHevc ? ["hevc"] : format.getSupportedVideoCodecs(), { width: w, height: h });
     if (!vcodec) throw Object.assign(new Error("This browser can't encode video here — use the server export."), { code: "NO_ENCODER" });
     const out = new Output({ format, target: new BufferTarget() });
     // (v278) the software codecs (VP9/VP8/AV1) in "realtime" mode: several times faster on a device with no video encoder, nearly the same picture

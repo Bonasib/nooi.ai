@@ -21,3 +21,6 @@ export * from "./music";
 export * from "./shorts";
 export * from "./pro";
 export * from "./script";
+export * from "./light";
+export * from "./interchange";
+export * from "./same";

@@ -345,3 +345,11 @@ function cutKfs(kfs: Keyframes, a: number, b: number, shift: number): Keyframes 
   }
   return o;
 }
+
+/** (v357) a cut-out copy (`twin`) is drawn with its original's place, moves, colour, look and effects — the person cut out over
+ *  the speed lines stays exactly on the person under them when the original is moved, zoomed or graded afterwards */
+export function twinOf(p: Project, c: Clip): Clip {
+  if (c.type !== "media" || !c.twin) return c; const f = findClip(p, c.twin); if (!f || f.clip.type !== "media") return c; const o = f.clip as MediaClip;
+  const keyframes = { ...o.keyframes } as typeof c.keyframes;
+  return { ...c, transform: o.transform, keyframes, color: o.color, effects: [...o.effects.filter((e) => e.type !== "key"), ...c.effects.filter((e) => e.type === "key")], lut: o.lut, rig: o.rig, fillBg: undefined } as Clip;
+}

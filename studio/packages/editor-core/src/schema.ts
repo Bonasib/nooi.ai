@@ -47,6 +47,9 @@ export interface Asset {
   strip?: string;              // a filmstrip picture (several frames side by side) for the timeline
   job?: string;                // the nooi.ai job that made it
   script?: string;             // (v300) the words an AI voice-over says — captions are timed from them, no speech-to-text
+  offline?: string;            // (v355) brought in from another editor and not found yet: where that editor had the file (relink by name)
+  orig?: { url: string; codec?: string; note?: string } | null;   // (v355) a pro camera / cinema file: the original kept on the server, `src` is its proxy
+  smooth120?: string;          // (v357) the same video at 120 fps, its in-between frames made on nooi's server (motion-compensated) — used by 100+ fps exports
   alpha?: "stacked" | "own";   // (v234) a cut-out: a video with the picture on the top half and its mask (grey) below; "own": a picture with its own transparency
 }
 export interface Folder { id: Id; name: string; parent?: Id | null }
@@ -58,6 +61,7 @@ export interface ClipBase { id: Id; start: number; dur: number; name?: string; k
   backdrop?: Id | null   // (v277) pro tools — motion blur (a share of one frame's time the shutter stays open, 0 = off) and following a tracked clip
   mblur?: number;
   follow?: { clip: Id; rot?: boolean; size?: boolean } | null;   // (v325) rot / size: turn and grow with a tracked hand
+  twin?: Id | null;   // (v357) a cut-out copy of another clip: drawn with that clip's place, moves, colour and effects, so the two never drift apart
 }        // (v234) a background placed under that clip (a picked new background replaces it)
 export interface MediaClip extends ClipBase {
   type: "media"; asset: Id;
@@ -89,7 +93,16 @@ export interface MediaClip extends ClipBase {
   afx?: AudioFx | null;
   nested?: { tracks: { kind: TrackKind; clips: Clip[] }[]; start: number } | null;
   steadyOf?: Id | null;
+  rig?: LightRig | null;       // (v355) studio lights on this clip (an adjustment layer's rig lights everything under it)
 }
+/** (v355) one studio light. x, y: where it points on the picture (0..1 from the top-left); size: the pool's radius (share of the
+ *  picture height); soft 0 hard … 1 very soft; angle: the side the light comes from (degrees, 0 = from the right, 90 = from above) */
+export interface StudioLight { id: Id; type: LightType; on: boolean; color: string; kelvin?: number | null; intensity: number;
+  x: number; y: number; size: number; soft: number; angle: number; anim?: LightAnim; speed?: number }
+export type LightType = "softbox" | "fresnel" | "spot" | "ring" | "beauty" | "strip" | "rim" | "fill" | "window" | "blinds" | "neon" | "practical" | "under" | "top" | "flag";
+export type LightAnim = "none" | "flicker" | "candle" | "pulse" | "police" | "strobe" | "tv" | "lightning";
+/** ambient: how much of the shot's own light stays (1 = all of it, lower = the room goes dark so the lights read); haze: visible air */
+export interface LightRig { on: boolean; ambient: number; haze: number; lights: StudioLight[]; setup?: string | null }
 export interface TrackMatte { mode: "alpha" | "luma"; invert: boolean }
 export interface ColorMask { on: boolean; hue: number; range: number; soft: number; minSat: number; hueShift: number; sat: number; exposure: number; invert: boolean; show: boolean }
 export interface Pano { on: boolean; yaw: number; pitch: number; roll: number; fov: number; move: boolean; yaw2: number; pitch2: number; fov2: number }   // degrees
@@ -132,7 +145,10 @@ export interface Track { id: Id; kind: TrackKind; name: string; locked: boolean;
 export interface Transition { id: Id; track: Id; a: Id; b: Id; type: string; dur: number }
 export interface Marker { id: Id; t: number; name: string; color: string }
 
-export interface ExportSettings { preset: string; format: "mp4" | "webm" | "mov" | "gif" | "mp3" | "wav"; res: "720p" | "1080p" | "4k"; fps: number; quality: "high" | "medium" | "low" }
+export interface ExportSettings { preset: string; format: "mp4" | "webm" | "mov" | "gif" | "mp3" | "wav"; res: "720p" | "1080p" | "4k"; fps: number; quality: "high" | "medium" | "low";
+  codec?: string | null;          // (v355) a cinema codec (CINE_CODECS); unset = the format's usual one
+  size?: [number, number] | null; // (v355) a cinema frame (DCI 2K / 4K, flat, scope) instead of the project's shape at `res`
+}
 export interface Ducking { enabled: boolean; amount: number; voiceTracks: Id[] }
 
 export interface Project {

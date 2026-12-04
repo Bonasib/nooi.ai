@@ -303,7 +303,7 @@ const SFXW313: [string, string[]][] = [
   ["static", ["radio static", "static noise", "تشويش الراديو", "تشويش راديو", "تشويش إذاعي"]], ["crackle", ["vinyl crackle", "crackle", "خشخشة"]], ["paper", ["paper rustle", "paper sound", "page flip", "page turn", "crumple", "حفيف ورق", "حفيف الورق", "صوت ورق", "صوت الورق", "تقليب الصفحات", "تقليب الورق", "طي الورق"]],
   ["scribble", ["scribble sound", "marker sound", "pencil sound", "pen sound", "pen scratch", "صوت القلم", "خربشة", "صوت التظليل", "احتكاك القلم"]], ["projector", ["projector", "slide projector", "آلة عرض", "الة عرض", "جهاز العرض", "تكتكة"]],
   ["thud", ["thud", "soft impact", "soft thud", "ضربة مكتومة", "هبوط ناعم"]], ["subdrop", ["sub drop", "subdrop", "ضربة عميقة"]], ["roomtone", ["room tone", "roomtone", "هدوء الغرفة", "صوت الغرفة"]],
-  ["laugh", ["laugh", "laughing", "haha", "ضحك", "ضحكة", "قهقهة"]], ["applause", ["applause", "clapping", "clap", "تصفيق"]], ["impact", ["impact", "boom", "vine boom", "bass drop", "ارتطام", "بوم"]],
+  ["crowd", ["crowd", "people talking", "people's voices", "voices of people", "murmur", "chatter", "حشد", "همهمة", "أصوات الناس", "اصوات الناس", "صوت الناس", "ضجيج الناس", "زحمة الناس"]], ["laugh", ["laugh", "laughing", "haha", "ضحك", "ضحكة", "قهقهة"]], ["applause", ["applause", "clapping", "clap", "تصفيق"]], ["impact", ["impact", "boom", "vine boom", "bass drop", "ارتطام", "بوم"]],
   ["swoosh", ["swoosh", "سووش"]], ["pop", ["pop", "فرقعة"]], ["ding", ["ding", "bell", "رنين", "جرس"]], ["click", ["click", "نقرة"]],
   ["riser", ["riser", "تصاعد"]], ["glitch", ["glitch", "تشويش"]], ["beep", ["beep", "censor", "bleep", "صفارة"]], ["shutter", ["shutter", "camera click", "camera sound", "غالق", "صوت كاميرا", "صوت الكاميرا", "صوت التصوير", "تصوير كاميرا"]],
   ["typing", ["typing", "keyboard", "كيبورد", "صوت كتابة", "صوت الكتابة", "صوت الكيبورد", "صوت الطباعة", "صوت آلة كاتبة", "صوت الآلة الكاتبة", "typewriter sound", "typewriter keys"]], ["scratch", ["record scratch", "scratch", "vinyl scratch", "خدش أسطوانة", "خدش", "سكراتش"]], ["rewind", ["rewind", "tape rewind", "ترجيع", "إرجاع الشريط", "ريوايند"]], ["coin", ["coin", "cash", "عملة"]], ["success", ["success", "win", "نجاح", "فوز"]], ["error", ["error", "fail", "خطأ", "فشل"]], ["heartbeat", ["heartbeat", "heart beat", "نبض القلب", "دقات القلب"]]];
@@ -475,6 +475,61 @@ export async function cutout318(t: T): Promise<boolean> {
   await snd318("thud", copy.start + 0.05);
   return true;
 }
+/** (v357) the clip a "lines" request is for: the picked video, else the main-track video whose file name says what it is, else for a
+ * person the first clip where the device finds one, for a car the first clip where it doesn't, else the clip under the playhead */
+async function clip357(kind: "person" | "car", taken?: string, which?: "first" | "last" | number | null): Promise<MediaClip | null> {
+  const p = editor.project, vids = mainPics318().filter((c) => p.assets[c.asset]?.kind === "video" && c.id !== taken), sel = A.sel1();
+  // the clip the words name ("on the second clip", «في المقطع الأخير») comes first
+  if (which != null) { const all = [...mainPics318()].sort((a, b) => a.start - b.start); const c = typeof which === "number" ? all[Math.min(which, all.length - 1)] : which === "last" ? all[all.length - 1] : all[0]; if (c && p.assets[c.asset]?.kind === "video" && c.id !== taken) return c; }
+  if (sel?.type === "media" && p.assets[(sel as MediaClip).asset]?.kind === "video" && sel.id !== taken) return sel as MediaClip;
+  const re = kind === "car" ? /car|auto|vehicle|drive|driving|road|سيار|عربي/i : /man|woman|person|people|thobe|girl|boy|رجل|امرأة|شخص|بنت|ولد/i;
+  const byName = vids.find((c) => re.test(p.assets[c.asset]?.name || "")); if (byName) return byName;
+  const { subjectBox } = await import("./media/track");
+  for (const c of vids) { const b = await subjectBox(p, c, { fast: true }).catch(() => null); const person = !!b && b[2] * b[3] > 0.02; if ((kind === "person") === person) return c; }
+  const at = vids.find((c) => editor.playhead >= c.start && editor.playhead < c.start + c.dur); return at || vids[0] || null;
+}
+/** a motion graphic on its own text track placed right UNDER a given track (drawn after the clips below it, before that track) */
+function moUnder357(tpl: string, props: Record<string, unknown>, clip: MediaClip, aboveTrack: string | null, follow = false, xy?: [number, number]): string | null {
+  const m = A.addMotion(tpl, clip.start); if (!m) return null;
+  A.run("lines", (q) => { const f = C.findClip(q, m.id); if (!f) return; const b = f.clip as C.TextClip & { motion?: { props: Record<string, unknown> } };
+    b.dur = Math.max(0.5, clip.dur); if (b.motion) Object.assign(b.motion.props, props); if (follow) b.follow = { clip: clip.id }; if (xy) { b.transform.x = xy[0]; b.transform.y = xy[1]; }
+    if (aboveTrack) { const i = q.tracks.findIndex((x) => x.id === aboveTrack); if (i >= 0) { f.track.clips = f.track.clips.filter((x) => x.id !== b.id); if (!f.track.clips.length) q.tracks = q.tracks.filter((x) => x.id !== f.track.id);
+      const j = q.tracks.findIndex((x) => x.id === aboveTrack); const tr = C.addTrack(q, "text", j + 1); tr.clips.push(b); } } });
+  editor.select([]); return m.id;
+}
+/** (v357) lines behind the person: the person is cut out onto a track above (on this device), and speed lines from where the person
+ * stands are drawn between the picture and the cut-out — the lines pass behind the person, in front of the background */
+const LAST357: { person?: string } = {};
+export async function linesBehind357(t: T, style: "speed" | "flow" | "orbit" = "speed", which?: "first" | "last" | number | null): Promise<string | null> {
+  const c0 = await clip357("person", undefined, which); if (!c0) return null; LAST357.person = c0.id; let id = "", trId = "";
+  A.run("cut out the person", (p) => { const f = C.findClip(p, c0.id); if (!f || f.clip.type !== "media") return; const copy = JSON.parse(JSON.stringify(f.clip)) as MediaClip; copy.id = C.uid("c"); copy.muted = true; copy.track = null; copy.twin = c0.id; copy.fillBg = undefined;
+    const tr = C.addTrack(p, "video"); C.addClip(p, copy, tr.id); id = copy.id; trId = tr.id; });
+  const copy = id ? C.findClip(editor.project, id)?.clip as MediaClip | undefined : undefined; if (!copy) return null;
+  const { cutClip } = await import("./ui/Backdrop"); const ok = await cutClip(t, copy).catch(() => false);
+  if (!ok) { A.run("undo cut", (p) => { const f = C.findClip(p, id); if (f) { f.track.clips = f.track.clips.filter((x) => x.id !== id); if (!f.track.clips.length) p.tracks = p.tracks.filter((x) => x.id !== f.track.id); } }); return null; }
+  const { subjectBox } = await import("./media/track"); const b = await subjectBox(editor.project, c0, { fast: true }).catch(() => null) || [0.35, 0.2, 0.3, 0.6];
+  const [X, Y] = C.srcToFrame(c0, editor.project.assets[c0.asset], editor.project.width, editor.project.height, b[0] + b[2] / 2, b[1] + b[3] * 0.4, 0);
+  const tpl = style === "flow" ? "ln-flow" : style === "orbit" ? "ln-orbit" : "ln-speed";
+  const props = style === "speed" ? { cx: Math.max(0, Math.min(1, X + 0.5)), cy: Math.max(0, Math.min(1, Y + 0.5)), hole: 0.18, glow: true } : style === "orbit" ? { cx: X + 0.5, cy: Y + 0.5 } : {};
+  return moUnder357(tpl, props, c0, trId, false);
+}
+/** (v357) lines that move with the car: the car is followed through its clip (its middle, or the box already picked in Tracking),
+ * then light trails are put on it pointing back from the way it moves, following the tracked car */
+export async function linesCar357(t: T, taken?: string): Promise<string | null> {
+  const c = await clip357("car", taken); if (!c) return null; const p = editor.project, a = p.assets[c.asset]; if (!a) return null;
+  if (!c.track?.pts?.length) {
+    const { trackClip } = await import("./media/track");
+    // (v357) the car is found first (the vision AI, on the clip's first frame); without it, the middle of the picture as before
+    const { objectBox357 } = await import("./media/track");
+    const box: [number, number, number, number] = c.track?.box || (api.online && api.me.signedIn ? await objectBox357(editor.project, c, "car").catch(() => null) : null) || [0.32, 0.36, 0.36, 0.3];
+    try { const path = await trackClip(editor.project, c, box); A.run("track the car", (q) => { const f = C.findClip(q, c.id); if (f?.clip.type === "media") (f.clip as MediaClip).track = path; }); } catch { toast(t("mate.trackFail"), "info"); return null; }
+  }
+  const m = C.findClip(editor.project, c.id)?.clip as MediaClip | undefined; const pts = m?.track?.pts || []; if (!m || pts.length < 2) return null;
+  const W = p.width, H = p.height, at = (k: number) => C.srcToFrame(m, a, W, H, pts[k][1], pts[k][2], pts[k][0]);
+  const [x0, y0] = at(0), [x1, y1] = at(Math.min(pts.length - 1, Math.max(1, Math.round(pts.length * 0.5))));
+  const ang = Math.round((Math.atan2((y1 - y0) * H, (x1 - x0) * W) * 180) / Math.PI);
+  return moUnder357("ln-trail", { angle: Math.abs(x1 - x0) + Math.abs(y1 - y0) < 0.01 ? 0 : ang, glow: true }, m, null, true, [x0, y0]);
+}
 /** (v319) a vertical video from wide footage: every clip that would leave black bars is enlarged to fill the frame, and moved so the
  * person in it (found on the device) stays in the picture — a short is never a strip between two black bars. A clip that moves
  * (a hand-held camera, a slow zoom) keeps its move, a little bigger so its edges never show. */
@@ -600,10 +655,13 @@ export async function sfxAt313At(id: string, at: number): Promise<boolean> {
   await A.addMade(f, { kind: "sound", dur: fx.sec, at: Math.max(0, at) }); return true;
 }
 /** a sound effect at the end, the start or the playhead */
-export async function sfxAt313(id: string, where: "end" | "start" | "here"): Promise<boolean> {
+export async function sfxAt313(id: string, where: "end" | "start" | "here", clip?: "first" | "last" | number | null): Promise<boolean> {
   const fx = SFX.find((x) => x.id === id); if (!fx) return false; const f = await sfxFile(id); if (!f) return false;
   const p = editor.project, vis = filmEnd323(p);
   let at = where === "start" ? 0 : where === "end" && vis > 0 ? Math.max(0, vis - fx.sec) : A.now();
+  // (v357) "a crowd sound on the fourth clip": from that clip's start, no longer than the clip
+  if (where === "here" && clip != null) { const all = [...mainPics318()].sort((a, b) => a.start - b.start); const c = typeof clip === "number" ? all[Math.min(clip, all.length - 1)] : clip === "last" ? all[all.length - 1] : all[0];
+    if (c) { await A.addMade(f, { kind: "sound", dur: Math.min(fx.sec, c.dur), at: c.start }); return true; } }
   // (v317) a rewind lands where the backwards clip starts, a record scratch where the frame freezes
   if (where === "here") { const mc = (mainTrack(p)?.clips || []) as MediaClip[]; const k = id === "rewind" ? mc.find((c) => c.reverse) : id === "scratch" ? mc.find((c) => c.freeze != null) : null; if (k) at = Math.max(0, k.start - (id === "scratch" ? 0.05 : 0)); }
   await A.addMade(f, { kind: "sound", dur: fx.sec, at }); return true;
@@ -858,7 +916,7 @@ function understandOne(text: string, t: T): Card[] {
   if (has(s, "progress bar", "progress line", "شريط تقدم", "شريط التقدم", "شريط تقدّم", "شريط التقدّم")) { const top = /\btop\b|فوق|أعلى|اعلى/i.test(text);
     cards.push({ title: t(top ? "mate.progressTop" : "mate.progress"), run: () => { if (!progressBar314(top)) toast(t("mate.noClips"), "info"); }, late: true }); }
   if (fxId && !everyCut && !bdg && !soc && !keys318 && !/projector|آلة عرض|الة عرض|جهاز العرض|تكتكة|crackle|خشخشة|room tone|هدوء الغرفة|sub ?drop|ضربة عميقة/i.test(s) && (SOUNDW313.test(text) || ["laugh", "applause", "impact", "heartbeat"].includes(fxId)) && !has(s, "whoosh", "woosh", "ووش")) { const where = /\b(?:at the end|in the end|ending)\b|النهاية|الأخير|آخر الفيديو/i.test(text) ? "end" : /\b(?:at the start|at the beginning|start)\b|البداية|أول الفيديو/i.test(text) ? "start" : "here";
-    const fx = SFX.find((x) => x.id === fxId)!; cards.push({ title: t("mate.sfx", { name: ui.get().lang === "ar" ? fx.ar : fx.en, where: t("mate.at." + where) }), run: async () => { await sfxAt313(fxId, where); }, late: where === "end" }); }
+    const fx = SFX.find((x) => x.id === fxId)!; cards.push({ title: t("mate.sfx", { name: ui.get().lang === "ar" ? fx.ar : fx.en, where: where === "here" && wch != null ? (wch === "first" || wch === 0 ? t("mate.firstClip") : wch === "last" ? t("mate.at.end") : t("mate.nthClip", { n: (wch as number) + 1 })) : t("mate.at." + where) }), run: async () => { await sfxAt313(fxId, where, wch); }, late: where === "end" }); }
   if (has(s, "delete", "remove clip", "احذف", "حذف")) cards.push({ title: t("mate.delete"), run: need(() => A.del(false)) });
   if (has(s, "undo", "تراجع")) cards.push({ title: t("act.undo"), run: A.undo });
   const find = /(?:find|search|ابحث عن|ابحث)\s+(.+)/i.exec(bareQ.trim()) && /(?:find|search|ابحث عن|ابحث)\s+(.+)/i.exec(text.trim());
@@ -907,6 +965,11 @@ function understandOne(text: string, t: T): Card[] {
     const vox = /\bvox\b|فوكس|فوكز/i.test(s), paper = vox || (/\bpaper\b|newspaper|\bnewsprint\b|(?<![؀-ۿ])(?:ال)?ورق(?:ي|ية)?(?![؀-ۿ])|جريدة|صحيفة/i.test(bareQ) && !/cut paper|paper cut|ورق مقصوص/i.test(s) && !BORDER318.test(s));
     if (paper) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, "paper") }), run: onPics(vox || all, () => A.applyEffect("paper"), false, vox ? null : wch) });
     if (vox) cards.push({ title: t("mate.trans", { name: nm(C.TRANSITIONS, "pushL") }), run: onPics(true, () => A.applyTransition("pushL"), true) });
+    // (v357) lines behind the person / lines that move with the car
+    const lnW = /\blines?\b|streaks?|trails?|خطوط|خط |شعاع/i.test(bareQ);
+    const lnCar = lnW && /\bcar\b|vehicle|السيار|سيارة|العربية/i.test(bareQ), lnPerson = lnW && /behind (?:the )?(?:person|man|woman|subject|him|her)|خلف (?:ال)?(?:شخص|رجل|امرأة|المتحدث)|وراء (?:ال)?(?:شخص|رجل)/i.test(bareQ);
+    if (lnPerson) cards.push({ title: t("mate.lines357p"), late: 2, run: async () => { const id = await linesBehind357(t, /flow|neon|نيون|منساب/i.test(bareQ) ? "flow" : /ring|orbit|حلق/i.test(bareQ) ? "orbit" : "speed", wch); if (!id) toast(t("bk.cutFail"), "warn"); } });
+    if (lnCar) cards.push({ title: t("mate.lines357c"), late: 2, run: async () => { const id = await linesCar357(t, lnPerson ? LAST357.person : undefined); if (!id) toast(t("mate.trackFail"), "info"); } });
     // the subject: cut out of its background, followed through its clip
     const cut = /\bcut (?:out|the person|him|her|them)\b|\bremove bg\b|\bisolate\b|remove (?:the )?background|background removal|\bcut-?out\b|اعزل|عزل|افصل|فصل الشخص|إزالة الخلفية|ازالة الخلفية|أزل الخلفية|ازل الخلفية|احذف الخلفية|قص الشخص|اقطع الشخص|قص الخلفية|اقطع الخلفية|قص المتحدث|اقطع المتحدث/i.test(s) && !/pause|silence|صمت|سكوت/i.test(s);
     const subjW = /subject|person|people|him\b|her\b|speaker|presenter|الشخص|الشخصية|المتحدث|المقدم|الإنسان|حوله|حولها/i.test(s);
@@ -931,7 +994,8 @@ function understandOne(text: string, t: T): Card[] {
     const hlClip = () => free319(wch, ["second", "last", "first"]);
     if (hl) cards.push({ title: t("mate.highlight", { text: q318[0].slice(0, 40), which: place(hlClip()) }), late: 2, run: async () => { const c = hlClip(); if (!c) { toast(t("mate.noClips"), "info"); return; } mo318("ti-marker", { text: q318[0].slice(0, 60), color: /\bblue\b|أزرق|ازرق/i.test(s) ? "#7cc4ff" : "#ffe600" }, c); await snd318("scribble", c.start + 0.15); } });
     // hand-drawn lines (an underline that draws itself) and arrows
-    if (/hand[- ]?drawn lines?|drawn lines?|animated lines?|\blines?\b(?! transition)|scribble|underline|doodle|خطوط|خط تحت|تحته خط|شخبط/i.test(s) && !/انتقال|transition/i.test(s)) cards.push({ title: t("mate.lines", { which: place(clipAt318(wch, "second")) }), late: 2,
+    // (v357) "lines behind the person / with the car" are the speed lines above, not drawn lines — unless drawn ones are named too
+    if ((lnPerson || lnCar ? /hand[- ]?drawn lines?|drawn lines?|scribble|underline|doodle|خط تحت|تحته خط|شخبط|مرسوم/i : /hand[- ]?drawn lines?|drawn lines?|animated lines?|\blines?\b(?! transition)|scribble|underline|doodle|خطوط|خط تحت|تحته خط|شخبط/i).test(s) && !/انتقال|transition/i.test(s)) cards.push({ title: t("mate.lines", { which: place(clipAt318(wch, "second")) }), late: 2,
       run: async () => { const c = free319(wch, ["second", "last", "first"]); if (!c) { toast(t("mate.noClips"), "info"); return; } mo318("co-scribble", { tx: 50, ty: 62, w: 40, color: "#ff3b30" }, c); await snd318("scribble", c.start + 0.5); } });
     if (/\barrows?\b|سهم|أسهم|اسهم|الأسهم/i.test(s) && !lab) cards.push({ title: t("mate.arrow", { which: place(clipAt318(wch, "last")) }), late: true, run: async () => {
       const c = clipAt318(wch, "last"); if (!c) { toast(t("mate.noClips"), "info"); return; } const S = await subj318(); const on = !!S && S.clip === c.id;

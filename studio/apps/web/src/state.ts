@@ -1,6 +1,6 @@
 // Shared state: the editor (project + history), the UI (panels, tools, zoom…), the player, toasts. Small stores, no framework.
 import { useSyncExternalStore } from "react";
-import { Editor, emptyProject, migrate } from "@nooi/editor-core";
+import { Editor, emptyProject, migrate, mergeSameAssets } from "@nooi/editor-core";
 import type { Project } from "@nooi/editor-core";
 import { getJSON, putJSON } from "./media/idb";
 import { api } from "./api";
@@ -10,7 +10,7 @@ export const editor = new Editor(emptyProject());
 export function useProject(): Project { useSyncExternalStore((f) => editor.subscribe(f), () => editor.version); return editor.project; }
 export function useEditorVersion() { return useSyncExternalStore((f) => editor.subscribe(f), () => editor.version); }
 
-export type Rail = "media" | "stock" | "people" | "auto" | "audio" | "titles" | "transitions" | "effects" | "stickers" | "templates";   // the spec's 8-category dock (§4.2)
+export type Rail = "media" | "stock" | "people" | "auto" | "audio" | "titles" | "transitions" | "effects" | "light" | "stickers" | "templates";   // the spec's 8-category dock (§4.2)
 export type Workspace = "classic" | "vertical" | "color" | "audio";
 export type Tool = "select" | "ripple" | "roll" | "slip" | "slide";
 export interface UI {
@@ -23,6 +23,7 @@ export interface UI {
   pick?: { kind: "track" | "color"; clip: string; hand?: "palm" | "index" | "thumb" | "wrist" } | null;   // (v325) hand: the box only says which hand   // (v277) the preview waits for a box to follow / a colour to mask
   tracking?: { clip: string; k: number } | null;
   mateQ?: string | null;   // (v325) words to hand to the agents when they open (an example tapped in the motion gallery)
+  ixOpen?: boolean;   // (v355) open an edit from another editor
   saveErr: string;   // why the last save to the account did not go through
 }
 function createStore<T extends object>(init: T) {
@@ -87,7 +88,8 @@ export async function saveCloud(): Promise<boolean> {
   }
 }
 export const cloudId = (id: string) => ("st" + id.replace(/[^a-z0-9]/gi, "").toLowerCase()).slice(0, 24).padEnd(8, "0");
-export async function openProject(p: Project | unknown) { cloudBase = 0; editor.load(migrate(p)); playerRef.current?.resize(); playerRef.current?.seek(0); }
+// (v357) copies of the same file saved before are merged into one asset as the project opens
+export async function openProject(p: Project | unknown) { cloudBase = 0; const m = migrate(p); mergeSameAssets(m); editor.load(m); playerRef.current?.resize(); playerRef.current?.seek(0); }
 let i18nText: (k: string) => string = (k) => k;
 export function setI18nText(f: (k: string) => string) { i18nText = f; }
 

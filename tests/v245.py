@@ -59,7 +59,7 @@ async def studio(p):
     # ---- music made here
     await pg.click('[data-testid="rail-audio"]'); await pg.wait_for_selector('[data-testid="code-music"]')
     moods = await E("()=>[...document.querySelectorAll('[data-testid^=cm-]')].filter(b=>b.classList.contains('cmt')).map(b=>({id:b.dataset.testid,icon:!!b.querySelector('svg'),anim:getComputedStyle(b.querySelector('.cmx i')).animationName}))")
-    chk("Music made here: 8 moods, each with an icon and a moving example", len(moods) == 8 and all(m["icon"] and m["anim"] == "cmb" for m in moods), moods)
+    chk("Music made here: 9 moods (v357: + piano & violin), each with an icon and a moving example", len(moods) == 9 and all(m["icon"] and m["anim"] == "cmb" for m in moods), moods)
     await pg.click('[data-testid="cm-upbeat"]'); await pg.click('[data-testid="cm-listen"]'); await pg.wait_for_function("()=>/Stop/.test(document.querySelector('[data-testid=cm-listen]').textContent)", timeout=20000)
     await pg.click('[data-testid="cm-listen"]')
     await pg.click('[data-testid="cm-calm"]'); await pg.click('.cm .ns-seg button:has-text("15")'); await E("()=>window.__studio.player.seek(2)")

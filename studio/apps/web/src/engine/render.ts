@@ -1,5 +1,5 @@
 // One moment of the timeline → the compositor. The preview and the export both use this; they only differ in where frames come from.
-import { followOffset, followTurn, layersAt, lockOffset, panoAt, propAt, sourceTime, srcLimit, withParams } from "@nooi/editor-core";
+import { followOffset, followTurn, layersAt, lockOffset, panoAt, propAt, rigAt, sourceTime, srcLimit, twinOf, withParams } from "@nooi/editor-core";
 import type { Asset, MediaClip, Project } from "@nooi/editor-core";
 import type { Compositor, LayerDraw, Src } from "./compositor";
 import { textCanvas } from "./text";
@@ -20,14 +20,14 @@ export function drawMoment(comp: Compositor, p: Project, t: number, frameFor: Fr
     if (j >= 0) { matteOf.set(i, j); used.add(j); }
   });
   const build = (L: (typeof layers)[number], local0: number, dt = 0): LayerDraw | null => {
-    const local = local0 + dt, at = Math.max(0, Math.min(L.clip.dur, local)), c = withParams(L.clip, at);   // (v294) keyframed colour, effect amounts, spacing
+    const local = local0 + dt, at = Math.max(0, Math.min(L.clip.dur, local)), c = withParams(twinOf(p, L.clip), at);   // (v357) a cut-out copy moves with its original   // (v294) keyframed colour, effect amounts, spacing
     const opacity = Math.max(0, Math.min(1, propAt(c, "opacity", at)));
     const fo = c.follow ? followOffset(p, c, t + dt, comp.W, comp.H) : [0, 0], ft = c.follow ? followTurn(p, c, t + dt) : { rot: 0, scale: 1 };   // (v325) a tracked hand turns / sizes it too
     const base = { transform: c.transform, x: propAt(c, "x", at) + fo[0], y: propAt(c, "y", at) + fo[1], scale: propAt(c, "scale", at) * ft.scale, rotation: propAt(c, "rotation", at) + ft.rot, trans: L.trans || null };
     if (c.type === "media" && c.adjust) {   // (v278) an adjustment layer: its colour, LUT and effects on everything under it
       const lut = c.lut ? lutFor(c.lut.asset) : null;
       return { src: null as unknown as Src, w: comp.W, h: comp.H, key: "", tex: comp.current(), flipY: true, premul: false, transform: { ...c.transform, crop: [0, 0, 0, 0], flipH: false, flipV: false }, x: 0, y: 0, scale: 1, rotation: 0, trans: L.trans || null,
-        opacity, blend: c.blend, color: c.color, effects: c.effects, lut: lut ? { ...lut, amount: c.lut!.amount } : null, fit: "frame" };
+        opacity, blend: c.blend, color: c.color, effects: c.effects, lut: lut ? { ...lut, amount: c.lut!.amount } : null, fit: "frame", rig: rigAt(c.rig, at) };
     }
     if (c.type === "media") {
       const a = p.assets[c.asset]; if (!a || a.kind === "audio") return null;
@@ -35,7 +35,7 @@ export function drawMoment(comp: Compositor, p: Project, t: number, frameFor: Fr
       if (c.track?.lock) { const lk = lockOffset(c, a, at, comp.W, comp.H); base.x += lk.dx; base.y += lk.dy; base.scale *= lk.zoom; }
       const lut = c.lut ? lutFor(c.lut.asset) : null; const pa = panoAt(c, at); const r = Math.PI / 180;
       return { ...f, ...base, opacity, blend: c.blend, color: c.color, effects: c.effects, lut: lut ? { ...lut, amount: c.lut!.amount } : null, fit: pa ? "frame" : "contain", stacked: a.alpha === "stacked" && a.kind === "video",
-        cmask: c.cmask || null, pano: pa ? { yaw: pa.yaw * r, pitch: pa.pitch * r, roll: pa.roll * r, fov: Math.max(10, Math.min(170, pa.fov)) * r } : null };
+        cmask: c.cmask || null, rig: rigAt(c.rig, at), pano: pa ? { yaw: pa.yaw * r, pitch: pa.pitch * r, roll: pa.roll * r, fov: Math.max(10, Math.min(170, pa.fov)) * r } : null };
     }
     const rr = c.motion ? motionCanvas(c, local0, comp.W, comp.H, p) : textCanvas(c, local0, comp.W, comp.H);
     return { src: rr.cv as unknown as Src, w: comp.W, h: comp.H, key: "txt:" + c.id, dynamic: rr.changed && dt === 0, ...base,

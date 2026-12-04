@@ -27,6 +27,7 @@ function mmErr(code, msg) {
     : `MiniMax ${code}: ${String(msg || "").slice(0, 200)}`;
   return Object.assign(new Error(m), { mmCode: code, code: code === 1008 ? 402 : code === 1004 || code === 2049 ? 401 : 502 });
 }
+async function music357(path, body, ms) { try { return await call(path, body, ms); } catch (e) { if (MM_SHUT357.test(String(e && e.message))) { musicShut357 = Date.now(); throw Object.assign(e, { mmShut357: true }); } throw e; } }
 async function call(path, body, ms = 180000) {
   const r = await fetch(base() + path, { method: "POST", headers: { Authorization: "Bearer " + cfg("minimax").apiKey, "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(ms) });
   const t = await r.text(); let d = {}; try { d = JSON.parse(t); } catch {}
@@ -102,10 +103,15 @@ export const mmImage183 = () => ({ name: "MiniMax Image-01", configured: configu
   async poll() { return { status: "done" }; } });
 
 // ---- music: a description (and words to sing when there are any; without them the piece is instrumental)
+// v357: MiniMax answered 2153 "This Music API is no longer available to new users" on the live site — its music is closed to this
+// key. Marked for 12 h: music goes to the site's other music engine (the AI engine), and a job already sent is moved there once.
+let musicShut357 = 0;
+export const mmMusicShut357 = () => Date.now() - musicShut357 < 12 * 3600e3;
+export const MM_SHUT357 = /\b2153\b|no longer available to new users|no longer available/i;
 export const mmMusic183 = () => ({ name: "MiniMax Music", configured: configured("minimax"),
   async submit(p) {
     const c = mmCfg(), lyr = String(p.meta?.lyrics || "").trim();
-    const d = await call("/v1/music_generation", { model: c.musicModel, prompt: String(p.prompt || "").trim().slice(0, 2000) || "cinematic background music", ...(lyr ? { lyrics: lyr.slice(0, 3500) } : { is_instrumental: true }),
+    const d = await music357("/v1/music_generation", { model: c.musicModel, prompt: String(p.prompt || "").trim().slice(0, 2000) || "cinematic background music", ...(lyr ? { lyrics: lyr.slice(0, 3500) } : { is_instrumental: true }),
       output_format: "hex", audio_setting: { sample_rate: 44100, bitrate: 256000, format: "mp3" } }, 300000);
     const a = d.data && d.data.audio; if (!a) throw new Error("MiniMax made no music");
     return { done: true, url: await keep(a, ".mp3") };
@@ -237,12 +243,12 @@ export function mmRoute183(cap, body) {
     if (cap === "video" && own272 && ["video", "chapter", ""].includes(String(body.kind || "")) && mmVideoFits(body)) return { key: "mm183-video", a: mmVideo185() };
     if (cap === "image" && own272 && !editsPicture(body)) return { key: "mm183-image", a: mmImage183() };
     if (cap === "tts" && body.kind === "voice" && body.meta?.engine !== "elevenlabs") return { key: "mm183-voice", a: mmSpeech183() };
-    if (cap === "music" && body.kind === "music") return { key: "mm183-music", a: mmMusic183() };
+    if (cap === "music" && body.kind === "music" && !mmMusicShut357()) return { key: "mm183-music", a: mmMusic183() };
   }
   if (cap === "image" && body.model === "mmimage") return { key: "mm183-image", a: mmOn183("image") ? mmImage183() : { ...mmImage183(), configured: false } };   // (switched off → "not available", nothing charged)
   if (cap === "video" && body.model === "hailuo" && mmBackup185(cap, body)) return { key: "mm183-video", a: mmVideo185() };   // v185: MiniMax picked → MiniMax's own engine (H3)
   if (cap === "tts" && body.kind === "voice" && body.meta?.engine !== "elevenlabs" && mmOn183("voice")) return { key: "mm183-voice", a: mmSpeech183() };
-  if (cap === "music" && body.kind === "music" && mmOn183("music")) return { key: "mm183-music", a: mmMusic183() };
+  if (cap === "music" && body.kind === "music" && mmOn183("music") && !mmMusicShut357()) return { key: "mm183-music", a: mmMusic183() };
   return null;
 }
 

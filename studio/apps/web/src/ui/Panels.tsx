@@ -1,5 +1,6 @@
 // The rail and its panels: Media (the library), Audio, Text, Captions, Effects (+ transitions), Color, AI.
 import { AiVoice } from "./Voice297";
+import { AiSound } from "./AiSound357";
 import { AvatarsPanel } from "./Avatars328";   // (v328) the AI avatars
 import { useTranslation } from "react-i18next";
 import { CodeMusic } from "./Music";
@@ -26,15 +27,19 @@ import { BackdropPanel } from "./Backdrop";
 import { RecastPanel } from "./Recast";
 import { ExtendPanel } from "./Extend";   // v242: Extend with AI
 import { AutoPanel } from "./Auto";
+import { relinkOffline } from "./Interchange355";
+import { LightPanel } from "./Light355";   // (v355) studio lighting
 import { EffectLibrary, TransitionLibrary, LookTiles } from "./Lib278";
 
-export const RAILS: [Rail, string][] = [["media", "media"], ["stock", "stock"], ["people", "users"], ["auto", "wand"], ["audio", "audio"], ["titles", "text"], ["transitions", "transitions"], ["effects", "effects"], ["stickers", "sticker"], ["templates", "template"]];
+// (v355) in the order of the work: bring media in · build the edit · the look (transitions, effects, light) · sound · extras · AI
+export const RAILS: [Rail, string][] = [["media", "media"], ["stock", "stock"], ["templates", "template"], ["titles", "text"], ["transitions", "transitions"], ["effects", "effects"], ["light", "lamp"], ["audio", "audio"], ["stickers", "sticker"], ["people", "users"], ["auto", "wand"]];
+const RAIL_GAP = new Set<Rail>(["templates", "audio", "people"]);   // a thin line before each group
 export function RailBar({ mobile, toggle }: { mobile?: boolean; toggle?: boolean }) {
   const { t } = useTranslation(); const rail = useUI((s) => s.rail); const open = useUI((s) => s.panelOpen);
   return (
     <nav className={mobile ? "mrail" : "rail"} aria-label={t("rail.label")}>
       {RAILS.map(([k, ic]) => (
-        <button key={k} type="button" aria-pressed={rail === k && (!(mobile || toggle) || open)} onClick={() => ui.set({ rail: k, panelOpen: mobile || toggle ? !(rail === k && open) : true })} data-testid={"rail-" + k}>
+        <button key={k} type="button" className={RAIL_GAP.has(k) ? "rgap" : undefined} aria-pressed={rail === k && (!(mobile || toggle) || open)} onClick={() => ui.set({ rail: k, panelOpen: mobile || toggle ? !(rail === k && open) : true })} data-testid={"rail-" + k}>
           <Icon name={ic} size={20} /><span>{t("rail." + k)}</span>
         </button>
       ))}
@@ -48,7 +53,7 @@ export function Panel() {
       <h2 className="ns-h2 phead">{t("rail." + rail)}</h2>
       <div className="pbody">
         {rail === "media" && <MediaPanel />}{rail === "stock" && <StockTabs />}{rail === "people" && <PeopleTabs />}{rail === "auto" && <AutoPanel />}{rail === "audio" && <AudioTabs />}{rail === "titles" && <TitleTabs />}
-        {rail === "transitions" && <TransitionsPanel />}{rail === "effects" && <EffectsPanel />}{rail === "stickers" && <StickerTabs />}{rail === "templates" && <TemplatesPanel />}
+        {rail === "transitions" && <TransitionsPanel />}{rail === "effects" && <EffectsPanel />}{rail === "light" && <LightPanel />}{rail === "stickers" && <StickerTabs />}{rail === "templates" && <TemplatesPanel />}
       </div>
     </section>
   );
@@ -64,19 +69,24 @@ export const dragAsset = (e: DragEvent, a: Asset) => { e.dataTransfer.setData("a
 // ---------------- Media: upload, drop, folders, "made on nooi"
 export function MediaPanel() {
   const { t } = useTranslation(); const p = useProject(); const folder = useUI((s) => s.folder); const sub = useUI((s) => s.sub.media) || "files";
-  const [busy, setBusy] = useState(0); const [prog, setProg] = useState<Record<string, number>>({}); const [jobs, setJobs] = useState<Asset[] | null>(null); const [over, setOver] = useState(false);
+  const [busy, setBusy] = useState(0); const [note, setNote] = useState(""); const [prog, setProg] = useState<Record<string, number>>({}); const [jobs, setJobs] = useState<Asset[] | null>(null); const [over, setOver] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => { if (sub === "nooi" && jobs == null) api.init().then(() => api.jobs()).then((js) => setJobs(js.filter((j) => j.status === "complete").map(assetFromJob).filter(Boolean) as Asset[])); }, [sub, jobs]);
   const add = async (files: FileList | File[]) => {
     setBusy((b) => b + 1);
-    const r = await importFiles(files, folder, (a) => { A.addAssets([a]); });
-    setBusy((b) => b - 1);
+    const r = await importFiles(files, folder, (a) => { A.addAssets([a]); }, (name, k, step) => setNote(t(step === "up" ? "cine355.up" : "cine355.convert", { name, n: Math.round(k * 100) })));
+    setBusy((b) => b - 1); setNote("");
     if (r.skipped.length) toast(t("media.skipped", { names: r.skipped.slice(0, 3).join(", ") }), "warn");
-    if (r.assets.length) toast(t("media.added", { n: r.assets.length }), "ok");
-    for (const a of r.assets) if (a.kind !== "font") uploadAsset(a, (k) => setProg((s) => ({ ...s, [a.id]: k }))).then((url) => {
-      setProg((s) => { const o = { ...s }; delete o[a.id]; return o; });
-      if (url) { editor.run("uploaded", (d) => { if (d.assets[a.id]) d.assets[a.id] = { ...d.assets[a.id], src: url }; }); editor.past.pop(); autosave(); }
-    });
+    if (r.signIn?.length) toast(t("cine355.signIn", { names: r.signIn.slice(0, 3).join(", ") }), "warn");
+    // (v355) a file an imported edit was waiting for takes the offline one's place — its clips play again
+    const moved = relinkOffline(r.assets); if (moved.size) toast(t("ix355.relinked", { n: moved.size }), "ok");
+    const fresh = r.assets.filter((a) => !r.reusedIds?.includes(a.id));
+    if (r.reused?.length) toast(t("media.already", { n: r.reused.length, names: r.reused.slice(0, 3).join(", ") }), "info");
+    if (fresh.length) toast(t("media.added", { n: fresh.length }), "ok");
+    for (const a0 of fresh) if (a0.kind !== "font") { const id = moved.get(a0.id) || a0.id; const a = { ...a0, id }; uploadAsset(a, (k) => setProg((s) => ({ ...s, [id]: k }))).then((url) => {
+      setProg((s) => { const o = { ...s }; delete o[id]; return o; });
+      if (url) { editor.run("uploaded", (d) => { if (d.assets[id]) d.assets[id] = { ...d.assets[id], src: url }; }); editor.past.pop(); autosave(); }
+    }); }
   };
   const assets = Object.values(p.assets).filter((a) => (a.folder || null) === folder).sort((a, b) => b.createdAt - a.createdAt);
   const newFolder = () => { const name = prompt(t("media.folderName")) || ""; if (name.trim()) A.run("folder", (d) => { d.folders.push({ id: uid("f"), name: name.trim().slice(0, 40), parent: folder }); }); };
@@ -88,10 +98,10 @@ export function MediaPanel() {
         <div className="addrow">
           <Btn icon="upload" primary onClick={() => fileRef.current?.click()} testid="upload">{t("media.upload")}</Btn>
           <Btn icon="folder" onClick={newFolder}>{t("media.newFolder")}</Btn>
-          <input ref={fileRef} type="file" multiple hidden accept="video/*,image/*,audio/*,.cube,.ttf,.otf,.woff,.woff2" onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = ""; }} data-testid="file-input" />
+          <input ref={fileRef} type="file" multiple hidden accept="video/*,image/*,audio/*,.cube,.ttf,.otf,.woff,.woff2,.mxf,.mov,.r3d,.braw,.ari,.dng,.exr,.dpx,.tif,.tiff,.cr2,.cr3,.nef,.arw,.raf,.heic,.psd,.mts,.m2ts,.avi,.aif,.aiff,.caf" onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = ""; }} data-testid="file-input" />
         </div>
         <p className="hint">{t("media.hint")}</p>
-        {busy > 0 && <p className="hint busy">{t("media.reading")}</p>}
+        {busy > 0 && <p className="hint busy">{note || t("media.reading")}</p>}
         {folder && <button type="button" className="crumb" onClick={() => ui.set({ folder: p.folders.find((f) => f.id === folder)?.parent || null })}><Icon name="prev" size={14} />{p.folders.find((f) => f.id === folder)?.name}</button>}
         <div className="lib">
           {p.folders.filter((f) => (f.parent || null) === folder).map((f) => (
@@ -117,10 +127,11 @@ function AssetTile({ a, prog, fromJob }: { a: Asset; prog?: number; fromJob?: bo
   const ic = a.kind === "audio" ? "audio" : a.kind === "lut" ? "color" : a.kind === "font" ? "text" : a.kind === "image" ? "image" : "film";
   const add = () => { if (fromJob && !editor.project.assets[a.id]) A.addAssets([a]); A.addAsset(editor.project.assets[a.id] || a); };
   return (
-    <div className="libi" draggable onDragStart={(e) => { if (fromJob && !editor.project.assets[a.id]) A.addAssets([a]); dragAsset(e, a); }} data-testid="asset">
+    <div className={"libi" + (a.offline && !a.src ? " offline" : "")} title={a.offline && !a.src ? t("ix355.offlineTip", { path: a.offline }) : undefined} draggable onDragStart={(e) => { if (fromJob && !editor.project.assets[a.id]) A.addAssets([a]); dragAsset(e, a); }} data-testid="asset">
       <button type="button" className="libp" onClick={add} aria-label={t("media.addOne", { name: a.name })} title={t("media.addOne", { name: a.name })}>
         {a.thumb ? <img src={a.thumb} alt="" draggable={false} /> : a.waveform ? <Wave peaks={a.waveform} /> : <span className="libic"><Icon name={ic} size={20} /></span>}
         {a.duration ? <i dir="ltr">{fmt(a.duration)}</i> : null}
+        {a.offline && !a.src && <b className="offl" data-testid="asset-offline">{t("ix355.offline")}</b>}
         <span className="plus" aria-hidden="true"><Icon name="plus" size={14} /></span>
         {prog != null && <span className="upl" style={{ width: Math.round(prog * 100) + "%" }} aria-label={t("media.uploading")} />}
       </button>
@@ -164,6 +175,8 @@ function AudioPanel() {
       <span className="hint">{t("pro2.duckEach")}</span>
       {p.tracks.filter((x) => x.kind !== "text" && !p.ducking.voiceTracks.includes(x.id)).map((tr) => <div key={tr.id} className="duck278"><Slider label={tr.name} value={tr.duck ?? p.ducking.amount} min={0} max={0.95} step={0.05} fmt={(v) => Math.round(v * 100) + "%"} onChange={(v) => setTrackDuck(tr.id, v)} testid={"duck-" + tr.name} />{tr.duck != null && <Btn icon="undo" ghost label={t("pro2.duckSame")} onClick={() => setTrackDuck(tr.id, null)} />}</div>)}
     </>}
+    <span className="ns-lbl">{t("as357.title")}</span>
+    <AiSound />
     <span className="ns-lbl">{t("cm.title")}</span>
     <CodeMusic />
     <span className="ns-lbl">{t("audio.yours")}</span>

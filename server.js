@@ -90,7 +90,8 @@ import { setPace } from "./lib/line124.js";
 import { safetyInfo, setSafety } from "./lib/safety126.js";
 import { labelInfo, setLabels, setAiMark, labelExport } from "./lib/label127.js";
 import { setLookBy } from "./lib/claude129.js";
-import { deleteAccount, noteUpload } from "./lib/account125.js";   // v125: Delete my account   // v124: the engine's send line
+import { deleteAccount, noteUpload } from "./lib/account125.js";
+import { sameUpload357, noteHash357 } from "./lib/updedupe357.js";   // v357: one copy of the same upload   // v125: Delete my account   // v124: the engine's send line
 import { fastFiles, warm } from "./lib/static124.js";   // v124: the page compressed once, kept in memory
 import { registerGifts } from "./lib/gifts.js";
 import { registerInvoices } from "./lib/invoices.js";
@@ -239,12 +240,15 @@ const UP231 = new Map(), UP_FILES231 = +process.env.UPLOAD_FILES_HOUR || 300, UP
 const upKeep231 = (uidv) => { const now = Date.now(), r = (UP231.get(uidv) || []).filter((x) => now - x.t < 864e5); UP231.set(uidv, r); return r; };
 const upGate231 = (req, res, next) => { if (isStaff(req.user)) return next(); const r = upKeep231(req.user.uid), hour = r.filter((x) => Date.now() - x.t < 3600e3).length;
   if (hour >= UP_FILES231) return res.status(429).json({ error: "Too many uploads in the last hour — try again a little later.", errorAr: "رفعت ملفات كثيرة في الساعة الأخيرة — حاول بعد قليل." }); next(); };
-app.post("/v1/uploads", requireUser, upGate231, upload.single("file"), (req, res) => {
+app.post("/v1/uploads", requireUser, upGate231, upload.single("file"), wrap(async (req, res) => {
   if (!req.file) return res.status(400).json({ error: "No file was sent.", errorAr: "لم يُرسل أي ملف." });
+  // v357: the same bytes this account already uploaded → the earlier address, no second copy
+  const same = await sameUpload357(req.user.uid, req.file.path, req.file.size);
+  if (same.name) { try { fs.unlinkSync(req.file.path); } catch { /* */ } return res.json({ url: publicUrl(same.name), same: true }); }
   if (!isStaff(req.user)) { const r = upKeep231(req.user.uid), bytes = r.reduce((s, x) => s + x.b, 0) + req.file.size;
     if (bytes > UP_BYTES231) { try { fs.unlinkSync(req.file.path); } catch { /* */ } return res.status(429).json({ error: "You've uploaded a lot today — the daily limit is reached. It resets within 24 hours.", errorAr: "وصلت إلى حد الرفع اليومي — يتجدد خلال 24 ساعة." }); }
     r.push({ t: Date.now(), b: req.file.size }); }
-  noteUpload(req.user.uid, req.file.filename); res.json({ url: publicUrl(req.file.filename) }); });   // (v125: noted on the account, so Delete my account removes it)
+  noteUpload(req.user.uid, req.file.filename); noteHash357(req.user.uid, same.hash, req.file.filename); res.json({ url: publicUrl(req.file.filename) }); }));   // (v125: noted on the account, so Delete my account removes it)
 // v125: Delete my account — the customer, by themselves, with a typed confirmation (lib/account125.js)
 app.post("/v1/me/delete", requireUser, wrap(async (req, res) => { if (req.user.viaToken) throw Object.assign(new Error("An account can only be deleted from the site, not through a connection."), { code: 403, errorAr: "لا يُحذف الحساب إلا من الموقع، لا عبر اتصال." }); res.json({ ok: true, ...(await deleteAccount(req.user.uid, req.body?.confirm)) }); }));
 

@@ -73,6 +73,26 @@ class Api {
       x.onerror = () => rej(new Error("Upload failed")); x.send(fd);
     });
   }
+  // ---- (v355) a pro camera / cinema file (MXF, ProRes, DNxHR, R3D-adjacent RAW stills, EXR/DPX, HEIC…) → the server makes a proxy
+  //      the browser can play; the original is kept on the server
+  async ingest(b: File, onProgress?: (k: number, step: "up" | "convert") => void): Promise<{ url: string; kind: "video" | "image" | "audio"; original?: string; meta?: Record<string, unknown> }> {
+    const tk = await this.token(); const fd = new FormData(); fd.append("file", b, b.name); fd.append("q", "fast");
+    const id = await new Promise<string>((res, rej) => {
+      const x = new XMLHttpRequest(); x.open("POST", at("/v1/media/ingest")); if (tk) x.setRequestHeader("Authorization", "Bearer " + tk);
+      if (window.__nooiDevUser) x.setRequestHeader("X-Dev-User", window.__nooiDevUser);
+      x.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total, "up"); };
+      x.onload = () => { try { const d = JSON.parse(x.responseText); if (x.status < 300 && d.id) res(d.id); else rej(new Error(d.error || "Upload failed")); } catch { rej(new Error("Upload failed")); } };
+      x.onerror = () => rej(new Error("Upload failed")); x.send(fd);
+    });
+    for (let i = 0; i < 1200; i++) {
+      await new Promise((r) => setTimeout(r, 1500));
+      const j = await this.req<{ status: string; progress?: number; url?: string; kind?: string; original?: string; meta?: Record<string, unknown>; error?: string }>("/v1/media/ingest/" + encodeURIComponent(id));
+      if (j.status === "done" && j.url) return { url: j.url, kind: (j.kind as "video") || "video", original: j.original, meta: j.meta };
+      if (j.status === "failed") throw new Error(j.error || "The server couldn't read this file");
+      onProgress?.(j.progress || 0, "convert");
+    }
+    throw new Error("The conversion took too long");
+  }
   // ---- the render service (/render-api on the same site): resumable uploads, server renders, live status
   async authHeaders(): Promise<Record<string, string>> { const h: Record<string, string> = {}; const tk = await this.token(); if (tk) h.Authorization = "Bearer " + tk; if (window.__nooiDevUser) h["X-Dev-User"] = window.__nooiDevUser; return h; }
   renderOn() { return fetch(at("/render-api/health")).then((r) => r.ok).catch(() => false); }

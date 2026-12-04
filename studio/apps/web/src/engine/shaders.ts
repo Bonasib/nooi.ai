@@ -57,6 +57,8 @@ uniform sampler2D uMatte;     // (v277) track matte: the layer above, drawn alon
 uniform vec2 uMatteM;         // mode (0 none, 1 alpha, 2 luma), invert
 uniform vec4 uCm; uniform vec4 uCm2; uniform vec4 uCm3;   // (v277) colour mask: hue range soft on · hue-shift sat exposure invert · show minSat
 uniform vec4 uPano;           // (v277) 360°: yaw pitch roll (radians), fov (radians; 0 = off)
+uniform int uLn; uniform float uAmb; uniform float uHaze;   // (v355) studio lights: how many, the room's own light kept, haze
+uniform vec4 uLa[6]; uniform vec4 uLb[6]; uniform vec4 uLc[6];   // x y(up) size soft · r g b gain · type angle(rad)
 
 float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float luma(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
@@ -348,6 +350,40 @@ vec3 styleOf(vec3 c, int i){ float y = luma(c);
   if (i == 5) return mix(vec3(0.02, 0.15, 0.4), vec3(0.85, 0.95, 1.0), smoothstep(0.05, 0.95, y));
   if (i == 6) return vec3(y * 1.07, y * 0.8, y * 0.52) + vec3(0.06, 0.03, 0.0);
   return c; }
+// (v355) studio lighting: the picture relit in linear light — each light a pool, a beam, a pattern or an edge (rim) light
+float pool355(float r, float sz, float sf){ float inner = sz * (1.0 - 0.92 * sf), outer = sz * (1.0 + 0.55 * sf); return (1.0 - smoothstep(inner, outer, r)) * (0.55 + 0.45 * exp(-r * r / max(sz * sz, 1e-4))); }
+float edgeV355(vec2 q){ vec4 s = tap(q); return luma(s.rgb) * 0.7 + s.a * 0.3; }
+vec3 studio355(vec3 c, vec2 suv){
+  vec2 ps = max(uSrcSize, vec2(1.0)); float asp = ps.x / ps.y;
+  vec3 lin = pow(max(c, 0.0), vec3(2.2)); float L = luma(clamp(c, 0.0, 1.0));
+  vec3 ill = vec3(uAmb), add = vec3(0.0), air = vec3(0.0);
+  bool needG = false; for (int i = 0; i < 6; i++) { if (i >= uLn) break; if (int(uLc[i].x + 0.5) == 6) needG = true; }
+  vec2 gr = vec2(0.0);
+  if (needG) { for (int s = 0; s < 2; s++) { vec2 e = (s == 0 ? 2.0 : 7.0) / ps;
+      gr += vec2(edgeV355(suv + vec2(e.x, 0.0)) - edgeV355(suv - vec2(e.x, 0.0)), edgeV355(suv + vec2(0.0, e.y)) - edgeV355(suv - vec2(0.0, e.y))) * (s == 0 ? 0.6 : 0.4); } }
+  float eg = length(gr); vec2 nrm = gr / max(eg, 1e-4);
+  for (int i = 0; i < 6; i++) {
+    if (i >= uLn) break;
+    vec4 A = uLa[i], B = uLb[i], Cc = uLc[i]; int ty = int(Cc.x + 0.5); vec2 D = vec2(cos(Cc.y), sin(Cc.y)), Q = vec2(-D.y, D.x);
+    vec3 col = B.rgb * B.a; float sz = max(A.z, 0.02), sf = A.w; vec2 d = (suv - A.xy) * vec2(asp, 1.0); float r = length(d); float w = 0.0;
+    if (ty == 14) { ill -= vec3(B.a * 0.85 * pool355(r, sz, sf)); continue; }
+    if (ty == 6) { float rim = smoothstep(0.012, 0.11, eg) * pow(clamp(dot(-nrm, D), 0.0, 1.0), 1.4); add += col * rim * 1.15 * (0.55 + 0.45 * pool355(r, sz, 1.0)); air += col * 0.15 * pool355(r, sz, 1.0); continue; }
+    if (ty == 0 || ty == 12 || ty == 13) w = pool355(r, sz, sf);
+    else if (ty == 1) w = pool355(r, sz, sf * 0.6) * (1.0 + 0.35 * exp(-r * r / (sz * sz * 0.08)));
+    else if (ty == 2) { vec2 q = vec2(dot(d, D), dot(d, Q)); w = pool355(length(q / vec2(1.7, 1.0)), sz, sf * 0.5) * 1.15; }
+    else if (ty == 3) { w = 0.25 + 0.75 * pool355(r, sz, 1.0); add += col * 0.06 * L * L * pool355(r, sz * 0.6, 1.0); }
+    else if (ty == 4) { w = pool355(r, sz, sf) * (1.0 + 0.25 * exp(-r * r / (sz * sz * 0.15))); add += col * 0.18 * L * L * L * w; }
+    else if (ty == 5) { vec2 q = vec2(dot(d, D), dot(d, Q)); w = pool355(length(q / vec2(0.28, 1.6)), sz, sf); }
+    else if (ty == 7) w = pool355(r, sz, 1.0) * 0.75 * (1.0 - smoothstep(0.05, 0.75, L));
+    else if (ty == 8) { vec2 q = vec2(dot(d, D), dot(d, Q)) / sz; float e = 0.02 + 0.07 * sf; float m = smoothstep(0.015, 0.015 + e, abs(q.x)) * smoothstep(0.015, 0.015 + e, abs(q.y)); w = pool355(r, sz, sf) * mix(1.0, m, 0.9); }
+    else if (ty == 9) { float q = dot(d, Q) / (sz * 0.11); float s = abs(fract(q) - 0.5); float e = 0.02 + 0.12 * sf; w = pool355(r, sz, 0.7) * smoothstep(0.18 - e, 0.18 + e, s) * 1.15; }
+    else if (ty == 10) { float t = dot((suv - 0.5) * vec2(asp, 1.0), D); float k = clamp(0.5 + t / max(sz, 0.1), 0.0, 1.0); w = k * k * (3.0 - 2.0 * k) * 1.1; add += col * 0.22 * w * L; }
+    else if (ty == 11) { w = pool355(r, sz * 2.6, 0.95) * 0.9; float bulb = exp(-r * r / (sz * sz * 0.03)); add += col * bulb * 1.2; air += col * bulb; }
+    ill += col * w; air += col * w * 0.5;
+  }
+  vec3 o = lin * max(ill, vec3(0.0)) + add * (0.35 + 0.65 * lin) + air * uHaze * 0.3;
+  return pow(max(o, 0.0), vec3(1.0 / 2.2));
+}
 vec3 grade(vec3 c, vec2 uv){
   c *= pow(2.0, uC1.x * 2.0);
   c = (c - 0.5) * (1.0 + uC1.y) + 0.5;
@@ -551,6 +587,7 @@ void main(){
   src = keyed(src, suv);
   vec3 orig = src.rgb;
   src.rgb = grade(src.rgb, vUv);
+  if (uLn > 0 || abs(uAmb - 1.0) > 1e-3) src.rgb = studio355(src.rgb, suv);
   if (uCm.w > 0.5) {
     vec3 hv = rgb2hsv(clamp(orig, 0.0, 1.0)); float dh = abs(fract(hv.x - uCm.x + 0.5) - 0.5);
     float m = (1.0 - smoothstep(uCm.y, uCm.y + uCm.z + 1e-3, dh)) * smoothstep(uCm3.y * 0.5, uCm3.y + 0.05, hv.y);

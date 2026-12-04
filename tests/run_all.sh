@@ -342,3 +342,5 @@ echo "▶ v354: the box's missing settings — light direction / quality / colou
 echo "▶ v355: the box laid out like film-set cards — Light without day colours, Framing, Pace in Film setup, styles in Look, Length only, named strength sliders, Cast button, one woman in every style, moving examples, the start screen"; python3 tests/v355.py
 echo "▶ v356: examples on the choices — palettes on the same woman (live, also your own colours), light pictures, the new style and move pictures, one row of mode tabs on phones, ideas above the box on short screens"; python3 tests/v356.py
 echo "▶ v357: an example picture on every choice of the box, the top cards as film-set dialogs with a big example, the start screen in the reference order"; python3 tests/v357.py
+echo "▶ v357: the same file kept once (upload by content, library by name + size) · 120 fps made with even steps (×2 / ×4 first), only on your own videos"; node tests/v357.mjs
+echo "▶ v357b: the agents' lines & crowd sound, cut-out copies follow their original, the preview keeps its room, piano & violin"; python3 tests/v357b.py

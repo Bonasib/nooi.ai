@@ -97,7 +97,7 @@ export const SFX_GROUPS: [string, string[]][] = [
   ["magic", ["shimmer", "chime", "smokePuff"]],
   ["paper", ["paper", "pageFlip", "scribble", "projector"]],
   ["amb", ["wind", "roomtone", "crackle", "static", "heartbeat"]],
-  ["people", ["laugh", "applause"]],
+  ["people", ["crowd", "laugh", "applause"]],
 ];
 const normS = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u064B-\u065F\u0670]/g, "").replace(/[إأآ]/g, "ا").replace(/ة/g, "ه");
 export function SfxPanel() {

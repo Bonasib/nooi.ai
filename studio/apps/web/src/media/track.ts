@@ -50,3 +50,22 @@ export async function subjectBox(p: Project, c: MediaClip, o: { fast?: boolean }
     return [x0 / r.w, y0 / r.h, (x1 - x0 + 1) / r.w, (y1 - y0 + 1) / r.h];
   } catch { return null; } finally { try { inp?.dispose(); } catch { /* */ } }
 }
+
+/** (v357) where a named thing ("car") is in a clip's first frame — the site's vision AI finds it (one small picture, the cheap
+ *  "find" price), as a box in the picture's own fractions (x y w h); null when the AI isn't there or doesn't see it */
+export async function objectBox357(p: Project, c: MediaClip, label: string): Promise<[number, number, number, number] | null> {
+  const a = p.assets[c.asset]; if (!a || a.kind !== "video") return null; const b = await fileOf(a); if (!b) return null;
+  const inp = new Input({ source: new BlobSource(b), formats: ALL_FORMATS });
+  try {
+    const vt = await inp.getPrimaryVideoTrack(); if (!vt) return null;
+    const h = Math.max(2, Math.round((640 * (vt.displayHeight || 9)) / (vt.displayWidth || 16) / 2) * 2);
+    const sink = new CanvasSink(vt, { width: 640, height: h, fit: "fill", poolSize: 1 }); const w = await sink.getCanvas(Math.max(0, c.reverse ? c.in + c.dur * c.speed : c.in));
+    const cv = w?.canvas as OffscreenCanvas | HTMLCanvasElement | undefined; if (!cv) return null;
+    const blob = cv instanceof OffscreenCanvas ? await cv.convertToBlob({ type: "image/jpeg", quality: 0.82 }) : await new Promise<Blob | null>((r) => (cv as HTMLCanvasElement).toBlob(r, "image/jpeg", 0.82)); if (!blob) return null;
+    const image = await new Promise<string>((r) => { const fr = new FileReader(); fr.onload = () => r(String(fr.result)); fr.readAsDataURL(blob); });
+    const { api } = await import("../api");
+    const r = await api.req<{ found?: boolean; box?: number[] | null }>("/v1/vision/locate", { method: "POST", json: { image, label } });
+    const bx = r && r.found && r.box; if (!bx || bx.length !== 4) return null;
+    const [x0, y0, x1, y1] = bx; return x1 - x0 > 0.01 && y1 - y0 > 0.01 ? [x0, y0, x1 - x0, y1 - y0] : null;
+  } catch { return null; } finally { try { inp.dispose(); } catch { /* */ } }
+}

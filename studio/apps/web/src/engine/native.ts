@@ -1,7 +1,7 @@
 // The apps' own powers. Desktop (Tauri): save with the system's Save dialog, and export with the FFmpeg that ships inside the app
 // (every format, H.264 included, at the computer's full speed). Phone (Capacitor): save to the app's files and open the share sheet.
 // None of this loads on the website.
-import { compile, duration, frameSize, aspectOf, type Project, type TextClip, type ExportSettings } from "@nooi/editor-core";
+import { compile, duration, exportFrame, type Project, type TextClip, type ExportSettings } from "@nooi/editor-core";
 import { TAURI, CAPACITOR, at } from "../site";
 import { fileOf } from "../media/library";
 import { textCanvas } from "./text";
@@ -32,7 +32,7 @@ export async function exportDesktop(p: Project, o: ExportSettings & { signal?: A
   const { Command } = await import("@tauri-apps/plugin-shell");
   const dir = await join(await appCacheDir(), "export-" + Date.now().toString(36)); await mkdir(dir, { recursive: true });
   try {
-    const { w, h } = frameSize(aspectOf(p.width, p.height), o.res);
+    const { w, h } = exportFrame(p, o);
     const used = new Set<string>(); for (const t of p.tracks) for (const c of t.clips) if (c.type === "media") { used.add(c.asset); if (c.lut) used.add(c.lut.asset); }
     const media: Record<string, string> = {}, luts: Record<string, string> = {}; let i = 0;
     for (const id of used) {
@@ -55,7 +55,7 @@ export async function exportDesktop(p: Project, o: ExportSettings & { signal?: A
       const f = await join(dir, "motion-" + mcs[j].id + ext); await writeFile(f, new Uint8Array(await blob.arrayBuffer())); motions[mcs[j].id] = f;
     }
     const out = await join(dir, "out." + o.format), secs = duration(p);
-    const c = compile({ project: p, media, texts, luts, motions, out, format: o.format, width: w, height: h, fps: o.fps, quality: o.quality });
+    const c = compile({ project: p, media, texts, luts, motions, out, format: o.format, width: w, height: h, fps: o.fps, quality: o.quality, codec: o.codec || null });
     o.onProgress?.(0.15, "frames");
     const cmd = Command.sidecar("binaries/ffmpeg", ["-progress", "pipe:1", "-nostats", ...c.args]);
     let err = "";

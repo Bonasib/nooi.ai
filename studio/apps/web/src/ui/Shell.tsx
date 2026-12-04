@@ -88,6 +88,8 @@ export function FileMenu() {
           <MenuItem icon="download" label={t("file.save")} kbd="Ctrl+Shift+S" onClick={go(saveNooi)} testid="file-save" />
           <MenuItem icon="download" label={t("pack.save")} onClick={go(savePack)} testid="file-pack" />
           <MenuItem icon="upload" label={t("file.load")} onClick={() => fileRef.current?.click()} testid="file-load" />
+          <MenuItem icon="interchange" label={t("ix355.menu")} onClick={go(() => ui.set({ ixOpen: true }))} testid="file-import-nle" />
+          <MenuItem icon="nle" label={t("ix355.sendMenu")} onClick={go(() => ui.set({ exportOpen: true }))} testid="file-send-nle" />
           <hr />
           <MenuItem icon="search" label={t("palette.open")} kbd="⌘K" onClick={go(() => ui.set({ paletteOpen: true }))} />
           <MenuItem icon="export" label={t("top.export")} kbd="Ctrl+E" onClick={go(() => ui.set({ exportOpen: true }))} />

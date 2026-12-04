@@ -12,10 +12,11 @@ import { INFOGRAPHICS } from "./templates6";   // v242: the classic editor's inf
 import { DRAWN, FLAT2, THREE_D } from "./templates7";   // v244: 3D, hand-drawn looks, emoji pop, text punch
 import { SCENES } from "./templates8";   // v247: the classic editor's video scenes (made after the owner's reference videos)
 import { PROMO } from "./templates9";
-import { DESIGN325 } from "./templates10";   // v325: motion design (UI morph, kinetic type, phone, chart race, diagram, particles, photos, code)
+import { DESIGN325 } from "./templates10";
+import { LINES357 } from "./templates357";   // v357: motion lines (speed lines, light trails behind a moving car, neon lines, energy rings)   // v325: motion design (UI morph, kinetic type, phone, chart race, diagram, particles, photos, code)
 export type { Field, FieldType, Group, MCtx, Props, Template } from "./kit";
 
-export const GROUPS: [Group, string, string][] = [["design", "Motion design", "تصميم حركي"], ["lower", "Lower thirds", "أشرطة سفلية"], ["titles", "Titles & typography", "عناوين وطباعة حركية"], ["social", "Social", "تواصل اجتماعي"],
+export const GROUPS: [Group, string, string][] = [["design", "Motion design", "تصميم حركي"], ["lines", "Motion lines", "خطوط متحركة"], ["lower", "Lower thirds", "أشرطة سفلية"], ["titles", "Titles & typography", "عناوين وطباعة حركية"], ["social", "Social", "تواصل اجتماعي"],
   ["data", "Charts & numbers", "رسوم بيانية وأرقام"], ["infographics", "Infographics", "إنفوجرافيك"], ["scenes", "Video scenes", "مشاهد الفيديو"], ["promo", "Product promo", "إعلان منتج"], ["3d", "3D", "ثلاثي الأبعاد"], ["drawn", "Hand-drawn", "مرسوم باليد"], ["maps", "Maps & routes", "خرائط ومسارات"], ["shapes", "Shapes & backgrounds", "أشكال وخلفيات"], ["callouts", "Callouts", "إشارات توضيحية"], ["timers", "Timers", "مؤقتات"],
   ["audio", "Sound-reactive", "تتفاعل مع الصوت"], ["intros", "Intros & outros", "مقدمات وخواتيم"], ["wipes", "Wipes & reveals", "مسحات وكشف"], ["badges", "Badges & offers", "شارات وعروض"], ["frames", "Frames & overlays", "إطارات وطبقات"], ["backgrounds", "Moving backgrounds", "خلفيات متحركة"], ["code", "Motion code", "كود الحركة"]];
 
@@ -244,7 +245,7 @@ export const TEMPLATES: Template[] = [
     const x = m.ctx, u = m.u, b = m.bars(64), R = u * 0.16 * (1 + m.audio() * 0.25), cx = m.W / 2, cy = m.H / 2, k = life(m, 0.3, 0.3); x.globalAlpha = k; x.strokeStyle = m.p.accent; x.lineWidth = u * 0.008; x.lineCap = "round";
     b.forEach((v, i) => { const a = (i / b.length) * Math.PI * 2, l = u * 0.02 + v * u * 0.16; x.beginPath(); x.moveTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); x.lineTo(cx + Math.cos(a) * (R + l), cy + Math.sin(a) * (R + l)); x.stroke(); });
     text(m, m.p.label, cx, cy, { px: u * 0.06, weight: 800, align: "center" }); } },
-  ...MORE, ...INFOGRAPHICS, ...THREE_D, ...DRAWN, ...FLAT2, ...SCENES, ...PROMO, ...DESIGN325,
+  ...MORE, ...INFOGRAPHICS, ...THREE_D, ...DRAWN, ...FLAT2, ...SCENES, ...PROMO, ...DESIGN325, ...LINES357,
   ...MORE3, ...MAPS318,
   ...BACKGROUNDS,
   // ======== code
