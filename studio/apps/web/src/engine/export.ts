@@ -36,15 +36,18 @@ class Cursor {            // frames of one clip, decoded in order (fast), or one
   private cur: { canvas: HTMLCanvasElement | OffscreenCanvas; timestamp: number; duration: number } | null = null;
   private nxt: typeof this.cur = null;
   constructor(private sink: CanvasSink, private start: number, private random: boolean) {}
-  async at(t: number) {
+  async at(t: number, exact = false) {
     if (this.random) { const w = await this.sink.getCanvas(t); return w ? w.canvas : null; }
     if (!this.it) { this.it = this.sink.canvases(Math.max(0, this.start - 0.001)); this.nxt = (await this.it.next()).value || null; }
-    while (this.nxt && this.nxt.timestamp <= t + 1e-4) { this.cur = this.nxt; const r = await this.it.next(); this.nxt = r.done ? null : r.value; }
+    // (v360) a frame counts from its own time, less 40 % of a frame: WebM keeps whole milliseconds, so frame 1 of a 24 fps file
+    // is stored at 0.042 s and was skipped when asked for 0.041667 s (the export then showed the frame before)
+    const tol = exact ? 1e-4 : Math.min(0.02, 0.4 * (this.nxt?.duration || this.cur?.duration || 1 / 30));   // (slow-motion blending measures between two frames itself)
+    while (this.nxt && this.nxt.timestamp <= t + tol) { this.cur = this.nxt; const r = await this.it.next(); this.nxt = r.done ? null : r.value; }
     return (this.cur || this.nxt)?.canvas || null;
   }
   /** (v295) for slow motion: the two decoded frames around t and how far t is between them (0 = the first) */
   async pair(t: number): Promise<{ a: HTMLCanvasElement | OffscreenCanvas; b: HTMLCanvasElement | OffscreenCanvas | null; k: number } | null> {
-    const a = await this.at(t); if (!a || this.random) return a ? { a, b: null, k: 0 } : null;
+    const a = await this.at(t, true); if (!a || this.random) return a ? { a, b: null, k: 0 } : null;
     const c = this.cur, n = this.nxt; if (!c || !n || n.timestamp <= c.timestamp) return { a, b: null, k: 0 };
     return { a: c.canvas, b: n.canvas, k: Math.max(0, Math.min(1, (t - c.timestamp) / (n.timestamp - c.timestamp))) };
   }
@@ -185,7 +188,7 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
 
 // the whole sound of the edit, mixed offline (the same volume, fades, keyframes, mute/solo and ducking as the preview)
 export async function mixSound(p: Project, t0: number, t1: number, signal?: AbortSignal): Promise<AudioBuffer> {
-  const rate = 48000, len = Math.max(1, Math.ceil((t1 - t0) * rate));
+  const rate = 48000, len = Math.max(1, Math.ceil((t1 - t0) * rate - 1e-3));   // (v360) 38.666667 s × 48 kHz is 1,856,000 samples, not 1,856,001
   const ctx = new OfflineAudioContext(2, len, rate); const cache = new Map<string, AudioBuffer | null>();
   const solo = p.tracks.some((t) => t.solo);
   const voices: [number, number][] = [];

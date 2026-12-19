@@ -18,9 +18,17 @@ export function track(kind: TrackKind, name: string): Track {
   return { id: uid("t"), kind, name, locked: false, muted: false, hidden: false, solo: false, clips: [] };
 }
 
+/** (v360) an asset's length from its own samples: video frames / fps, sound samples / rate, else the container's duration */
+export function exactDur(a: Asset): number {
+  if (a.kind === "video" && a.frames && a.fps) return a.frames / a.fps;
+  if (a.kind === "audio" && a.samples && a.rate) return a.samples / a.rate;
+  return a.duration || 0;
+}
 export function mediaClip(asset: Asset, start: number, o: Partial<MediaClip> = {}): MediaClip {
   const still = asset.kind === "image";
-  const dur = still ? 4 : Math.max(0.1, asset.duration || 4);
+  // (v360) a short shot keeps its own length: a 2-frame clip at 24 fps is 2/24 s (it was stretched to 0.1 s — 2.4 frames — and every
+  // such shot pushed the rest of a cut later: +4 frames after ten of them). The exact length is its frame count when known.
+  const dur = still ? 4 : Math.max(1 / 240, exactDur(asset) || 4);
   return {
     id: uid("c"), type: "media", asset: asset.id, name: asset.name, start, dur, in: 0, speed: 1, reverse: false, freeze: null,
     transform: transform0(), opacity: 1, blend: "normal", volume: 1, muted: false, fadeIn: 0, fadeOut: 0,

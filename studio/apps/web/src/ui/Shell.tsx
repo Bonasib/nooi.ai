@@ -1,5 +1,6 @@
 // The studio's frame (spec §4.1, §4.3): the File menu and project settings, the workspaces, Nooi Mate, the cloud state, the AI Hub,
 // and the toolbar's menus — speed, crop & reframe, the history list and the voice-over with its 3-2-1.
+import { bin360 } from "./Bin360";
 import { useTranslation } from "react-i18next";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -89,6 +90,7 @@ export function FileMenu() {
           <MenuItem icon="download" label={t("pack.save")} onClick={go(savePack)} testid="file-pack" />
           <MenuItem icon="upload" label={t("file.load")} onClick={() => fileRef.current?.click()} testid="file-load" />
           <MenuItem icon="interchange" label={t("ix355.menu")} onClick={go(() => ui.set({ ixOpen: true }))} testid="file-import-nle" />
+          <MenuItem icon="checklist" label={t("x360.cutList")} onClick={go(() => bin360.set({ cuts: true }))} testid="file-import-cuts" />
           <MenuItem icon="nle" label={t("ix355.sendMenu")} onClick={go(() => ui.set({ exportOpen: true }))} testid="file-send-nle" />
           <hr />
           <MenuItem icon="search" label={t("palette.open")} kbd="⌘K" onClick={go(() => ui.set({ paletteOpen: true }))} />

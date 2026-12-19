@@ -1,4 +1,9 @@
 // The rail and its panels: Media (the library), Audio, Text, Captions, Effects (+ transitions), Color, AI.
+import { BehindPanel } from "./Behind360";
+import { BinBar, matte360, pickTile, sortAssets, useBin } from "./Bin360";
+import { retryExact } from "../exactfill360";
+import { relink360 } from "../relink360";
+import { tc360 } from "../time360";
 import { AiEditPanel } from "./AiEdit359";   // v359: edit a part of a clip with AI (place, outfit, light, view, camera, look)
 import { AiVoice } from "./Voice297";
 import { AiSound } from "./AiSound357";
@@ -10,6 +15,7 @@ import type { DragEvent } from "react";
 import { Btn, Icon, Slider } from "@nooi/ui";
 import { setTrackDuck } from "../actions278";
 import { EFFECTS, FONTS, LOOKS, TEXT_TEMPLATES, TRANSITIONS, beatTrack, uid } from "@nooi/editor-core";
+import * as C from "@nooi/editor-core";
 import type { Asset } from "@nooi/editor-core";
 import { editor, toast, ui, useProject, useUI, playerRef, autosave } from "../state";
 import type { Rail } from "../state";
@@ -89,7 +95,9 @@ export function MediaPanel() {
       if (url) { editor.run("uploaded", (d) => { if (d.assets[id]) d.assets[id] = { ...d.assets[id], src: url }; }); editor.past.pop(); autosave(); }
     }); }
   };
-  const assets = Object.values(p.assets).filter((a) => (a.folder || null) === folder).sort((a, b) => b.createdAt - a.createdAt);
+  const sort = useBin((s) => s.sort);   // (v360) Newest · Numeric file name · Name; matte / mask files in their own group
+  const inFolder = Object.values(p.assets).filter((a) => (a.folder || null) === folder);
+  const assets = sortAssets(inFolder.filter((a) => !matte360(a)), sort); const mattes = sortAssets(inFolder.filter(matte360), "num"); const shown = assets.map((a) => a.id);
   const newFolder = () => { const name = prompt(t("media.folderName")) || ""; if (name.trim()) A.run("folder", (d) => { d.folders.push({ id: uid("f"), name: name.trim().slice(0, 40), parent: folder }); }); };
   const drop = (e: DragEvent) => { e.preventDefault(); setOver(false); if (e.dataTransfer.files.length) add(e.dataTransfer.files); };
   return (
@@ -102,6 +110,7 @@ export function MediaPanel() {
           <input ref={fileRef} type="file" multiple hidden accept="video/*,image/*,audio/*,.cube,.ttf,.otf,.woff,.woff2,.mxf,.mov,.r3d,.braw,.ari,.dng,.exr,.dpx,.tif,.tiff,.cr2,.cr3,.nef,.arw,.raf,.heic,.psd,.mts,.m2ts,.avi,.aif,.aiff,.caf" onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = ""; }} data-testid="file-input" />
         </div>
         <p className="hint">{t("media.hint")}</p>
+        {(assets.length > 0 || mattes.length > 0) && <BinBar shown={assets} />}
         {busy > 0 && <p className="hint busy">{note || t("media.reading")}</p>}
         {folder && <button type="button" className="crumb" onClick={() => ui.set({ folder: p.folders.find((f) => f.id === folder)?.parent || null })}><Icon name="prev" size={14} />{p.folders.find((f) => f.id === folder)?.name}</button>}
         <div className="lib">
@@ -112,8 +121,10 @@ export function MediaPanel() {
               <Icon name="folder" size={20} /><span>{f.name}</span><small>{Object.values(p.assets).filter((a) => a.folder === f.id).length}</small>
             </button>
           ))}
-          {assets.map((a) => <AssetTile key={a.id} a={a} prog={prog[a.id]} />)}
+          {assets.map((a) => <AssetTile key={a.id} a={a} prog={prog[a.id]} shown={shown} />)}
         </div>
+        {mattes.length > 0 && <><h3 className="ns-lbl matteh" data-testid="mattes">{t("x360.mattes", { n: mattes.length })}</h3><p className="hint">{t("x360.mattesHint")}</p>
+          <div className="lib">{mattes.map((a) => <AssetTile key={a.id} a={a} prog={prog[a.id]} shown={mattes.map((x) => x.id)} />)}</div></>}
         {!assets.length && !p.folders.length && <div className="empty"><Icon name="upload" size={20} /><p>{t("media.empty")}</p></div>}
       </>) : (<>
         <p className="hint">{t("media.nooiHint")}</p>
@@ -123,15 +134,23 @@ export function MediaPanel() {
     </div>
   );
 }
-function AssetTile({ a, prog, fromJob }: { a: Asset; prog?: number; fromJob?: boolean }) {
+function AssetTile({ a, prog, fromJob, shown }: { a: Asset; prog?: number; fromJob?: boolean; shown?: string[] }) {
   const { t } = useTranslation();
   const ic = a.kind === "audio" ? "audio" : a.kind === "lut" ? "color" : a.kind === "font" ? "text" : a.kind === "image" ? "image" : "film";
   const add = () => { if (fromJob && !editor.project.assets[a.id]) A.addAssets([a]); A.addAsset(editor.project.assets[a.id] || a); };
+  const picked = useBin((s) => s.sel.includes(a.id));
+  // (v360) a video or sound is placed only once its exact length is known; one that can't be read says so (Retry · Relink)
+  const av = a.kind === "video" || a.kind === "audio"; const measuring = av && !a.unreadable && !a.offline && !C.exactDur(a);
   return (
-    <div className={"libi" + (a.offline && !a.src ? " offline" : "")} title={a.offline && !a.src ? t("ix355.offlineTip", { path: a.offline }) : undefined} draggable onDragStart={(e) => { if (fromJob && !editor.project.assets[a.id]) A.addAssets([a]); dragAsset(e, a); }} data-testid="asset">
-      <button type="button" className="libp" onClick={add} aria-label={t("media.addOne", { name: a.name })} title={t("media.addOne", { name: a.name })}>
+    <div className={"libi" + (a.offline && !a.src ? " offline" : "") + (picked ? " picked" : "") + (a.unreadable ? " bad" : "")} aria-selected={shown ? picked : undefined} title={a.offline && !a.src ? t("ix355.offlineTip", { path: a.offline }) : undefined} draggable onDragStart={(e) => { if (fromJob && !editor.project.assets[a.id]) A.addAssets([a]); dragAsset(e, a); }} data-testid="asset">
+      {shown && !fromJob && <input type="checkbox" className="libsel" checked={picked} aria-label={t("x360.pick", { name: a.name })} title={t("x360.pickTip")}
+        onClick={(e) => { e.preventDefault(); pickTile(a.id, shown, e); }} onChange={() => undefined} data-testid="asset-pick" />}
+      {a.unreadable && <span className="libbad" role="status" data-testid="asset-unreadable"><b>{t("x360.unreadableTile")}</b>
+        <button type="button" onClick={() => retryExact(a.id)} data-testid="asset-retry">{t("x360.retry")}</button>
+        <label className="relink">{t("x360.relink")}<input type="file" hidden accept={a.kind === "audio" ? "audio/*" : "video/*"} data-testid="asset-relink" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) await relink360(a.id, f); }} /></label></span>}
+      <button type="button" className="libp" disabled={measuring || !!a.unreadable} onClick={(e) => { if (shown && (e.shiftKey || e.metaKey || e.ctrlKey)) { pickTile(a.id, shown, e); return; } add(); }} aria-label={t("media.addOne", { name: a.name })} title={t("media.addOne", { name: a.name })}>
         {a.thumb ? <img src={a.thumb} alt="" draggable={false} /> : a.waveform ? <Wave peaks={a.waveform} /> : <span className="libic"><Icon name={ic} size={20} /></span>}
-        {a.duration ? <i dir="ltr">{fmt(a.duration)}</i> : null}
+        {measuring ? <i className="meas" data-testid="asset-measuring">{t("x360.measuring")}</i> : C.exactDur(a) ? <i dir="ltr">{a.frames && a.fps ? tc360(C.exactDur(a), a.fps) : fmt(C.exactDur(a))}</i> : null}
         {a.offline && !a.src && <b className="offl" data-testid="asset-offline">{t("ix355.offline")}</b>}
         <span className="plus" aria-hidden="true"><Icon name="plus" size={14} /></span>
         {prog != null && <span className="upl" style={{ width: Math.round(prog * 100) + "%" }} aria-label={t("media.uploading")} />}
@@ -205,7 +224,7 @@ function TextPanel() {
 function AudioTabs() { const tabs = ["audio", "sfx"]; const sub = subOf(useUI((s) => s.sub.audio), tabs); return (<><Sub rail="audio" tabs={tabs} />{sub === "sfx" ? <SfxPanel /> : <AudioPanel />}</>); }
 // (v329) the people tools have their own place: ready AI avatars and Recast (a person → your character)
 function PeopleTabs() { const tabs = ["avatars", "recast"]; const sub = subOf(useUI((s) => s.sub.people), tabs); return (<><Sub rail="people" tabs={tabs} />{sub === "recast" ? <RecastPanel /> : <AvatarsPanel />}</>); }
-function TitleTabs() { const sub = useUI((s) => s.sub.titles) || "text"; return (<><Sub rail="titles" tabs={["text", "mgfx", "captions"]} />{sub === "captions" ? <CaptionsPanel /> : sub === "mgfx" ? <MotionGallery /> : <TextPanel />}</>); }
+function TitleTabs() { const sub = useUI((s) => s.sub.titles) || "text"; return (<><Sub rail="titles" tabs={["text", "mgfx", "captions", "behind"]} />{sub === "captions" ? <CaptionsPanel /> : sub === "mgfx" ? <MotionGallery /> : sub === "behind" ? <BehindPanel /> : <TextPanel />}</>); }   // (v360) Behind subject
 function StickerTabs() { const sub = useUI((s) => s.sub.stickers) || "stickers"; return (<><Sub rail="stickers" tabs={["stickers", "logo"]} />{sub === "logo" ? <LogoPanel /> : <StickersPanel />}</>); }
 function StockTabs() { const tabs = ["aigen", "aiedit", "extend", "restyle", "replace", "background", "aitools"]; const sub = subOf(useUI((s) => s.sub.stock), tabs); return (<><Sub rail="stock" tabs={tabs} />{sub === "aitools" ? <AIPanel /> : sub === "extend" ? <ExtendPanel /> : sub === "restyle" ? <RestylePanel /> : sub === "replace" ? <ReplacePanel /> : sub === "background" ? <BackdropPanel /> : sub === "aiedit" ? <AiEditPanel /> : <AiGenPanel />}</>); }
 function EffectsPanel() {

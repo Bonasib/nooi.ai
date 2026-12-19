@@ -54,6 +54,7 @@ uniform int uStack;           // (v234) a cut-out: the picture on the top half, 
 uniform float uTexH;          // the whole source's height (px)
 uniform bool uPremul;         // (v277) the source is a picture of this compositor (colours multiplied by their alpha)
 uniform sampler2D uMatte;     // (v277) track matte: the layer above, drawn alone (frame space, premultiplied)
+uniform float uAView;        // (v360) the composite's alpha view: the layer drawn white, so its coverage shows as grey on black
 uniform vec2 uMatteM;         // mode (0 none, 1 alpha, 2 luma), invert
 uniform vec4 uCm; uniform vec4 uCm2; uniform vec4 uCm3;   // (v277) colour mask: hue range soft on · hue-shift sat exposure invert · show minSat
 uniform vec4 uPano;           // (v277) 360°: yaw pitch roll (radians), fov (radians; 0 = off)
@@ -157,7 +158,7 @@ vec2 place(vec2 uv){
   }
   if (F(15) > 0.0) px += vec2(hash(vec2(uTime, 1.0)) - 0.5, hash(vec2(uTime, 2.0)) - 0.5) * F(15) * 0.04 * uFrame.y;
   vec3 s = uInv * vec3(px, 1.0);
-  vec2 suv = s.xy / uSrcSize + 0.5;
+  vec2 suv = s.xy / s.z / uSrcSize + 0.5;   // (v360) a corner pin is a perspective map (s.z ≠ 1); a plain layer has s.z = 1
   return suv;
 }
 vec4 tap(vec2 suv){
@@ -656,6 +657,7 @@ void main(){
         src.rgb = 1.0 - (1.0 - src.rgb) * (1.0 - clamp(hc * rim * 1.2, 0.0, 1.0));
         dst = vec4(1.0 - (1.0 - dst.rgb) * (1.0 - clamp(hc * gl * 0.9, 0.0, 1.0)), max(dst.a, clamp(gl * 0.9, 0.0, 1.0))); } } }
   a *= gCut;
+  if (uAView > 0.5) src.rgb = vec3(1.0);
   vec3 outc = mix(dst.rgb, blendOp(dst.rgb, clamp(src.rgb, 0.0, 1.0)), a);
   o = vec4(outc, a + dst.a * (1.0 - a));
 }`; }

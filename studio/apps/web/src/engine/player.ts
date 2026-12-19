@@ -105,7 +105,10 @@ export class Player {
         if (el.readyState < 3 && !el.ended) waiting = true;
       } else {
         if (!el.paused) el.pause();
-        if (Math.abs(el.currentTime - src) > 0.5 / p.fps && !el.seeking) el.currentTime = src;
+        // (v360) a paused frame is asked a little after its own time (a quarter of a frame of the project): a WebM keeps whole
+        // milliseconds, so frame 1 of a 24 fps file sits at 0.042 s and a seek to 0.041667 s showed frame 0 (one frame early)
+        const at = src + 0.25 / p.fps;
+        if (Math.abs(el.currentTime - at) > 0.5 / p.fps && !el.seeking) el.currentTime = at;
       }
     }
     for (const [id, e] of this.els) if (!active.has(id) && !e.el.paused) e.el.pause();
