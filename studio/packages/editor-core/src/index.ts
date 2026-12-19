@@ -24,3 +24,5 @@ export * from "./script";
 export * from "./light";
 export * from "./interchange";
 export * from "./same";
+export * from "./cuts360";
+export * from "./behind360";

@@ -1,3 +1,8 @@
+import { fillExact } from "./exactfill360";
+import { rateOf, exactOf } from "./engine/exact360";
+import { tc360 } from "./time360";
+import { bh360 } from "./ui/Behind360";
+import { VIEW360 } from "./engine/render";
 import { drawTemplate } from "./motion/render";
 import { defaultsOf, templateOf } from "./motion/templates";
 import * as P278 from "./actions278";
@@ -10,6 +15,7 @@ import { createRoot } from "react-dom/client";
 import { emptyProject, migrate, mediaClip, addClip, addTrack, textClip, followOffset, twinOf } from "@nooi/editor-core";
 import i18n from "./i18n";
 import { App } from "./App";
+import { Recover360, watchChunks360 } from "./ui/Recover360";
 import { api } from "./api";
 import { editor, openProject, toast, autosave, playerRef, ui } from "./state";
 import * as A from "./actions";
@@ -55,11 +61,13 @@ async function fillVisuals() {
       const a = Object.values(editor.project.assets).find((x) => (x.kind === "video" && !x.strip) || ((x.kind === "video" || x.kind === "audio") && !x.waveform && x.hasAudio !== false) ? !tried.has(x.id) : false);
       if (!a) break; tried.add(a.id);
       const add = await visualsFor(a).catch(() => null);
-      if (add && editor.project.assets[a.id]) { editor.run("pictures", (d) => { if (d.assets[a.id]) Object.assign(d.assets[a.id], add); }); editor.past.pop(); autosave(); }
+      if (add && editor.project.assets[a.id]) { editor.run("pictures", (d) => { const x = d.assets[a.id]; if (!x) return; const keep = x.frames ? { fps: x.fps, duration: x.duration } : x.samples ? { duration: x.duration } : {}; Object.assign(x, add, keep); }); editor.past.pop(); autosave(); }   // (v360) the exact length counted from the file wins
     }
   } finally { filling = false; }
 }
 editor.subscribe(() => { if (Object.values(editor.project.assets).some((x) => !tried.has(x.id) && (x.kind === "video" || x.kind === "audio"))) setTimeout(() => void fillVisuals(), 300); });
+// (v360) the exact length of every video (frames) and sound (samples), read in the background
+editor.subscribe(() => { setTimeout(() => void fillExact(), 200); });
 // (v357) files kept only on this device (added before signing in, brought over from the old editor, or whose upload was cut off)
 // are sent to the account in the background, one at a time — the project saved on the account then opens on any device. Files
 // added in the last two minutes are left to the Media panel's own upload; the server keeps one copy of the same bytes anyway.
@@ -78,10 +86,14 @@ async function syncLocal357() {
 let sync357T = 0; editor.subscribe(() => { clearTimeout(sync357T); sync357T = window.setTimeout(() => void syncLocal357(), 4000); });
 api.on(() => { clearTimeout(sync357T); sync357T = window.setTimeout(() => void syncLocal357(), 4000); });
 installShortcuts();
-createRoot(document.getElementById("root")!).render(<App />);
-boot();
+watchChunks360();
+createRoot(document.getElementById("root")!).render(<Recover360><App /></Recover360>);
+// (v360, N01) opening the last project can't leave the editor blank: a project that fails to open is put aside (kept on the
+// device, untouched) and a new empty one opens with a note; ?projects=1 opens the project list
+boot().catch((e) => { console.error("boot failed", e); try { localStorage.removeItem("nooi-studio-last"); } catch { /* */ } void openProject(emptyProject({ name: i18n.t("proj.untitled") })).then(() => toast(i18n.t("x360.rc.reopened"), "warn")); })
+  .finally(() => { (window as unknown as { __boot360?: boolean }).__boot360 = true; document.getElementById("boot360")?.remove(); if (new URLSearchParams(location.search).has("projects")) ui.set({ projectsOpen: true }); });
 if ("serviceWorker" in navigator && location.protocol === "https:" && !NATIVE && location.pathname.startsWith("/studio/")) navigator.serviceWorker.register("/studio/sw.js", { scope: "/studio/" }).catch(() => undefined);
 window.addEventListener("beforeunload", (e) => { if (editor.dirty) { autosave(); e.preventDefault(); } });
 // for tests and the agents (the same named commands the AI prompt edit will use)
 initPics(async (id) => { const a = editor.project.assets[id]; return a ? (await urlOf(a)) || null : null; }, () => playerRef.current?.redraw());   // (v247) pictures in motion scenes
-(window as unknown as Record<string, unknown>).__studio = { editor, api, actions: A, pro: P278, engine: { exportProject, mixSound }, motion: { drawTemplate, defaultsOf, templateOf }, ui, core: { addTrack, textClip, addClip, followOffset, twinOf }, agents: { subjectBox: (c: unknown) => import("./media/track").then((m) => m.subjectBox(editor.project, c as never)), fit319: () => import("./mate").then((m) => m.fit319()) }, v327: () => import("./ui/Voice327"), sfx: () => import("./media/sfx"), synth357: () => import("./media/synth"), v325: () => Promise.all([import("./ui/Backdrop"), import("./media/hand"), import("./ui/Pro"), import("./media/backdrop")]), get player() { return playerRef.current; }, v359: { syncCloud359, checkCloud359, aiEdit: () => import("./ui/AiEdit359"), mate: () => import("./mate"), text: () => import("./engine/text") } };
+(window as unknown as Record<string, unknown>).__studio = { x360: { rateOf, exactOf, tc360, bh: bh360, VIEW: VIEW360 }, editor, api, actions: A, pro: P278, engine: { exportProject, mixSound }, motion: { drawTemplate, defaultsOf, templateOf }, ui, core: { addTrack, textClip, addClip, followOffset, twinOf }, agents: { subjectBox: (c: unknown) => import("./media/track").then((m) => m.subjectBox(editor.project, c as never)), fit319: () => import("./mate").then((m) => m.fit319()) }, v327: () => import("./ui/Voice327"), sfx: () => import("./media/sfx"), synth357: () => import("./media/synth"), v325: () => Promise.all([import("./ui/Backdrop"), import("./media/hand"), import("./ui/Pro"), import("./media/backdrop")]), get player() { return playerRef.current; }, v359: { syncCloud359, checkCloud359, aiEdit: () => import("./ui/AiEdit359"), mate: () => import("./mate"), text: () => import("./engine/text") } };

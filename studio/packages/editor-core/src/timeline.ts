@@ -4,7 +4,16 @@ import { valueAt } from "./easing";
 import type { Asset, Clip, Id, KfProp, Keyframe, Keyframes, MediaClip, ParamKey, Project, TextClip, Track, TrackKind, Transition } from "./schema";
 import { PARAM_COLORS } from "./schema";
 
-export const MIN_DUR = 0.1;
+export const MIN_DUR = 1 / 120;   // (v360) one frame at 120 fps — a clip may be a single frame long (was 0.1 s, which stretched 2-frame shots)
+/** (v360) the half-open test "t is inside [a, b)" with a tolerance far below a frame, so a boundary at 74/24 s (stored as 3.083333)
+ *  belongs to exactly one clip at the frame time 74/24 = 3.0833333… (the stored value is rounded to 1e-6) */
+export const TEPS = 2e-6;
+/** (v360) the project's frame grid: a time snapped to the nearest frame of `fps` (rationals such as 23.976 included) */
+export function snapFrame(t: number, fps: number): number { if (!(fps > 0)) return t; return r6(Math.round(t * fps + 1e-9) / fps); }
+/** (v360) the frame index of a time (the frame that time falls in), never rounding a boundary up into the next frame */
+export function frameAt(t: number, fps: number): number { return Math.max(0, Math.floor(t * fps + 1e-4)); }
+/** (v360) the number of whole frames in a length (an exclusive end): 928/24 s → 928 */
+export function framesIn(d: number, fps: number): number { return Math.max(0, Math.round(d * fps)); }
 export const EPS = 1e-4;
 const r6 = (n: number) => Math.round(n * 1e6) / 1e6;
 export const clipEnd = (c: Clip) => c.start + c.dur;
@@ -90,6 +99,9 @@ export function trackForClip(p: Project, c: Clip): Track {
 
 // ---- adding
 export function addClip(p: Project, c: Clip, trackId?: Id | null, mode: "free" | "insert" = "free"): Clip {
+  // (v360) clips land on the project's frame grid: a start and a length in whole frames, so cuts placed one after another add up
+  // exactly (46 shots of a 928-frame cut end at frame 928, not 932) — boundaries come from whole frames, never from summed seconds
+  if (p.fps > 0 && !(c as { offGrid?: boolean }).offGrid) { c.start = snapFrame(c.start, p.fps); const d = snapFrame(c.dur, p.fps); c.dur = d > 0 ? d : r6(1 / p.fps); }
   let t = trackId ? trackOf(p, trackId) : null;
   if (!t || t.locked || !kindFits(t.kind, c, p)) t = trackForClip(p, c);
   if (mode === "insert") {
@@ -97,7 +109,7 @@ export function addClip(p: Project, c: Clip, trackId?: Id | null, mode: "free" |
     if (cut) split(p, cut.id, c.start);
     for (const x of t.clips) if (x.start >= c.start - EPS) x.start = r6(x.start + c.dur);
   } else c.start = freeSpot(t, c.start, c.dur);
-  c.start = r6(c.start); t.clips.push(c); sortTrack(t); return c;
+  c.start = p.fps > 0 ? snapFrame(c.start, p.fps) : r6(c.start); t.clips.push(c); sortTrack(t); return c;
 }
 export function addAssetClip(p: Project, a: Asset, at: number, trackId?: Id | null, mode: "free" | "insert" = "free"): Clip {
   return addClip(p, mediaClip(a, at), trackId, mode);
@@ -309,13 +321,13 @@ export function layersAt(p: Project, t: number, kinds: TrackKind[] = ["video", "
     const tr = p.tracks[i]; if (tr.hidden || !kinds.includes(tr.kind)) continue;
     for (const c of tr.clips) {
       const trs = p.transitions.filter((x) => x.track === tr.id && (x.a === c.id || x.b === c.id));
-      let shown = t >= c.start && t < clipEnd(c), trans: Layer["trans"];
+      let shown = t >= c.start - TEPS && t < clipEnd(c) - TEPS, trans: Layer["trans"];
       for (const x of trs) {
         const b = tr.clips.find((y) => y.id === x.b); if (!b) continue;
         const cut = b.start, w0 = cut - x.dur / 2, w1 = cut + x.dur / 2;
         if (t >= w0 && t < w1) { shown = true; trans = { type: x.type, k: (t - w0) / x.dur, role: x.a === c.id ? "a" : "b" }; }
       }
-      if (shown) out.push({ clip: c, track: tr, local: t - c.start, trans });
+      if (shown) out.push({ clip: c, track: tr, local: Math.max(0, t - c.start), trans });
     }
   }
   // inside one track, the clip leaving is drawn under the one arriving

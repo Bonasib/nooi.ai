@@ -1,7 +1,8 @@
 // The properties of what is picked — each value with a ◆ to set a keyframe at the playhead; with nothing picked, the project's own.
+import { Reveal360Props } from "./Behind360";
 import { useTranslation } from "react-i18next";
 import { Btn, Icon, Seg, Slider } from "@nooi/ui";
-import { BLEND_MODES, EFFECTS, FONTS, HUE_BANDS, PRESETS, TEXT_ANIMS, findClip, propAt, paramAt, frameSize, BOX_EFFECTS, boxOf } from "@nooi/editor-core";
+import { BLEND_MODES, EFFECTS, FONTS, HUE_BANDS, PRESETS, TEXT_ANIMS, findClip, propAt, paramAt, frameSize, BOX_EFFECTS, boxOf, aspectOf } from "@nooi/editor-core";
 import type { Clip, KfProp, MediaClip, ParamKey, TextClip } from "@nooi/editor-core";
 import { editor, ui, useProject, useUI, playerRef, autosave } from "../state";
 import * as A from "../actions";
@@ -198,6 +199,8 @@ function TextProps({ c }: { c: TextClip }) {
     <ParamSlider c={c} k="style.letterSpacing" path="style.letterSpacing" label={t("text.spacing")} min={-0.05} max={0.6} step={0.005} fmt={(v) => Math.round(v * 100) + "%"} testid="text-spacing" />
     <div className="row"><Seg label={t("text.weight")} value={String(s.weight)} onChange={(v) => set("style.weight", +v)} options={[{ v: "400", label: t("text.regular") }, { v: "700", label: t("text.bold") }, { v: "900", label: t("text.black") }]} />
       <Seg label={t("text.align")} value={s.align} onChange={(v) => set("style.align", v)} options={[{ v: "start", label: t("text.start") }, { v: "center", label: t("text.center") }, { v: "end", label: t("text.end") }]} /></div>
+      {/* (v360, QA N10) the writing direction beside the alignment: Auto follows the first strong letter; Arabic / English force it */}
+      <Seg label={t("x360.dir")} value={s.dir || "auto"} onChange={(v) => set("style.dir", v)} options={[{ v: "auto", label: t("x360.dAuto") }, { v: "ltr", label: "LTR" }, { v: "rtl", label: "RTL" }]} />
     <label className="ns-field row"><span>{t("text.color")}</span><input type="color" value={s.color} onChange={(e) => A.live.set("style.color", e.target.value)} onBlur={A.live.end} /></label>
     {/* (v332) accent words (*like this*) and where the clip's place sits on the text */}
     <label className="row"><input type="checkbox" checked={!!s.accent} onChange={(e) => set("style.accent", e.target.checked ? "#c1ff72" : null)} data-testid="text-accent-on" /> {t("text.accent")}</label>
@@ -218,9 +221,16 @@ function TextProps({ c }: { c: TextClip }) {
     <span className="ns-lbl">{t("text.animOut")}</span>
     <select className="ns-input" value={c.animOut.type} onChange={(e) => set("animOut.type", e.target.value)} aria-label={t("text.animOut")}>{TEXT_ANIMS.map((a) => <option key={a.id} value={a.id}>{lang === "ar" ? a.ar : a.en}</option>)}</select>
     <Slider label={t("text.animDur")} value={c.animOut.dur} min={0} max={2} step={0.05} unit="s" onChange={(v) => A.live.set("animOut.dur", v)} onCommit={A.live.end} />
+    <Reveal360Props c={c} />
     </Sec>
   </>);
 }
+/** (v360) the preset shown as chosen: the stored one when the frame is still its shape, else Custom ("") */
+function presetOn360(p: { width: number; height: number; export: { preset: string } }): string {
+  const x = PRESETS.find((q) => q.id === p.export.preset); if (!x) return "";
+  return aspectOf(p.width, p.height) === x.aspect ? (x.id === "youtube4k" ? "youtube" : x.id) : "";
+}
+const resOf360 = (p: { width: number; height: number }) => { const s = Math.min(p.width, p.height); return s >= 1800 ? "4k" : s >= 1000 ? "1080p" : "720p"; };
 function ProjectProps() {
   const { t } = useTranslation(); const p = useProject(); const lang = useUI((s) => s.lang);
   return (
@@ -228,9 +238,14 @@ function ProjectProps() {
       <div className="ihead"><h2 className="ns-h2">{t("insp.project")}</h2></div>
       <div className="ibody">
         <span className="ns-lbl">{t("insp.format")}</span>
-        <div className="ns-grid">{PRESETS.slice(0, 9).map((x) => { const { w, h } = frameSize(x.aspect, "1080p"); const on = p.width === w && p.height === h; return (
-          <button key={x.id} type="button" className="ns-tile" aria-pressed={on} onClick={() => A.run("format", (q) => { q.width = w; q.height = h; q.export.preset = x.id; })} data-testid={"fmt-" + x.id}>
-            <i className="ratio" style={{ aspectRatio: w + "/" + h }} /><span>{lang === "ar" ? x.nameAr : x.name}</span><small dir="ltr">{x.aspect}</small></button>); })}</div>
+        {/* (v360, N04) one destination at a time: the tile of the chosen preset, or Custom — never every preset of the same shape */}
+        <div className="ns-grid">{PRESETS.slice(0, 9).filter((x) => x.res !== "4k").map((x) => { const on = presetOn360(p) === x.id; return (
+          <button key={x.id} type="button" className="ns-tile" aria-pressed={on} onClick={() => A.run("format", (q) => { const { w, h } = frameSize(x.aspect, resOf360(q)); q.width = w; q.height = h; q.export.preset = x.id; })} data-testid={"fmt-" + x.id}>
+            <i className="ratio" style={{ aspectRatio: frameSize(x.aspect, "1080p").w + "/" + frameSize(x.aspect, "1080p").h }} /><span>{lang === "ar" ? x.nameAr : x.name}</span><small dir="ltr">{x.aspect}</small></button>); })}
+          <button type="button" className="ns-tile" aria-pressed={presetOn360(p) === ""} onClick={() => A.run("format", (q) => { q.export.preset = ""; })} data-testid="fmt-custom"><i className="ratio" style={{ aspectRatio: p.width + "/" + p.height }} /><span>{t("x360.custom")}</span><small dir="ltr">{p.width}×{p.height}</small></button></div>
+        <span className="ns-lbl">{t("x360.res")}</span>
+        <Seg label={t("x360.res")} value={resOf360(p)} onChange={(v) => A.run("resolution", (q) => { const asp = aspectOf(q.width, q.height); const { w, h } = frameSize(asp, v as "720p" | "1080p" | "4k"); q.width = w; q.height = h; q.export.res = v as "720p" | "1080p" | "4k"; })}
+          options={[{ v: "720p", label: "HD 720p" }, { v: "1080p", label: "Full HD" }, { v: "4k", label: "4K UHD" }]} />
         <span className="ns-lbl">{t("insp.fps")}</span>
         <Seg label={t("insp.fps")} value={String(p.fps)} onChange={(v) => A.run("fps", (q) => { q.fps = +v; q.export.fps = +v; })} options={["24", "25", "30", "60"].map((v) => ({ v, label: v }))} />
         <label className="ns-field row"><span>{t("insp.background")}</span><input type="color" value={p.background} onChange={(e) => A.run("background", (q) => { q.background = e.target.value; })} /></label>

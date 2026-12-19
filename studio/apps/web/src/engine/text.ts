@@ -1,4 +1,6 @@
 // Titles drawn with the browser's own text engine (correct Arabic shaping, right-to-left, mixed scripts), one canvas per text clip.
+import { revealAt, revealUnits } from "@nooi/editor-core";
+import type { Reveal360 } from "@nooi/editor-core";
 import type { TextClip } from "@nooi/editor-core";
 import { FONTS } from "@nooi/editor-core";
 
@@ -55,11 +57,14 @@ const cache = new Map<string, { cv: HTMLCanvasElement | OffscreenCanvas; key: st
 const mk = (w: number, h: number) => (typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(w, h) : Object.assign(document.createElement("canvas"), { width: w, height: h }));
 
 // the text clip drawn at the frame's size (the compositor then moves/scales/turns it like any layer)
-export function textCanvas(c: TextClip, local: number, W: number, H: number): { cv: HTMLCanvasElement | OffscreenCanvas; look: TextLook; changed: boolean } {
+export function textCanvas(c: TextClip, local: number, W: number, H: number, fps = 30): { cv: HTMLCanvasElement | OffscreenCanvas; look: TextLook; changed: boolean } {
   const look = textLook(c, local);
+  // (v360) reveal per letter / word in frames: how far each unit has come in at this frame (part of the cache key)
+  const rv = (c as TextClip & { reveal360?: Reveal360 }).reveal360; const units = rv ? revealUnits(c.text.replace(/\*/g, "").replace(/\n/g, " "), rv.unit) : null;
+  const rk = rv && units ? revealAt(rv, units.length, Math.floor(local * fps + 1e-3)) : null;
   const chars = look.chars === Infinity ? -1 : look.chars;
   const font = fontFor292(c.style.font, c.text, c.style.weight);
-  const key = [c.text, JSON.stringify(c.style), W, H, chars, Math.round(look.blur * 1000), font, fontV292, Math.round(look.track * 400), look.words == null ? -1 : Math.round(look.words * 300), look.write == null ? -1 : Math.round(look.write * 600)].join("|");
+  const key = [c.text, JSON.stringify(c.style), W, H, chars, Math.round(look.blur * 1000), font, fontV292, Math.round(look.track * 400), look.words == null ? -1 : Math.round(look.words * 300), look.write == null ? -1 : Math.round(look.write * 600), rk ? rk.map((k) => Math.round(k * 200)).join(",") + JSON.stringify(rv) : ""].join("|");
   let e = cache.get(c.id);
   if (e && e.key === key) return { cv: e.cv, look, changed: false };
   if (!e || e.cv.width !== W || e.cv.height !== H) { e = { cv: mk(W, H), key: "" }; cache.set(c.id, e); }
@@ -145,6 +150,7 @@ export function textCanvas(c: TextClip, local: number, W: number, H: number): { 
     const fill0 = ctx.fillStyle; runs((t, xx, acc) => { ctx.fillStyle = acc ? s.accent! : fill0; ctx.fillText(t, xx, y); }); ctx.shadowColor = "transparent";
   });
   ctx.filter = "none";
+  if (rv && rk && units) reveal360(ctx, e.cv, lines.map(plain), rv, units, rk, { top, lh, px, rtl, xFor, widths, W, H });
   // (v359) written by hand: what the pen hasn't reached yet is taken away — line after line, from the line's start edge — with a
   // soft front (the ink still flowing) and a small dot of ink at the pen
   if (look.write != null && look.write < 1) {
@@ -214,4 +220,32 @@ function arc335(cv: HTMLCanvasElement | OffscreenCanvas, ctx: CanvasRenderingCon
     ctx.save(); ctx.translate(mid + R * Math.sin(th0), cy + up * R * (1 - Math.cos(th0)) - lift); ctx.rotate(up * th0);
     ctx.drawImage(tmp335 as CanvasImageSource, x, y0, sw + 1, hh, -sw / 2, y0 - cy, sw + 1, hh); ctx.restore();
   }
+}
+
+// (v360) reveal per letter / word. The title is drawn whole first (so Arabic letters stay joined and grapheme clusters stay one),
+// then each unit's own strip of that picture is put back with how far it has come in: its opacity, a slide in its own direction,
+// and a blur along an angle that clears as it lands. Units are measured from the line's start edge (the right edge in RTL)
+function reveal360(ctx: CanvasRenderingContext2D, cv: HTMLCanvasElement | OffscreenCanvas, lines: string[], rv: Reveal360, units: string[], rk: number[],
+  o: { top: number; lh: number; px: number; rtl: boolean; xFor: () => number; widths: number[]; W: number; H: number }) {
+  const copy = mk(o.W, o.H); const cx = copy.getContext("2d") as CanvasRenderingContext2D; cx.drawImage(cv as CanvasImageSource, 0, 0); ctx.clearRect(0, 0, o.W, o.H);
+  let ui = 0; const pad = o.px * 0.35;
+  lines.forEach((l, li) => {
+    const y = o.top + li * o.lh, x = o.xFor(), tw = o.widths[li], al = ctx.textAlign;
+    let cur = o.rtl ? (al === "center" ? x + tw / 2 : al === "left" ? x + tw : x) : (al === "center" ? x - tw / 2 : al === "left" ? x : x - tw);
+    const lu = revealUnits(l, rv.unit);
+    for (let k = 0; k < lu.length; k++) {
+      const u = lu[k], ww = ctx.measureText(u).width, kk = rk[Math.min(rk.length - 1, ui++)] ?? 1;
+      const x0 = o.rtl ? cur - ww : cur, x1 = o.rtl ? cur : cur + ww; cur += (o.rtl ? -1 : 1) * ww;
+      if (kk <= 0) continue;
+      const sl = (1 - kk) * o.px * 0.6, d = rv.dir || "up";
+      const dx = d === "left" ? -sl : d === "right" ? sl : 0, dy = d === "up" ? sl : d === "down" ? -sl : 0;
+      const sx = Math.max(0, Math.floor(x0 - pad)), sy = Math.max(0, Math.floor(y - o.lh / 2 - pad)), sw = Math.min(o.W - sx, Math.ceil(x1 - x0 + pad * 2)), sh = Math.min(o.H - sy, Math.ceil(o.lh + pad * 2));
+      if (sw <= 0 || sh <= 0) continue;
+      ctx.save(); ctx.globalAlpha = kk; const bl = (rv.blur || 0) * (1 - kk) * o.px;
+      if (bl > 0.3) { const a = ((rv.blurAngle ?? 0) * Math.PI) / 180, n = 4; ctx.globalAlpha = kk / (n + 1);
+        for (let j = -n / 2; j <= n / 2; j++) ctx.drawImage(copy as CanvasImageSource, sx, sy, sw, sh, sx + dx + Math.cos(a) * bl * j * 0.5, sy + dy + Math.sin(a) * bl * j * 0.5, sw, sh); }
+      else ctx.drawImage(copy as CanvasImageSource, sx, sy, sw, sh, sx + dx, sy + dy, sw, sh);
+      ctx.restore();
+    }
+  });
 }

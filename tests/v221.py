@@ -47,7 +47,9 @@ async def size(b, name, w, h, touch, mode):
     chk(f"{name}: the video frame fits inside the preview", pv and pl and pv[0] >= pl[0] and pv[0] + pv[2] <= pl[0] + pl[2] + 1 and pv[1] >= pl[1] and pv[1] + pv[3] <= pl[1] + pl[3] + 1 and pv[2] >= 120, [pv, pl])
     if mode == "full":
         vis = all(k in r["areas"] and r["areas"][k][2] >= 200 and r["areas"][k][3] >= 150 for k in (".panel", ".inspector", ".player", ".timeline"))
-        chk(f"{name}: library, preview, clip settings and timeline all on screen at once (the computer look)", vis, {k: r["areas"].get(k) for k in (".panel", ".player", ".inspector", ".timeline")})
+        # (v360, QA N05: a window under 1100 px wide held sideways shows one side panel — the library or the clip's settings — beside the preview)
+        one = w < 1100 and w > h and all(r["areas"].get(k) and r["areas"][k][2] >= 200 and r["areas"][k][3] >= 150 for k in (".player", ".timeline")) and bool(r["areas"].get(".panel") or r["areas"].get(".inspector"))
+        chk(f"{name}: library, preview, clip settings and timeline all on screen at once (the computer look; one side panel under 1100 px sideways)", vis or one, {k: r["areas"].get(k) for k in (".panel", ".player", ".inspector", ".timeline")})
     await pg.click('[data-testid="export"]'); await pg.wait_for_timeout(400)
     g = await pg.evaluate("()=>{const g=document.querySelector('[data-testid=export-go]').getBoundingClientRect();return g.bottom<=innerHeight&&g.top>=0&&g.right<=innerWidth}")
     chk(f"{name}: the export button is in view", g)

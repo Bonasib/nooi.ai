@@ -1,5 +1,6 @@
 // The studio's frame (spec §4.1, §4.3): the File menu and project settings, the workspaces, Nooi Mate, the cloud state, the AI Hub,
 // and the toolbar's menus — speed, crop & reframe, the history list and the voice-over with its 3-2-1.
+import { bin360 } from "./Bin360";
 import { useTranslation } from "react-i18next";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -33,7 +34,7 @@ export function Pop({ open, onClose, className, label, children, w = 260 }: { op
   }, [open, w]);
   useEffect(() => {
     if (!open) return; const anchor = ref.current?.parentElement;
-    const d = (e: PointerEvent) => { if (anchor && !anchor.contains(e.target as Node)) close.current(); }; const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); close.current(); } };   // (Esc closes this only — the picked clip stays picked)
+    const d = (e: PointerEvent) => { if (anchor && !anchor.contains(e.target as Node)) close.current(); }; const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); close.current(); (anchor?.querySelector("button[aria-haspopup],button") as HTMLElement | null)?.focus(); } };   // (Esc closes this only — the picked clip stays picked; (v360, N16) focus goes back to the button that opened it)
     const id = setTimeout(() => window.addEventListener("pointerdown", d)); window.addEventListener("keydown", k, true);
     return () => { clearTimeout(id); window.removeEventListener("pointerdown", d); window.removeEventListener("keydown", k, true); };
   }, [open]);
@@ -89,6 +90,7 @@ export function FileMenu() {
           <MenuItem icon="download" label={t("pack.save")} onClick={go(savePack)} testid="file-pack" />
           <MenuItem icon="upload" label={t("file.load")} onClick={() => fileRef.current?.click()} testid="file-load" />
           <MenuItem icon="interchange" label={t("ix355.menu")} onClick={go(() => ui.set({ ixOpen: true }))} testid="file-import-nle" />
+          <MenuItem icon="checklist" label={t("x360.cutList")} onClick={go(() => bin360.set({ cuts: true }))} testid="file-import-cuts" />
           <MenuItem icon="nle" label={t("ix355.sendMenu")} onClick={go(() => ui.set({ exportOpen: true }))} testid="file-send-nle" />
           <hr />
           <MenuItem icon="search" label={t("palette.open")} kbd="⌘K" onClick={go(() => ui.set({ paletteOpen: true }))} />

@@ -27,7 +27,7 @@ export interface UI {
   ae359?: { kind: string; text: string } | null;   // (v359) the agents open Edit with AI filled in
   saveErr: string;   // why the last save to the account did not go through
 }
-function createStore<T extends object>(init: T) {
+export function createStore<T extends object>(init: T) {
   let s = init; const ls = new Set<() => void>();
   return {
     get: () => s, set: (p: Partial<T> | ((s: T) => Partial<T>)) => { s = { ...s, ...(typeof p === "function" ? p(s) : p) }; ls.forEach((f) => f()); },

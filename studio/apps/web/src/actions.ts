@@ -1,4 +1,5 @@
 // What the buttons, the keys and ⌘K do — one place, so every way of asking does the same thing (and is one undo step).
+import { addWhenKnown } from "./exactfill360";
 import * as C from "@nooi/editor-core";
 import type { Asset, Clip, MediaClip, Project, TextClip } from "@nooi/editor-core";
 import i18n from "./i18n";
@@ -15,6 +16,11 @@ export function run<T>(label: string, fn: (p: Project) => T): T { const r = edit
 export function addAsset(a: Asset, at?: number, trackId?: string | null) {
   if (a.kind === "lut") { applyLut(a.id); return; }
   if (a.kind === "font") { toast(t("toast.fontReady", { name: a.name }), "ok"); return; }
+  // (v360) a video or sound goes on the timeline only once its real length is known (never a 4 s placeholder)
+  if ((a.kind === "video" || a.kind === "audio") && !(a as { still?: boolean }).still && !C.exactDur(a)) {
+    if (!editor.project.assets[a.id]) run("import", (p) => { p.assets[a.id] = a; });
+    void addWhenKnown(a, (b) => addAsset(b, at, trackId)); return;
+  }
   const c = run("add", (p) => { if (!p.assets[a.id]) p.assets[a.id] = a; return C.addAssetClip(p, p.assets[a.id], at ?? (a.kind === "audio" ? now() : C.mainTrackEnd(p, "video")), trackId || null); });
   editor.select([c.id]); playerRef.current?.resize();
   return c;

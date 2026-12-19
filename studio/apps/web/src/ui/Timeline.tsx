@@ -18,9 +18,31 @@ function keyAll() {
   A.run("keyframe", (p) => { const f = C.findClip(p, c.id); if (!f) return; for (const k of props) f.clip.keyframes = has ? C.removeKeyframe(f.clip.keyframes, k, local) : C.setKeyframe(f.clip.keyframes, k, local, C.propAt(f.clip, k, local)); });
 }
 const HEAD = 150, RULER = 26, LANE: Record<Track["kind"], number> = { video: 56, audio: 44, text: 34 };
+// (v360, N05) an empty track folds to a thin row (still a place to drop things) — except the main video track and the first sound
+// and title tracks — so V1 and A1 are in view on a small screen instead of empty V2 / V3 rows above them
+const SLIM = 22;
+export function laneH(tr: Track, p: Project): number {
+  if (tr.clips.length) return LANE[tr.kind];
+  const first = p.tracks.find((x) => x.kind === tr.kind); const keep = tr === C.spineOf(p) || (tr.kind !== "video" && first === tr);
+  return keep ? LANE[tr.kind] : SLIM;
+}
+/** (v360) the timeline made just tall enough for its tracks (between 160 px and 70 % of the editor), kept on this device */
+export function fitTracks() {
+  const p = editor.project; const bar = (document.querySelector(".timeline .tlbar") as HTMLElement | null)?.offsetHeight || 40;
+  const ws = (document.querySelector(".workspace") as HTMLElement | null)?.clientHeight || innerHeight;
+  setTlh(Math.round(Math.max(160, Math.min(ws * 0.7, bar + RULER + p.tracks.reduce((n, x) => n + laneH(x, p), 0) + 26))));
+}
+export function setTlh(h: number) { try { if (h) localStorage.setItem("nooi.tlh360", String(Math.round(h))); else localStorage.removeItem("nooi.tlh360"); } catch { /* private window */ } dispatchEvent(new CustomEvent("nooi-tlh", { detail: h })); }
+function startSize(e: RPE) {
+  const tl = (e.currentTarget as HTMLElement).closest(".timeline") as HTMLElement | null; if (!tl) return; e.preventDefault();
+  const y0 = e.clientY, h0 = tl.getBoundingClientRect().height, ws = (tl.closest(".workspace") as HTMLElement | null)?.clientHeight || innerHeight;
+  const mv = (ev: PointerEvent) => setTlh(Math.round(Math.max(120, Math.min(ws * 0.8, h0 + (y0 - ev.clientY)))));
+  const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
+  addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+}
 export function Timeline() {
   const { t } = useTranslation(); const p = useProject(); const zoom = useUI((s) => s.zoom); const tool = useUI((s) => s.tool); const snapOn = useUI((s) => s.snap);
-  const scroll = useRef<HTMLDivElement>(null); const [snapAt, setSnapAt] = useState<number | null>(null); const [dropX, setDropX] = useState<number | null>(null);
+  const scroll = useRef<HTMLDivElement>(null); const heads = useRef<HTMLDivElement>(null); const [snapAt, setSnapAt] = useState<number | null>(null); const [dropX, setDropX] = useState<number | null>(null);
   const spine = C.spineOf(p); const mag = p.magnetic !== false;
   // (v278) big projects: only the clips near what is in view are drawn (the selected ones always)
   const [vw, setVw] = useState<[number, number]>([0, 4000]); const many = p.tracks.reduce((n, x) => n + x.clips.length, 0) > 150;
@@ -106,6 +128,8 @@ export function Timeline() {
   const tools: { v: Tool; label: string }[] = [{ v: "select", label: t("tool.select") }, { v: "ripple", label: t("tool.ripple") }, { v: "roll", label: t("tool.roll") }, { v: "slip", label: t("tool.slip") }, { v: "slide", label: t("tool.slide") }];
   return (
     <section className="timeline" aria-label={t("tl.label")}>
+      <div className="tlsize" role="separator" aria-orientation="horizontal" aria-label={t("x360.tlsize")} title={t("x360.tlsize")} tabIndex={0} onPointerDown={startSize} onDoubleClick={() => setTlh(0)}
+        onKeyDown={(e) => { if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return; e.preventDefault(); const h = (e.currentTarget.closest(".timeline") as HTMLElement).getBoundingClientRect().height; setTlh(Math.max(120, h + (e.key === "ArrowUp" ? 24 : -24))); }} data-testid="tl-size" />
       <div className="tlbar" role="toolbar" aria-label={t("tl.tools")}>
         <Btn icon="undo" label={t("act.undo")} kbd="Ctrl+Z" onClick={A.undo} disabled={!editor.canUndo} testid="undo" />
         <Btn icon="redo" label={t("act.redo")} kbd="Ctrl+Shift+Z" onClick={A.redo} disabled={!editor.canRedo} testid="redo" />
@@ -133,22 +157,23 @@ export function Timeline() {
         <Btn icon="plus" label={t("tl.addVideo")} onClick={() => A.run("track", (q) => C.addTrack(q, "video"))}>V</Btn>
         <Btn icon="plus" label={t("tl.addAudio")} onClick={() => A.run("track", (q) => C.addTrack(q, "audio"))}>A</Btn>
         <Btn icon="plus" label={t("tl.addText")} onClick={() => A.run("track", (q) => C.addTrack(q, "text", 0))}>T</Btn>
+        <Btn icon="fit" label={t("x360.fit")} onClick={fitTracks} testid="fit-tracks" />
         <Btn icon="link" label={t("mag.label")} pressed={p.magnetic !== false} onClick={A.toggleMagnetic} testid="magnetic" />
         <Btn icon="magnet" label={t("tl.snap")} pressed={snapOn} onClick={() => ui.set({ snap: !snapOn })} testid="snap" />
         <span className="zoomgrp"><Btn icon="minus" label={t("tl.zoomOut")} onClick={() => A.zoom(1 / 1.25)} /><input className="zoomr" type="range" min={4} max={600} value={zoom} onChange={(e) => ui.set({ zoom: +e.target.value })} aria-label={t("tl.zoom")} /><Btn icon="plus" label={t("tl.zoomIn")} onClick={() => A.zoom(1.25)} /><b dir="ltr">{Math.round((zoom / 60) * 100)}%</b></span>
         <i className="fadeend" aria-hidden="true" />
       </div>
       <div className="tlgrid" dir="ltr">
-        <div className="theads" style={{ width: HEAD }}>
+        <div className="theads" style={{ width: HEAD }} ref={heads}>
           <div style={{ height: RULER }} className="rulerpad" />
           {p.tracks.map((tr) => <Head key={tr.id} tr={tr} p={p} spine={tr === spine} />)}
         </div>
-        <div className="tlscroll" ref={scroll} onDragOver={allow} onDragLeave={() => setDropX(null)} onDrop={(e) => onDrop(e, laneAt(e.clientY))}
+        <div className="tlscroll" ref={scroll} onScroll={(e) => { if (heads.current) heads.current.scrollTop = e.currentTarget.scrollTop; }} onDragOver={allow} onDragLeave={() => setDropX(null)} onDrop={(e) => onDrop(e, laneAt(e.clientY))}
           onPointerDown={(e) => { if ((e.target as HTMLElement).closest(".clip,.trb,.mk")) return; if ((e.target as HTMLElement).dataset.lane) { editor.select([]); playerRef.current?.seek(xToT(e.clientX)); } }}>
           <div className="tlcontent" style={{ width }}>
             <Ruler p={p} zoom={zoom} width={width} onDown={scrub} />
             {p.tracks.map((tr) => (
-              <div key={tr.id} className={"lane " + tr.kind + (tr.locked ? " locked" : "") + (tr.hidden ? " hidden" : "")} data-lane={tr.id} style={{ height: LANE[tr.kind] }}>
+              <div key={tr.id} className={"lane " + tr.kind + (tr.locked ? " locked" : "") + (tr.hidden ? " hidden" : "") + (laneH(tr, p) === SLIM ? " empty" : "")} data-lane={tr.id} style={{ height: laneH(tr, p) }}>
                 {tr.clips.filter(near).map((c) => <ClipView key={c.id} c={c} p={p} zoom={zoom} sel={editor.selection.includes(c.id)} kind={tr.kind} onDown={startDrag} anchored={mag && !!c.anchor} />)}
                 {p.transitions.filter((x) => x.track === tr.id).map((x) => { const b = tr.clips.find((c) => c.id === x.b); return b ? <TransBadge key={x.id} id={x.id} at={b.start * zoom} w={x.dur * zoom} type={x.type} /> : null; })}
               </div>
@@ -165,7 +190,7 @@ export function Timeline() {
 function Head({ tr, p, spine }: { tr: Track; p: Project; spine: boolean }) {
   const { t } = useTranslation(); const set = (k: string, v: boolean) => A.run("track", (q) => C.COMMANDS.track.run(q, { id: tr.id, [k]: v }));
   return (
-    <div className={"thead " + tr.kind} style={{ height: LANE[tr.kind] }} data-head={tr.id}>
+    <div className={"thead " + tr.kind + (laneH(tr, p) === SLIM ? " empty" : "")} style={{ height: laneH(tr, p) }} data-head={tr.id}>
       <Icon name={tr.kind === "audio" ? "audio" : tr.kind === "text" ? "text" : "film"} size={14} />
       <b title={tr.name}>{tr.name}</b>{spine && p.magnetic !== false && <i className="spine" title={t("mag.spine")} data-testid="spine">{t("mag.main")}</i>}
       <span className="hb">

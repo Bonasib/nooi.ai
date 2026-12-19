@@ -34,7 +34,7 @@ export function useSiteBar() { const [on, setOn] = useState(siteBarOn); useEffec
 export const pageHref = (id: string) => (id === "studio" || id === "edit" ? at("/studio/") : at("/?view=" + id));   // (v232: home too — "/" alone could reopen the page the site remembered)
 const svgOf = (s?: string) => (s && s.startsWith("<svg") ? { __html: s } : undefined);
 
-const TILE = <svg viewBox="120 576 1760 848" aria-hidden="true"><path d="M205 1367V861A200.5 200.5 0 0 1 606 861V1138A199 199 0 0 0 1004 1138V1056A197.5 197.5 0 0 1 1399 1056V1114A198.5 198.5 0 0 0 1796 1114V889" fill="none" stroke="#C1FF72" strokeWidth="153" /></svg>;
+export const TILE = <svg viewBox="120 576 1760 848" aria-hidden="true"><path d="M205 1367V861A200.5 200.5 0 0 1 606 861V1138A199 199 0 0 0 1004 1138V1056A197.5 197.5 0 0 1 1399 1056V1114A198.5 198.5 0 0 0 1796 1114V889" fill="none" stroke="#C1FF72" strokeWidth="153" /></svg>;
 export function SiteBar() {
   const { i18n, t } = useTranslation(); const ar = i18n.language === "ar"; const wide = useSiteBar(); const theme = useUI((s) => s.theme); const lang = useUI((s) => s.lang);
   const [me, setMe] = useState(api.me); useEffect(() => api.on(() => setMe({ ...api.me })), []);
@@ -132,10 +132,13 @@ function TopNav({ ar }: { ar: boolean }) {
 /** (v232) a phone (and a phone held sideways): the menu button lists the site's sections — the same ones as the bar */
 export function SiteMenu() {
   const { i18n } = useTranslation(); const ar = i18n.language === "ar"; const [open, setOpen] = useState(false); const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (!open) return; const f = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); }; addEventListener("pointerdown", f); return () => removeEventListener("pointerdown", f); }, [open]);
+  // (v360, N16) closes on a pick, a tap outside or Escape — and Escape gives the focus back to the menu button
+  useEffect(() => { if (!open) return; const f = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); ref.current?.querySelector<HTMLElement>("[data-testid=site-menu]")?.focus(); } };
+    addEventListener("pointerdown", f); addEventListener("keydown", k, true); return () => { removeEventListener("pointerdown", f); removeEventListener("keydown", k, true); }; }, [open]);
   return (<div className="smenu" ref={ref}>
     <button type="button" className="ns-btn icon" aria-expanded={open} aria-label={ar ? "أقسام الموقع" : "Site menu"} title={ar ? "أقسام الموقع" : "Site menu"} onClick={() => setOpen(!open)} data-testid="site-menu"><Icon name={open ? "close" : "menu"} size={18} /></button>
-    {open && <div className="smenu-list" role="menu">{navSecs().map((s) => <a key={s.id} role="menuitem" href={pageHref(s.go)} aria-current={s.id === HERE ? "page" : undefined}>{ar ? s.ar : s.en}</a>)}
+    {open && <div className="smenu-list" role="menu">{navSecs().map((s) => <a key={s.id} role="menuitem" onClick={() => setOpen(false)} href={pageHref(s.go)} aria-current={s.id === HERE ? "page" : undefined}>{ar ? s.ar : s.en}</a>)}
       <a className="sfree" role="menuitem" href={pageHref("account")}><Icon name="check" size={14} />{ar ? "المحرر مجاني في كل الباقات" : "Editor free in every plan"}</a></div>}
   </div>);
 }

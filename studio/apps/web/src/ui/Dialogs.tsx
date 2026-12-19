@@ -50,6 +50,7 @@ export function ExportDialog() {
     if (aspectOf(p.width, p.height) !== x.aspect) { A.run("format", (q) => { q.width = fs.w; q.height = fs.h; }); playerRef.current?.resize(); }
     setO({ ...o, preset: id, res: x.res, fps: x.fps, format: x.format, codec: null, size: null }); };
   const go = async () => {
+    if (duration(editor.project) <= 0) { setErr(t("x360.expEmpty")); return; }   // (v360) nothing to make
     if (!d) { setErr(t("exp.empty")); return; }
     if (!cineHere) { setErr(cine?.where === "device" ? t("cine355.onlyDevice") : srvOn || TAURI ? t("cine355.pickPlace") : t("cine355.needServer")); return; }
     setErr(""); setRes(null); setKept(null); setSrv(null); setProg({ k: 0, note: placeOf === "server" ? "upload" : "media" }); playerRef.current?.pause(); ab.current = new AbortController();
@@ -136,7 +137,8 @@ export function ExportDialog() {
             {kept?.url && <a className="ns-btn" href={kept.url} target="_blank" rel="noopener" data-testid="exp-kept">{t("exp.keptLink")}</a>}</div>}
           {srv && <div className="expdone"><Icon name="check" size={20} /><span>{srv.name} · {t("exp.kept")}</span>
             {NATIVE ? <Btn icon="export" primary onClick={() => void fetch(at(srv.url)).then((r) => r.blob()).then((b) => saveFile(b, srv.name))} testid="download">{t("exp.save")}</Btn> : <a className="ns-btn primary" href={at(srv.url) + "?download=1"} download={srv.name} data-testid="download">{t("exp.download")}</a>}</div>}
-          <div className="row end">{prog ? <Btn icon="close" onClick={() => ab.current?.abort()}>{t("exp.cancel")}</Btn> : <Btn icon="export" primary onClick={go} testid="export-go">{t("exp.go")}</Btn>}</div>
+          {!prog && duration(p) <= 0 && <p className="hint" role="status" data-testid="exp-empty">{t("x360.expEmpty")}</p>}
+          <div className="row end">{prog ? <Btn icon="close" onClick={() => ab.current?.abort()}>{t("exp.cancel")}</Btn> : <Btn icon="export" primary onClick={go} disabled={duration(p) <= 0} testid="export-go">{t("exp.go")}</Btn>}</div>
         </div>
       </div>
     </Modal>

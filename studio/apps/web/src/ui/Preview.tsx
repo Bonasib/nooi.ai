@@ -1,3 +1,4 @@
+import { tc360 } from "../time360";
 import { useTranslation } from "react-i18next";
 import { SafeArea } from "./Smart";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -7,10 +8,12 @@ import type { MediaClip, Project } from "@nooi/editor-core";
 import { Player } from "../engine/player";
 import { editor, playerRef, toast, ui, useProject, useUI, autosave } from "../state";
 import { PickOverlay } from "./Pro";
+import { Behind360Overlay } from "./Behind360";
+import { Empty360 } from "./Empty360";
 import * as A from "../actions";
 import { onCode } from "../motion/code";
 
-export const tc = (s: number, fps = 30) => { const f = Math.floor((s % 1) * fps); const x = Math.floor(s); return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0") + ":" + String(f).padStart(2, "0"); };
+export const tc = (s: number, fps = 30) => tc360(s, fps);   // (v360) whole frames, exclusive end
 // the project as it would look with the pointed-at effect / look (drawn only)
 function previewOf(id: string): ((p: Project) => Project) | null {
   const [kind, v] = id.split(":"); const sel = new Set(editor.selection);
@@ -82,7 +85,7 @@ export function Preview() {
       <div className="stagebox" ref={box} onClick={(e) => { if (e.target === box.current) editor.select([]); }}>
         <div className="stage" style={{ width: size.w, height: size.h }}>
           <canvas ref={ref} style={{ width: size.w, height: size.h }} aria-label={t("preview.canvas")} role="img" data-testid="preview" />
-          {safe && <div className="safe" aria-hidden="true" />}<SafeArea /><PickOverlay />
+          {safe && <div className="safe" aria-hidden="true" />}<SafeArea /><PickOverlay /><Behind360Overlay /><Empty360 />
           {on && sel && bx && <div className={"handle" + (held ? " held" : "")} style={{ left: bx.cx * 100 + "%", top: bx.cy * 100 + "%", width: Math.min(300, bx.w * 100) + "%", height: Math.min(300, bx.h * 100) + "%", transform: "translate(-50%, -50%) rotate(" + rot + "deg)" }} onPointerDown={drag("move")} aria-label={t("preview.move")} role="button" tabIndex={-1} data-testid="handle">
             <span className="corner" onPointerDown={drag("scale")} aria-label={t("preview.scale")} role="button" tabIndex={-1} />
           </div>}

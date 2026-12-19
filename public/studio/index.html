@@ -19,10 +19,26 @@
   <link rel="icon" href="/studio/icon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Cairo:wght@400;700;900&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" />
-  <script type="module" crossorigin src="/studio/assets/index-BmD9wtn7.js"></script>
-  <link rel="stylesheet" crossorigin href="/studio/assets/index-CDOPRukU.css">
+  <script type="module" crossorigin src="/studio/assets/index-CUbe8R5N.js"></script>
+  <link rel="stylesheet" crossorigin href="/studio/assets/index-B-sPQznq.css">
 </head>
 <body>
+  <!-- (v360, N01) the editor's frame shows before anything else loads; if it takes too long it says so and offers a way out -->
+  <div id="boot360" role="status" style="position:fixed;inset:0;display:grid;place-items:center;background:#0b0c0f;color:#e7ebe7;font:500 14px/1.5 Inter,'IBM Plex Sans Arabic',system-ui,sans-serif;z-index:5">
+    <div style="display:grid;gap:12px;justify-items:center;text-align:center;padding:24px;max-width:420px">
+      <svg viewBox="120 576 1760 848" width="64" height="31" aria-hidden="true"><path d="M205 1367V861A200.5 200.5 0 0 1 606 861V1138A199 199 0 0 0 1004 1138V1056A197.5 197.5 0 0 1 1399 1056V1114A198.5 198.5 0 0 0 1796 1114V889" fill="none" stroke="#C1FF72" stroke-width="153"/></svg>
+      <span id="boot360m">Opening the editor…</span>
+      <div id="boot360x" hidden style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+        <button type="button" id="boot360r" style="height:36px;padding:0 14px;border-radius:8px;border:0;background:#D9F43B;color:#0b0d08;font:600 13px Inter,system-ui;cursor:pointer">Reload</button>
+        <button type="button" id="boot360c" style="height:36px;padding:0 14px;border-radius:8px;border:1px solid #333;background:transparent;color:#e7ebe7;font:600 13px Inter,system-ui;cursor:pointer">Clear the editor's cached files</button>
+      </div>
+    </div>
+  </div>
+  <script>(function(){var ar=false;try{var j=JSON.parse(localStorage.getItem("nooi.lang359")||"null");ar=(j&&j.l||localStorage.getItem("nooi.lang279")||navigator.language||"").slice(0,2)==="ar"}catch(e){}
+  var m=document.getElementById("boot360m"),x=document.getElementById("boot360x");if(ar){document.documentElement.dir="rtl";m.textContent="نفتح المحرر…";document.getElementById("boot360r").textContent="أعد التحميل";document.getElementById("boot360c").textContent="امسح ملفات المحرر المخزّنة"}
+  document.getElementById("boot360r").onclick=function(){location.reload()};
+  document.getElementById("boot360c").onclick=function(){var p=[];try{if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}))}catch(e){}try{p.push(caches.keys().then(function(k){return Promise.all(k.map(function(y){return caches.delete(y)}))}))}catch(e){}Promise.all(p).then(function(){location.reload()},function(){location.reload()})};
+  setTimeout(function(){if(window.__boot360||!document.getElementById("boot360"))return;m.textContent=ar?"يستغرق الفتح وقتاً أطول من المعتاد. تحقّق من الاتصال، أو أعد التحميل.":"Opening is taking longer than usual. Check the connection, or reload.";x.hidden=false;x.style.display="flex"},12000)})();</script>
   <div id="root"></div>
   <noscript>nooi Studio Editor needs JavaScript.</noscript>
 </body>

@@ -950,3 +950,87 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .f357 .bar.ind { overflow: hidden; position: relative; } .f357 .bar.ind > i { position: absolute; width: 35% !important; animation: f357ind 1.4s ease-in-out infinite; }
 @keyframes f357ind { 0% { left: -35%; } 100% { left: 100%; } }
 @media (prefers-reduced-motion: reduce) { .f357 .bar.ind > i { animation: none; left: 0; width: 100% !important; opacity: .5; } }
+
+/* (v360, N05) one header row on smaller computer windows; one side panel under 1100 px; a timeline you can size */
+.app.slim .topbar { height: 52px; min-height: 52px; gap: 6px; }
+.app.slim .topbar .shlogo { flex: none; display: grid; place-items: center; height: 36px; padding: 0 4px; border-radius: 8px; }
+.app.slim .topbar .shlogo svg { width: 40px; height: 20px; }
+.app.slim .topbar .smenu { flex: none; }
+.topbar .tsite { display: flex; align-items: center; gap: 6px; flex: none; }
+.topbar .tsite .tbtn { display: inline-grid; place-items: center; height: 32px; min-width: 32px; border-radius: 8px; border: 1px solid var(--line2); background: transparent; color: var(--text); cursor: pointer; text-decoration: none; font: 600 12px/1 var(--f, system-ui); padding: 0 6px; }
+.topbar .tsite .tbtn:hover { background: var(--panel2); }
+.workspace.one { grid-template-columns: 64px minmax(240px, 320px) minmax(0, 1fr); }
+.workspace.one > .timeline { grid-column: 2 / 4; }
+.workspace.tlh { grid-template-rows: minmax(0, 1fr) var(--tlh); }
+.workspace.compact.tlh { grid-template-rows: minmax(0, 1fr) var(--tlh); }
+.tlsize { height: 8px; margin: -4px 0 -2px; cursor: ns-resize; position: relative; z-index: 2; touch-action: none; }
+.tlsize::before { content: ""; position: absolute; inset-inline: calc(50% - 22px); top: 3px; height: 3px; border-radius: 3px; background: var(--line2); }
+.tlsize:hover::before, .tlsize:focus-visible::before { background: var(--lime); }
+.lane.empty, .thead.empty { opacity: .78; }
+.thead.empty b { font-size: 11px; }
+/* the agents' button never covers the last track: the lanes scroll clear of it */
+.app.full .tlscroll .tlcontent, .app.compact .tlscroll .tlcontent { padding-bottom: 60px; }
+.pname:focus { width: min(420px, 46vw); }
+.thead.empty .hb { display: none; } .thead.empty:hover .hb, .thead.empty:focus-within .hb { display: flex; }
+.thead.empty:hover .hb button, .thead.empty:focus-within .hb button { min-height: 18px; min-width: 20px; }
+.theads { padding-bottom: 60px; }
+/* (v360, N01) the recovery screen */
+.rc360 { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg, #0b0c0f); color: var(--text, #e7ebe7); padding: 20px; z-index: 100; }
+.rc360b { max-width: 520px; display: grid; gap: 12px; }
+.rc360b h1 { font: 700 22px/1.3 var(--f, system-ui); margin: 0; }
+.rc360b p { margin: 0; color: var(--dim, #a3a7b0); }
+.rc360b .rcid { font: 600 12px var(--mono, monospace); }
+.rcrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.rcrow .ns-btn { min-height: 44px; }
+/* (v360) the media bin: sort, pick several, append in order, mattes, files that can't be read */
+.bin360 { display: grid; gap: 6px; margin: 4px 0 8px; }
+.bin360 .binrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.libi { position: relative; }
+.libi .libsel { position: absolute; top: 6px; inset-inline-start: 6px; z-index: 2; width: 20px; height: 20px; accent-color: var(--lime); cursor: pointer; }
+.libi.picked .libp { outline: 2px solid var(--lime); outline-offset: -2px; }
+.libi.bad .libp { opacity: .45; }
+.libi .libbad { position: absolute; inset-inline: 4px; top: 30px; z-index: 2; display: grid; gap: 4px; justify-items: start; padding: 6px; border-radius: 8px; background: rgba(0,0,0,.78); color: #fff; font-size: 11.5px; }
+.libi .libbad button, .libi .libbad .relink { min-height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid #ffffff44; background: transparent; color: #fff; font: 600 11.5px var(--f, system-ui); cursor: pointer; display: inline-flex; align-items: center; }
+.libp i.meas { font-style: normal; opacity: .85; }
+.libp:disabled { cursor: progress; }
+.matteh { margin-top: 12px; }
+.plan360 { margin: 8px 0; padding-inline-start: 18px; display: grid; gap: 4px; font-size: 13px; }
+.plan360 li.warn, .plan360 li.error { color: var(--warn, #f5a524); } .plan360 li.error { color: var(--bad, #ff6b6b); }
+.aporder { max-height: 160px; overflow: auto; margin: 0 0 8px; padding-inline-start: 26px; font: 12px var(--mono, monospace); color: var(--dim); }
+.cutt { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; }
+.cutr { display: grid; grid-template-columns: 1fr 90px minmax(120px, 200px); gap: 8px; align-items: center; padding: 4px 8px; border-bottom: 1px solid var(--line); font: 12px var(--mono, monospace); }
+.cutr.miss { background: color-mix(in srgb, var(--warn, #f5a524) 12%, transparent); }
+.sheet.narrow { width: min(480px, 100%); }
+.app.full .agfab285, .app.compact .agfab285 { top: var(--fab360, auto); bottom: auto; width: 40px; height: 40px; inset-inline-end: 14px; }
+.app.full .workspace > .timeline .tlbar, .app.compact .workspace > .timeline .tlbar { padding-inline-end: 52px; }
+.app.full .tlscroll .tlcontent, .app.compact .tlscroll .tlcontent { padding-bottom: 12px; } .theads { padding-bottom: 12px; }
+.app.slim .workspace:not(.tlh):not(.compact) { grid-template-rows: minmax(0, 1fr) minmax(306px, 43%); }
+/* (v360) Behind subject */
+.bh360 { display: grid; gap: 10px; }
+.bhcomp { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel2); }
+.bhsteps { margin: 0; padding-inline-start: 20px; display: grid; gap: 10px; }
+.bhsteps li { display: grid; gap: 6px; }
+.bhsteps .hint.warn, .bh360 .hint.warn { color: var(--warn, #f5a524); }
+.bhtools { align-items: center; }
+.bhov { position: absolute; inset: 0; z-index: 6; cursor: crosshair; touch-action: none; }
+.bhov.pin { cursor: default; }
+.bhov svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.bhov svg .pos { fill: rgba(217, 244, 59, .28); stroke: #d9f43b; stroke-width: .003; stroke-linecap: round; stroke-linejoin: round; }
+.bhov svg polyline.pos { fill: none; stroke: rgba(217, 244, 59, .55); }
+.bhov svg .neg { fill: rgba(255, 90, 90, .25); stroke: rgba(255, 90, 90, .7); stroke-linecap: round; stroke-linejoin: round; }
+.bhov svg polyline.neg { fill: none; }
+.bhov svg .pinq { fill: rgba(217, 244, 59, .08); stroke: #d9f43b; stroke-width: .003; vector-effect: non-scaling-stroke; }
+.bhov svg .ppt { fill: #d9f43b; stroke: #000; stroke-width: .002; }
+.bhov .pinh { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 2px solid #0b0d08; background: #d9f43b; cursor: grab; touch-action: none; }
+.bhov .pinh:focus-visible { outline: 2px solid #fff; }
+.rv360 { display: grid; gap: 8px; margin-top: 8px; }
+.rvgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.rvgrid input { width: 100%; }
+.rvkeys { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.rvkeys label { display: grid; gap: 2px; justify-items: center; font-size: 12px; }
+.rvkeys input { width: 56px; }
+/* (v360, QA N34) the empty edit's own card */
+.empty360 { position: absolute; inset: 0; margin: auto; width: min(92%, 420px); height: fit-content; display: grid; gap: 8px; justify-items: center; text-align: center; padding: 18px 16px; border-radius: 16px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line2); z-index: 4; }
+.empty360 b { font: 700 16px/1.3 var(--f, system-ui); }
+.empty360 p { margin: 0; color: var(--dim); font-size: 13px; }
+.empty360 .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }

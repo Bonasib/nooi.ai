@@ -51,8 +51,13 @@ export function SmartCut({ price }: { price: number | null | undefined }) {
     catch (e) { const er = e as { message?: string; errorAr?: string }; toast((lang === "ar" && er.errorAr) || er.message || t("ai.failed"), "warn"); } finally { setBusy(false); } };
   const apply = () => { if (!chosen.length || !words) return; const s = A.run("smart cut", (q) => C.applyCuts(q, chosen, { keepMusic: o.keepMusic })); setWords243(C.wordsAfter(words, chosen)); toast(t("sc.done", { n: chosen.length, s: s.toFixed(1) }), "ok"); };
   const box = (k: keyof typeof o, label: string) => <label className="sc-opt"><input type="checkbox" checked={!!o[k]} onChange={(e) => setO({ ...o, [k]: e.target.checked })} data-testid={"sc-" + k} />{label}</label>;
+  // (v360) why it can't run, said exactly: an empty edit, no sound, offline, signed out, speech-to-text not connected, not enough credits
+  const hasSound = p.tracks.some((tr) => !tr.muted && tr.clips.some((c) => c.type === "media" && !(c as C.MediaClip).muted && (p.assets[(c as C.MediaClip).asset]?.kind === "audio" || (p.assets[(c as C.MediaClip).asset]?.kind === "video" && p.assets[(c as C.MediaClip).asset]?.hasAudio !== false))));
+  const why = C.duration(p) <= 0 ? t("x360.scEmpty") : !hasSound ? t("x360.scNoSound") : !api.online ? t("auto.capOff") : !api.me.signedIn ? t("auto.capSign") : price === undefined ? t("x360.scChecking") : price === null ? t("auto.capNoStt")
+    : !api.me.free && price > 0 && api.me.credits != null && api.me.credits < price ? t("x360.scCredits", { n: price, have: api.me.credits }) : "";
   if (!words) return <>
-    <Btn icon="words" disabled={busy || price === null || !api.online} onClick={() => void hear()} testid="sc-hear">{busy ? t("auto.working") : price == null ? t("auto.capOff") : price ? t("sc.hearPrice", { n: price }) : t("sc.hearFree")}</Btn>
+    <Btn icon="words" disabled={busy || !!why} onClick={() => void hear()} testid="sc-hear">{busy ? t("auto.working") : why || (price ? t("sc.hearPrice", { n: price }) : t("sc.hearFree"))}</Btn>
+    {why && <p className="hint" role="status" data-testid="sc-why">{why}</p>}
     <p className="hint">{t("sc.once")}</p></>;
   return <div className="sc" data-testid="sc-review">
     <div className="sc-opts">{box("pauses", t("sc.k.pause"))}{box("fillers", t("sc.k.filler"))}{box("soft", t("sc.soft"))}{box("retakes", t("sc.k.retake"))}{box("keepMusic", t("sc.keepMusic"))}</div>

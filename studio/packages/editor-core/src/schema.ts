@@ -43,6 +43,11 @@ export interface Asset {
   src: string;                 // a URL, or "local:<key>" for a file kept on this device
   proxy?: string;              // a small copy for smooth preview (4K sources)
   w?: number; h?: number; duration?: number; fps?: number; hasAudio?: boolean; size?: number; mime?: string;
+  frames?: number;             // (v360) the exact number of video samples (read from the file's own packets) — duration = frames / fps, never the container's padded length
+  samples?: number; rate?: number;   // (v360) a sound's exact length in samples and its sample rate (48 kHz …)
+  bin?: "matte" | null;        // (v360) a matte / mask file: kept in its own bin, never appended by "Append in order" or a cut list
+  channels?: number;           // (v360) a sound's channel count (2 = stereo)
+  unreadable?: string;         // (v360) why the file couldn't be read ("missing" | "empty" | "decode") — it shows Retry and Relink, never a placeholder
   folder?: Id | null; waveform?: number[]; thumb?: string; createdAt: number;
   strip?: string;              // a filmstrip picture (several frames side by side) for the timeline
   job?: string;                // the nooi.ai job that made it

@@ -1,4 +1,6 @@
 // WebGL2 compositor: draws a moment of the timeline into a canvas, layer by layer (bottom to top), on the user's device.
+import { homography, invH } from "@nooi/editor-core";
+import type { Quad } from "@nooi/editor-core";
 import { BLENDS, FS_ACC, FS_COPY, FS_LAYER, FS_LAYER_LIGHT, FX, NFX, TRANS, VS } from "./shaders";
 import { HUE_BANDS, diffScreen, keyOf, rgbOf, screenOf } from "@nooi/editor-core";
 import type { ColorAdjust, ColorMask, Effect, RigDraw, Transform } from "@nooi/editor-core";
@@ -17,6 +19,8 @@ export interface LayerDraw {
   tex?: WebGLTexture; flipY?: boolean; premul?: boolean;
   matte?: { tex: WebGLTexture; mode: "alpha" | "luma"; invert: boolean } | null;
   cmask?: ColorMask | null; pano?: { yaw: number; pitch: number; roll: number; fov: number } | null;
+  pin?: [number, number][] | null;   // (v360) four corners (frame fractions, y down: TL TR BR BL) the layer's frame is warped onto in perspective
+  aview?: boolean;                  // (v360) the alpha view: drawn white
   rig?: RigDraw | null;                           // (v355) studio lights
 }
 
@@ -47,7 +51,7 @@ export class Compositor {
     this.vao = gl.createVertexArray()!; gl.bindVertexArray(this.vao);
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ["uSrc", "uDst", "uLut", "uFrame", "uSrcSize", "uInv", "uCrop", "uOpacity", "uBlend", "uTime", "uC1", "uC2", "uHsl", "uLutAmt", "uLutSize", "uFxV", "uCurve", "uCurveOn", "uFx278", "uWheelOn", "uLift", "uGamma", "uGain", "uBox", "uTr", "uTrK", "uTrRole", "uSrcFlipY", "uKey", "uKeyP", "uKeyQ", "uStack", "uTexH", "uPremul", "uMatte", "uMatteM", "uCm", "uCm2", "uCm3", "uPano", "uLn", "uAmb", "uHaze", "uLa", "uLb", "uLc"]) { this.UF[n] = gl.getUniformLocation(this.layer, n); if (this.light) this.UL[n] = gl.getUniformLocation(this.light, n); }
+    for (const n of ["uAView", "uSrc", "uDst", "uLut", "uFrame", "uSrcSize", "uInv", "uCrop", "uOpacity", "uBlend", "uTime", "uC1", "uC2", "uHsl", "uLutAmt", "uLutSize", "uFxV", "uCurve", "uCurveOn", "uFx278", "uWheelOn", "uLift", "uGamma", "uGain", "uBox", "uTr", "uTrK", "uTrRole", "uSrcFlipY", "uKey", "uKeyP", "uKeyQ", "uStack", "uTexH", "uPremul", "uMatte", "uMatteM", "uCm", "uCm2", "uCm3", "uPano", "uLn", "uAmb", "uHaze", "uLa", "uLb", "uLc"]) { this.UF[n] = gl.getUniformLocation(this.layer, n); if (this.light) this.UL[n] = gl.getUniformLocation(this.light, n); }
     this.U = this.UF;
     this.emptyLut = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_3D, this.emptyLut); gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, 2, 2, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(32));
     this.clear1 = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.clear1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); this.params();
@@ -129,7 +133,8 @@ export class Compositor {
     gl.uniform2f(this.U.uFrame, this.W, this.H);
     const fh = L.stacked ? L.h / 2 : L.h, cw = L.w * (1 - L.transform.crop[0] - L.transform.crop[2]), ch = fh * (1 - L.transform.crop[1] - L.transform.crop[3]);
     gl.uniform2f(this.U.uSrcSize, Math.max(1, cw), Math.max(1, ch));
-    gl.uniformMatrix3fv(this.U.uInv, false, inverse(this.W, this.H, cw, ch, L));
+    gl.uniformMatrix3fv(this.U.uInv, false, L.pin && L.pin.length === 4 ? pinned(this.W, this.H, inverse(this.W, this.H, cw, ch, L), L.pin) : inverse(this.W, this.H, cw, ch, L));
+    gl.uniform1f(this.U.uAView, L.aview ? 1 : 0);
     gl.uniform4fv(this.U.uCrop, L.transform.crop); gl.uniform1f(this.U.uOpacity, Math.max(0, Math.min(1, L.opacity)));
     gl.uniform1i(this.U.uBlend, Math.max(0, BLENDS.indexOf(L.blend))); gl.uniform1f(this.U.uTime, this.time);
     const c = L.color;
@@ -182,6 +187,15 @@ export class Compositor {
 }
 
 // output pixel (centred) → source pixel (centred, after crop): the inverse of fit · scale · rotate · flip · move
+/** (v360) the layer's own inverse followed by a corner pin: output px → (undo the pin) → the frame before the pin → (undo the
+ *  layer's place) → source px. The pin maps the whole frame onto the four corners in perspective */
+function pinned(W: number, H: number, inv: Float32Array, q: [number, number][]): Float32Array {
+  const fr: Quad = [[-W / 2, H / 2], [W / 2, H / 2], [W / 2, -H / 2], [-W / 2, -H / 2]], to = q.map(([x, y]) => [(x - 0.5) * W, (0.5 - y) * H]) as Quad;
+  const P = invH(homography(fr, to));   // output → before the pin (row-major)
+  const M = [inv[0], inv[3], inv[6], inv[1], inv[4], inv[7], inv[2], inv[5], inv[8]];   // column-major → row-major
+  const R = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => M[r * 3] * P[c] + M[r * 3 + 1] * P[3 + c] + M[r * 3 + 2] * P[6 + c]));
+  return new Float32Array([R[0], R[3], R[6], R[1], R[4], R[7], R[2], R[5], R[8]]);
+}
 function inverse(W: number, H: number, sw: number, sh: number, L: LayerDraw): Float32Array {
   const base = L.fit === "frame" ? W / sw : L.fit === "cover" ? Math.max(W / sw, H / sh) : Math.min(W / sw, H / sh);
   const s = base * L.scale, a = (L.rotation * Math.PI) / 180, fx = L.transform.flipH ? -1 : 1, fy = L.transform.flipV ? -1 : 1;

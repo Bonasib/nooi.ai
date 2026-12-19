@@ -1,5 +1,6 @@
 // One moment of the timeline → the compositor. The preview and the export both use this; they only differ in where frames come from.
-import { followOffset, followTurn, layersAt, lockOffset, panoAt, propAt, rigAt, sourceTime, srcLimit, twinOf, withParams } from "@nooi/editor-core";
+import { compsOf, followOffset, followTurn, layersAt, lockOffset, panoAt, pinAt, propAt, rigAt, sourceTime, srcLimit, twinOf, viewMembers, withParams } from "@nooi/editor-core";
+import type { View360 } from "@nooi/editor-core";
 import type { Asset, MediaClip, Project } from "@nooi/editor-core";
 import type { Compositor, LayerDraw, Src } from "./compositor";
 import { textCanvas } from "./text";
@@ -9,8 +10,14 @@ export interface Frame { src: Src; w: number; h: number; key: string; dynamic: b
 export type FrameFor = (clip: MediaClip, asset: Asset, srcT: number) => Frame | null;
 export type LutFor = (assetId: string) => { tex: WebGLTexture; size: number } | null;
 
+/** (v360) how a "behind subject" composite is shown in the preview: everything (comp), the original alone, the clean plate, the
+ *  foreground's alpha (white on black), the title alone, or the difference from the original. Set by its panel; the export always
+ *  draws the composite */
+export const VIEW360: { comp: string | null; mode: View360 } = { comp: null, mode: "comp" };
 export function drawMoment(comp: Compositor, p: Project, t: number, frameFor: FrameFor, lutFor: LutFor): number {
-  comp.begin(p.background); comp.time = t; let n = 0;
+  const cv = VIEW360.comp && VIEW360.mode !== "comp" && comp.preview ? compsOf(p).find((x) => x.id === VIEW360.comp) || null : null;
+  const show = cv ? viewMembers(cv, VIEW360.mode) : null, members = cv ? new Set([cv.base, cv.plate, cv.title, cv.fg, cv.matte, cv.mask].filter(Boolean) as string[]) : null;
+  comp.begin(cv && (VIEW360.mode === "alpha" || VIEW360.mode === "title") ? "#000000" : p.background); comp.time = t; let n = 0;
   const layers = layersAt(p, t);
   // (v277) track mattes: a clip with a matte uses the top clip of the track just above it at this moment, which isn't drawn itself
   const matteOf = new Map<number, number>(), used = new Set<number>();
@@ -37,13 +44,16 @@ export function drawMoment(comp: Compositor, p: Project, t: number, frameFor: Fr
       return { ...f, ...base, opacity, blend: c.blend, color: c.color, effects: c.effects, lut: lut ? { ...lut, amount: c.lut!.amount } : null, fit: pa ? "frame" : "contain", stacked: a.alpha === "stacked" && a.kind === "video",
         cmask: c.cmask || null, rig: rigAt(c.rig, at), pano: pa ? { yaw: pa.yaw * r, pitch: pa.pitch * r, roll: pa.roll * r, fov: Math.max(10, Math.min(170, pa.fov)) * r } : null };
     }
-    const rr = c.motion ? motionCanvas(c, local0, comp.W, comp.H, p) : textCanvas(c, local0, comp.W, comp.H);
+    const rr = c.motion ? motionCanvas(c, local0, comp.W, comp.H, p) : textCanvas(c, local0, comp.W, comp.H, p.fps || comp.fps || 30);
     return { src: rr.cv as unknown as Src, w: comp.W, h: comp.H, key: "txt:" + c.id, dynamic: rr.changed && dt === 0, ...base,
       x: base.x + rr.look.dx, y: base.y + rr.look.dy, scale: base.scale * rr.look.scale, rotation: base.rotation + ((rr.look as { rot?: number }).rot || 0), opacity: opacity * rr.look.opacity, blend: "normal", fit: "frame" };
   };
   layers.forEach((L, i) => {
     if (used.has(i)) return;
+    if (members && members.has(L.clip.id) && !show!.has(L.clip.id) && !(VIEW360.mode === "diff")) return;
     const c = L.clip, local = L.local; const d = build(L, local); if (!d) return;
+    const pq = pinAt(p, c, t); if (pq) d.pin = pq;   // (v360) a title pinned in perspective (and bound to a tracked surface)
+    if (cv && VIEW360.mode === "alpha" && c.id === cv.fg) d.aview = true;
     const mj = matteOf.get(i); if (mj != null && c.type === "media" && c.matte) { const md = build(layers[mj], layers[mj].local); if (md) d.matte = { tex: comp.alone(md), mode: c.matte.mode, invert: !!c.matte.invert }; }
     // (v277) motion blur: only where the layer really moves within the shutter
     const sh = Math.max(0, Math.min(1, c.mblur || 0)) / Math.max(1, comp.fps);
@@ -58,6 +68,7 @@ export function drawMoment(comp: Compositor, p: Project, t: number, frameFor: Fr
     if (c.type === "media" && c.fillBg === "blur" && d.fit === "contain" && !d.pano && !d.matte) { const g = bgLayer(d, comp.W, comp.H); if (g) { comp.draw(g); n++; } }
     comp.draw(d); n++;
   });
+  if (cv && VIEW360.mode === "diff") { const bi = layers.findIndex((L) => L.clip.id === cv.base); if (bi >= 0) { const d = build(layers[bi], layers[bi].local); if (d) { comp.draw({ ...d, blend: "difference", opacity: 1 }); n++; } } }
   comp.present(); return n;
 }
 
