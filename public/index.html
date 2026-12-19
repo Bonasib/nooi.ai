@@ -5042,7 +5042,7 @@ function startDictation(btn){const el=btn.parentNode.querySelector("textarea,inp
   try{r.start()}catch(e){toast(L("Couldn't start the microphone.","تعذّر تشغيل الميكروفون."));return}DICT.rec=r;btn.classList.add("on");
   document.body.insertAdjacentHTML("beforeend",'<div id="dictpill" class="dictpill" role="status"><i></i>'+L("Listening","أستمع")+" · "+esc((LANGS.find(x=>x[4]===r.lang)||[0,r.lang,r.lang])[S.lang==="ar"?2:1])+'<button data-act="dictate-stop">'+L("Done","تم")+"</button></div>")}
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("[data-act]");if(!a)return;if(a.dataset.act==="dictate"){e.preventDefault();startDictation(a)}if(a.dataset.act==="dictate-stop")stopDictation()});
-renderView=(o=>function(){stopDictation();o();addMics()})(renderView);
+renderView=(o=>function(){stopDictation();o();if(typeof addMics==="function")addMics()})(renderView);   /* (v360) a draw before the later part of the page has loaded (the page is sent in parts) no longer throws */
 /* ---- my voices: clone a voice from a recording or an upload ---- */
 const _e13=ensureV3;ensureV3=function(){_e13();if(!S.voices)S.voices=[]};ensureV3();
 const VC={rec:null,stream:null,chunks:[],blob:null,url:"",t0:0,timer:0,level:0,src:null};
@@ -9176,7 +9176,7 @@ TOOLDESC.w3d=["Describe an object or a world — the AI builds it in 3D, you arr
 
 renderView=(o=>function(){o();if(S.view==="w3d"&&window.W3D)requestAnimationFrame(()=>W3D.mount())})(renderView);
 /* deep link: /world3d/ and /?view=w3d open the studio */
-(function(){const v=new URLSearchParams(location.search).get("view");if(!v||!VIEWS[v])return;let n=0;const t=setInterval(()=>{if(S.user&&!AU.showAuth){clearInterval(t);go(v);history.replaceState(null,"",location.pathname)}else if(++n>40)clearInterval(t)},250)})();
+(function(){const v=new URLSearchParams(location.search).get("view");if(!v||!VIEWS[v])return;let n=0;const t=setInterval(()=>{if(S.user&&!AU.showAuth){clearInterval(t);go(v);history.replaceState({v360:S.view},"",location.pathname+(S.view&&S.view!=="home"?"?view="+encodeURIComponent(S.view):""))}else if(++n>40)clearInterval(t)},250)})();   /* (v360) the address keeps the page */
 /* links into the studio from the 3D pages */
 ["studio3d","world"].forEach(k=>{const f=VIEWS[k];if(!f)return;VIEWS[k]=()=>f().replace(/(<\/h1>)/,'$1<button class="btn sm" data-go="w3d" style="margin-inline-start:8px">'+ic("w3d")+L("3D World Studio","استوديو العوالم 3D")+"</button>")});
 /* 3D Studio's main button: objects & people go to NVIDIA TRELLIS (or Tripo3D / Meshy); without a 3D server the scene is built on the device */
@@ -25583,11 +25583,11 @@ setTimeout(()=>{if(S.view==="edit"&&studioOn219()){S.view="home";saveNow232();re
    opened the studio already); a phone's top bar gets a Studio button; the landing page links to it. Each one opens /studio/ (the
    classic editor stays reachable from the studio's Projects with ?classic=1). ================= */
 hnav98=(o=>function(){const h=o.apply(this,arguments);const m=h.match(/<button type="button" data-go="edit"( aria-current="page")?>[^<]*<\/button>/);if(!m)return h;
-  const b='<button type="button" class="st224" data-go="edit"'+(m[1]||"")+' title="'+esc(L("nooi Studio — the video editor","استوديو nooi — محرر الفيديو"))+'">'+esc(L("Studio","الأستوديو"))+"<i>"+esc(L("New","جديد"))+"</i></button>";
+  const b='<button type="button" class="st224" data-go="edit"'+(m[1]||"")+' title="'+esc(L("nooi Studio — the video editor","استوديو nooi — محرر الفيديو"))+'">'+esc(L("Video editor","محرر الفيديو"))+"<i>"+esc(L("New","جديد"))+"</i></button>";
   const x=h.replace(m[0],""),ex=x.match(/<button type="button" data-go="explore"[^>]*>[^<]*<\/button>/);return ex?x.replace(ex[0],ex[0]+b):x.replace(/(<nav class="hnav98"[^>]*>)/,"$1"+b)})(hnav98);
 header98=(o=>function(){o.apply(this,arguments);const t=document.querySelector("#main>.topm"),row=t&&t.querySelector(".row");if(!row||row.querySelector(".st224m"))return;
-  row.insertAdjacentHTML("afterbegin",'<button type="button" class="btn ghost sm st224m" data-go="edit" aria-label="'+esc(L("nooi Studio","استوديو nooi"))+'">'+ic("video")+"<span>"+esc(L("Studio","الأستوديو"))+"</span></button>")})(header98);
-vLanding=(o=>function(){const h=o.apply(this,arguments);return typeof h==="string"?h.replace('<button data-act="lp-go" data-t="lp-show">','<a class="st224l" href="/studio/">'+esc(L("Studio","الأستوديو"))+'</a><button data-act="lp-go" data-t="lp-show">'):h})(vLanding);
+  row.insertAdjacentHTML("afterbegin",'<button type="button" class="btn ghost sm st224m" data-go="edit" aria-label="'+esc(L("nooi Studio","استوديو nooi"))+'">'+ic("video")+"<span>"+esc(L("Video editor","محرر الفيديو"))+"</span></button>")})(header98);
+vLanding=(o=>function(){const h=o.apply(this,arguments);return typeof h==="string"?h.replace('<button data-act="lp-go" data-t="lp-show">','<a class="st224l" href="/studio/">'+esc(L("Video editor","محرر الفيديو"))+'</a><button data-act="lp-go" data-t="lp-show">'):h})(vLanding);
 (()=>{const st=document.createElement("style");st.textContent=`.hnav98 .st224{display:inline-flex;align-items:center;gap:6px}
 .hnav98 .st224 i{font:700 9.5px/1 var(--mono,monospace);font-style:normal;letter-spacing:.03em;padding:3px 5px;border-radius:5px;background:linear-gradient(135deg,#00F0FF,#7B61FF 55%,#FF3D9A);color:#fff}
 .st224m{display:none}@media (max-width:767px){#main>.topm .st224m{display:inline-flex;align-items:center;gap:5px;padding-inline:8px}#main>.topm .st224m svg{width:15px;height:15px}}
@@ -25644,7 +25644,7 @@ function lpMain242(){
 vLanding=(o=>function(){let h=o.apply(this,arguments);if(typeof h!=="string")return h;const a=h.indexOf('<section class="lphero"'),z=h.indexOf('<section class="lpsec" id="lp-price"');
   if(a<0||z<a)return h;h=h.slice(0,a)+lpMain242()+h.slice(z);
   // the top links: the team, made with nooi, the studio, pricing
-  return h.replace(/<nav class="lplinks">[\s\S]*?<\/nav>/,'<nav class="lplinks"><button data-act="lp-go" data-t="lp-team">'+esc(L("Team","الفريق"))+'</button><button data-act="lp-go" data-t="lp-show">'+esc(L("Made with nooi","صُنع بـ nooi"))+'</button><a class="st224l" href="/studio/">'+esc(L("Studio","الأستوديو"))+'</a><button data-act="lp-go" data-t="lp-price">'+esc(L("Pricing","الأسعار"))+"</button></nav>")})(vLanding);
+  return h.replace(/<nav class="lplinks">[\s\S]*?<\/nav>/,'<nav class="lplinks"><button data-act="lp-go" data-t="lp-team">'+esc(L("Team","الفريق"))+'</button><button data-act="lp-go" data-t="lp-show">'+esc(L("Made with nooi","صُنع بـ nooi"))+'</button><a class="st224l" href="/studio/">'+esc(L("Video editor","محرر الفيديو"))+'</a><button data-act="lp-go" data-t="lp-price">'+esc(L("Pricing","الأسعار"))+"</button></nav>")})(vLanding);
 // the team row: the dots follow the card in the middle; the arrows step one card
 function t242Sync(){const r=document.getElementById("t242r"),d=document.getElementById("t242d");if(!r||!d)return;const cs=[...r.children],mid=r.getBoundingClientRect().left+r.clientWidth/2;let best=0,bd=1e9;
   cs.forEach((c,i)=>{const b=c.getBoundingClientRect(),x=Math.abs(b.left+b.width/2-mid);if(x<bd){bd=x;best=i}});cs.forEach((c,i)=>c.classList.toggle("on",i===best));[...d.children].forEach((x,i)=>x.classList.toggle("on",i===best))}
@@ -25748,9 +25748,9 @@ function sbHubs253(){const on=v=>{const f=typeof FEATURE_OF_VIEW!=="undefined"&&
   const out=[];for(const k of SBG253){
     if(k==="auto"){const items=[];if(VIEWS.crew)items.push(["crew","crew","Film by 9 agents","فيلم بتسعة وكلاء"]);/* (v260: Recipes left the menu — Workflows lists the same chains; old links to Recipes still open) */
       if(items.length)out.push(["auto","crew","Agents & automation","الوكلاء والأتمتة",items]);continue}
-    const h=HUBS.find(x=>x[0]===k);if(!h)continue;const items=h[4].filter(t=>on(t[0])&&!(k==="explore"&&t[0]==="recipes"));if(items.length)out.push([h[0],h[1],h[2],h[3],items])}
+    const h=HUBS.find(x=>x[0]===k);if(!h)continue;const items=h[4].filter(t=>on(t[0]));if(items.length)out.push([h[0],h[1],h[2],h[3],items])}
   return out}
-function curHub253(){const v=ALIAS82[S.view]||S.view;if(v==="crew"||v==="recipes")return"auto";const h=typeof hubOf==="function"&&hubOf(v);return h?h[0]:v}
+function curHub253(){const v=ALIAS82[S.view]||S.view;if(v==="crew")return"auto";const h=typeof hubOf==="function"&&hubOf(v);return h?h[0]:v}
 // (a section's tab is [page, English, Arabic]; its icon is the tool's own)
 function tIcon253(v,dflt){const t=(typeof TOOLS82!=="undefined"?TOOLS82:[]).find(x=>x[1]===v);return(t&&t[2])||dflt}
 function sbItem253(v,icn,en,ar,cur,extra){return'<button type="button" class="sbi253" data-go="'+v+'"'+(cur?' aria-current="page"':"")+' title="'+esc(L(en,ar))+'">'+ic(icn)+"<span>"+esc(L(en,ar))+"</span>"+(extra||"")+"</button>"}
@@ -26558,7 +26558,7 @@ const TNDESC279={home:["Start anything from one box.","ابدأ أي شيء من
 function tnOn279(v){const f=typeof FEATURE_OF_VIEW!=="undefined"&&FEATURE_OF_VIEW[v];return!!VIEWS[v]&&!(f&&typeof featureOn==="function"&&!featureOn(f))}
 // the sections: [id, icon, English, Arabic, [[view, English, Arabic]…]]
 function tnSecs279(){const out=[["home","home","Home","الرئيسية",[]]],ex=HUBS.find(h=>h[0]==="explore");
-  if(ex){const it=ex[4].filter(t=>tnOn279(t[0])&&t[0]!=="recipes").map(t=>[t[0],t[1],t[2]]);if(it.length)out.push(["explore",ex[1]||"explore",ex[2],ex[3],it])}
+  if(ex){const it=ex[4].filter(t=>tnOn279(t[0])).map(t=>[t[0],t[1],t[2]]);/* (v360, QA N33) Recipes is in Explore again — its tab row and the bar agree */if(it.length)out.push(["explore",ex[1]||"explore",ex[2],ex[3],it])}
   for(const g of(typeof sbHubs253==="function"?sbHubs253():[])){const it=g[4].map(t=>g[0]==="auto"?[t[0],t[2],t[3]]:[t[0],t[1],t[2]]).filter(t=>tnOn279(t[0]));
     if(it.length)out.push([g[0],g[1],g[0]==="auto"?"Agents":g[0]==="more"?"Extras":g[2],g[0]==="auto"?"الوكلاء":g[0]==="more"?"إضافات":g[3],it])}
   if(VIEWS.apps)out.push(["apps","tools","All tools","كل الأدوات",[]]);return out}
@@ -29729,6 +29729,45 @@ const LG359={last:""};
 renderView=(o=>function(){const r=o.apply(this,arguments);try{if(S.lang!==LG359.last){LG359.last=S.lang;const at=Date.now();S.lang359at=at;localStorage.setItem("nooi.lang359",JSON.stringify({l:S.lang,at}))}}catch(e){}return r})(renderView);
 addEventListener("storage",e=>{if(e.key!=="nooi.lang359"||!e.newValue)return;try{const sh=JSON.parse(e.newValue);if(sh&&sh.l&&sh.l!==S.lang){S.lang=sh.l;S.lang359at=+sh.at||Date.now();LG359.last=S.lang;persist();renderAll()}}catch(x){}});
 
+/* ================= v360: THE ADDRESS FOLLOWS THE PAGE (QA N13) =================
+   Each page has its own address (?view=video; Home is the bare address). Opening a page adds it to the browser's history, so Back
+   and Forward move between pages and a refresh opens the same page; the section marked in the menus is always the open page's.
+   Links that carry their own query (gift, redeem, payments, a joined project) are left to their own handling. */
+(function(){
+  let back=false; const urlFor=v=>location.pathname+(v&&v!=="home"?"?view="+encodeURIComponent(v):"");
+  const own=()=>/[?&](gift|redeem|inv|paid|deleted|ref|join196)=/.test(location.search);
+  const sync=push=>{try{if(back||!S.user||AU.showAuth||own())return;const v=S.view||"home",u=urlFor(v);if(location.pathname+location.search===u)return;
+    if(push)history.pushState({v360:v},"",u);else history.replaceState({v360:v},"",u)}catch(e){}};
+  go=(o=>function(){const before=S.view;const r=o.apply(this,arguments);if(S.view!==before||!history.state)sync(S.view!==before);return r})(go);
+  addEventListener("popstate",e=>{const v=(e.state&&e.state.v360)||new URLSearchParams(location.search).get("view")||"home";if(!VIEWS[v])return;back=true;try{go(v)}finally{back=false}});
+  let n=0;const t=setInterval(()=>{if(S.user&&!AU.showAuth){clearInterval(t);sync(false)}else if(++n>80)clearInterval(t)},250);
+})();
+/* ================= v360: HOME'S FIRST USEFUL ACTION (QA N17) =================
+   On a computer window under 880 px high the prompt box comes right under the title and its buttons (the crew's set and the feature
+   cards follow it), so typing an idea needs no scrolling. The buttons under the title say what to do first: someone who already made
+   things gets "Resume your last edit" (the editor's last project on this device), someone new gets "Bring your media" and
+   "Templates". */
+function home360(){if(S.view!=="home"||!S.user)return;const v=document.querySelector("#main .view"),hero=v&&v.querySelector(".hfhero"),pb=hero&&hero.querySelector(".pb357"),box=hero&&hero.querySelector(".hfbox");if(!pb||!box)return;
+  const short=innerWidth>=768&&innerHeight<880;pb.classList.toggle("short360",short);
+  // the crew's set moves under the box (it stays on the page, just not before the first thing to do)
+  let set=hero.querySelector(":scope>.set360");if(!set){set=document.createElement("div");set.className="set360"}
+  const parts=[...pb.querySelectorAll(":scope .stk352,:scope .sc352,:scope .row285")].filter(e=>e.parentElement!==set);
+  if(short){if(pb.nextElementSibling!==box)pb.after(box);for(const e of parts)set.appendChild(e);if(set.childNodes.length&&box.nextElementSibling!==set)box.after(set)}
+  else{const fc=hero.querySelector(".fc357");if(fc&&box.previousElementSibling!==fc&&fc.parentElement===hero)fc.after(box);if(set.parentElement){while(set.firstChild)pb.appendChild(set.firstChild);set.remove()}}
+  const cta=pb.querySelector(".cta357");if(cta&&!cta.querySelector(".r360")){let last="";try{last=localStorage.getItem("nooi-studio-last")||""}catch(e){}
+    const made=last||(S.jobs||[]).some(j=>j.status==="complete");
+    cta.insertAdjacentHTML("beforeend",made?'<a class="btn ghost r360" href="/studio/" data-testid="resume360">'+ic("video")+esc(L("Resume your last edit","تابع آخر تعديل"))+"</a>"
+      :'<a class="btn ghost r360" href="/studio/" data-testid="import360">'+ic("upload")+esc(L("Bring your media","أحضر ملفاتك"))+'</a><button type="button" class="btn ghost r360" data-go="explore" data-testid="tpl360">'+esc(L("Templates","القوالب"))+"</button>")}}
+renderView=(o=>function(){const r=o.apply(this,arguments);try{home360()}catch(e){console.warn("v360 home",e)}return r})(renderView);
+addEventListener("resize",()=>{try{home360()}catch(e){}});
+(()=>{const st=document.createElement("style");st.textContent=`.set360{display:grid;gap:10px;margin:14px 0}
+.pb357.short360{padding-bottom:18px}
+.cta357 a.r360{color:inherit;text-decoration:none}
+/* (v360, QA N14) the composer's settings never hide past the Generate button on a computer: the chips wrap onto a second line */
+@media (min-width:768px){#main .dock98 .opt93{flex-wrap:wrap;overflow:visible;row-gap:6px}}
+/* (v360, QA N18) text reaches 4.5:1 on its background: the footer's small print and the HOT sticker (measured; the rest of the main pages already pass) */
+.f120bot span,.appfoot>span{color:var(--text);opacity:.82}
+.stk345.k-hot{color:#1a0610}`;document.head.appendChild(st)})();
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){

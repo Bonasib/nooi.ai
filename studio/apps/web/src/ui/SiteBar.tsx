@@ -132,10 +132,13 @@ function TopNav({ ar }: { ar: boolean }) {
 /** (v232) a phone (and a phone held sideways): the menu button lists the site's sections — the same ones as the bar */
 export function SiteMenu() {
   const { i18n } = useTranslation(); const ar = i18n.language === "ar"; const [open, setOpen] = useState(false); const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (!open) return; const f = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); }; addEventListener("pointerdown", f); return () => removeEventListener("pointerdown", f); }, [open]);
+  // (v360, N16) closes on a pick, a tap outside or Escape — and Escape gives the focus back to the menu button
+  useEffect(() => { if (!open) return; const f = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); ref.current?.querySelector<HTMLElement>("[data-testid=site-menu]")?.focus(); } };
+    addEventListener("pointerdown", f); addEventListener("keydown", k, true); return () => { removeEventListener("pointerdown", f); removeEventListener("keydown", k, true); }; }, [open]);
   return (<div className="smenu" ref={ref}>
     <button type="button" className="ns-btn icon" aria-expanded={open} aria-label={ar ? "أقسام الموقع" : "Site menu"} title={ar ? "أقسام الموقع" : "Site menu"} onClick={() => setOpen(!open)} data-testid="site-menu"><Icon name={open ? "close" : "menu"} size={18} /></button>
-    {open && <div className="smenu-list" role="menu">{navSecs().map((s) => <a key={s.id} role="menuitem" href={pageHref(s.go)} aria-current={s.id === HERE ? "page" : undefined}>{ar ? s.ar : s.en}</a>)}
+    {open && <div className="smenu-list" role="menu">{navSecs().map((s) => <a key={s.id} role="menuitem" onClick={() => setOpen(false)} href={pageHref(s.go)} aria-current={s.id === HERE ? "page" : undefined}>{ar ? s.ar : s.en}</a>)}
       <a className="sfree" role="menuitem" href={pageHref("account")}><Icon name="check" size={14} />{ar ? "المحرر مجاني في كل الباقات" : "Editor free in every plan"}</a></div>}
   </div>);
 }

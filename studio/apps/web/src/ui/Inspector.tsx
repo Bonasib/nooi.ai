@@ -199,6 +199,8 @@ function TextProps({ c }: { c: TextClip }) {
     <ParamSlider c={c} k="style.letterSpacing" path="style.letterSpacing" label={t("text.spacing")} min={-0.05} max={0.6} step={0.005} fmt={(v) => Math.round(v * 100) + "%"} testid="text-spacing" />
     <div className="row"><Seg label={t("text.weight")} value={String(s.weight)} onChange={(v) => set("style.weight", +v)} options={[{ v: "400", label: t("text.regular") }, { v: "700", label: t("text.bold") }, { v: "900", label: t("text.black") }]} />
       <Seg label={t("text.align")} value={s.align} onChange={(v) => set("style.align", v)} options={[{ v: "start", label: t("text.start") }, { v: "center", label: t("text.center") }, { v: "end", label: t("text.end") }]} /></div>
+      {/* (v360, QA N10) the writing direction beside the alignment: Auto follows the first strong letter; Arabic / English force it */}
+      <Seg label={t("x360.dir")} value={s.dir || "auto"} onChange={(v) => set("style.dir", v)} options={[{ v: "auto", label: t("x360.dAuto") }, { v: "ltr", label: "LTR" }, { v: "rtl", label: "RTL" }]} />
     <label className="ns-field row"><span>{t("text.color")}</span><input type="color" value={s.color} onChange={(e) => A.live.set("style.color", e.target.value)} onBlur={A.live.end} /></label>
     {/* (v332) accent words (*like this*) and where the clip's place sits on the text */}
     <label className="row"><input type="checkbox" checked={!!s.accent} onChange={(e) => set("style.accent", e.target.checked ? "#c1ff72" : null)} data-testid="text-accent-on" /> {t("text.accent")}</label>

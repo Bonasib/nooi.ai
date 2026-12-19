@@ -34,7 +34,7 @@ export function Pop({ open, onClose, className, label, children, w = 260 }: { op
   }, [open, w]);
   useEffect(() => {
     if (!open) return; const anchor = ref.current?.parentElement;
-    const d = (e: PointerEvent) => { if (anchor && !anchor.contains(e.target as Node)) close.current(); }; const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); close.current(); } };   // (Esc closes this only — the picked clip stays picked)
+    const d = (e: PointerEvent) => { if (anchor && !anchor.contains(e.target as Node)) close.current(); }; const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); close.current(); (anchor?.querySelector("button[aria-haspopup],button") as HTMLElement | null)?.focus(); } };   // (Esc closes this only — the picked clip stays picked; (v360, N16) focus goes back to the button that opened it)
     const id = setTimeout(() => window.addEventListener("pointerdown", d)); window.addEventListener("keydown", k, true);
     return () => { clearTimeout(id); window.removeEventListener("pointerdown", d); window.removeEventListener("keydown", k, true); };
   }, [open]);

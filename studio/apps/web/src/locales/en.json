@@ -1985,6 +1985,15 @@
   "scNoSound": "No sound to listen to: the clips are muted or have no sound.",
   "scChecking": "Checking the speech-to-text service…",
   "scCredits": "Needs {{n}} credits — you have {{have}}.",
+  "dir": "Writing direction",
+  "dAuto": "Auto",
+  "emptyTitle": "Your edit starts here",
+  "emptyBody": "Bring videos, pictures or sounds, open one of your projects, or try a labelled demo to see how it works.",
+  "emptyImport": "Import media",
+  "emptyProjects": "Open a project",
+  "emptyDemo": "Try a demo title",
+  "demoText": "DEMO — edit me",
+  "demoName": "Demo title (delete any time)",
   "fit": "Fit tracks — the timeline just tall enough for its tracks"
  }
 }

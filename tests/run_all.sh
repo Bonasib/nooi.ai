@@ -348,3 +348,4 @@ echo "▶ v358: 120 fps copies as long as their video, cut-outs made half by hal
 echo "▶ v359: one language for the site and the editor, projects on every device, Edit with AI, mask slide, the AI edit timeline, written by hand"; python3 tests/v359.py
 echo "▶ v360: frame-exact timing (46 shots end on 928, 00:38:16), exact lengths, numeric bin + Append in order, cut list, unreadable sounds, export guard, one preset, 1054×761 layout, recovery"; python3 tests/v360.py
 echo "▶ v360b: Behind subject — the composite in order, clean plate, matte checks, view modes, linked trims, reveal per letter, corner pin, surface track, export"; python3 tests/v360b.py
+echo "▶ v360c: the address follows the page (Back / Forward / refresh), Home's first action at 1054×761, the image composer's settings reachable, menus close and give focus back, contrast"; python3 tests/v360c.py

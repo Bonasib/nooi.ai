@@ -75,7 +75,7 @@ async def site(p):
     pg = await b.new_page(viewport={"width": 1440, "height": 900}); pg.on("pageerror", lambda e: errs.append(str(e)[:300])); E = pg.evaluate
     await pg.goto(B + "/"); await pg.wait_for_timeout(1500)
     land = await E("()=>{const a=document.querySelector('.lplinks .st224l');return a?{href:a.getAttribute('href'),t:a.textContent,first:a===a.parentElement.firstElementChild}:null}")
-    chk("the landing page links to the Studio", land and land["href"] == "/studio/" and land["t"] == "Studio", land)   # (v242 put Team first on the new home page)
+    chk("the landing page links to the Studio", land and land["href"] == "/studio/" and land["t"] in ("Studio", "Video editor"), land)   # (v360: the canonical name)   # (v242 put Team first on the new home page)
     await pg.wait_for_function("typeof S!=='undefined'&&typeof go==='function'", timeout=20000); await E(SIGNIN); await pg.wait_for_timeout(800)
     # (v253: the sections live in the side menu — the editor is Edit › Video editor, marked New)
     await pg.click('#sb253 [data-sb253="edit"]'); await pg.wait_for_timeout(200)
