@@ -33,9 +33,10 @@ jobs:
           awk -v t="$t" 'BEGIN{exit !(t>3)}' && note "/v1/health took ${t}s (over 3 s)"
           r=$(get /); c=${r%% *}; sz=$(echo "$r" | awk '{print $3}')
           # since v352 the page is ~12 KB and its script comes in parts (/p/<hash>.js): check the page, then its first part
+          grep -q '<script' /tmp/body && hasjs=1 || hasjs=0
           part=$(grep -o '/p/[0-9a-f]*\.js' /tmp/body | head -1)
           if [ -n "$part" ]; then pr=$(get "$part"); pc=${pr%% *}; psz=$(echo "$pr" | awk '{print $3}'); else pc=none; psz=0; fi
-          { [ "$c" = 200 ] && [ "${sz:-0}" -gt 5000 ] && grep -q '<script' /tmp/body && { { [ -z "$part" ] && [ "${sz:-0}" -gt 200000 ]; } || { [ "$pc" = 200 ] && [ "${psz:-0}" -gt 20000 ]; }; }; } || note "the page → $r · first part ${part:-none} → ${pc} ${psz} (expected 200, the page and its script)"
+          { [ "$c" = 200 ] && [ "${sz:-0}" -gt 5000 ] && [ "$hasjs" = 1 ] && { { [ -z "$part" ] && [ "${sz:-0}" -gt 200000 ]; } || { [ "$pc" = 200 ] && [ "${psz:-0}" -gt 20000 ]; }; }; } || note "the page → $r · first part ${part:-none} → ${pc} ${psz} (expected 200, the page and its script)"
           r=$(get /studio/); [ "${r%% *}" = 200 ] || note "/studio/ → $r"
           r=$(get /v1/config); { [ "${r%% *}" = 200 ] && python3 -c 'import json;json.load(open("/tmp/body"))' 2>/dev/null; } || note "/v1/config → $r (not JSON)"
           r=$(get /robots.txt); [ "${r%% *}" = 200 ] || note "/robots.txt → $r"
