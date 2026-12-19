@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type React from "react";
 import { useTranslation } from "react-i18next";
 import { TopBar } from "./ui/TopBar";
@@ -39,7 +39,7 @@ export function App() {
   const { t } = useTranslation(); const exp = useUI((s) => s.exportOpen); const ix = useUI((s) => !!s.ixOpen); const pal = useUI((s) => s.paletteOpen); const prj = useUI((s) => s.projectsOpen); const open = useUI((s) => s.panelOpen); const ws = useUI((s) => s.workspace); const setOpen = useUI((s) => s.settingsOpen); const rf = useUI((s) => s.reframeOpen); const mate = useUI((s) => s.mate);
   const [mode, setMode] = useState<Mode>(modeNow); const binApp = useBin((s) => s.append); const binCuts = useBin((s) => s.cuts);
   const [insp, setInsp] = useState(false);
-  useEffect(() => { (window as unknown as { __boot360?: boolean }).__boot360 = true; document.getElementById("boot360")?.remove(); }, []);   // (v360) the frame is drawn: the boot screen goes
+  useLayoutEffect(() => { (window as unknown as { __boot360?: boolean }).__boot360 = true; document.getElementById("boot360")?.remove(); }, []);   // (v360) the frame is drawn: the boot screen goes
   // (v360, N05) the agents' round button sits at the end of the timeline's tool row (room kept there), never over clips or controls
   useEffect(() => { let raf = 0; const place = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const el = document.querySelector(".workspace > .timeline .tlbar"); if (el) document.documentElement.style.setProperty("--fab360", Math.round(el.getBoundingClientRect().top + 2) + "px"); }); };
     const ro = new ResizeObserver(place); const ws = document.querySelector(".app"); if (ws) ro.observe(ws); const tl = document.querySelector(".workspace > .timeline"); if (tl) ro.observe(tl); addEventListener("resize", place); place(); const iv = setInterval(place, 1500);
