@@ -26,7 +26,8 @@
     <div style="display:grid;gap:12px;justify-items:center;text-align:center;padding:24px;max-width:420px">
       <svg viewBox="120 576 1760 848" width="64" height="31" aria-hidden="true"><path d="M205 1367V861A200.5 200.5 0 0 1 606 861V1138A199 199 0 0 0 1004 1138V1056A197.5 197.5 0 0 1 1399 1056V1114A198.5 198.5 0 0 0 1796 1114V889" fill="none" stroke="#C1FF72" stroke-width="153"/></svg>
       <span id="boot360m">Opening the editor…</span>
-      <div id="boot360x" hidden style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+      <code id="boot360e" dir="ltr" style="display:none;max-width:100%;overflow-wrap:anywhere;font:12px/1.4 ui-monospace,monospace;color:#ff9b9b"></code>
+      <div id="boot360x" style="display:none;gap:8px;flex-wrap:wrap;justify-content:center">
         <button type="button" id="boot360r" style="height:36px;padding:0 14px;border-radius:8px;border:0;background:#D9F43B;color:#0b0d08;font:600 13px Inter,system-ui;cursor:pointer">Reload</button>
         <button type="button" id="boot360c" style="height:36px;padding:0 14px;border-radius:8px;border:1px solid #333;background:transparent;color:#e7ebe7;font:600 13px Inter,system-ui;cursor:pointer">Clear the editor's cached files</button>
       </div>
@@ -36,7 +37,13 @@
   var m=document.getElementById("boot360m"),x=document.getElementById("boot360x");if(ar){document.documentElement.dir="rtl";m.textContent="نفتح المحرر…";document.getElementById("boot360r").textContent="أعد التحميل";document.getElementById("boot360c").textContent="امسح ملفات المحرر المخزّنة"}
   document.getElementById("boot360r").onclick=function(){location.reload()};
   document.getElementById("boot360c").onclick=function(){var p=[];try{if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}))}catch(e){}try{p.push(caches.keys().then(function(k){return Promise.all(k.map(function(y){return caches.delete(y)}))}))}catch(e){}Promise.all(p).then(function(){location.reload()},function(){location.reload()})};
-  setTimeout(function(){if(window.__boot360||!document.getElementById("boot360"))return;m.textContent=ar?"يستغرق الفتح وقتاً أطول من المعتاد. تحقّق من الاتصال، أو أعد التحميل.":"Opening is taking longer than usual. Check the connection, or reload.";x.hidden=false;x.style.display="flex"},12000)})();</script>
+  function show(){x.style.display="flex"}
+  // a script error before the editor has drawn: say so on this screen with the error's own words (and it is reported to the owner)
+  function fail(msg){if(window.__boot360||!document.getElementById("boot360"))return;m.textContent=ar?"تعذّر فتح المحرر. أعد التحميل، أو امسح ملفات المحرر المخزّنة.":"The editor couldn't open. Reload, or clear the editor's cached files.";var e=document.getElementById("boot360e");e.textContent=String(msg||"").slice(0,220);e.style.display=msg?"block":"none";show()}
+  // the editor's own script failing to download is said at once; other errors are kept and shown only if the editor still hasn't drawn after 12 s
+  var seen="";addEventListener("error",function(ev){var t=ev.target;if(t&&t!==window&&t.tagName==="SCRIPT"){if(/\/studio\/assets\//.test(t.src||""))fail((t.src||"").replace(location.origin,"")+" didn't load")}else if(ev.message&&!seen)seen=ev.message},true);
+  addEventListener("unhandledrejection",function(ev){var r=ev.reason;if(!seen)seen=String(r&&r.message||r||"")});
+  setTimeout(function(){if(window.__boot360||!document.getElementById("boot360"))return;if(seen)return fail(seen);m.textContent=ar?"يستغرق الفتح وقتاً أطول من المعتاد. تحقّق من الاتصال، أو أعد التحميل.":"Opening is taking longer than usual. Check the connection, or reload.";show()},12000)})();</script>
   <div id="root"></div>
   <noscript>nooi Studio Editor needs JavaScript.</noscript>
   <script type="module" src="/src/main.tsx"></script>
