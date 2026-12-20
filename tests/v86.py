@@ -120,7 +120,7 @@ async def page_run(p, W, lang):
         s = r["splat"]; ok(s["backend"] == "webgl" and s["trimesh"] and abs(s["h0"]) < 0.3 and s["walker"] is not None and -0.2 < s["walker"] < 2.5 and s["calls"] > 0, f"{tag}: Spark draws it on WebGL2 and you stand on its collider {s}")
     # the page itself: template drawings, picture tiles in the sheets, app icons
     await E("()=>{S.exploreType='all';go('explore')}"); await pg.wait_for_timeout(700)
-    r["tpl"] = await E("()=>[document.querySelectorAll('.tpl .frame.tplart86 svg').length,document.querySelectorAll('.tpl .frame.tplcov').length,TEMPLATES.length]")
+    r["tpl"] = await E("()=>[document.querySelectorAll('.tpl .frame.tplart86 svg,.tpl img.frame[src*=ex357]').length,document.querySelectorAll('.tpl .frame.tplcov').length,TEMPLATES.length]")
     ok(r["tpl"][0] == r["tpl"][2] and r["tpl"][1] == 0, f"{tag}: every template card shows its own drawing {r['tpl']}")
     await E("()=>go('video')"); await pg.wait_for_timeout(700)
     for k, need in (("style", 8), ("move", 12)):
