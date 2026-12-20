@@ -115,13 +115,11 @@ function TopNav({ ar }: { ar: boolean }) {
           <Icon name="menu" size={16} /><span>{L("More", "المزيد")}</span><Icon name="chevron" size={14} /></button>
       </div>
     </div>
-    {open && (<div className="tnp282" role="menu" style={{ left: open.x, top: open.y, ...(sec ? hub(sec) : {}) }} onPointerEnter={() => clearTimeout(tmr.current)} onPointerLeave={leave} onKeyDown={panelKeys} data-testid="site-panel">
+    {open && (<div className="tnp282" role="menu" aria-label={sec ? L(sec.en, sec.ar) : L("More sections", "أقسام أخرى")} style={{ left: open.x, top: open.y, ...(sec ? hub(sec) : {}) }} onPointerEnter={() => clearTimeout(tmr.current)} onPointerLeave={leave} onKeyDown={panelKeys} data-testid="site-panel">
       {open.id === "__more" ? (<>
-        <div className="tnph282"><span><b>{L("More sections", "أقسام أخرى")}</b></span></div>
         <div className="tnpg282">{hiddenSecs().map((s) => <a key={s.id} className="tnt282" role="menuitem" href={pageHref(s.go)} style={hub(s)}>
           <i className="tnti282" aria-hidden="true" dangerouslySetInnerHTML={svgOf(s.svg)} /><span><b>{L(s.en, s.ar)}</b>{s.d && <small>{L(s.d[0], s.d[1])}</small>}</span></a>)}</div>
       </>) : sec ? (<>
-        <div className="tnph282"><i className="tnti282" aria-hidden="true" dangerouslySetInnerHTML={svgOf(sec.svg)} /><span><b>{L(sec.en, sec.ar)}</b>{sec.d && <small>{L(sec.d[0], sec.d[1])}</small>}</span></div>
         <div className="tnpg282">{sec.tools.map((t) => <a key={t.v} className="tnt282" role="menuitem" href={pageHref(t.v)} aria-current={t.v === HERE ? "page" : undefined}>
           <i className="tnti282" aria-hidden="true" dangerouslySetInnerHTML={svgOf(t.svg)} /><span><b>{L(t.en, t.ar)}</b>{t.d && <small>{L(t.d[0], t.d[1])}</small>}</span></a>)}</div>
       </>) : null}
