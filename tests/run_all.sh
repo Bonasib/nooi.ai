@@ -351,3 +351,4 @@ echo "▶ v360b: Behind subject — the composite in order, clean plate, matte c
 echo "▶ v360c: the address follows the page (Back / Forward / refresh), Home's first action at 1054×761, the image composer's settings reachable, menus close and give focus back, contrast"; python3 tests/v360c.py
 echo "▶ v361: Home with one line to write — Video / Image / Character go to their own pages, each section once, nooi Studio's box with More options, a character from words"; python3 tests/v361.py
 echo "▶ v362: every template shows what it makes, the page opens on All, the editor draws its split-screen layouts"; python3 tests/v362.py
+echo "▶ v363: every prompt box — pictures with readable names, engine logos seen, one chip look, panels below the top bar, icons for occasions and genres"; python3 tests/v363.py

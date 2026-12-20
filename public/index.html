@@ -3260,7 +3260,7 @@ function glyphFor(path,k,txt){
 function hasGlyph(path,k){return !!(glyphRaw(path,k)||/^\d+(\.\d+)?:\d+/.test(String(k))||!isNaN(parseFloat(k))||path==="tools.grade.preset")}
 function labelFor(path,k,txt,suf){
   if(/^\d+(\.\d+)?:\d+/.test(String(k))){const n=RATIO_N[k];return k+(n?" · "+L(n[0],n[1]):"")}
-  if(!isNaN(parseFloat(k))&&!/[a-zA-Z\u0600-\u06FF]{3,}/.test(strip(txt))){const t=strip(txt),w=strip(suf)||(NUMLBL[path]?L(+t===1?NUMLBL[path][0].replace(/s$/,""):NUMLBL[path][0],NUMLBL[path][1]):"");return /^\d+$/.test(t)&&w?t+" "+w:t||w}
+  if(!isNaN(parseFloat(k))&&!/[a-zA-Z\u0600-\u06FF]{3,}/.test(strip(txt))){const t=strip(txt),w=strip(suf)||(NUMLBL[path]?L(+t===1?NUMLBL[path][0].replace(/s$/,""):NUMLBL[path][0],NUMLBL[path][1]):"");if(AR363[path]&&AR363[path][+t]&&LANG363())return AR363[path][+t];return /^\d+$/.test(t)&&w?t+" "+w:t||w}
   return strip(txt);
 }
 function tile(attrs,pressed,glyph,label){return'<button class="tile" '+attrs+' aria-pressed="'+pressed+'"><span class="gl">'+glyph+'</span><span class="lb">'+esc(label)+"</span></button>"}
@@ -27732,7 +27732,7 @@ const whIdx341=k=>{const c=cine93(),v=String(c[k]||""),i=whItems341(k).findIndex
 const rigWords341=()=>{const c=cine93(),a=[];for(const[k]of RIG341){const v=c[k];if(v&&!(k==="focal"&&!+v)){const x=cinPick82(k,v);if(x)a.push(L(x[1],x[2]))}}return a};
 const rigVal341=()=>{const a=rigWords341();return a.length?a.join(" · "):L("Auto","تلقائي")};
 const rigPic341=()=>{const c=cine93(),P=typeof PIC284==="object"&&PIC284||{},f=P.focal&&+c.focal&&P.focal[+c.focal],l=P.lens&&c.lens&&P.lens[c.lens];
-  const ph=(f&&f.ph)||(l&&l.ph)||"",ln=(l&&l.ln)||(f&&f.ln)||"",nick=(f&&f.nick)||(l&&l.nick);
+  const cm=P.cam&&c.cam&&P.cam[nk84(c.cam)],apx=P.ap&&c.ap&&P.ap[nk84(c.ap)],ph=(f&&f.ph)||(l&&l.ph)||(cm&&cm.ph)||(apx&&apx.ph)||(P.cam&&P.cam.cinema&&P.cam.cinema.ph)||"",ln=(l&&l.ln)||(f&&f.ln)||"",nick=(f&&f.nick)||(l&&l.nick);
   return'<div class="pv341'+(ph?"":" none")+'">'+(ph?'<img class="ph341" src="'+esc(ph)+'" alt="" loading="lazy">':"")+(ln?'<img class="ln341" src="'+esc(ln)+'" alt="" loading="lazy">':"")+
     '<div class="cap341">'+(nick?'<b>'+esc(L(nick[0],nick[1]))+"</b>":"")+'<span>'+esc(rigVal341())+"</span></div></div>"};
 const rigSec341=()=>'<p class="small mute" style="margin:0 0 8px">'+L("Roll each wheel — the one in the middle band is chosen. Auto lets the engine decide.","حرّك كل عجلة — المختار هو ما في الشريط الأوسط. «تلقائي» يترك القرار للمحرّك.")+"</p>"+rigPic341()+
@@ -27778,7 +27778,7 @@ document.addEventListener("keydown",e=>{const el=e.target;if(!el||!el.classList|
 .whl341:focus-visible{box-shadow:inset 0 0 0 2px var(--lime)}
 .wi341{display:block;width:100%;height:${WH341}px;scroll-snap-align:center;border:0;background:none;color:var(--mute);font:500 13px var(--sans,inherit);padding:0 4px;
   white-space:normal;line-height:1.15;display:flex;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere;cursor:pointer;transition:color .15s,font-size .15s}
-.wi341[aria-selected=true]{color:var(--fg,#fff);font-weight:700;font-size:14px}
+.wi341[aria-selected=true]{color:var(--text);font-weight:700;font-size:14px}
 .band341{position:absolute;inset-inline:4px;top:50%;height:${WH341}px;transform:translateY(-50%);border-radius:8px;background:color-mix(in srgb,var(--lime) 16%,transparent);
   border:1px solid color-mix(in srgb,var(--lime) 55%,transparent);pointer-events:none}
 @media (max-width:420px){.wi341{font-size:12px}.wi341[aria-selected=true]{font-size:13px}.wt341{font-size:11px}}
@@ -27854,8 +27854,8 @@ setInterval(()=>{for(const j of S.jobs){const g=j.meta&&j.meta.gr342;if(!g||g.st
 VIEWS.greet342=()=>{const g=GR342(),srv=API.mode==="server",o=occ342(g.occ),pic=M.gr342&&M.gr342.url,price=cost342();
   const seg=(k,opts)=>'<div class="seg eq">'+opts.map(x=>'<button data-set="gr342.'+k+'" data-val="'+x[0]+'"'+(typeof x[0]==="number"?' data-num="1"':"")+' aria-pressed="'+(g[k]===x[0])+'">'+esc(x[1])+"</button>").join("")+"</div>";
   const photo='<label class="drop gpic342'+(pic?" has":"")+'">'+(pic?'<img src="'+esc(pic)+'" alt="'+esc(L("The person's photo","صورة الشخص"))+'"><span class="gch342">'+ic("upload")+L("Change photo","غيّر الصورة")+"</span>":ic("upload")+"<div><b>"+L("A photo of the person","صورة الشخص")+"</b><small>"+L("One clear face — they will be in every frame.","وجه واحد واضح — سيظهر في كل لقطة.")+"</small></div>")+'<input type="file" accept="image/*" data-gr342up="1"></label>';
-  const occs='<div class="gocc342" role="radiogroup" aria-label="'+esc(L("Occasion","المناسبة"))+'">'+OCC342.map(x=>'<button class="gocc342t" role="radio" data-act="gr342-occ" data-v="'+x[0]+'" aria-checked="'+(g.occ===x[0])+'" style="--ac:'+x[7]+'"><i></i><b>'+esc(L(x[1],x[2]))+"</b><small>"+esc(L(x[5],x[6]))+"</small></button>").join("")+"</div>";
-  const stys='<div class="gsty342" role="radiogroup" aria-label="'+esc(L("Look","المظهر"))+'">'+STY342.map(x=>'<button class="gsty342t" role="radio" data-set="gr342.sty" data-val="'+x[0]+'" aria-checked="'+(g.sty===x[0])+'"><span class="gart342">'+(typeof cat205==="function"?cat205(x[0]==="real"?"":x[0]):"")+"</span><b>"+esc(L(x[1],x[2]))+"</b></button>").join("")+"</div>";
+  const occs='<div class="gocc342" role="radiogroup" aria-label="'+esc(L("Occasion","المناسبة"))+'">'+OCC342.map(x=>'<button class="gocc342t" role="radio" data-act="gr342-occ" data-v="'+x[0]+'" aria-checked="'+(g.occ===x[0])+'" style="--ac:'+x[7]+'"><i>'+svg(OCI363[x[0]]||"")+'</i><b>'+esc(L(x[1],x[2]))+"</b><small>"+esc(L(x[5],x[6]))+"</small></button>").join("")+"</div>";
+  const stys='<div class="gsty342" role="radiogroup" aria-label="'+esc(L("Look","المظهر"))+'">'+STY342.map(x=>'<button class="gsty342t" role="radio" data-set="gr342.sty" data-val="'+x[0]+'" aria-checked="'+(g.sty===x[0])+'"><span class="gart342">'+(typeof cat205==="function"?(x[0]==="real"?img353("realistic"):cat205(x[0])):"")+"</span><b>"+esc(L(x[1],x[2]))+"</b></button>").join("")+"</div>";
   const form='<div class="panel pad gform342">'+(srv?"":'<p class="small warn83" style="margin-top:0">'+L("Greetings are made on the server — sign in on the live site to make one.","التهاني تُصنع على الخادم — سجّل الدخول في الموقع لصنع واحدة.")+"</p>")+
     '<span class="lbl" style="margin-top:0">1 · '+L("Photo","الصورة")+"</span>"+photo+
     '<span class="lbl">2 · '+L("Occasion","المناسبة")+"</span>"+occs+
@@ -28394,7 +28394,7 @@ function tick346(){const d=S.dr346;if(!d||!d.season||!d.q||!d.q.length)return;
 setInterval(tick346,2000);
 VIEWS.drama346=()=>{const d=DR346(),s=d.season,srv=API.mode==="server",cap=capDur132();
   const seg=(k,opts,dis)=>'<div class="seg eqwrap">'+opts.map(x=>'<button data-set="dr346.'+k+'" data-val="'+x[0]+'"'+(typeof x[0]==="number"?' data-num="1"':"")+' aria-pressed="'+(d[k]===x[0])+'"'+(dis&&dis(x[0])?" disabled":"")+">"+esc(x[1])+"</button>").join("")+"</div>";
-  const gens='<div class="dgen346" role="radiogroup" aria-label="'+esc(L("Genre","النوع"))+'">'+GEN346.map(g=>'<button role="radio" data-set="dr346.gen" data-val="'+g[0]+'" aria-checked="'+(d.gen===g[0])+'">'+esc(L(g[1],g[2]))+"</button>").join("")+"</div>";
+  const gens='<div class="dgen346" role="radiogroup" aria-label="'+esc(L("Genre","النوع"))+'">'+GEN346.map(g=>'<button role="radio" data-set="dr346.gen" data-val="'+g[0]+'" aria-checked="'+(d.gen===g[0])+'">'+svg(GNI363[g[0]]||"")+esc(L(g[1],g[2]))+"</button>").join("")+"</div>";
   const chars=(S.chars||[]).filter(c=>String(c.name||"").trim().length>1);
   const cast='<div class="dcast346">'+(chars.length?chars.map(c=>{const f=typeof avatar106==="function"?avatar106(c):"";return'<button class="dch346" data-act="dr346-cast" data-id="'+esc(c.id)+'" aria-pressed="'+d.cast.includes(c.id)+'">'+(f?'<img src="'+esc(f)+'" alt="">':'<i>'+esc(String(c.name)[0])+"</i>")+"<b>"+esc(c.name)+"</b></button>"}).join(""):"")+'<button class="dch346 add" data-go="chars">'+ic("plus")+"<b>"+L("New character","شخصية جديدة")+"</b></button></div>";
   const lenOpts=lens346().map(v=>[v,v<60?L(v+" s",v+" ث"):L("1 min","دقيقة")]);
@@ -29558,7 +29558,8 @@ const SEL357=Object.keys(PX357).filter(f=>f!=="look93").map(f=>'[data-set$=".'+f
 // deco284 reads its field from data-set; the ready looks are data-act tiles, so they get the same card here
 function dec357(b){if(b.classList.contains("c284"))return;const f=fld357(b);if(f!=="look93"){deco284(b);return}const T=PIC284.look93,v=b.dataset.v,p=v?T[nk84(v)]:null;
   b.classList.add("c284");if(b.parentElement)b.parentElement.classList.add("g284");if(!p){b.classList.add("np284");return}b.classList.add("ph284","hp284");
-  const slot=b.querySelector(".gl,.pk84oi,.pk86art");if(slot)slot.outerHTML=pic284(p);else b.insertAdjacentHTML("afterbegin",pic284(p))}
+  const slot=b.querySelector(".gl,.pk84oi,.pk86art");if(slot)slot.outerHTML=pic284(p);else b.insertAdjacentHTML("afterbegin",pic284(p));
+  if(!b.querySelector(".lb"))[...b.childNodes].forEach(n=>{if(n.nodeType===3&&n.textContent.trim()){const t=document.createElement("span");t.className="lb";t.textContent=n.textContent;n.replaceWith(t)}})}
 function motion357(b){const f=fld357(b),v=nk84(b.dataset.val!=null?b.dataset.val:b.dataset.v),ph=b.querySelector(".ph284i");if(!ph||ph.dataset.m357)return;ph.dataset.m357="1";
   if(f==="atmo"&&OV357[v])ph.insertAdjacentHTML("beforeend",'<i class="ov357" data-ov="'+OV357[v]+'" aria-hidden="true"></i>');if(f==="pace"&&PC357[v])ph.dataset.pc357=PC357[v]}
 // (2) the four top cards open as a dialog in the middle of the screen (a sheet from the bottom on phones): the card's name, Reset all, ×,
@@ -29905,6 +29906,76 @@ renderView=(o=>function(){const r=o.apply(this,arguments);if(S.view==="explore")
 #main .card.tpl2 .cv253 .ti,#main .card.tpl2 .cv253 .tpd{padding:0!important}
 #main .card.tpl2 .thumb{aspect-ratio:3/4!important;max-height:none!important}
 #main .card.tpl2 .zoom80{top:36px;bottom:auto}`;document.head.appendChild(st)})();
+/* ================= v363: THE PICTURES AND ICONS IN EVERY PROMPT BOX, TIDIED =================
+   The owner: "the prompt options' pictures and icons need fixing and tidying — check every prompt box". Found and fixed:
+   · every picture option had a dark band across its top half and an almost unreadable name glued to the edge: two rules drew the name's
+     shade (v284 from the top, v357 46 % high). One shade now, at the bottom, and one way to write the name on every picture: the
+     nickname small, the name in bold under it (pills, tiny text and centred words before). The chosen one has a tick.
+   · a short last row of pictures starts where the others start (it was centred).
+   · the palette's big example showed only a forehead and eyes; the camera's wheels opened on an empty panel.
+   · engine logos: nooi's mark was lime on white, GPT Image's and Midjourney's black on black.
+   · the box's chips had two heights and two styles.
+   · on a short window or a phone an open panel ran past the top of the screen; the 3D World's stage was wider than a phone.
+   · Relight's lights had two pictures and eight empty tiles; a greeting's occasions and a drama's genres had no icon; lengths and
+     paper sizes showed a star or scissors; "1 صور" reads «صورة واحدة». */
+function LANG363(){return document.documentElement.lang.slice(0,2)==="ar"}
+const AR363={"draft.variations":{1:"لقطة واحدة",2:"لقطتان"},"img.count":{1:"صورة واحدة",2:"صورتان"}};
+const OCI363={eid:'<path d="M15.5 4.5a8 8 0 1 0 4.5 11 6.5 6.5 0 0 1-4.5-11z"/><path d="M18.5 5.5l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z"/>',ramadan:'<path d="M12 2v3M9 5h6M8 8l1-3h6l1 3v8l-2 4h-4l-2-4z"/><path d="M8 8h8M8 16h8M12 8v8"/>',
+ birthday:'<path d="M4 20v-7h16v7zM4 16.5c2 1.5 3.3 1.5 5.3 0s3.4-1.5 5.4 0 3.3 1.5 5.3 0M12 13V9"/><path d="M12 3.5c1.3 1.4 1.5 2.2 1.5 2.9a1.5 1.5 0 0 1-3 0c0-.7.2-1.5 1.5-2.9z"/>',wedding:'<circle cx="9" cy="14" r="5.5"/><circle cx="15" cy="14" r="5.5"/><path d="M7.5 5.5L9 3.5h2L12.500 5.500 10 8z"/>',
+ grad:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.500V16c3.500 2.700 8.500 2.700 12 0v-4.500M22 9v6"/>',national:'<path d="M5 21V4M5 4.500c4-2 7 2 14 0v9c-7 2-10-2-14 0"/>',newyear:'<path d="M12 12v9M12 3v3M5.600 5.600l2.200 2.200M18.400 5.600l-2.200 2.200M3 12h3M18 12h3"/><circle cx="12" cy="10" r="1.500"/>',
+ mother:'<circle cx="12" cy="8" r="2"/><path d="M12 6a2.600 2.600 0 1 1 2 2 2.600 2.600 0 1 1-2 2 2.600 2.600 0 1 1-2-2 2.600 2.600 0 1 1 2-2zM12 11v10M12 17c-3 0-4.500-1.500-5-3.500M12 19c3 0 4.500-1.500 5-3.500"/>',thanks:'<path d="M12 20s-7.500-4.600-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z"/>',
+ baby:'<circle cx="12" cy="12" r="8"/><path d="M9.200 11.200h.1M14.800 11.200h.1M9.500 14.500c1.500 1.400 3.500 1.400 5 0M12 4c-1.200 1-1 2.500.5 2.500"/>'};
+const GNI363={romance:OCI363.thanks,revenge:'<path d="M20 4l-9.500 9.500M20 4h-4l-8 8M20 4v4l-8 8M6.500 12.500l5 5M8.500 15.500L4 20"/>',family:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M9.500 20v-5.500h5V20"/>',mystery:'<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500"/>',
+ thriller:'<path d="M13 2.500L5 13.500h6l-1 8 8-11h-6z"/>',comedy:'<circle cx="12" cy="12" r="8.500"/><path d="M8 13.500h8c-.6 2.500-2 3.700-4 3.700s-3.400-1.200-4-3.700zM8.800 9.500h.1M15.200 9.500h.1"/>',work:'<rect x="3.500" y="7.500" width="17" height="12" rx="2"/><path d="M9 7.500V5h6v2.500M3.500 12.500h17"/>',school:OCI363.grad,
+ fantasy:'<path d="M4 20L15 9M13.500 7.500l3 3"/><path d="M18 3l.7 2.300L21 6l-2.300.7L18 9l-.7-2.300L15 6l2.300-.7zM8 4.500v3M6.500 6h3"/>',history:'<path d="M4 8l8-4.500L20 8zM4 20h16M6.500 8v9M12 8v9M17.500 8v9M5 17h14"/>'};
+Object.assign(OIP,{"cb.size|a4":'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',"cb.size|letter":'<rect x="5" y="3.500" width="14" height="17" rx="1"/><path d="M8.500 8h7M8.500 12h7M8.500 16h4"/>',"cb.size|post":'<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M5 16l4-4 3 3 3-3 4 4"/>'});
+// an open option panel never runs past the top bar: its height is the room between the bar and the box
+function room363(){const p=document.querySelector("#main .cz98>.sec93:not([hidden]):not(.dlg357)"),d=p&&p.parentElement;if(!d)return;const b=document.querySelector("#main>.topm"),top=b?Math.max(0,b.getBoundingClientRect().bottom):0;
+  d.style.setProperty("--room363",Math.max(150,Math.round(d.getBoundingClientRect().top-top-20))+"px")}
+renderView=(o=>function(){const r=o.apply(this,arguments);requestAnimationFrame(room363);return r})(renderView);addEventListener("resize",()=>requestAnimationFrame(room363));
+const CLK363='<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>';
+glyphFor=(o=>function(path,k){return /^(tools\.music|chapter|frame)\.dur$/.test(path)?svg(CLK363):o.apply(this,arguments)})(glyphFor);
+Object.assign(PIC284.light,{golden:{ph:LP356("warm")},rim:{ph:LP356("back")},neon:{ph:"style353/cyberpunk.webp"},moon:{ph:LP356("cool")},candle:{ph:X357("g_horror")},dramatic:{ph:LP356("side")},sunset:{ph:LP356("silhouette")},bright:{ph:LP356("front")}});
+(()=>{const st=document.createElement("style"),N='[src="'+LOGO_SRC.nooi+'"]';st.id="v363";st.textContent=`
+/* one shade and one way to write the name on a picture */
+.c284.ph284 .ph284i::after{content:"";position:absolute;inset:auto 0 0 0!important;height:62%!important;z-index:1;pointer-events:none;background:linear-gradient(transparent,rgba(0,0,0,.36) 45%,rgba(0,0,0,.88))!important}
+.c284 .ln284{z-index:2}
+.c284.ph284 :is(.lb,.mm284),.c284.ph284>b:not(.n337){display:block!important;box-sizing:border-box;width:100%;margin:0!important;padding:0 10px 9px!important;border:0!important;background:none!important;border-radius:0;color:#fff!important;font:700 13px/1.3 var(--sans)!important;letter-spacing:0;
+  text-align:start!important;white-space:normal;overflow-wrap:anywhere;position:relative;z-index:2;text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.5)}
+.c284.ph284 .nk284{box-sizing:border-box;width:100%;max-width:none;padding:0 10px 1px;font:500 11.5px/1.3 var(--sans);color:#e2e6d8;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.c284.hl284 :is(.lb,.mm284,.nk284){max-width:66%}
+.c284.ph284:has(.sw356) :is(.lb,.mm284){padding-bottom:14px!important}
+.c284.np284 .lb{font:600 13px/1.3 var(--sans);color:#fff}
+#main .sec93 .c284:not([data-act=mv337])[aria-pressed=true]::after{content:"";position:absolute;top:7px;inset-inline-end:7px;z-index:3;width:20px;height:20px;border-radius:50%;background:var(--lime) var(--tick179) center/12px no-repeat}
+#main .tiles.g284.tcenter{display:grid!important;justify-content:stretch}
+.rlt344.ph284>i{display:none}
+#main .chips.g284.tcenter{display:grid!important}
+/* the 3D World's stage never wider than the page (its least height pushed it 120 px past a phone's edge) */
+#main .nw215 #nwstage{max-width:100%!important;margin-inline:auto}
+/* platforms: room above the icon; short lengths stay on one line */
+#main .tile.brand:has(>.gl>svg){padding:7px 4px!important;height:auto!important}
+:root[data-theme=light] .tile.brand .gl svg{filter:brightness(.78)}.tile.brand:is([data-val=x],[data-p=x]) .gl{color:var(--text)}
+#main .cz98>.sec93:not(.dlg357){max-height:min(58vh,560px,var(--room363,560px))}
+@media (max-width:767px){.nw215empty{padding-top:52px!important}}
+.seg>button[data-set="dr346.len"]{white-space:nowrap;padding-inline:8px}
+/* the camera wheels' example shows the face */
+#main .pv341{height:170px}.pv341 .ph341{object-position:50% 28%}
+/* the palette's example, the same shape as the other big examples */
+#main .sec93.dlg357>figure.pv356{justify-self:center;box-sizing:border-box;padding:0!important;margin:8px 0 14px!important;width:min(400px,calc(100% - 36px));height:auto;aspect-ratio:16/10;border-radius:16px}
+.pv356 figcaption{left:0;right:0;bottom:0;padding:34px 14px 18px;background:linear-gradient(transparent,rgba(0,0,0,.72))}
+/* engine logos: dark marks on white, nooi's lime mark on black */
+.tile .gl[data-logo]{background:#fff!important;border-radius:8px;padding:4px;box-sizing:border-box}.tile .gl[data-logo] img{width:100%;height:100%;object-fit:contain}
+:is(.o93 .o93i,.hfmi .mlogo):has(>img[src^="data:image/svg"]){background:#fff}
+:is(.tile .gl[data-logo],.mlogo.img,.o93 .o93i,.hfmi .mlogo,.sp88,.sp88.lg):has(>img${N}){background:#0b0d08!important}
+/* the box's chips: one height, one look */
+#main .box93 .opt93 .pk84c{gap:6px;min-height:36px!important;padding:5px 11px 5px 6px!important;border-color:var(--line2);background:var(--panel);font:500 13px var(--sans)}
+#main .box93 .opt93 .pk84c .pk84ci{width:24px;height:24px;border:0;background:color-mix(in srgb,var(--text) 7%,transparent)}#main .box93 .opt93 .pk84c .pk84ci svg{width:16px!important;height:16px!important}
+#main .box93 .opt93 .pk84c .pk84k{font-size:13px}#main .box93 .opt93 .pk84c>svg{display:none}
+/* greeting occasions and drama genres */
+.gocc342t i{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;margin-bottom:4px;background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ac)}.gocc342t i svg{width:20px;height:20px}
+:root[data-theme=light] .gocc342t i{color:color-mix(in srgb,var(--ac) 55%,#000)}
+.dgen346 button{display:inline-flex;align-items:center;gap:7px}.dgen346 button svg{width:16px;height:16px;flex:none}
+.gart342 img.st353{width:100%;height:100%;object-fit:cover}`;document.head.appendChild(st)})();
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){
