@@ -29760,7 +29760,7 @@ function home360(){if(S.view!=="home"||!S.user)return;const v=document.querySele
       :'<a class="btn ghost r360" href="/studio/" data-testid="import360">'+ic("upload")+esc(L("Bring your media","أحضر ملفاتك"))+'</a><button type="button" class="btn ghost r360" data-go="explore" data-testid="tpl360">'+esc(L("Templates","القوالب"))+"</button>")}}
 renderView=(o=>function(){const r=o.apply(this,arguments);try{home360()}catch(e){console.warn("v360 home",e)}return r})(renderView);
 addEventListener("resize",()=>{try{home360()}catch(e){}});
-(()=>{const st=document.createElement("style");st.textContent=`.set360{display:grid;gap:10px;margin:14px 0}
+(()=>{const st=document.createElement("style");st.textContent=`.set360{display:grid;gap:10px;margin:14px 0;width:100%}
 .pb357.short360{padding-bottom:18px}
 .cta357 a.r360{color:inherit;text-decoration:none}
 /* (v360, QA N14) the composer's settings never hide past the Generate button on a computer: the chips wrap onto a second line */
