@@ -108,7 +108,7 @@ def server_checks():
 # the edit's sound for the page (16 kHz): voice at these moments, silence between
 VOICE = [[1, 2.4], [3, 4], [7.2, 8], [9, 10.5], [30, 31.5], [33, 34]]
 AUD = "()=>{const sr=16000,a=new Float32Array(sr*40);for(const[s,e] of %s)for(let i=Math.floor(s*sr);i<e*sr;i++)a[i]=.3*Math.sin(i*.05);return a}" % json.dumps(VOICE)
-SETUP = """async(phone)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;
+SETUP = """async(phone)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;
   S.jobs.push({id:'lj1',remote:'j1',kind:'video',status:'complete',progress:1,resultUrl:'/media/clip.webm',title:'Clip',prompt:'x',created:Date.now(),dur:3,aspect:'16:9',art:'scene',seed:1,pal:PALS[0]});
   S.ed.clips=['c1','c2','c3'].map(id=>({id,src:{k:'job',job:'lj1'},in:0,out:3,speed:1}));S.ed.sel=null;ED.t=0;S.view='edit';renderView();await new Promise(r=>setTimeout(r,1500))}"""
 async def editor(p, phone):
@@ -234,7 +234,7 @@ async def agents_checks(p, phone):
     b = await p.chromium.launch(); c = await b.new_context(viewport={"width": 390, "height": 844} if phone else {"width": 1280, "height": 900}, has_touch=phone, is_mobile=phone); pg = await c.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=20000)
-    r = await pg.evaluate("""async()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';AU.showAuth=false;S.user=S.user||{name:'T',method:'google'};S.view='home';S.hf.tab='video';S.hf.bots=false;renderView();await new Promise(r=>setTimeout(r,300));
+    r = await pg.evaluate("""async()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';AU.showAuth=false;S.user=S.user||{name:'T',method:'google'};S.view='home';S.hf.tab='video';S.hf.bots=false;renderView();await new Promise(r=>setTimeout(r,300));
       document.querySelector('[data-act="hf187-set"]').click();document.querySelector('#modalRoot [data-act="hfx-bots"]').click();closeSheet();await new Promise(r=>setTimeout(r,1500));const s=document.querySelector('.hfbots .botstrip'),bs=[...s.querySelectorAll('.sbot')],l=document.querySelector('.hfstplan.bots .hbls'),ls=l?[...l.querySelectorAll('.hbl')]:[];
       const top=a=>new Set(a.map(x=>Math.round(x.getBoundingClientRect().top))).size;s.scrollIntoView({block:'center'});
       return {on:hfBotsOn(),n:bs.length,ids:bs.map(x=>x.dataset.bot),planIds:ls.map(x=>x.dataset.bot),rows:top(bs),h:Math.round(s.getBoundingClientRect().height),sw:s.scrollWidth,cw:s.clientWidth,plan:ls.length,planRows:top(ls),shown:ls.filter(x=>getComputedStyle(x).visibility!=='hidden').length,ov:getComputedStyle(s).overflowX,car:(()=>{const c=document.querySelector('.agc201s');return !!c&&c.scrollWidth>c.clientWidth+2})()}}""")

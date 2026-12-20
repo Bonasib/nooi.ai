@@ -32,7 +32,7 @@ try:
                 samples.append(json.loads(route.request.post_data or "{}")); return route.fulfill(status=200, content_type="application/json", body=json.dumps({"url": "/media/hi.mp3", "cost": 0}))
             pg.route("**/v1/voice/sample", vs)
             pg.goto(B + "/"); pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=30000)
-            pg.evaluate("l=>{S.langAsked=true;setUILang(l);S.user={name:'T',method:'google'};AU.showAuth=false;document.getElementById('modalRoot').innerHTML='';Object.assign(S.hf,{tab:'video',vModel:'kling30',bots:false,dur:5,aspect:'16:9',sound:true});persist();go('home')}", lang); pg.wait_for_timeout(1800)
+            pg.evaluate("l=>{QK361.pin=true;S.langAsked=true;setUILang(l);S.user={name:'T',method:'google'};AU.showAuth=false;document.getElementById('modalRoot').innerHTML='';Object.assign(S.hf,{tab:'video',vModel:'kling30',bots:false,dur:5,aspect:'16:9',sound:true});persist();go('home')}", lang); pg.wait_for_timeout(1800)
             pre = f"{w}/{lang}: "
             # ---- the box
             r = pg.evaluate("""()=>{const box=document.querySelector('.hfbox.hf345'),w=box&&box.querySelector('.hf345w'),go=w&&w.querySelector(':scope>.hf187go'),t=box&&box.querySelector('.hf345t'),row=box&&box.querySelector('.hf187row');

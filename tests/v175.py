@@ -108,7 +108,7 @@ async def run(p, phone, lang, lo, lk, lf):
     br = await p.chromium.launch(); c = await br.new_context(viewport={"width": 390, "height": 844} if phone else {"width": 1280, "height": 900}, has_touch=phone, is_mobile=phone)
     pg = await c.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append((str(e)[:200] + " @ " + (getattr(e, "stack", "") or "")[:600]) if os.environ.get("V175_DEBUG") else str(e)[:300])); E = pg.evaluate; R = {}
     await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=20000)
-    await E("(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;go('home');renderAll()}", lang)
+    await E("(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;go('home');renderAll()}", lang)
     await pg.wait_for_timeout(500)
     # the page's own record of the two jobs: the agents planned NVIDIA Cosmos for one, Kling 3.0 for the other
     await E("""([a,b,f])=>{const mk=(r,m,t,x)=>Object.assign({id:'p'+r,remote:r,kind:'video',model:m,status:'complete',prompt:t,title:t,dur:5,aspect:'16:9',cost:20,created:Date.now(),url:'/vid.webm',seed:7,pal:PALS[0]},x||{});

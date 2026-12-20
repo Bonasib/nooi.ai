@@ -20,7 +20,7 @@ async def run(b, W, H, lang, tag):
     ctx = await b.new_context(viewport={"width": W, "height": H}, is_mobile=W < 600, has_touch=W < 600); pg = await ctx.new_page(); E = pg.evaluate; errs = []; reqs = []
     pg.on("pageerror", lambda e: errs.append(str(e)[:200])); pg.on("request", lambda r: reqs.append(r.url.split(f":{PORT}")[-1]) if "/v1/jobs" in r.url else None)
     await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_timeout(1200)
-    await E("(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';renderAll()}", lang)
+    await E("(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';renderAll()}", lang)
     out[tag] = {}
     # the server's message in the reader's language (the page opened in English first)
     m = await E("(e)=>({txt:errText81({error:e}),rate:ERR_MSG.rate})", RATE); out[tag]["msg"] = m

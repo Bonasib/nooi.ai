@@ -140,7 +140,7 @@ async def main():
         ctx = await b.new_context(viewport={"width": 1280, "height": 860}); pg = await ctx.new_page(); errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)[:200])); E = pg.evaluate
         await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_timeout(1500)
-        await E("()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;Object.assign(S.draft,{model:'kling30',dur:5,variations:1,prompt:'',refs130:[]});S.draft.startJob=null;delete M.vStart;delete M.vEnd;go('video')}")
+        await E("()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;Object.assign(S.draft,{model:'kling30',dur:5,variations:1,prompt:'',refs130:[]});S.draft.startJob=null;delete M.vStart;delete M.vEnd;go('video')}")
         await pg.wait_for_timeout(700)
         await pg.click("#main .cz98 .add98"); await pg.wait_for_timeout(200)
         m = await E("()=>{const a=document.getElementById('am130'),r=a&&a.getBoundingClientRect();return{shown:!!a&&!a.hidden,items:a?[...a.querySelectorAll('.am130i b')].map(x=>x.textContent):[],inputs:a?[...a.querySelectorAll('input')].map(i=>i.dataset.kf||(i.hasAttribute('data-ref130')?'ref':'')+(i.multiple?'*':'')):[],top:r&&r.top,exp:document.querySelector('#main .cz98 .add98').getAttribute('aria-expanded')}}")
@@ -235,7 +235,7 @@ async def main():
         ctx = await b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True); pg = await ctx.new_page(); errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)[:200])); E = pg.evaluate
         await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_timeout(1500)
-        await E("()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='ar';S.user={name:'T',method:'google'};AU.showAuth=false;Object.assign(S.draft,{model:'auto',dur:5,variations:1,prompt:'',refs130:[]});S.draft.startJob=null;delete M.vStart;delete M.vEnd;REF130.forEach(s=>delete M[s]);go('video');renderAll()}")
+        await E("()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='ar';S.user={name:'T',method:'google'};AU.showAuth=false;Object.assign(S.draft,{model:'auto',dur:5,variations:1,prompt:'',refs130:[]});S.draft.startJob=null;delete M.vStart;delete M.vEnd;REF130.forEach(s=>delete M[s]);go('video');renderAll()}")
         await pg.wait_for_timeout(700)
         await pg.tap("#main .cz98 .add98"); await pg.wait_for_timeout(200)
         mm = await E("()=>{const a=document.getElementById('am130').getBoundingClientRect();return{l:a.left,r:a.right,t:a.top,w:innerWidth}}")

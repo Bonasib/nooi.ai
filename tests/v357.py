@@ -15,7 +15,7 @@ def ok(c, m):
     if not c: fails.append(m)
 env = dict(os.environ, PORT=str(PORT), SECRET_KEY="v" * 40, FIREBASE_PROJECT_ID="", AGENTS_AUTO_LEARN="false", MIRROR_MEDIA="false", NV_AUTOCHECK="false")
 srv = subprocess.Popen(["node", ROOT + "/server.js"], cwd=D, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-OPEN = "l=>{S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';document.getElementById('langsug')?.remove();S.jobs=[];S.draft.cine93={};S.studio93={open:''};go('video')}"
+OPEN = "l=>{QK361.pin=true;S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';document.getElementById('langsug')?.remove();S.jobs=[];S.draft.cine93={};S.studio93={open:''};go('video')}"
 # every field with pictures, the box option (chip) and tab that shows it
 WHERE = [("genre", "setup337", 0), ("atmo", "setup337", 0), ("pace", "setup337", 2), ("era", "setup337", 1), ("cam", "rig341", 1), ("lens", "rig341", 1), ("ap", "rig341", 1),
          ("focus", "rig341", 1), ("type", "type", -1), ("dstyle", "look", -1), ("shot", "dir254", -1), ("angle", "dir254", -1), ("comp", "dir254", -1), ("music354", "sound", -1)]

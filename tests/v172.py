@@ -31,7 +31,7 @@ async def run(p, phone, lang):
     br = await p.chromium.launch(); c = await br.new_context(viewport={"width": 390, "height": 844} if phone else {"width": 1280, "height": 900}, has_touch=phone, is_mobile=phone)
     pg = await c.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:300])); E = pg.evaluate
     await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=20000)
-    await E("(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;S.hf.vModel='auto';S.hf.iModel='auto';S.hf.bots=false;go('home');renderAll()}", lang)
+    await E("(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;S.hf.vModel='auto';S.hf.iModel='auto';S.hf.bots=false;go('home');renderAll()}", lang)
     await pg.wait_for_timeout(500); R = {}
     v = await E(LINE, "video"); R["video_line"] = v
     ok(v and v["t"] == "video" and v["vis"] and v["after"] and v["w"] and ("9 وكلاء" in v["txt"] if ar else (("9 AI agents" in v["txt"] or "9 agents" in v["txt"]) and v["txt"].startswith("nooi Auto:"))), f"{tag}: nooi Auto chosen — a line under the chips says what it does {v}")

@@ -26,7 +26,7 @@ srv = subprocess.Popen(["node", ROOT + "/server.js"], cwd=D, env=dict(env, PORT=
 fails = []
 def chk(name, ok, info=None):
     if not ok: fails.append(name + ("" if info is None else " · " + json.dumps(info, ensure_ascii=False, default=str)[:900]))
-SIGN = "()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;renderAll()}"
+SIGN = "()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;renderAll()}"
 def api(body):
     r = urllib.request.Request(B + "/v1/jobs", data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "X-Dev-User": "someone"}, method="POST")
     try: return json.loads(urllib.request.urlopen(r, timeout=30).read())

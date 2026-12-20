@@ -28,7 +28,7 @@ async def main():
             views=await pg.evaluate("Object.keys(VIEWS)");tabs=await pg.evaluate("ATABS.map(t=>t[0])")
             pages=[(v,None) for v in views]+[("admin",t) for t in tabs]
             for v,t in pages:
-                r=await pg.evaluate("([v,t])=>{S.user={name:'G',method:'google'};S.lang='en';S.myPlan='studio';S.view=v;if(t)S.admTab=t;renderAll();return 1}",[v,t])
+                r=await pg.evaluate("([v,t])=>{QK361.pin=true;S.user={name:'G',method:'google'};S.lang='en';S.myPlan='studio';S.view=v;if(t)S.admTab=t;renderAll();return 1}",[v,t])
                 await pg.wait_for_timeout(30)
                 a=await pg.evaluate(AUDIT)
                 key=f"{dev}:{v}{'/'+t if t else ''}"

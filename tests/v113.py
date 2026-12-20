@@ -101,7 +101,7 @@ async def page_checks():
         b = await p.chromium.launch(); pg = await (await b.new_context(viewport={"width": 390, "height": 844})).new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:300])); E = pg.evaluate
         posts = []; pg.on("request", lambda r: posts.append(r.post_data) if r.method == "POST" and r.url.endswith("/v1/jobs") else None)
         await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_timeout(1500)
-        await E("()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;go('video');renderAll()}"); await pg.wait_for_timeout(600)
+        await E("()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;go('video');renderAll()}"); await pg.wait_for_timeout(600)
         png = base64.b64encode(open(D + "/media/house.png", "rb").read()).decode()
         await E("async b=>{const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);loadSlot('vStart',new File([a],'house.png',{type:'image/png'}));S.draft.startJob=null;renderAll()}", png)
         await pg.wait_for_timeout(500); await pg.click("[data-o93=length]"); await pg.wait_for_timeout(500)

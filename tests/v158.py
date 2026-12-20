@@ -36,7 +36,7 @@ async def run_lang(b, lang):
     errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     async def E(js, arg=None): return await asyncio.wait_for(pg.evaluate(js, arg), 60)
     await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=15000)
-    await E("""([l,names])=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;
+    await E("""([l,names])=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;
       S.chars=names.map((n,i)=>({id:'c'+i,name:n,photo:'/media/f'+(i%3)+'.png'}));S.hf.tab='video';go('home');renderAll()}""", [lang, NAMES]); await pg.wait_for_timeout(500)
     tag = "en" if lang == "en" else "ar"
     await E("()=>{const q=$('#hfq');q.focus();q.value='@';q.setSelectionRange(1,1);q.dispatchEvent(new Event('input',{bubbles:true}))}"); await pg.wait_for_timeout(250)

@@ -14,7 +14,7 @@ fails = []
 def chk(name, ok, info=None):
     print(("✓ " if ok else "✗ ") + name + ("" if ok or info is None else " · " + json.dumps(info, ensure_ascii=False, default=str)[:500]))
     if not ok: fails.append(name)
-SETUP = "(a)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(a[0]);document.getElementById('modalRoot').innerHTML='';go(a[1])}"
+SETUP = "(a)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(a[0]);document.getElementById('modalRoot').innerHTML='';go(a[1])}"
 RATIO = """(sel)=>{const e=document.querySelector(sel);if(!e)return null;const p=c=>{const m=c.match(/rgba?\\(([^)]+)\\)/);if(!m)return null;const v=m[1].split(',').map(Number);return v.length>3&&v[3]<0.9?null:v};
   const L=v=>{const f=x=>{x/=255;return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4)};return 0.2126*f(v[0])+0.7152*f(v[1])+0.0722*f(v[2])};
   const cs=getComputedStyle(e);let fg=p(cs.color);const op=+cs.opacity;let x=e,bg=null;while(x){bg=p(getComputedStyle(x).backgroundColor);if(bg)break;x=x.parentElement}bg=bg||[0,0,0];
@@ -36,7 +36,7 @@ async def main():
             await pg.go_back(); await pg.wait_for_timeout(700)
             bk = await E("()=>[S.view,location.search]"); chk(f"{lang}: Back opens the page before (video) and its address", bk == ["video", "?view=video"], bk)
             await pg.go_forward(); await pg.wait_for_timeout(700); chk(f"{lang}: Forward goes to the image page again", await E("()=>S.view") == "image")
-            await pg.reload(); await pg.wait_for_function("typeof S!=='undefined'&&typeof go==='function'", timeout=20000); await E("()=>{S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;document.getElementById('modalRoot').innerHTML=''}"); await pg.wait_for_timeout(1800)
+            await pg.reload(); await pg.wait_for_function("typeof S!=='undefined'&&typeof go==='function'", timeout=20000); await E("()=>{QK361.pin=true;S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;document.getElementById('modalRoot').innerHTML=''}"); await pg.wait_for_timeout(1800)
             chk(f"{lang}: a refresh opens the same page", await E("()=>[S.view,location.search]") == ["image", "?view=image"], await E("()=>[S.view,location.search]"))
             await E(SETUP, [lang, "image"]); await pg.wait_for_timeout(900)
             ch = await E("""()=>{const box=document.querySelector('.dock98 .opt93');if(!box)return null;const gb=[...document.querySelectorAll('.dock98 button')].find(x=>/Generate|إنشاء/.test(x.textContent));const g=gb&&gb.getBoundingClientRect();const br=box.getBoundingClientRect();

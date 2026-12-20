@@ -64,7 +64,7 @@ async def page_check():
     async with async_playwright() as p:
         b = await p.chromium.launch(); pg = await (await b.new_context(viewport={"width": 1440, "height": 900}, extra_http_headers={"X-Dev-User": "someone"})).new_page(); errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)[:200])); await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'&&API.cfg&&API.cfg.auto272", timeout=20000)
-        await pg.evaluate("()=>{S.langAsked=true;S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.hf.vModel='auto';S.hf.dur=15;persist();go('video');renderAll()}"); await pg.wait_for_timeout(900)
+        await pg.evaluate("()=>{QK361.pin=true;S.langAsked=true;S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.hf.vModel='auto';S.hf.dur=15;persist();go('video');renderAll()}"); await pg.wait_for_timeout(900)
         await pg.fill('#dprompt', "A woman reads a letter, then a dragon breaks in"); await pg.wait_for_timeout(500)
         info = await pg.evaluate("()=>({plan:hfStudioPlanHTML().replace(/<[^>]+>/g,' ').replace(/\\s+/g,' '),cost:hfCost(),T:API.cfg.auto272})")
         posts = []; pg.on("request", lambda rq: rq.method == "POST" and rq.url.endswith("/v1/jobs") and posts.append(rq.post_data))
@@ -77,7 +77,7 @@ async def page_check():
             b0 = json.loads(posts[0]); sent = {"model": b0.get("model"), "dur": b0.get("dur"), "pm": (b0.get("meta") or {}).get("partModels")}
         pg2 = await (await b.new_context(viewport={"width": 1440, "height": 900}, extra_http_headers={"X-Dev-User": "boss"})).new_page(); pg2.on("pageerror", lambda e: errs.append(str(e)[:200]))
         await pg2.goto(B + "/"); await pg2.wait_for_function("typeof API!=='undefined'&&API.mode==='server'&&API.cfg", timeout=20000)
-        await pg2.evaluate("()=>{S.langAsked=true;S.lang='en';S.user={name:'B',method:'google'};AU.showAuth=false;S.admTab='models';go('admin');renderAll()}")
+        await pg2.evaluate("()=>{QK361.pin=true;S.langAsked=true;S.lang='en';S.user={name:'B',method:'google'};AU.showAuth=false;S.admTab='models';go('admin');renderAll()}")
         try: await pg2.wait_for_function("document.querySelectorAll('#main .auto272adm select').length===2", timeout=15000); adm = await pg2.evaluate("()=>({sel:[...document.querySelectorAll('#main .auto272adm select')].map(s=>s.value),txt:document.querySelector('#main .auto272adm').innerText.slice(0,300)})")
         except Exception as e: adm = {"err": str(e)[:200]}
         await b.close(); return info, sent, errs, adm

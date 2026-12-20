@@ -136,7 +136,7 @@ async def run(p, phone, lang):
     br = await p.chromium.launch(); c = await br.new_context(viewport={"width": 390, "height": 844} if phone else {"width": 1280, "height": 900}, has_touch=phone, is_mobile=phone)
     pg = await c.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:300])); E = pg.evaluate; R = {}
     await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'&&API.cfg", timeout=20000)
-    await E("(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;renderAll()}", lang)
+    await E("(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;renderAll()}", lang)
     # the picture engine list: only the NVIDIA engines that passed the check
     await E("()=>{S.hf.tab='image';go('home');renderAll()}"); await pg.wait_for_timeout(500)
     sh = await E("""async()=>{const b=document.querySelector('.hfmi.eng171');if(!b)return'no chip';b.click();await new Promise(r=>setTimeout(r,400));const f=document.querySelector('#modalRoot .hfmodel[data-v="nvflux"]'),s=document.querySelector('#modalRoot .hfmodel[data-v="nvsd35"]');

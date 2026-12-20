@@ -23,7 +23,7 @@ try:
             pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
             pg.goto(B + "/"); pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=30000)
             # an old session: a whip pan picked with the old Camera move chip
-            pg.evaluate("l=>{S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';document.getElementById('langsug')?.remove();S.draft.cine93={};S.studio93={open:''};S.draft.camera='whip';S.draft.chosen155={camera:true};delete S.draft.music354;S.draft.audio=false;go('video')}", lang); pg.wait_for_timeout(1300)
+            pg.evaluate("l=>{QK361.pin=true;S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';document.getElementById('langsug')?.remove();S.draft.cine93={};S.studio93={open:''};S.draft.camera='whip';S.draft.chosen155={camera:true};delete S.draft.music354;S.draft.audio=false;go('video')}", lang); pg.wait_for_timeout(1300)
             pre = f"{w}/{lang}: "
             r = pg.evaluate("()=>({mv:cine93().moves,ch:!!(S.draft.chosen155||{}).camera,chip:[...document.querySelectorAll('.box93 .pk84c')].filter(c=>c.offsetWidth&&c.dataset.key.startsWith('move|draft.camera')).length})")
             ok(r["mv"] == ["whip"] and not r["ch"] and r["chip"] == 0, pre + f"the old Camera move chip is gone; the move picked with it is now the first move {r}")

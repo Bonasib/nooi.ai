@@ -16,7 +16,7 @@ srv = subprocess.Popen(["node", ROOT + "/server.js"], cwd=D, env=dict(env, PORT=
 fails, out = [], {}
 def chk(name, ok, info=None):
     if not ok: fails.append(name + ("" if info is None else " · " + json.dumps(info, ensure_ascii=False, default=str)[:500]))
-SETUP = """(a)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(a[0]);S.theme=a[1];applyTheme();
+SETUP = """(a)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(a[0]);S.theme=a[1];applyTheme();
   S.jobs=S.jobs.filter(j=>!/^v203/.test(j.id));const now=Date.now();
   for(let i=0;i<4;i++)S.jobs.push({id:'v203_'+i,kind:'video',status:'complete',prompt:'A walk through the field '+i,title:'Clip '+i,created:now-i,progress:1,pal:PALS[0],seed:7,dur:6,aspect:'16:9',resultUrl:'/media/w.webm',model:i==3?'kling30':'hailuo',meta:i==2?{partModels:['hailuo','kling30']}:{}});
   S.hf.out=S.jobs.filter(j=>/^v203/.test(j.id)).map(j=>j.id);S.hf.selMode=false;go('home');renderAll();document.getElementById('modalRoot').innerHTML=''}"""

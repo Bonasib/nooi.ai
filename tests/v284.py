@@ -31,7 +31,7 @@ try:
             pg = b.new_page(viewport={"width": w, "height": 900 if w > 800 else 844}); errs = []
             pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
             pg.goto(B + "/"); pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=30000)
-            pg.evaluate("l=>{S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';S.draft.cine93={};go('video')}", lang); pg.wait_for_timeout(1200)
+            pg.evaluate("l=>{QK361.pin=true;S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';S.draft.cine93={};go('video')}", lang); pg.wait_for_timeout(1200)
             pre = f"{w}/{lang}: "
             pg.evaluate("()=>open353('c_focal')"); pg.wait_for_timeout(600)
             r = pg.evaluate("()=>{const s=document.getElementById('sec93-c_focal');const c=s.querySelector('.ph284[data-val=\"85\"]');return{n:s.querySelectorAll('.ph284').length,ln:c&&c.querySelector('.ln284').getAttribute('src'),nick:c&&c.querySelector('.nk284').textContent,pill:c&&c.querySelector('.mm284').textContent}}")

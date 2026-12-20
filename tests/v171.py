@@ -27,7 +27,7 @@ fails, out = [], {}
 def ok(c, m):
     if not c: fails.append(m)
 
-SETUP = """async(lang)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=lang;S.user={name:'T',method:'google'};AU.showAuth=false;
+SETUP = """async(lang)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=lang;S.user={name:'T',method:'google'};AU.showAuth=false;
   S.jobs.push({id:'lj1',kind:'video',status:'complete',progress:1,resultUrl:'/media/clip.webm',title:'Clip',prompt:'x',created:Date.now(),dur:3,aspect:'16:9',art:'scene',seed:1,pal:PALS[0]});
   S.ed.clips=['c1','c2','c3'].map(id=>({id,src:{k:'job',job:'lj1'},in:0,out:3,speed:1}));S.ed.texts=[{id:'t1',text:'Why choose us',start:3.5,end:6,pos:'bottom',style:'caption',size:7}];
   S.ed.sel=null;ED.t=8;S.view='edit';renderView();await new Promise(r=>setTimeout(r,1500))}"""
@@ -122,7 +122,7 @@ async def timeline_mouse(p):
 
 async def home(p, lang):
     br, c, pg, errs = await launch(p, True); E = pg.evaluate; ar = lang == "ar"; R = {}
-    await E("(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;S.hf.tab='video';S.hf.vModel='auto';S.hf.bots=true;go('home');renderAll()}", lang)
+    await E("(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;S.hf.tab='video';S.hf.vModel='auto';S.hf.bots=true;go('home');renderAll()}", lang)
     await pg.wait_for_timeout(700)
     ch = await E("""()=>{const r=document.querySelector('.hfmrow');return {acts:[...r.querySelectorAll('button')].map(b=>b.dataset.act),eng:(()=>{const b=r.querySelector('.eng171');return b&&{act:b.dataset.act,txt:b.textContent.trim(),chev:b.lastElementChild&&b.lastElementChild.tagName.toLowerCase(),img:(b.querySelector('img')||{}).src||''}})(),
       rows:document.querySelectorAll('.ms163').length,pick:!!r.querySelector('.hfmi.pick'),auto:logoFor('auto')}}""")

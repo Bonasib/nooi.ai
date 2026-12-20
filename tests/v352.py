@@ -37,7 +37,7 @@ try:
     time.sleep(.5); ok(len(os.listdir(D + "/data/pcache")) >= len(srcs), "the parts are also kept on disk (a page opened before a restart still finds them)")
     with sync_playwright() as p:
         b = p.chromium.launch()
-        SET = "l=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';go('home');renderAll();setTimeout(()=>{document.getElementById('modalRoot').innerHTML=''},50)}"
+        SET = "l=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';go('home');renderAll();setTimeout(()=>{document.getElementById('modalRoot').innerHTML=''},50)}"
         ctx = b.new_context(viewport={"width": 1440, "height": 900}); pg = ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
         pg.goto(B + "/"); pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=30000); pg.wait_for_timeout(800)
         ok(pg.evaluate("()=>typeof scene352==='function'&&typeof renderView==='function'&&BOTS.length===9&&document.querySelectorAll('script[src^=\"/p/\"]').length>=10"), "the page runs from its parts")

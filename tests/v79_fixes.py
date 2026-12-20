@@ -114,7 +114,7 @@ def api_checks():
     api("/v1/admin/settings", {"features": {"freePeriod": True}}, "PUT")
     out["api"] = {"world": len(w), "see": len(st)}
 
-SETUP = "()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='%s';S.user={name:'T',method:'google'};AU.showAuth=false;renderAll()}"
+SETUP = "()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='%s';S.user={name:'T',method:'google'};AU.showAuth=false;renderAll()}"
 WORDS = r"""(sel)=>{const bad=[];document.querySelectorAll(sel).forEach(el=>{if(!el.offsetParent)return;const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const re=/\S+/g;let m;while((m=re.exec(n.data))){const r=document.createRange();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);
   const rs=[...r.getClientRects()].filter(x=>x.width>0);const tops=new Set(rs.map(x=>Math.round(x.top)));if(tops.size>1)bad.push(m[0])}}if(el.scrollWidth>el.clientWidth+1)bad.push("overflow:"+el.textContent)});return bad}"""
 async def wait_for(E, js, sec=20):

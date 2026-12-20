@@ -49,7 +49,7 @@ c, r = req("/v1/explore/creators"); chk("creators list: everyone who shared (v20
 c, r = req("/v1/explore/nope/comments"); chk("unknown post → 404", c == 404, c)
 COUNT0 = len(n0)
 
-SETUP = "(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';S.xpType='all';S.xpCat='all';renderAll()}"
+SETUP = "(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';S.xpType='all';S.xpCat='all';renderAll()}"
 async def page_checks(pg, tag, lang, phone):
     global COUNT0
     await pg.evaluate(SETUP, lang); await pg.evaluate("()=>{go('discover');renderAll()}")

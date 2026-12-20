@@ -247,7 +247,7 @@ async def page(b):
     ctx = await b.new_context(viewport={"width": 1366, "height": 900}); pg = await ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)[:300])); E = pg.evaluate
     await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'&&API.cfg&&API.cfg.shots133", timeout=15000)
-    await E("()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.myPlan='studio';Object.assign(S.draft,{model:'veo31',dur:60,prompt:''});go('video');renderAll()}"); await pg.wait_for_timeout(700)
+    await E("()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.myPlan='studio';Object.assign(S.draft,{model:'veo31',dur:60,prompt:''});go('video');renderAll()}"); await pg.wait_for_timeout(700)
     notes = await E("""()=>{const r={};for(const [m,d] of [['veo31',60],['hailuo',45],['kling26',120],['wan30',120],['gemomni',30]]){S.draft.model=m;S.draft.dur=d;renderView();const c=document.querySelector('#main .o93[data-o93="length"]');
       if(c&&c.getAttribute('aria-expanded')!=='true')c.click();const n=document.querySelector('#main .ln132');r[m+d]=n&&!n.hidden?n.textContent:''}return r}""")
     out["notes"] = notes

@@ -153,7 +153,7 @@ async def run(p, phone, lang, first, cust_code):
     pg = await c.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:300])); E = pg.evaluate; R = {}
     await pg.goto(B + ("/?ref=" + cust_code if first else "/")); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=20000)
     if first: R["ref_kept"] = await E("()=>localStorage.getItem('nooi.ref173')"); ok(R["ref_kept"] == cust_code, f"{tag}: the invite link is kept until sign-in {R['ref_kept']}")
-    await E("(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;S.hf.tab='video';S.hf.vModel='auto';S.hf.bots=true;go('home');renderAll()}", lang)
+    await E("(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;S.hf.tab='video';S.hf.vModel='auto';S.hf.bots=true;go('home');renderAll()}", lang)
     await pg.wait_for_timeout(600)
     if first:
         await pg.wait_for_function("!localStorage.getItem('nooi.ref173')", timeout=9000)

@@ -97,7 +97,7 @@ async def page_part(p, phone, lang):
     pg = await c.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e))); E = pg.evaluate
     try:
         await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'&&API.cfg", timeout=20000)
-        await E(f"()=>{{S.lang='{lang}';document.documentElement.dir='{'rtl' if ar else 'ltr'}';S.user=S.user||{{name:'Owner',method:'email',contact:'owner@nooi.ai'}};S.admTab='overview';persist();go('admin')}}")
+        await E(f"()=>{{S.lang='{lang}';document.documentElement.dir='{'rtl' if ar else 'ltr'}';QK361.pin=true;S.user=S.user||{{name:'Owner',method:'email',contact:'owner@nooi.ai'}};S.admTab='overview';persist();go('admin')}}")
         await pg.wait_for_function("!!document.querySelector('.dsk188 [data-act=\"sp188\"]')", timeout=20000)
         await pg.wait_for_function("!!document.querySelector('.dk186 [data-act=\"sp188\"]')", timeout=20000)   # (the red line: DISK_WARN_PCT=1 here)
         await pg.click('.dsk188 [data-act="sp188"]'); await pg.wait_for_function("!!document.querySelector('#modalRoot .sh188 .sp188l')", timeout=15000)

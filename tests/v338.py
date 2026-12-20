@@ -21,7 +21,7 @@ try:
             pg = b.new_page(viewport={"width": w, "height": 900 if w > 800 else 844}); errs = []
             pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
             pg.goto(B + "/"); pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=30000)
-            pg.evaluate("l=>{S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';S.draft.cine93={};S.looks338=[];go('video')}", lang); pg.wait_for_timeout(1200)
+            pg.evaluate("l=>{QK361.pin=true;S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';S.draft.cine93={};S.looks338=[];go('video')}", lang); pg.wait_for_timeout(1200)
             pre = f"{w}/{lang}: "
             pg.evaluate("()=>{ST93().open='look';renderView()}"); pg.wait_for_timeout(500)
             r = pg.evaluate("()=>({ml:!!document.querySelector('#sec93-look .ml338'),dis:document.querySelector('[data-act=\"look338-save\"]').disabled})")

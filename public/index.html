@@ -29751,7 +29751,7 @@ function home360(){if(S.view!=="home"||!S.user)return;const v=document.querySele
   const short=innerWidth>=768&&innerHeight<880;pb.classList.toggle("short360",short);
   // the crew's set moves under the box (it stays on the page, just not before the first thing to do)
   let set=hero.querySelector(":scope>.set360");if(!set){set=document.createElement("div");set.className="set360"}
-  const parts=[...pb.querySelectorAll(":scope .stk352,:scope .sc352,:scope .row285")].filter(e=>e.parentElement!==set);
+  const parts=[...pb.querySelectorAll(":scope .stk352,:scope .sc352,:scope .row285")].filter((e,i,A)=>e.parentElement!==set&&!A.some(x=>x!==e&&x.contains(e)));   // (v361: the set moves whole — its cast and its stickers were taken out of it and stood over the title)
   if(short){if(pb.nextElementSibling!==box)pb.after(box);for(const e of parts)set.appendChild(e);if(set.childNodes.length&&box.nextElementSibling!==set)box.after(set)}
   else{const fc=hero.querySelector(".fc357");if(fc&&box.previousElementSibling!==fc&&fc.parentElement===hero)fc.after(box);if(set.parentElement){while(set.firstChild)pb.appendChild(set.firstChild);set.remove()}}
   const cta=pb.querySelector(".cta357");if(cta&&!cta.querySelector(".r360")){let last="";try{last=localStorage.getItem("nooi-studio-last")||""}catch(e){}
@@ -29760,7 +29760,7 @@ function home360(){if(S.view!=="home"||!S.user)return;const v=document.querySele
       :'<a class="btn ghost r360" href="/studio/" data-testid="import360">'+ic("upload")+esc(L("Bring your media","أحضر ملفاتك"))+'</a><button type="button" class="btn ghost r360" data-go="explore" data-testid="tpl360">'+esc(L("Templates","القوالب"))+"</button>")}}
 renderView=(o=>function(){const r=o.apply(this,arguments);try{home360()}catch(e){console.warn("v360 home",e)}return r})(renderView);
 addEventListener("resize",()=>{try{home360()}catch(e){}});
-(()=>{const st=document.createElement("style");st.textContent=`.set360{display:grid;gap:10px;margin:14px 0}
+(()=>{const st=document.createElement("style");st.textContent=`.set360{display:grid;gap:10px;margin:14px 0;width:100%}
 .pb357.short360{padding-bottom:18px}
 .cta357 a.r360{color:inherit;text-decoration:none}
 /* (v360, QA N14) the composer's settings never hide past the Generate button on a computer: the chips wrap onto a second line */
@@ -29768,6 +29768,123 @@ addEventListener("resize",()=>{try{home360()}catch(e){}});
 /* (v360, QA N18) text reaches 4.5:1 on its background: the footer's small print and the HOT sticker (measured; the rest of the main pages already pass) */
 .f120bot span,.appfoot>span{color:var(--text);opacity:.82}
 .stk345.k-hot{color:#1a0610}`;document.head.appendChild(st)})();
+/* ================= v361: HOME WITH ONE LINE TO WRITE · THE FULL BOXES LIVE ON THEIR PAGES =================
+   Home had the whole prompt box (engine, length, quality, agents, results) that nooi Studio and Create image already have. It now has
+   one line: write the idea, choose Video / Image / Character, and the words go to that page's own box. The sections are each shown once:
+   the line → four tools → templates → the community → the free editor (the owner: no agents' figures on Home; they are on their own page). Results are in My library and on the tool's page.
+   The full box stays for the few flows that need it on Home (an avatar's words asked again, a shared voice or song made again): they set
+   QK361.full, and leaving Home clears it. QK361.pin keeps the full box and every option open — the tests of the box itself use it. */
+const QK361={full:false,pin:false};
+const KIND361=()=>{const t=S.hf&&S.hf.tab;return S.kind361||(t==="image"?"image":"video")};
+const PH361={video:["A falcon takes off over the desert at sunrise, slow motion","صقر ينطلق فوق الصحراء عند الشروق، حركة بطيئة"],image:["A perfume bottle on wet black glass, gold light","زجاجة عطر على زجاج أسود مبلل بإضاءة ذهبية"],
+  char:["A woman in her thirties, short black hair, green eyes, linen jacket","امرأة في الثلاثينات، شعر أسود قصير، عينان خضراوان، سترة كتان"]};
+const KINDS361=()=>[["video","video",L("Video","فيديو")],["image","image",L("Image","صورة")],["char","char",L("Character","شخصية")]].filter(k=>view361(k[0]==="char"?"chars":k[0]));
+function view361(v){const f=typeof FEATURE_OF_VIEW!=="undefined"&&FEATURE_OF_VIEW[v];return!(f&&typeof featureOn==="function"&&!featureOn(f))}
+// the words' own age and gender, when they say them (a new character starts as a 28-year-old woman, which could contradict them)
+function traits361(w){const t=" "+String(w).toLowerCase().replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[.,،;:!?؟]/g," ")+" ",o={},has=l=>l.split(" ").some(x=>t.includes(" "+x+" ")||t.includes(" ال"+x+" "));
+  const f=has("woman girl lady female she her mother grandmother queen امرأة امراة فتاة بنت سيدة أنثى جدة ملكة عجوزة"),m=has("man boy male he his father grandfather king guy رجل شاب ولد ذكر جد ملك شيخ");if(f!==m)o.gender=f?"female":"male";
+  const a=t.match(/\b(\d{1,2})\s*(?:-?\s*years?|yo\b|y\/o|سنة|عام|سنوات)/)||t.match(/(?:aged?|عمره|عمرها)\s+(\d{1,2})\b/);if(a&&+a[1]>0)o.age=+a[1];else if(has("elderly old عجوز مسن مسنة"))o.age=70;return o}
+// a new character from words, through the page's own button (so the plan's limit holds)
+function char361(words){if(S.view!=="chars")go("chars");const n=S.chars.length,b=document.querySelector('#main [data-act="new-char"]');if(!b)return false;b.click();if(S.chars.length<=n)return false;
+  const c=S.chars[S.charSel];c.look=words;Object.assign(c,traits361(words));if(c.voice)c.voice.gender=c.gender;persist();renderView();
+  requestAnimationFrame(()=>{const g=document.querySelector('#main [data-act="gen-looks"]');if(g)g.scrollIntoView({block:"center"})});
+  toast(L("Character added with your words. Check the details, then make its pictures.","أُضيفت الشخصية بوصفك. راجع التفاصيل ثم اصنع صورها."),{type:"ok"});return true}
+function send361(){const q=document.getElementById("qk361"),t=((q&&q.value)||"").trim(),k=KIND361();let done=true;
+  if(k==="char"){if(t)done=char361(t);else go("chars")}
+  else if(k==="image"){if(t)S.img.prompt=t;persist();go("image")}
+  else{if(t)S.draft.prompt=t;persist();go("video")}
+  if(done){S.hf.prompt="";persist()}
+  if(k!=="char")setTimeout(()=>{const e=document.getElementById(k==="image"?"iprompt":"dprompt");if(e){e.focus({preventScroll:true});e.setSelectionRange(e.value.length,e.value.length)}},120)}
+function head361(t){const w=String(t).match(/^([\s\S]*\s)(\S+?)([?؟!]*)$/);return w?esc(w[1])+"<mark>"+esc(w[2])+"</mark>"+esc(w[3]):esc(t)}
+function line361(){const k=KIND361(),p=PH361[k];return'<form class="qk361" id="qkf361"><div class="qks361" role="group" aria-label="'+esc(L("What to create","ماذا تصنع"))+'">'+
+    KINDS361().map(x=>'<button type="button" data-act="qk361-k" data-v="'+x[0]+'" aria-pressed="'+(x[0]===k)+'">'+ic(x[1])+"<span>"+esc(x[2])+"</span></button>").join("")+
+    '</div><div class="qkr361"><textarea id="qk361" rows="1" dir="auto" maxlength="2000" aria-label="'+esc(L("Describe what to create","صف ما تريد إنشاءه"))+'" placeholder="'+esc(L(p[0],p[1]))+'">'+esc((S.hf&&S.hf.prompt)||"")+
+    '</textarea><button type="submit" class="btn primary">'+esc(L("Continue","متابعة"))+svg('<path d="M5 12h14M13 6l6 6-6 6"/>')+"</button></div></form>"}
+const TOOLS361=[["video","video","ex357/g_action.webp",["Video","فيديو"],["From words or a picture, with camera and light","من الكلام أو من صورة، مع الكاميرا والإضاءة"]],
+  ["image","image","style353/anime.webp",["Image","صورة"],["Several pictures per prompt, pick the best","عدة صور لكل وصف، واختر الأفضل"]],
+  ["chars","char","CAST",["Characters","الشخصيات"],["One face and voice in every shot","وجه وصوت ثابتان في كل لقطة"]],
+  ["voice","voice","ex357/t_music.webp",["Voice & audio","الصوت والموسيقى"],["Voices by dialect, music and sound effects","أصوات باللهجات وموسيقى ومؤثرات"]]];
+function home361(){const more=(v,t)=>'<button type="button" class="btn ghost sm" data-go="'+v+'">'+esc(t)+svg('<path d="M9 6l6 6-6 6"/>')+"</button>",hd=(t,b)=>'<div class="hd361"><h2>'+esc(t)+"</h2>"+b+"</div>";
+  let last="";try{last=localStorage.getItem("nooi-studio-last")||""}catch(e){}
+  const made=last||(S.jobs||[]).some(j=>j.status==="complete"),busy=(S.jobs||[]).filter(j=>!["complete","failed"].includes(j.status)).length;
+  let com=[];try{com=xpList().filter(x=>x.kind!=="audio").slice(0,8)}catch(e){}
+  const tpl=["t1","t3","t4","t8"].map(i=>TEMPLATES.find(t=>t.id===i)).filter(Boolean);
+  return'<div class="view home361"><section class="hero361"><h1>'+head361(L("What do you want to create?","ماذا تريد أن تصنع؟"))+"</h1>"+line361()+
+    '<div class="hl361"><a href="/studio/" data-testid="'+(made?"resume360":"import360")+'">'+ic(made?"video":"upload")+esc(made?L("Resume your last edit","تابع آخر تعديل"):L("Bring your media","أحضر ملفاتك"))+"</a>"+
+    (busy?'<button type="button" data-go="library">'+ic("library")+esc(L("In progress: ","قيد الإنشاء: ")+busy)+"</button>":"")+"</div></section>"+
+    '<section class="tl361">'+hd(L("Tools","الأدوات"),more("apps",L("All tools","كل الأدوات")))+'<div class="tg361">'+TOOLS361.filter(t=>view361(t[0])).map(t=>'<button type="button" class="tc361" data-go="'+t[0]+'"><img src="'+(t[2]==="CAST"?CAST_IMG361:t[2])+'" alt="" loading="lazy" decoding="async"><span><b>'+esc(L(t[3][0],t[3][1]))+"</b><small>"+esc(L(t[4][0],t[4][1]))+"</small></span></button>").join("")+"</div></section>"+
+    "<section>"+hd(L("Start from a template","ابدأ من قالب"),more("explore",L("All templates","كل القوالب")))+'<div class="cards tp361">'+tpl.map(tplCard).join("")+"</div></section>"+
+    (com.length?'<section class="cm361">'+hd(L("From the community","من المجتمع"),more("discover",L("See all","عرض الكل")))+'<div class="cg361">'+com.map(x=>xpCard(x)).join("")+"</div></section>":"")+
+    '<section class="ls357" aria-label="'+esc(L("Free editor","المحرر المجاني"))+'"><div><b>'+esc(L("Free in your browser: ","مجاناً في متصفحك: "))+"<span>"+esc(L("the nooi Studio video editor","محرر الفيديو nooi Studio"))+"</span></b><small>"+
+    esc(L("Cut, colour, sound, captions and export on your own device — no credits for editing.","قص وتلوين وصوت وترجمة وتصدير على جهازك — بدون رصيد للتحرير."))+'</small></div><button type="button" class="btn" data-go="edit">'+esc(L("Open the editor","افتح المحرر"))+"</button></section></div>"}
+const CAST_IMG361="/cast/grumpo/face.jpg";
+const fullHome361=()=>QK361.full||QK361.pin;
+VIEWS.home=(o=>function(){if(!S.user||fullHome361())return o.apply(this,arguments);if(!XP.items)setTimeout(xpLoad,0);return home361()})(VIEWS.home);
+go=(o=>function(v){if(v!=="home")QK361.full=false;return o.apply(this,arguments)})(go);
+// "Recreate": a picture's or a video's words, shape and engine go to its own page; a voice or a song still uses the box
+xpRecreate=(o=>function(x){if(!x||QK361.pin)return o.apply(this,arguments);if(x.kind==="audio"){QK361.full=true;return o.apply(this,arguments)}
+  if(x.id&&x.ex==null&&API.mode==="server")API.req("/v1/explore/"+x.id+"/use",{json:{}}).catch(()=>{});
+  const img=x.kind==="image",T=img?S.img:S.draft;T.prompt=x.prompt||"";if(x.aspect&&HF_RATIOS.includes(x.aspect))T.aspect=x.aspect;if(x.model&&(img?IMG_MODELS:MODELS)[x.model])T.model=x.model;
+  closeSheet();persist();go(img?"image":"video");setTimeout(()=>{const e=document.getElementById(img?"iprompt":"dprompt");if(e)e.focus({preventScroll:true})},120)})(xpRecreate);
+retry79=(o=>function(id){const j=S.jobs.find(x=>x.id===id);if(j&&j.kind==="lipsync"&&ANIM79.includes(String(j.prompt||"").trim()))QK361.full=true;return o.apply(this,arguments)})(retry79);
+// a file dropped on Home goes to the page of the chosen kind, where its box takes it
+routeFiles=(o=>function(files){if(S.view==="home"&&!fullHome361()&&S.user&&!document.querySelector("#modalRoot>*")){const f=[...(files||[])];if(f.some(x=>/^image\//.test(x.type))){const k=KIND361();go(k==="char"?"chars":k);const a=this,g=arguments;setTimeout(()=>o.apply(a,g),150);return}}return o.apply(this,arguments)})(routeFiles);
+const grow361=q=>{q.style.height="auto";q.style.height=Math.min(q.scrollHeight,132)+"px"};
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="qk361"){S.hf.prompt=e.target.value;grow361(e.target);clearTimeout(QK361.t);QK361.t=setTimeout(persist,400)}});
+document.addEventListener("submit",e=>{if(e.target&&e.target.id==="qkf361"){e.preventDefault();send361()}else if(e.target&&e.target.id==="dcf361"){e.preventDefault();const q=document.getElementById("dc361"),t=q?q.value.trim():"";if(t)char361(t);else if(q)q.focus()}});
+document.addEventListener("keydown",e=>{if(e.target&&(e.target.id==="qk361"||e.target.id==="dc361")&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.target.form.requestSubmit()}});
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="qk361-k"],[data-act="adv361"]');if(!a)return;e.preventDefault();
+  if(a.dataset.act==="adv361"){S.adv361=!S.adv361;persist();simple361();const b=document.querySelector('[data-act="adv361"]');if(b)b.focus({preventScroll:true});return}
+  S.kind361=a.dataset.v;persist();document.querySelectorAll('[data-act="qk361-k"]').forEach(b=>b.setAttribute("aria-pressed",String(b===a)));
+  const q=document.getElementById("qk361"),p=PH361[S.kind361];if(q){q.placeholder=L(p[0],p[1]);q.focus({preventScroll:true})}},true);
+// ---- nooi Studio's box: engine, length, format and sound; the rest behind "More options". A setting that was changed always shows
+function simple361(){if(S.view!=="video")return;const d=document.querySelector("#main .dock98"),row=d&&d.querySelector(".opt93");if(!row||!d.querySelector('[data-o93="setup337"]'))return;
+  const on=!S.adv361&&!QK361.pin,auto=[L("Auto","تلقائي"),L("None","بدون"),L("Standard","عادي"),L("Optional","اختياري"),"1×"],open=ST93().open;
+  d.classList.toggle("simple361",on);let n=0;
+  d.querySelectorAll("[data-o93]").forEach(b=>{const k=b.dataset.o93,v=((b.querySelector(".o93v")||{}).textContent||"").trim();
+    const keep=k==="model"||k==="length"||k==="sound"||k===open||(k==="type"?S.draft.type!=="story":!auto.includes(v));if(b.hasAttribute("data-k361")!==keep)b.toggleAttribute("data-k361",keep);if(!keep)n++});
+  row.querySelectorAll(".pk84c").forEach(b=>{const keep=/(^|\.)aspect$/.test(b.dataset.p84||b.dataset.k||"")||aspect361(b)||S.draft.style!=="cinematic";if(b.hasAttribute("data-k361")!==keep)b.toggleAttribute("data-k361",keep);if(!keep)n++});
+  let t=row.querySelector('[data-act="adv361"]');if(QK361.pin){if(t)t.remove();return}
+  if(!t){t=document.createElement("button");t.type="button";t.className="o93 adv361";t.dataset.act="adv361"}
+  const lab=on?L("More options","خيارات أكثر"):L("Fewer options","خيارات أقل");if(t.dataset.l!==lab){t.dataset.l=lab;t.innerHTML=svg(on?'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>':'<path d="M6 15l6-6 6 6"/>')+"<span>"+esc(lab)+"</span>"}
+  t.setAttribute("aria-expanded",String(!on));if(row.lastElementChild!==t)row.appendChild(t)}
+const aspect361=b=>/\d+:\d+/.test(b.textContent);
+// ---- Characters: describe it first; the photo and the detailed traits stay under it
+function chars361(){if(S.view!=="chars"||QK361.pin)return;const v=document.querySelector("#main .view"),l=v&&v.querySelector(".charlist");if(!l||v.querySelector("#dcf361"))return;
+  const at=v.querySelector(".two.tool118")||l;at.insertAdjacentHTML("beforebegin",'<form class="dc361" id="dcf361"><label for="dc361">'+esc(L("Describe your character","صِف شخصيتك"))+'</label><div class="qkr361"><textarea id="dc361" rows="1" dir="auto" maxlength="600" placeholder="'+esc(L(PH361.char[0],PH361.char[1]))+'"></textarea><button type="submit" class="btn primary">'+esc(L("Add character","أضف الشخصية"))+"</button></div><small>"+esc(L("Everything below is optional: a photo, age, hair, clothes and voice.","كل ما في الأسفل اختياري: صورة وعمر وشعر وملابس وصوت."))+"</small></form>")}
+renderView=(o=>function(){const r=o.apply(this,arguments);try{simple361();chars361();const q=document.getElementById("qk361");if(q&&q.value)grow361(q)}catch(e){console.warn("v361",e)}requestAnimationFrame(()=>{try{simple361()}catch(e){}});return r})(renderView);
+(()=>{const st=document.createElement("style");st.id="v361";st.textContent=`
+.home361{display:grid;gap:34px}.home361>section{min-width:0}
+.hero361{position:relative;border-radius:24px;padding:clamp(28px,5vw,56px) clamp(14px,4vw,48px) 22px;text-align:center;border:1px solid rgba(217,244,59,.35);background:radial-gradient(110% 80% at 50% 125%,rgba(217,244,59,.42),rgba(217,244,59,.08) 50%,transparent 72%),#0c0d0a;color:#fff}
+#main .hero361 h1{display:block;margin:0 auto 24px;max-width:none;font:400 clamp(34px,5.6vw,68px)/1.06 "Anton","Arial Narrow",var(--sans),sans-serif;text-transform:uppercase;color:#fff;letter-spacing:0;text-wrap:balance}
+html[dir=rtl] #main .hero361 h1{font-family:var(--sans);font-weight:800;line-height:1.3}
+.hero361 h1 mark{background:var(--lime);color:#111;border-radius:10px;padding:0 .14em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.qk361{max-width:780px;margin:0 auto;padding:10px;border-radius:20px;background:#15170f;border:1px solid rgba(255,255,255,.18);text-align:start}
+.qk361:focus-within{border-color:var(--lime)}
+.qks361{display:flex;gap:4px;margin-bottom:6px}.qks361 button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border:0;border-radius:12px;background:none;color:#c9ccc0;font:600 14px var(--sans);cursor:pointer}
+.qks361 button svg{width:17px;height:17px}.qks361 button:hover{color:#fff}.qks361 button[aria-pressed=true]{background:rgba(255,255,255,.12);color:#fff}
+.qkr361{display:flex;align-items:flex-end;gap:8px}
+.qkr361 textarea{flex:1;min-width:0;min-height:48px!important;height:48px;max-height:132px;resize:none;border:0!important;background:none!important;box-shadow:none!important;outline:none;color:#fff;font:400 16px/1.5 var(--sans);padding:12px 10px}
+.qk361 textarea::placeholder{color:#a3a798;opacity:1}
+.qkr361 .btn{flex:none;min-height:48px;padding:0 20px;border-radius:14px;font-weight:800}.qkr361 .btn svg{width:18px;height:18px}html[dir=rtl] .qk361 .btn svg{transform:scaleX(-1)}
+html[dir=rtl] .hero361 h1 mark{display:inline-block;line-height:1.3;padding:0 .16em .14em}
+.hl361{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 20px;margin-top:14px}.hl361 a,.hl361 button{display:inline-flex;align-items:center;gap:7px;min-height:40px;border:0;background:none;color:#e6e8dc;font:600 14px var(--sans);text-decoration:none;cursor:pointer}
+.hl361 a:hover,.hl361 button:hover{text-decoration:underline}.hl361 svg{width:16px;height:16px}
+.hd361{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.hd361 h2{margin:0;font-size:22px}.hd361 .btn svg{width:14px;height:14px}html[dir=rtl] .hd361 .btn svg{transform:scaleX(-1)}
+.tg361,.cg361,#main .home361 .tp361{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tc361{position:relative;padding:0;border:0;border-radius:18px;overflow:hidden;aspect-ratio:4/3;background:#15170f;cursor:pointer;text-align:start;color:#fff}
+.tc361 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s ease}.tc361:hover img{transform:scale(1.05)}
+.tc361>span{position:absolute;inset:auto 0 0 0;padding:52px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.72) 45%,rgba(0,0,0,.92))}.tc361 b{display:block;font:800 17px/1.3 var(--sans)}.tc361 small{display:block;font-size:12.5px;line-height:1.45;color:#e3e5da}
+.tc361:focus-visible,.qks361 button:focus-visible,.hl361 :focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.cg361 .xpcard{width:100%;margin:0;min-width:0}.cg361 .xpcard{display:flex;flex-direction:column;height:100%}.cg361 .xpcard>:first-child,.cg361 .xpcard .xpm,.cg361 .xpcard .thumb{aspect-ratio:4/5!important;width:100%!important;height:auto!important;object-fit:cover}
+.home361 .ls357{margin:0}
+.dc361{margin:0 0 18px;padding:14px;border-radius:18px;border:1px solid var(--line);background:var(--panel)}.dc361 label{display:block;font-weight:700;margin-bottom:6px}.dc361 textarea{color:var(--text)}
+.dc361 .qkr361{border:1px solid var(--line);border-radius:14px;padding:4px}.dc361 .qkr361:focus-within{border-color:var(--lime)}.dc361 small{display:block;margin-top:8px;color:var(--mute)}
+#main .dock98.simple361 .opt93 [data-o93]:not([data-k361]),#main .dock98.simple361 .opt93 .pk84c:not([data-k361]),#main .dock98.simple361 .cards355>[data-o93]:not([data-k361]){display:none!important}
+.adv361{gap:7px}.adv361 svg{width:16px;height:16px}
+@media (max-width:900px){.tg361,.cg361,#main .home361 .tp361{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.home361{gap:28px}.qks361 button{flex:1;justify-content:center;padding:0 6px}.qkr361{flex-direction:column;align-items:stretch}.qkr361 textarea{flex:none;width:100%;height:72px;min-height:72px!important}.tc361 small{display:none}.hd361 h2{font-size:19px}}
+@media (prefers-reduced-motion:reduce){.tc361 img{transition:none}.tc361:hover img{transform:none}}`;document.head.appendChild(st)})();
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){

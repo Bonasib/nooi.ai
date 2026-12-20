@@ -24,7 +24,7 @@ json.dump({"users": {"local": {"plan": "studio", "credits": 500, "ledger": [], "
 fails = []; out = {}
 def ok(c, m):
     if not c: fails.append(m)
-SET = "(a)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'Sara',method:'google'};AU.showAuth=false;S.theme=a[1];applyTheme();setUILang(a[0]);document.getElementById('modalRoot').innerHTML='';renderAll()}"
+SET = "(a)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'Sara',method:'google'};AU.showAuth=false;S.theme=a[1];applyTheme();setUILang(a[0]);document.getElementById('modalRoot').innerHTML='';renderAll()}"
 
 # measures every page: off-scale roundings, title sizes, icon sizes, the header chip and the open tab
 PAGES = r"""async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms)),vis=e=>{const r=e.getBoundingClientRect();if(r.width<2||r.height<2)return false;const c=getComputedStyle(e);return c.display!=='none'&&c.visibility!=='hidden'};

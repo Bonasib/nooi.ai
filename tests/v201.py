@@ -66,7 +66,7 @@ chk("the second step finishes, nothing more is chained", r2.get("status") == "do
 d1 = dur(r1["url"]) if r1.get("url") else 0; d2 = dur(r2["url"]) if r2.get("url") else 0; out["dext"] = [d1, d2, r1.get("url"), r2.get("url")]
 chk("each step's result is the one before plus the new seconds (base + step 1 < base + step 1 + step 2)", d1 > 2.5 and d2 > d1 + 1, out["dext"])
 
-SETUP = "(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';S.theme='dark';applyTheme();const now=Date.now();for(let i=0;i<4;i++)S.jobs.push({id:'j'+i,kind:'video',status:'complete',prompt:'A walk through the field '+i,title:'Clip '+i,created:now-i,progress:1,pal:PALS[0],seed:7,dur:3,aspect:'9:16',resultUrl:'/media/tall.webm',model:'hailuo'});S.hf.out=S.jobs.map(j=>j.id);go('home');renderAll()}"
+SETUP = "(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';S.theme='dark';applyTheme();const now=Date.now();for(let i=0;i<4;i++)S.jobs.push({id:'j'+i,kind:'video',status:'complete',prompt:'A walk through the field '+i,title:'Clip '+i,created:now-i,progress:1,pal:PALS[0],seed:7,dur:3,aspect:'9:16',resultUrl:'/media/tall.webm',model:'hailuo'});S.hf.out=S.jobs.map(j=>j.id);go('home');renderAll()}"
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"]); ctx = await b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True); pg = await ctx.new_page(); errs = []

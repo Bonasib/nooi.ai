@@ -21,7 +21,7 @@ try:
             pg = b.new_page(viewport={"width": w, "height": 900 if w > 800 else 844}); errs = []
             pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
             pg.goto(B + "/"); pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=30000)
-            pg.evaluate("l=>{S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';S.draft.cine93={};go('video')}", lang); pg.wait_for_timeout(1200)
+            pg.evaluate("l=>{QK361.pin=true;S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';S.draft.cine93={};go('video')}", lang); pg.wait_for_timeout(1200)
             pre = f"{w}/{lang}: "
             r = pg.evaluate("()=>['setup337','pal337','rig341'].map(k=>!!document.querySelector('.o93[data-o93=\"'+k+'\"]'))")
             ok(all(r), pre + f"three new chips in the box {r}")

@@ -17,7 +17,7 @@ subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=siz
 fails = []; out = {}
 def ok(c, m):
     if not c: fails.append(m)
-SETUP = "(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'Sara',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';renderAll()}"
+SETUP = "(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'Sara',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';renderAll()}"
 GO = "(v)=>{document.getElementById('modalRoot').innerHTML='';go(v);renderAll()}"
 EDIT = """async(tab)=>{if(!S.jobs.find(j=>j.id==='ed_va')){const now=Date.now(),mk=(id,kind,url,dur)=>({id,kind,status:'complete',prompt:id,title:id,created:now,progress:1,pal:PALS[0],seed:7,dur,aspect:'16:9',resultUrl:url});
   S.jobs.push(mk('ed_va','video','/media/a.webm',4),mk('ed_img','image','/media/img.jpg',0));PJ.fresh('edit');S.cur.edit=null;edxInit();S.ed.sfx=[];

@@ -140,7 +140,7 @@ async def page_part(p, phone, lang):
     pg = await c.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e))); E = pg.evaluate
     try:
         await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'&&API.cfg", timeout=20000)
-        await E(f"()=>{{S.lang='{lang}';document.documentElement.dir='{'rtl' if ar else 'ltr'}';S.user=S.user||{{name:'Owner',method:'email',contact:'owner@nooi.ai'}};persist();S.admTab='models';go('admin')}}")
+        await E(f"()=>{{S.lang='{lang}';document.documentElement.dir='{'rtl' if ar else 'ltr'}';QK361.pin=true;S.user=S.user||{{name:'Owner',method:'email',contact:'owner@nooi.ai'}};persist();S.admTab='models';go('admin')}}")
         await pg.wait_for_function("!!document.querySelector('.aiprow[data-k=\"minimax\"]')", timeout=20000)
         # (v184) MiniMax is a row of its own in the AI providers list, among the all-in-one engines near the top; a tap opens it
         pos = await E("()=>{const r=document.querySelector('.aiprow[data-k=\"minimax\"]'),t=document.querySelector('.admtabs').getBoundingClientRect();return {grp:r.closest('.aipgrp').dataset.g,below:Math.round(r.getBoundingClientRect().top-t.bottom),logo:!!r.querySelector('.aiplogo img')}}")

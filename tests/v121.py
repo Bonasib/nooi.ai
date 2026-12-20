@@ -24,7 +24,7 @@ async def start(b, W, H, lang, reduce=False):
     ctx = await b.new_context(viewport={"width": W, "height": H}, is_mobile=W < 600, has_touch=W < 600, reduced_motion="reduce" if reduce else "no-preference")
     pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
     await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_timeout(1200)
-    await pg.evaluate("(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';go('apps');renderAll()}", lang)
+    await pg.evaluate("(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';go('apps');renderAll()}", lang)
     await pg.wait_for_timeout(900); return ctx, pg, errs
 
 async def run(b, W, H, lang, tag):

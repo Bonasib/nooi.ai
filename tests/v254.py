@@ -17,7 +17,7 @@ srv = subprocess.Popen(["node", ROOT + "/server.js"], cwd=D, env=dict(env, PORT=
 fails = []
 def chk(name, ok, info=None):
     if not ok: fails.append(name + ("" if info is None else " · " + json.dumps(info, ensure_ascii=False, default=str)[:1500]))
-SETUP = "([v,l])=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;S.draft.cine93={};go(v);renderAll()}"
+SETUP = "([v,l])=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;S.draft.cine93={};go(v);renderAll()}"
 async def run(p, lang, phone=False):
     b = await p.chromium.launch(); ctx = await b.new_context(**p.devices["iPhone 13"]) if phone else await b.new_context(viewport={"width": 1440, "height": 900})
     pg = await ctx.new_page(); errs = []; E = pg.evaluate; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))

@@ -99,7 +99,7 @@ def api_checks():
     ok(av and av[-1]["input"].get("audio_url", "").endswith("/out.mp3") and av[-1]["input"].get("image_url") == f"http://localhost:{PORT}/media/face.png", f"avatar: the face speaks the voice {av}")
     out["api"] = {"tasks": [t["model"] for t in tasks]}
 
-SETUP = "()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='%s';S.user={name:'T',method:'google'};AU.showAuth=false;renderAll()}"
+SETUP = "()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='%s';S.user={name:'T',method:'google'};AU.showAuth=false;renderAll()}"
 P = "Turn this rough hand-drawn sketch into a high-end 3D render of a modern two-storey house with large glass windows, warm interior lights, a wooden deck and a pool"
 JOBS = """(P)=>{const now=Date.now();S.jobs=S.jobs.filter(j=>!/^rv/.test(j.id));
   S.jobs.unshift({id:'rv1',kind:'video',status:'rendering',progress:.39,created:now-120e3,title:P,prompt:P,aspect:'16:9',dur:5,seed:41,pal:PALS[1],art:'city',model:'auto'});

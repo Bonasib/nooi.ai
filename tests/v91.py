@@ -61,7 +61,7 @@ class H(BaseHTTPRequestHandler):
         n = int(self.headers.get("content-length") or 0); b = self.rfile.read(n)
         if self.path.startswith("/el/v1/text-to-speech/"): ST["tts"].append([self.path.split("/")[-1].split("?")[0], json.loads(b).get("text")]); return self._send(200, AUD, "audio/mpeg")
         self._send(404, b"{}", "application/json")
-SET = "(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';renderAll()}"
+SET = "(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';renderAll()}"
 async def page(b, w, touch=False, args=None):
     ctx = await b.new_context(viewport={"width": w, "height": 844 if w < 500 else 860}, is_mobile=w < 500, has_touch=touch or w < 500); pg = await ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)[:300])); await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_timeout(1500); await pg.evaluate(SET, "en"); await pg.wait_for_timeout(300)

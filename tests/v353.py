@@ -23,7 +23,7 @@ try:
             pg = b.new_page(viewport={"width": w, "height": 900 if w > 800 else 844}); errs = []
             pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
             pg.goto(B + "/"); pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=30000)
-            pg.evaluate("l=>{S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';document.getElementById('langsug')?.remove();S.draft.cine93={};S.studio93={open:''};go('video')}", lang); pg.wait_for_timeout(1300)
+            pg.evaluate("l=>{QK361.pin=true;S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';document.getElementById('langsug')?.remove();S.draft.cine93={};S.studio93={open:''};go('video')}", lang); pg.wait_for_timeout(1300)
             pre = f"{w}/{lang}: "
             ch = pg.evaluate("[...document.querySelectorAll('.box93 [data-o93]')].map(b=>b.dataset.o93)")
             ok("rig341" in ch and "setup337" in ch and not any(k in ch for k in ("c_cam", "c_lens", "c_focal", "c_ap", "moves337", "era254")) and len(ch) <= 15, pre + f"one Camera and one Film setup chip; no separate lens / focal / aperture / moves / era chips {ch}")

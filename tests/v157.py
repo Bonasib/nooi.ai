@@ -117,7 +117,7 @@ async def page_checks():
         errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
         async def E(js, arg=None): return await asyncio.wait_for(pg.evaluate(js, arg), 90)
         await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=15000)
-        await E("()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'Sara',method:'google'};AU.showAuth=false;S.chars=[{id:'c1',name:'Rami',photo:'/media/x.png',voice:{dialect:'msa'}}];S.hf.tab='video';S.hf.vModel='kling30';S.hf.bots=false;S.hf.dur=5;go('home');renderAll()}")
+        await E("()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'Sara',method:'google'};AU.showAuth=false;S.chars=[{id:'c1',name:'Rami',photo:'/media/x.png',voice:{dialect:'msa'}}];S.hf.tab='video';S.hf.vModel='kling30';S.hf.bots=false;S.hf.dur=5;go('home');renderAll()}")
         await pg.wait_for_timeout(500)
         # the Voice tile and sheet
         ok(await E("()=>!!document.querySelector('#hf187add [data-act=\"vc157\"]')"), "the box has a Voice tile (v187: in the + menu until a voice is chosen)")
