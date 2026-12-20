@@ -64,7 +64,7 @@ try:
         r = pg.evaluate("()=>{const row=document.querySelector('.tnr279');return{fit:row.scrollWidth<=row.clientWidth+1,dir:document.documentElement.dir}}")
         ok(r["fit"] and r["dir"] == "rtl", f"1024 ar: nothing cut, right to left {r}")
         pg.click("#main>.topm .more279 .tnb279"); pg.wait_for_timeout(200)
-        r = pg.evaluate("()=>{const p=document.getElementById('tnp279'),b=p.getBoundingClientRect();return{n:p.querySelectorAll('.tnt279').length,t:p.querySelector('.tnph279 b').textContent,l:b.left>=0&&b.right<=innerWidth}}")
+        r = pg.evaluate("()=>{const p=document.getElementById('tnp279'),b=p.getBoundingClientRect();return{n:p.querySelectorAll('.tnt279').length,t:p.getAttribute('aria-label'),l:b.left>=0&&b.right<=innerWidth}}")
         ok(r["n"] >= 4 and r["t"] == "أقسام أخرى" and r["l"], f"More lists the hidden sections in Arabic, inside the screen {r}")
         ok(not errs, f"no page errors {errs}"); ctx.close()
         # tablet upright

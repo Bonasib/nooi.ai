@@ -757,9 +757,7 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .tnp282 { position: fixed; z-index: 200; width: min(580px, calc(100vw - 16px)); max-height: calc(100vh - 90px); overflow: auto; padding: 10px; border: 1px solid #262b26; border-radius: 16px; background: #0e100e; color: #e7ebe7; box-shadow: 0 24px 60px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.25); animation: tnin282 .16s ease-out; }
 @keyframes tnin282 { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .tnp282 { animation: none; } .tnc282 svg { transition: none; } }
-.tnph282 { display: flex; align-items: center; gap: 10px; padding: 6px 8px 10px; border-bottom: 1px solid #1e221e; margin-bottom: 6px; }
-.tnph282 > span, .tnt282 > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.tnph282 b { font: 600 16px/1.2 var(--f, "Inter", system-ui, sans-serif); } .tnph282 small { font: 400 13px/1.35 var(--f, system-ui); color: #a8aea8; }
+.tnt282 > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .tnpg282 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
 .tnt282 { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border: 1px solid transparent; border-radius: 12px; color: inherit; text-decoration: none; text-align: start; min-width: 0; }
 .tnt282:hover, .tnt282:focus-visible { background: rgba(255,255,255,.06); outline: none; border-color: #262b26; }
@@ -772,7 +770,6 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 :root[data-theme="light"] .sitehdr .tnb282[aria-current="page"], .light .sitehdr .tnb282[aria-current="page"], :root[data-theme="light"] .tni282:hover .tnb282, .light .tni282:hover .tnb282 { color: #111; }
 :root[data-theme="light"] .tni282:hover, .light .tni282:hover { background: rgba(0,0,0,.05); }
 :root[data-theme="light"] .tnp282, .light .tnp282 { background: #fff; color: #1a1d1a; border-color: #e3e6e3; }
-:root[data-theme="light"] .tnph282, .light .tnph282 { border-bottom-color: #e3e6e3; }
 /* (v282) the studio's generic header-link rules (.sitebar a / a i) must not shape the menu's links and icons */
 .sitebar .tn282 a { height: auto; padding: 0; border-radius: 0; background: none; font: inherit; color: inherit; flex: none; }
 .sitebar .tn282 a i, .tnp282 a i { padding: 0; border-radius: 0; background: none; color: inherit; font: inherit; }

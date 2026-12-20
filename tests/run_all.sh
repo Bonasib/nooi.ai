@@ -352,3 +352,4 @@ echo "▶ v360c: the address follows the page (Back / Forward / refresh), Home's
 echo "▶ v361: Home with one line to write — Video / Image / Character go to their own pages, each section once, nooi Studio's box with More options, a character from words"; python3 tests/v361.py
 echo "▶ v362: every template shows what it makes, the page opens on All, the editor draws its split-screen layouts"; python3 tests/v362.py
 echo "▶ v363: every prompt box — pictures with readable names, engine logos seen, one chip look, panels below the top bar, icons for occasions and genres"; python3 tests/v363.py
+echo "▶ v364: menus without repeated words, icons that move like what they are, characters picked inside the prompt box, the Characters page as a gallery"; python3 tests/v364.py

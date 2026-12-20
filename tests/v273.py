@@ -115,7 +115,7 @@ try:
     u = out.get("ugc") or {}
     chk("UGC ads offers the cast as presenters; picking Amina makes her the presenter, with her face and voice", u.get("pick") == "cast-amina" and "cast273-amina-face" in u.get("face", "") and u.get("voice") == "Aria" and u.get("pressed") == "true", u)
     ph = out.get("phone") or {}
-    chk("Arabic phone: the grid fits (3 across), names in Arabic", ph.get("wide", 1) <= 0 and ph.get("cols") == 3 and any("؀" <= ch <= "ۿ" for ch in ph.get("first", "")), ph)
+    chk("Arabic phone: the grid fits (2 across since v364), names in Arabic", ph.get("wide", 1) <= 0 and ph.get("cols") == 2 and any("؀" <= ch <= "ۿ" for ch in ph.get("first", "")), ph)
     chk("…and the character window fits the phone", (out.get("phoneSheet") or {}).get("wide", 1) <= 0, out.get("phoneSheet"))
     chk("no page errors", not errs, errs)
 finally:

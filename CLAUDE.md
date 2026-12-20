@@ -2485,3 +2485,10 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Engine logos: white tile, black for nooi's lime mark (`[data-logo]`, `.mlogo.img`, `.sp88`). Box chips (`.o93`, `.pk84c`) share one look. `room363()` keeps an open panel below the top bar. The camera wheels and palette show a full example.
 - Relight's lights have pictures (`PIC284.light`), greeting occasions `OCI363` and drama genres `GNI363` have icons, lengths a clock, paper sizes a page; `AR363` = Arabic for one / two pictures and takes. The 3D stage never exceeds the page.
 - Test: `tests/v363.py` (port 8863).
+
+## v364 Menus without repeated words · icon motion · characters in the prompt box · the Characters page
+- Top menus: an opened panel starts with its tools (no header repeating the button; the name is the panel's `aria-label`), here and in the editor's `SiteBar.tsx`. `NM364` renames tools that carried their section's name (menus and tab rows only; page titles stay).
+- Icon motion: `MOT364` = kind → icon names (the kind says what the icon is: ring, sound, blink, write…). EVERY new icon goes in one kind (`tests/v364.py` checks). Keyframes use `translate / rotate / scale`, never `transform` (mirrored RTL icons keep their mirror). Once, under the mouse or when chosen (v92).
+- Characters in the box: `box364()` replaces the "@ No character" list (kept hidden) on Video and Image with portraits; `open364(kind)` is the picker. The first pick is `charId`, the others are `@Name` in the words — the same jobs as before, three at most. `face364(c)` = the portrait everywhere; under the mouse it plays their video (`vid364`) or their other pictures.
+- Characters page: `chars364()` moves the existing blocks (never rewrites them): make one → yours → the opened one (`CH364.open`) → The Gatos → ready. Skipped with `QK361.pin`.
+- Test: `tests/v364.py` (port 8864).
