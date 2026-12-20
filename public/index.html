@@ -29771,7 +29771,7 @@ addEventListener("resize",()=>{try{home360()}catch(e){}});
 /* ================= v361: HOME WITH ONE LINE TO WRITE · THE FULL BOXES LIVE ON THEIR PAGES =================
    Home had the whole prompt box (engine, length, quality, agents, results) that nooi Studio and Create image already have. It now has
    one line: write the idea, choose Video / Image / Character, and the words go to that page's own box. The sections are each shown once:
-   the line → four tools → templates → the community → the agents → the free editor. Results are in My library and on the tool's page.
+   the line → four tools → templates → the community → the free editor (the owner: no agents' figures on Home; they are on their own page). Results are in My library and on the tool's page.
    The full box stays for the few flows that need it on Home (an avatar's words asked again, a shared voice or song made again): they set
    QK361.full, and leaving Home clears it. QK361.pin keeps the full box and every option open — the tests of the box itself use it. */
 const QK361={full:false,pin:false};
@@ -29815,7 +29815,6 @@ function home361(){const more=(v,t)=>'<button type="button" class="btn ghost sm"
     '<section class="tl361">'+hd(L("Tools","الأدوات"),more("apps",L("All tools","كل الأدوات")))+'<div class="tg361">'+TOOLS361.filter(t=>view361(t[0])).map(t=>'<button type="button" class="tc361" data-go="'+t[0]+'"><img src="'+(t[2]==="CAST"?CAST_IMG361:t[2])+'" alt="" loading="lazy" decoding="async"><span><b>'+esc(L(t[3][0],t[3][1]))+"</b><small>"+esc(L(t[4][0],t[4][1]))+"</small></span></button>").join("")+"</div></section>"+
     "<section>"+hd(L("Start from a template","ابدأ من قالب"),more("explore",L("All templates","كل القوالب")))+'<div class="cards tp361">'+tpl.map(tplCard).join("")+"</div></section>"+
     (com.length?'<section class="cm361">'+hd(L("From the community","من المجتمع"),more("discover",L("See all","عرض الكل")))+'<div class="cg361">'+com.map(x=>xpCard(x)).join("")+"</div></section>":"")+
-    (view361("crew")?'<section class="ag361 hfhero" data-h355="1">'+hd(L("Nine AI agents on every shot","تسعة وكلاء ذكاء في كل لقطة"),more("crew",L("Make a film with them","اصنع فيلماً معهم")))+stage285()+"</section>":"")+
     '<section class="ls357" aria-label="'+esc(L("Free editor","المحرر المجاني"))+'"><div><b>'+esc(L("Free in your browser: ","مجاناً في متصفحك: "))+"<span>"+esc(L("the nooi Studio video editor","محرر الفيديو nooi Studio"))+"</span></b><small>"+
     esc(L("Cut, colour, sound, captions and export on your own device — no credits for editing.","قص وتلوين وصوت وترجمة وتصدير على جهازك — بدون رصيد للتحرير."))+'</small></div><button type="button" class="btn" data-go="edit">'+esc(L("Open the editor","افتح المحرر"))+"</button></section></div>"}
 const CAST_IMG361="/cast/grumpo/face.jpg";
@@ -29878,7 +29877,6 @@ html[dir=rtl] .hero361 h1 mark{display:inline-block;line-height:1.3;padding:0 .1
 .tc361>span{position:absolute;inset:auto 0 0 0;padding:52px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.72) 45%,rgba(0,0,0,.92))}.tc361 b{display:block;font:800 17px/1.3 var(--sans)}.tc361 small{display:block;font-size:12.5px;line-height:1.45;color:#e3e5da}
 .tc361:focus-visible,.qks361 button:focus-visible,.hl361 :focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 .cg361 .xpcard{width:100%;margin:0;min-width:0}.cg361 .xpcard{display:flex;flex-direction:column;height:100%}.cg361 .xpcard>:first-child,.cg361 .xpcard .xpm,.cg361 .xpcard .thumb{aspect-ratio:4/5!important;width:100%!important;height:auto!important;object-fit:cover}
-#main .ag361.hfhero{display:block;width:auto;max-width:none;margin:0;padding:0;text-align:start}.ag361 .st285.sc352{width:100%!important;max-width:none!important;margin:0}
 .home361 .ls357{margin:0}
 .dc361{margin:0 0 18px;padding:14px;border-radius:18px;border:1px solid var(--line);background:var(--panel)}.dc361 label{display:block;font-weight:700;margin-bottom:6px}.dc361 textarea{color:var(--text)}
 .dc361 .qkr361{border:1px solid var(--line);border-radius:14px;padding:4px}.dc361 .qkr361:focus-within{border-color:var(--lime)}.dc361 small{display:block;margin-top:8px;color:var(--mute)}

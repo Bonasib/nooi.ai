@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """v361: Home has one line to write instead of the whole prompt box. The words go to nooi Studio, Create image or Characters; every section
-is on Home once; a failed result isn't; the agents stay inside their scene; nooi Studio's box shows engine, length, format and sound, the
+is on Home once; a failed result isn't, nor are the agents' figures (they have their own page); nooi Studio's box shows engine, length, format and sound, the
 rest behind More options (a changed setting always shows); a character starts from words. Port 8861."""
 import os, subprocess, sys, tempfile, time, urllib.request
 from playwright.sync_api import sync_playwright
@@ -29,9 +29,8 @@ try:
             r = E("()=>({com:document.querySelectorAll('#main .cm361').length+document.querySelectorAll('#main .cm357').length,tools:document.querySelectorAll('.tc361').length,bn:!!document.querySelector('#main .bn345,#main .ft355'),pic:[...document.querySelectorAll('.tc361 img')].every(i=>{i.loading='eager';return true})})")
             ok(r["com"] == 1 and r["tools"] == 4 and not r["bn"], pre + f"each section once {r}")
             pg.wait_for_function("[...document.querySelectorAll('.tc361 img')].every(i=>i.complete&&i.naturalWidth>100)", timeout=8000)
-            E("document.querySelector('.ag361').scrollIntoView({block:'center'})"); pg.wait_for_timeout(5500)
-            r = E("()=>{const s=document.querySelector('.ag361 .sc352'),r=s.getBoundingClientRect();return[...document.querySelectorAll('.stn352')].map(x=>{const q=x.getBoundingClientRect();return s.contains(x)&&q.top>=r.top-4&&q.bottom<=r.bottom+30}).filter(x=>!x).length+(document.querySelectorAll('.stn352').length===9?0:99)}")
-            ok(r == 0, pre + f"the nine agents stay in their scene ({r} outside)")
+            ok(E("()=>!document.querySelector('#main .sc352,#main .st285,#main .hfbots,#main [data-bot]')"), pre + "no agents' figures on Home")
+            E("go('crew')"); pg.wait_for_timeout(900); ok(E("()=>S.view==='crew'&&document.querySelectorAll('#main [src*=\"crew/\"]').length>=5"), pre + "the agents are on their own page"); E("go('home')"); pg.wait_for_timeout(700)
             # words → nooi Studio
             E("scrollTo(0,0)"); pg.fill("#qk361", "a red fox in snow"); pg.keyboard.press("Enter"); pg.wait_for_timeout(1300)
             r = E("()=>[S.view,document.getElementById('dprompt').value,S.hf.prompt]"); ok(r == ["video", "a red fox in snow", ""], pre + f"Video: the words are in nooi Studio's box {r}")
