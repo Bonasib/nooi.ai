@@ -22,7 +22,7 @@ human_glb.glb(D + "/media/person.glb")
 fails = []; out = {}
 def ok(c, m):
     if not c: fails.append(m)
-SET = "(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'Sara',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';renderAll()}"
+SET = "(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'Sara',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';renderAll()}"
 
 # creating on a phone: big photo, retry, plain errors · clean boxes · the removed parts · logos in the engine list
 CREATE = """async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms)),out={};

@@ -14,7 +14,7 @@ def ok(c, m):
     if not c: fails.append(m)
 env = dict(os.environ, PORT=str(PORT), SECRET_KEY="v" * 40, FIREBASE_PROJECT_ID="", AGENTS_AUTO_LEARN="false", MIRROR_MEDIA="false", NV_AUTOCHECK="false")
 srv = subprocess.Popen(["node", ROOT + "/server.js"], cwd=D, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-OPEN = "l=>{S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';document.getElementById('langsug')?.remove();S.jobs=[];S.draft.cine93={};S.studio93={open:''};go('video')}"
+OPEN = "l=>{QK361.pin=true;S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';document.getElementById('langsug')?.remove();S.jobs=[];S.draft.cine93={};S.studio93={open:''};go('video')}"
 try:
     for _ in range(80):
         try: urllib.request.urlopen(B + "/v1/health", timeout=1); break

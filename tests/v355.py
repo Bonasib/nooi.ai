@@ -24,7 +24,7 @@ try:
             pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
             pg.goto(B + "/"); pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=30000)
             # an old session: Golden hour as the light, Slow motion as the pace
-            pg.evaluate("l=>{S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';document.getElementById('langsug')?.remove();S.draft.cine93={light:'golden',pace:'slowmo'};S.studio93={open:''};go('video')}", lang); pg.wait_for_timeout(1300)
+            pg.evaluate("l=>{QK361.pin=true;S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';document.getElementById('langsug')?.remove();S.draft.cine93={light:'golden',pace:'slowmo'};S.studio93={open:''};go('video')}", lang); pg.wait_for_timeout(1300)
             pre = f"{w}/{lang}: "
             r = pg.evaluate("()=>({l:cine93().light,p:cine93().pal,pc:cine93().pace})")
             ok(not r["l"] and r["p"] == "golden" and not r["pc"], pre + f"a saved Golden hour light moved to the palette; slow-motion pace cleared {r}")

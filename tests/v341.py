@@ -20,7 +20,7 @@ try:
             pg = b.new_page(viewport={"width": w, "height": 900 if w > 800 else 844}); errs = []
             pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
             pg.goto(B + "/"); pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=30000)
-            pg.evaluate("l=>{S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';S.draft.cine93={};go('video')}", lang); pg.wait_for_timeout(1200)
+            pg.evaluate("l=>{QK361.pin=true;S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';S.draft.cine93={};go('video')}", lang); pg.wait_for_timeout(1200)
             pre = f"{w}/{lang}: "
             ok(pg.evaluate("!!document.querySelector('.o93[data-o93=\"rig341\"]')"), pre + "the Camera rig chip is in the box")
             pg.evaluate("document.querySelector(\".o93[data-o93='rig341']\").click()"); pg.wait_for_timeout(500)

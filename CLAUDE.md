@@ -2464,3 +2464,12 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Still to do from the QA plan (not in this version): N02/N03 (provider and quote messages on the site's paid tools), N07–N09 (the Circe reference checks — the project isn't available here), N11 (review of automated edits), N12 (sticker previews), N15 (one essential-settings row in nooi Studio), N19–N27, N29, N31, N32, and the brief's P1 action registry / inspector tabs / 44 px touch targets and its P2 list.
 - Test: `tests/v360c.py` (port 8362).
 - Tests: `tests/v360.py` (port 8360; fixtures from `tests/fixtures360/make.py`, never committed as media: 928 frames with their index drawn in, decoded from the WebM and MP4 exports, sync at head / middle / tail, reload, undo), `tests/v360b.py` (port 8361; generated wall + burnt-in letters + a moving person), editor-core `test/v360.test.ts`, `test/behind360.test.ts`.
+
+## v361 Home with one line to write · nooi Studio's box with "More options" · a character from words
+- The owner asked whether the prompt box should leave Home (nooi Studio and Create image already have it) and approved: Home keeps one line only. Block `v361` (before LOOP + BOOT).
+- Home (`home361()`, signed in): title → `line361()` (Video / Image / Character, `S.kind361`; the words stay in `S.hf.prompt` until sent) → four picture tools → templates (t1, t3, t4, t8) → community once (8 equal cards) → the crew scene → the free editor. Gone from Home: the agents' carousel, "New on nooi", "Latest features", the second community list, results, the demo "Continue" story, the Claude & ChatGPT pill and the advanced studio (their pages are in the menus). `send361()` puts the words in `S.draft.prompt` / `S.img.prompt` / a new character (`char361`, age and gender read from the words by `traits361`).
+- The old Home (`hfHome` + the full box) is still drawn when `QK361.full` (a shared voice or song made again, an avatar's words asked again; cleared on leaving Home) or `QK361.pin` (the tests of the box and of every option set it: `QK361.pin=true`). `xpRecreate` for pictures and videos opens Create image / nooi Studio.
+- nooi Studio's box (`simple361`): engine, length, format, sound; the rest behind "More options" (`S.adv361`, kept). A setting that isn't at its default always shows (`data-k361`).
+- Characters: "Describe your character" (`#dcf361`) above the list.
+- Fixed: `home360()` took the scene's cast and stickers out of the scene on short windows, so the agents stood over the title and the box.
+- Test: `tests/v361.py` (port 8861).

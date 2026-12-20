@@ -59,7 +59,7 @@ async def touch(cdp, pts, ms=16):
         await asyncio.sleep(ms / 1000); await cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x, "y": y}]})
     await asyncio.sleep(ms / 1000); await cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
 line = lambda x0, y0, x1, y1, n=10: [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) for i in range(n + 1)]
-SETUP = """()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;
+SETUP = """()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;
   S.chars=[{id:'c1',name:'Rami',photo:'/media/face.png',facePic:'/media/face.png'}];S.jobs.push({id:'IM1',kind:'image',status:'complete',resultUrl:'/media/p.png',created:Date.now(),title:'green',prompt:'green',art:'scene'});
   S.hf.tab='video';go('home');renderAll()}"""
 EDIT = """async()=>{S.cloud149=false;PJ.fresh('edit');S.cur.edit=null;edxInit();S.ed.format='tiktok';S.ed.vfx=[];const v=await (await fetch('/media/a.webm')).blob();

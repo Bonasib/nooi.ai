@@ -18,7 +18,7 @@ async def run(b, W, H, lang, tag):
     ctx = await b.new_context(viewport={"width": W, "height": H}, is_mobile=W < 600, has_touch=W < 600); pg = await ctx.new_page(); E = pg.evaluate; errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
     await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_timeout(1200)
-    await E("(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';renderAll()}", lang)
+    await E("(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';renderAll()}", lang)
     out[tag] = {}
     if W < 600:
         for v in ["motion", "ugcads", "slideshow", "vss"]:

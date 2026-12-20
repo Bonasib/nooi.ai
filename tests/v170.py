@@ -29,7 +29,7 @@ def wait(fn, sec=40):
         except Exception: pass
         time.sleep(.25)
     return None
-SETUP = "(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false}"
+SETUP = "(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false}"
 FILES = """async()=>{const fe=async(u,n,t)=>new File([await (await fetch(u)).blob()],n,{type:t});return {face:await fe('/media/face.png','face.png','image/png'),tall:await fe('/media/tall.png','tall.png','image/png'),voice:await fe('/media/voice.mp3','10-28-2026 18.32.11.mp3','audio/mpeg')}}"""
 BOX = "()=>({ref:!!M.hfRef,ang:[1,2,3].map(i=>!!M['hfAng'+i]),aud:!!M.hfAud,prompt:S.hf.prompt||'',q:(document.getElementById('hfq')||{}).value||'',keys:Object.keys(S.mediaKeys||{}).filter(k=>/^hf|^vRef/.test(k)),refs:(S.draft.refs130||[]).length,jobs:S.jobs.filter(j=>!j.remote||j.remote!=='j1').filter(j=>(j.created||0)>(window.__T0||0)).length})"   # (jobs made by this test only)
 

@@ -179,7 +179,7 @@ async def page(b):
     ctx = await b.new_context(viewport={"width": 1366, "height": 900}); pg = await ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)[:300])); E = pg.evaluate
     await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=15000)
-    await E("()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.myPlan='studio';Object.assign(S.draft,{model:'seedance20',dur:8,prompt:''});go('video');renderAll()}"); await pg.wait_for_timeout(700)
+    await E("()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.myPlan='studio';Object.assign(S.draft,{model:'seedance20',dur:8,prompt:''});go('video');renderAll()}"); await pg.wait_for_timeout(700)
     o = await E("""()=>{const row=document.querySelector('#main .opt93'),g=document.querySelector('#main [data-act="gen-video"]').getBoundingClientRect(),ch=[...row.querySelectorAll('.o93')].map(c=>c.dataset.o93),
       m=row.querySelector('[data-o93="model"]').getBoundingClientRect(),l=row.querySelector('[data-o93="length"]').getBoundingClientRect();return{first:ch.slice(0,2),seen:m.right<=g.left&&l.right<=g.left&&m.left>=0}}""")
     out["chips"] = o; chk("nooi Studio: Engine and Length are the first chips, in view (not under Generate)", o["first"] == ["model", "length"] and o["seen"], o)
@@ -262,7 +262,7 @@ async def phone(b):
     ctx = await b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True); pg = await ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)[:300])); E = pg.evaluate
     await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=15000)
-    await E("()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='ar';S.user={name:'T',method:'google'};AU.showAuth=false;S.myPlan='studio';Object.assign(S.draft,{model:'kling30',dur:90,prompt:''});go('video');renderAll()}"); await pg.wait_for_timeout(700)
+    await E("()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='ar';S.user={name:'T',method:'google'};AU.showAuth=false;S.myPlan='studio';Object.assign(S.draft,{model:'kling30',dur:90,prompt:''});go('video');renderAll()}"); await pg.wait_for_timeout(700)
     await E("()=>{const c=document.querySelector('#main .o93[data-o93=\"length\"]');c&&c.click()}"); await pg.wait_for_timeout(300)
     a = await E("()=>{const n=document.querySelector('#main .ln132'),cs=[...document.querySelectorAll('#main .len132 .chip')],W=document.documentElement.clientWidth;return{note:n&&!n.hidden?n.textContent:'',chips:cs.map(c=>c.textContent.trim()),inside:cs.every(c=>{const r=c.getBoundingClientRect();return r.left>=0&&r.right<=W+1}),dir:document.documentElement.dir}}")
     out["phoneAr"] = a

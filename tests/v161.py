@@ -148,7 +148,7 @@ async def page_checks(b):
     errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     async def E(js, arg=None): return await asyncio.wait_for(pg.evaluate(js, arg), 60)
     await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'&&API.cfg&&API.cfg.prices", timeout=15000)
-    await E("()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;go('home');renderAll()}")
+    await E("()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;go('home');renderAll()}")
     m = await E("()=>({keys:Object.keys(MODELS).includes('kling40'),name:MODELS.kling40&&MODELS.kling40.name,cr:MODELS.kling40&&MODELS.kling40.cr,alias:'kling40' in M_ALIAS,top:HF_TOP.video.includes('kling40'),max:engMax('kling40'),list:hfModels('video').map(r=>r[0]).includes('kling40')})")
     out["models"] = m; ok(m == {"keys": True, "name": "Kling 4.0", "cr": 169, "alias": False, "top": True, "max": 30, "list": True}, f"Kling 4.0 in the model list at its price, 30 s {m}")
     # a character goes straight to the engine with its face and voice (no first-frame picture)

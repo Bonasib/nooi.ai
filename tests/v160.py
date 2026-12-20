@@ -109,7 +109,7 @@ async def page_checks(b):
     errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     async def E(js, arg=None): return await asyncio.wait_for(pg.evaluate(js, arg), 60)
     await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=15000)
-    await E("()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;go('home');renderAll()}")
+    await E("()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;go('home');renderAll()}")
     pk = await E("""()=>{const v=API.cfg.providers.video;API.cfg.providers.video=false;try{const o={camera:'orbit',style:'cinematic'};
       return {base:pickVideo('رجل يركض في السوق',o).id,talk:pickVideo('رجل يركض في السوق ويقول: (مرحبا بكم في السوق)',o).id,en:pickVideo('a man runs in the market and says "welcome"',o).id}}finally{API.cfg.providers.video=v}}""")
     out["pick"] = pk

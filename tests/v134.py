@@ -203,7 +203,7 @@ async def page(b):
     ctx = await b.new_context(viewport={"width": 1366, "height": 900}); pg = await ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)[:300])); E = pg.evaluate
     await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=15000)
-    await E("()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.myPlan='studio';S.chars.push({id:'c1',name:'Lina',look:'25, black hair',outfit:'red scarf',photo:''});S.credits=99999;Object.assign(S.draft,{model:'wan30',dur:5,prompt:'A slow push in over a glowing city at dawn'});go('video');renderAll()}")
+    await E("()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.myPlan='studio';S.chars.push({id:'c1',name:'Lina',look:'25, black hair',outfit:'red scarf',photo:''});S.credits=99999;Object.assign(S.draft,{model:'wan30',dur:5,prompt:'A slow push in over a glowing city at dawn'});go('video');renderAll()}")
     await pg.wait_for_timeout(600); await pg.locator('#main [data-act="gen-video"]').click()
     s = None
     for _ in range(200):
@@ -286,7 +286,7 @@ async def phone(b):
     ctx = await b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True); pg = await ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)[:300])); E = pg.evaluate
     await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=15000)
-    await E("()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='ar';S.user={name:'T',method:'google'};AU.showAuth=false;S.myPlan='studio';S.fold134=false;go('video');renderAll()}"); await pg.wait_for_timeout(700)
+    await E("()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='ar';S.user={name:'T',method:'google'};AU.showAuth=false;S.myPlan='studio';S.fold134=false;go('video');renderAll()}"); await pg.wait_for_timeout(700)
     pos = lambda: E("()=>{const d=document.querySelector('#main .dock98'),a=document.querySelector('#main .fd134');if(!d||!a)return null;const r=d.getBoundingClientRect(),b=a.getBoundingClientRect(),t=getComputedStyle(d).transform;return{top:Math.round(r.top),h:Math.round(r.height),off:d.classList.contains('off134'),arrow:[Math.round(b.width),Math.round(b.height)],label:a.getAttribute('aria-label'),t,ta:getComputedStyle(document.querySelector('#main .cz98')).visibility}}")
     a = await pos(); await pg.locator("#main .fd134").tap(); await pg.wait_for_timeout(700); bb = await pos()
     await E("()=>renderView()"); await pg.wait_for_timeout(300); kept = await pos()
@@ -300,7 +300,7 @@ async def phone(b):
     chk("phone: no page errors", not errs, errs[:3]); await ctx.close()
     ctx = await b.new_context(viewport={"width": 1280, "height": 860}); pg = await ctx.new_page(); E = pg.evaluate
     await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=15000)
-    await E("()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;S.fold134=true;go('video');renderAll()}"); await pg.wait_for_timeout(500)
+    await E("()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;S.fold134=true;go('video');renderAll()}"); await pg.wait_for_timeout(500)
     dk = await E("()=>{const a=document.querySelector('#main .fd134');return{arrow:a?getComputedStyle(a).display:null,off:document.querySelector('#main .dock98').classList.contains('off134')}}")
     chk("computer: no fold arrow, the prompt box always there", dk["arrow"] == "none" and not dk["off"], dk); await ctx.close()
 

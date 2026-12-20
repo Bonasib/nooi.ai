@@ -80,7 +80,7 @@ def wait_job(jid, tok=None, secs=60):
     return j
 
 
-SET = """(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;S.hf.tab='video';S.hf.bots=false;S.hf.dur=5;S.hf.aspect='16:9';go('home');renderAll();
+SET = """(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;S.hf.tab='video';S.hf.bots=false;S.hf.dur=5;S.hf.aspect='16:9';go('home');renderAll();
   window.SENT=[];const o=API.req;API.req=function(p,opt){if(String(p)==='/v1/jobs'&&opt&&opt.json){const j=opt.json;SENT.push({kind:j.kind,model:j.model,inputs:Object.keys(j.inputs||{}),meta:j.meta||{}})}return o.apply(this,arguments)};
   window.TOASTS=[];const t=window.toast;window.toast=function(m,o2){TOASTS.push(String(m));return t.apply(this,arguments)}}"""
 CLEAR = "()=>{S.draft.refs130=[];REF130.forEach(s=>M[s]=null);M.hfRef=null;M.vStart=null;TOASTS.length=0;SENT.length=0;const q=document.getElementById('hfq');if(q){q.value='';S.hf.prompt=''}renderAll()}"

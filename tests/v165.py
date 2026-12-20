@@ -162,7 +162,7 @@ async def page_checks():
         async def page(vw=1280, vh=900, lang="en"):
             pg = await (await b.new_context(viewport={"width": vw, "height": vh})).new_page(); pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
             await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=20000)
-            await pg.evaluate("(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false}", lang); return pg
+            await pg.evaluate("(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false}", lang); return pg
         pg = await page()
         r = await pg.evaluate("""async()=>{const R={};S.view='home';S.hf.tab='avatar';S.hf.act165='auto';renderView();await new Promise(r=>setTimeout(r,500));
           const chip=document.querySelector('.hfbox [data-act="act165h"]');R.chip=chip&&chip.innerText.trim();chip.click();await new Promise(r=>setTimeout(r,300));

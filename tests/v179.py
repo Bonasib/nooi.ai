@@ -83,7 +83,7 @@ def wait_job(jid, tok=None, secs=60):
     return j
 
 
-SET = """(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;S.hf.tab='video';S.hf.bots=true;S.hf.dur=5;S.hf.aspect='16:9';
+SET = """(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;S.hf.tab='video';S.hf.bots=true;S.hf.dur=5;S.hf.aspect='16:9';
   S.chars=[{id:'c1',name:'Saba',face:'%s/face.png',facePic:'%s/face.png',look:'a young woman'}];go('home');renderAll();
   window.SENT=[];window.PLAN=0;const o=API.req;API.req=function(p,opt){if(String(p)==='/v1/agents/plan')PLAN++;if(String(p)==='/v1/jobs'&&opt&&opt.json){const j=opt.json;SENT.push({kind:j.kind,model:j.model,prompt:String(j.prompt||''),inputs:Object.keys(j.inputs||{}),meta:j.meta||{}})}return o.apply(this,arguments)};
   window.TOASTS=[];const t=window.toast;window.toast=function(m,o2){TOASTS.push(String(m));return t.apply(this,arguments)}}""" % (M, M)

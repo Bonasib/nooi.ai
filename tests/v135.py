@@ -197,7 +197,7 @@ async def phone(b):
     ctx = await b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True); pg = await ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)[:300])); E = pg.evaluate
     await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=15000)
-    await E("()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.myPlan='studio';S.fold134=false;go('video');renderAll()}"); await pg.wait_for_timeout(700)
+    await E("()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.myPlan='studio';S.fold134=false;go('video');renderAll()}"); await pg.wait_for_timeout(700)
     st = lambda: E("""()=>{const d=document.querySelector('#main .dock98'),u=document.querySelector('.fu135'),n=document.querySelector('.bottomnav');if(!d)return null;const cs=getComputedStyle(d),ur=u&&u.getBoundingClientRect(),nr=n.getBoundingClientRect();
       const probe=document.elementFromPoint(195,nr.top-70);return{off:d.classList.contains('off134'),vis:cs.visibility,op:+cs.opacity,arrow:u?{on:u.classList.contains('on'),op:+getComputedStyle(u).opacity,w:Math.round(ur.width),bottom:Math.round(ur.bottom),navTop:Math.round(nr.top)}:null,
       overDock:!!(probe&&probe.closest('.dock98'))}}""")
@@ -232,7 +232,7 @@ async def page(b):
     ctx = await b.new_context(viewport={"width": 1366, "height": 900}); pg = await ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)[:300])); E = pg.evaluate
     await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=15000)
-    await E("()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.myPlan='studio';S.credits=99999;S.chars.push({id:'c1',name:'Lina',look:'25, black hair',outfit:'red scarf',photo:''})}")
+    await E("()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.myPlan='studio';S.credits=99999;S.chars.push({id:'c1',name:'Lina',look:'25, black hair',outfit:'red scarf',photo:''})}")
     await E("()=>syncServer()"); await pg.wait_for_function("S.jobs.some(j=>j.remote==='jl3')", timeout=20000)
     ids = await E("()=>Object.fromEntries(['jl1','jl2','jl3'].map(r=>[r,S.jobs.find(j=>j.remote===r).id]))")
     async def done(lid, sec=240):

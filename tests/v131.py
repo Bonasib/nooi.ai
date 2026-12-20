@@ -82,7 +82,7 @@ async def spot(pg, sel, dx=None):
 async def setup(pg, lang):
     E = pg.evaluate
     await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=15000)
-    await E("(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;S.ed.clips=[];S.ed.texts=[];S.ed.infos=[];S.ed.safe=true;go('edit');renderAll()}", lang)
+    await E("(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;S.ed.clips=[];S.ed.texts=[];S.ed.infos=[];S.ed.safe=true;go('edit');renderAll()}", lang)
     await E("async()=>{const f=async n=>new File([await (await fetch('/media/'+n)).blob()],n,{type:'video/webm'});edAddFiles([await f('a.webm'),await f('b.webm')]);renderView()}")
     await pg.wait_for_function("S.ed.clips.length===2&&S.ed.clips.every(c=>{const m=M['c_'+c.id];return m&&m.el&&m.el.readyState>=2})&&Math.abs(clipDur(S.ed.clips[0])-8)<.2", timeout=20000)
 

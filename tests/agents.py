@@ -100,7 +100,7 @@ async def ui(p, w):
             if await E(js): return True
             await asyncio.sleep(.25)
         return False
-    await E("()=>{window.__t=[];const t0=toast;toast=function(m,o){window.__t.push(String(m));return t0.apply(this,arguments)};S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='%s';S.user={name:'T',method:'google'};AU.showAuth=false;S.hf.tab='video';S.hf.vModel='auto';S.hf.bots=true;S.hf.sb=false;S.hf.dur=20;S.hf.out=[];go('home');renderAll()}" % ("ar" if mob else "en"))
+    await E("()=>{window.__t=[];const t0=toast;toast=function(m,o){window.__t.push(String(m));return t0.apply(this,arguments)};QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='%s';S.user={name:'T',method:'google'};AU.showAuth=false;S.hf.tab='video';S.hf.vModel='auto';S.hf.bots=true;S.hf.sb=false;S.hf.dur=20;S.hf.out=[];go('home');renderAll()}" % ("ar" if mob else "en"))
     ok(await wait_for("()=>!!document.querySelector('.hfbox [data-act=hf187-set]')", 10) and await E("()=>{document.querySelector('.hfbox [data-act=hf187-set]').click();const ok=!!document.querySelector('#modalRoot [data-act=agx-sb]');closeSheet();return ok}"), f"{tag}: Storyboard option in the box's settings")   # (v187: in the settings sheet)
     await pg.click("#hfq"); await pg.keyboard.type("A 20 second ad for my coffee shop")
     ok(await wait_for("()=>document.querySelectorAll('#agstrip .agb').length===1&&AG.cur==='writer'", 5), f"{tag}: typing shows Quill")

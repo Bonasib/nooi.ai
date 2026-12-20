@@ -18,7 +18,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); pg = await (await b.new_context(viewport={"width": 1440, "height": 900})).new_page(); errs = []; E = pg.evaluate; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
         await pg.goto(B + "/"); await pg.wait_for_timeout(1500)
-        await E("()=>{S.langAsked=true;S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.credits=9000;S.draft.dur=5;S.draft.hq257='';S.draft.variations=1;go('video');renderAll()}"); await pg.wait_for_timeout(600)
+        await E("()=>{QK361.pin=true;S.langAsked=true;S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.credits=9000;S.draft.dur=5;S.draft.hq257='';S.draft.variations=1;go('video');renderAll()}"); await pg.wait_for_timeout(600)
         await E("()=>{S.draft.script258='';S.draft.prompt='';S.draft.dur=5;renderView()}"); await pg.wait_for_timeout(300)
         chip = await E("()=>{const c=document.querySelector('#main [data-o93=\"scr258\"]');return c?c.querySelector('.o93v').textContent:null}")
         await E("()=>{const c=document.querySelector('#main [data-o93=\"scr258\"]');c.scrollIntoView({block:'nearest',inline:'center'})}")

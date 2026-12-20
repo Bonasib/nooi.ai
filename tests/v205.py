@@ -41,7 +41,7 @@ async def wait_req(n0, sec=40):
         if r: return r
         await asyncio.sleep(.25)
     return []
-SETUP = """(a)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(a[0]);S.theme=a[1];applyTheme();
+SETUP = """(a)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(a[0]);S.theme=a[1];applyTheme();
   S.hf.tab='video';S.hf.vModel='seedance';S.hf.iModel='nano';S.hf.bots=false;S.hf.an205='';S.hf.sb=false;S.hf.dur=5;S.hf.batch=1;S.hf.n=1;go('home');renderAll();document.getElementById('modalRoot').innerHTML=''}"""
 async def main():
     for _ in range(120):

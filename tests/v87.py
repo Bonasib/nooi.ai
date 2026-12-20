@@ -22,7 +22,7 @@ human_glb.glb(D + "/media/person.glb"); human_glb.glb(D + "/media/person-turned.
 fails = []; out = {}
 def ok(c, m):
     if not c: fails.append(m)
-SET = "(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'Sara',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';renderAll()}"
+SET = "(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'Sara',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';renderAll()}"
 async def until(pg, js, sec=40, arg=None):
     for _ in range(sec * 4):
         try:

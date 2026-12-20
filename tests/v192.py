@@ -49,7 +49,7 @@ async def video_part(p):
     pg = await c.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e))); E = pg.evaluate; R_ = {}
     try:
         await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'&&API.cfg", timeout=20000)
-        await E("()=>{S.lang='en';S.user=S.user||{name:'Owner',method:'email',contact:'owner@nooi.ai'};S.jobs.unshift({id:'v192',remote:'',kind:'video',status:'complete',resultUrl:'/media/t192.webm',prompt:'A test card',model:'kling',created:Date.now(),aspect:'16:9',dur:6});S.hf.out=['v192'];S.hf.tab='video';persist();go('home')}")
+        await E("()=>{S.lang='en';QK361.pin=true;S.user=S.user||{name:'Owner',method:'email',contact:'owner@nooi.ai'};S.jobs.unshift({id:'v192',remote:'',kind:'video',status:'complete',resultUrl:'/media/t192.webm',prompt:'A test card',model:'kling',created:Date.now(),aspect:'16:9',dur:6});S.hf.out=['v192'];S.hf.tab='video';persist();go('home')}")
         await pg.wait_for_selector('.hfrm video', timeout=15000)   # (v203: full screen is in the card's More sheet)
         R_["tap0"] = await E("()=>getComputedStyle(document.documentElement).webkitTapHighlightColor")
         ok(R_["tap0"] in ("rgba(0, 0, 0, 0)", "transparent"), f"no blue tap flash: {R_['tap0']}")
@@ -88,7 +88,7 @@ async def admin_part(p, phone, lang):
     pg = await c.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e))); E = pg.evaluate
     try:
         await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'&&API.cfg", timeout=20000)
-        await E(f"()=>{{S.lang='{lang}';S.theme='light';applyTheme();document.documentElement.dir='{'rtl' if ar else 'ltr'}';S.user=S.user||{{name:'Owner',method:'email',contact:'owner@nooi.ai'}};S.admTab='team';persist();go('admin')}}")
+        await E(f"()=>{{S.lang='{lang}';S.theme='light';applyTheme();document.documentElement.dir='{'rtl' if ar else 'ltr'}';QK361.pin=true;S.user=S.user||{{name:'Owner',method:'email',contact:'owner@nooi.ai'}};S.admTab='team';persist();go('admin')}}")
         await pg.wait_for_function("!!ADM.data&&!!document.querySelector('.admh192')", timeout=20000); await pg.wait_for_timeout(3000)
         await E("()=>{AL138={since:Date.now()-3600e3,last:Date.now(),count:7,type:'quota'};renderView()}")
         v = await E("""()=>{const bar=document.querySelector('.admtabs'),bs=[...bar.querySelectorAll('[data-act=adm-tab]')],act=bar.querySelector('[aria-pressed=true]'),br=bar.getBoundingClientRect(),ar=act.getBoundingClientRect(),W=innerWidth;

@@ -22,7 +22,7 @@ async def main():
                 await pg.route("**/*", lambda r: r.continue_() if "localhost" in r.request.url else r.abort())
                 await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_timeout(1200)
                 E = pg.evaluate
-                await E("()=>{API.mode='demo';S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.credits=5000;S.hf.out=[];S.hf.n=2;S.hf.tab='image';go('home');renderAll()}")
+                await E("()=>{API.mode='demo';QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.credits=5000;S.hf.out=[];S.hf.n=2;S.hf.tab='image';go('home');renderAll()}")
                 row = await E("()=>[...document.querySelectorAll('.hfmrow .hfmi')].map(b=>b.dataset.act)")
                 await E("()=>document.querySelector('.hfmi[data-act=hf-model]').click()"); await pg.wait_for_timeout(200); await E("()=>document.querySelector('.hfmodel[data-v=nanopro]').click()"); await pg.wait_for_timeout(200)
                 picked = await E("()=>S.hf.iModel")

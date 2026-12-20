@@ -52,7 +52,7 @@ async def main():
                 await pg.route("**/*", lambda r: r.continue_() if "localhost" in r.request.url else r.abort())
                 await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_timeout(1200)
                 E = pg.evaluate
-                await E("()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'Test',method:'google'};AU.showAuth=false;renderAll()}")
+                await E("()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'Test',method:'google'};AU.showAuth=false;renderAll()}")
                 await E(MOCK)
                 # editor: every tab, every control
                 await E("()=>{go('edit');PJ.fresh('edit');S.ed.clips.push({id:uid(),src:{k:'demo',kind:'scene',seed:11},in:0,out:5,speed:1,trans:'cut',vol:100},{id:uid(),src:{k:'demo',kind:'green',seed:12},in:0,out:5,speed:1,trans:'cut',vol:100});S.ed.sel=S.ed.clips[0].id;S.ed.caps.words=edxSpread('one two three four',0.2,2.5);S.ed.caps.on=true;S.ed.sfx=[{id:'s1',n:'pop',t:1,vol:100}];S.ed.regions=[{id:'r1',kind:'blur',shape:'rect',box:{x:.5,y:.5,w:.2,h:.1},start:0,end:4,amt:10}];renderView()}")

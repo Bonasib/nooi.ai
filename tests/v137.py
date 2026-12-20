@@ -177,7 +177,7 @@ async def phone(b):
     ctx = await b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True); pg = await ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)[:300])); E = pg.evaluate
     await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=15000)
-    await E("()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.myPlan='studio';S.credits=99999}")
+    await E("()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.myPlan='studio';S.credits=99999}")
     await E("()=>syncServer()"); await pg.wait_for_function("S.jobs.some(j=>j.remote==='jfv')", timeout=20000)
     # the sheet when the agents couldn't look: said, the reason for the owner; something to describe; the sounds as small time bars
     await E("()=>rpSheet136(S.jobs.find(x=>x.remote==='jfv'))"); await pg.wait_for_function("!!document.querySelector('#rp136 [data-act=\"rp136-add\"]')", timeout=60000)

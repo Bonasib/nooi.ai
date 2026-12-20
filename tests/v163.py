@@ -125,7 +125,7 @@ async def page_checks():
         async def page(vw=1280, vh=900, lang="en"):
             ctx = await b.new_context(viewport={"width": vw, "height": vh}); pg = await ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
             await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=20000)
-            await pg.evaluate("(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false}", lang); return pg
+            await pg.evaluate("(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false}", lang); return pg
         pg = await page()
         # every engine with its icon, Kling 3.0 kept (v171: the engines are inside the nooi Auto chip — no row of icons under the box)
         r = await pg.evaluate("""async()=>{const R={};R.noLogo=[...Object.keys(MODELS),...Object.keys(IMG_MODELS)].filter(i=>!logoFor(i));

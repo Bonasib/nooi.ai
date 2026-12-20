@@ -106,7 +106,7 @@ async def page_checks():
         b = await p.chromium.launch(); pg = await (await b.new_context(viewport={"width": 412, "height": 915}, is_mobile=True, has_touch=True)).new_page(); errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)[:300])); E = pg.evaluate
         await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=15000)
-        await E("()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;go('home');renderAll()}")
+        await E("()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;go('home');renderAll()}")
         # a job the page never heard back about: on the server (made with the page's id), the page's copy without the server's id
         sid = await E("""async()=>{const r=await API.req('/v1/jobs',{json:{kind:'video',model:'kling30',prompt:'a lost one',dur:5,aspect:'16:9',cid:'L155',meta:{chosen155:[]}}});return r.id}""")
         wait(lambda: any(x.get("id") == sid and x.get("status") == "done" for x in (api("/v1/jobs").get("jobs") or [])), 60)

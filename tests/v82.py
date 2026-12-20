@@ -93,7 +93,7 @@ async def browser_checks(p):
         mob = w < 600; ctx = await b.new_context(viewport={"width": w, "height": 860 if mob else 900}, is_mobile=mob, has_touch=mob, device_scale_factor=1)
         pg = await ctx.new_page(); pg.on("pageerror", lambda e: errs.append(f"{lang} {w}: {str(e)[:200]}"))
         await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_timeout(1500)
-        await pg.evaluate("(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';renderAll()}", lang)
+        await pg.evaluate("(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';renderAll()}", lang)
         await pg.wait_for_timeout(500); return ctx, pg
     COLLECT = r"""(v)=>{const vis=e=>{const r=e.getBoundingClientRect();if(r.width<2||r.height<2)return false;const cs=getComputedStyle(e);return cs.visibility!=='hidden'&&cs.display!=='none'&&+cs.opacity>0.05};
       const h1=[...document.querySelectorAll('#main h1')].filter(vis).map(h=>h.textContent.trim());

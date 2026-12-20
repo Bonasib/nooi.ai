@@ -29,7 +29,7 @@ async def run(b, W, H, lang, tag):
     first = await E("()=>({theme:S.theme,attr:document.documentElement.dataset.theme||'',dark98:S.dark98})")
     # (v242: the landing page a signed-out visitor sees is light; signed in it turns dark — the v98 "dark first" rule still runs once)
     ok(first["dark98"] and first["theme"] == first["attr"] and first["theme"] in ("dark", "light"), f"{tag}: the automatic theme is settled once (dark98) and applied {first}")
-    await E("(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';renderAll()}", lang)
+    await E("(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';renderAll()}", lang)
     await E(SEED, 30); await E("()=>{go('video');renderAll()}"); await pg.wait_for_timeout(600)
     h = await E("""()=>{const t=document.querySelector('#main>.topm'),n=[...document.querySelectorAll('#sb253 .sbh253')];const r=t.getBoundingClientRect(),m=document.getElementById('main').getBoundingClientRect();
       return {header:getComputedStyle(t).display!=='none'&&r.top<=1,side:getComputedStyle(document.getElementById('side')).display,nav:n.filter(b=>b.getBoundingClientRect().width>0).map(b=>b.dataset.sb253),cur:(document.querySelector('#sb253 .sbi253[aria-current=page]')||{}).dataset?.go,

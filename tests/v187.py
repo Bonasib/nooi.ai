@@ -167,7 +167,7 @@ async def page_part(p, phone, lang):
     pg = await c.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e))); E = pg.evaluate
     try:
         await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'&&API.cfg&&API.cfg.caps187", timeout=20000)
-        await E(f"()=>{{S.langAsked=true;const ls=document.getElementById('langsug');if(ls)ls.remove();S.lang='{lang}';document.documentElement.dir='{'rtl' if ar else 'ltr'}';S.user=S.user||{{name:'Owner',method:'email',contact:'owner@nooi.ai'}};Object.assign(S.hf,{{tab:'video',vModel:'hailuo',bots:false,prompt:'',batch:1,sound:false,br:'high',dur:5,aspect:'16:9'}});delete S.hf.res187;persist();go('home')}}")
+        await E(f"()=>{{QK361.pin=true;S.langAsked=true;const ls=document.getElementById('langsug');if(ls)ls.remove();S.lang='{lang}';document.documentElement.dir='{'rtl' if ar else 'ltr'}';S.user=S.user||{{name:'Owner',method:'email',contact:'owner@nooi.ai'}};Object.assign(S.hf,{{tab:'video',vModel:'hailuo',bots:false,prompt:'',batch:1,sound:false,br:'high',dur:5,aspect:'16:9'}});delete S.hf.res187;persist();go('home')}}")
         await pg.wait_for_selector(".hfbox .hf187row", timeout=20000)
         # the one row under the words
         v = await E("""()=>{const box=document.querySelector('.hfbox'),row=box.querySelector('.hf187row'),q=box.querySelector('#hfq'),b=box.getBoundingClientRect();

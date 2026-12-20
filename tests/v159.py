@@ -102,7 +102,7 @@ async def chars_page(b, lang):
     errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     async def E(js, arg=None): return await asyncio.wait_for(pg.evaluate(js, arg), 60)
     await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=15000)
-    await E("(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;go('chars');renderAll()}", lang); await pg.wait_for_timeout(600)
+    await E("(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;go('chars');renderAll()}", lang); await pg.wait_for_timeout(600)
     h = await E("()=>({main:S.story.charId,btn:!!document.querySelector('#main [data-act=\"char-to-story\"]'),badge:[...document.querySelectorAll('#main .charrow .badge')].map(x=>x.textContent)})")
     ok(h["main"] == "" and not h["btn"] and not h["badge"], f"{tag}: no main character — choice cleared, no button, no Story badge {h}")
     n0 = await E("()=>S.chars.length"); await E(STUB, [R_MALE, R_FEM])
@@ -165,7 +165,7 @@ async def home_send(b):
     errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     async def E(js, arg=None): return await asyncio.wait_for(pg.evaluate(js, arg), 60)
     await pg.goto(B + "/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'&&API.cfg&&API.cfg.llm", timeout=15000)
-    await E("""()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;
+    await E("""()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;
       S.chars.push(normChar({id:'yn',name:'Younes',age:34,gender:'male',look:'short black hair, trimmed beard',outfit:'',persona:'',voice:{dialect:'enUS',gender:'male',age:'adult',tone:'deep'},looks:[1,2,3,4],lookSeed:null,locked:true,face:'/media/f0.png'}));
       S.chars.push(normChar({id:'ot',name:'Other Guy',age:50,gender:'male',look:'grey hair',outfit:'',persona:'',voice:{dialect:'enUS',gender:'male',age:'mid',tone:'warm'},looks:[1,2,3,4],lookSeed:null,locked:true,face:'/media/f1.png'}));
       S.draft.charId='ot';S.draft.vo='an old voice-over from the Video page';S.hf.tab='video';S.hf.bots=true;S.hf.dur=5;go('home');renderAll();
