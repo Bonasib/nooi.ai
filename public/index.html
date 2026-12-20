@@ -10234,9 +10234,9 @@ thumb=(o=>function(ref,opt){let h=o(ref,opt);const m=/^t:(.+)$/.exec(ref||"");if
 .frame.tplcov svg{width:36px;height:36px;opacity:.95}.frame.tplcov span{font-size:12.5px;font-weight:600;opacity:.92;padding:0 10px;text-align:center}`;document.head.appendChild(st)})();
 // Admin → AI providers → Showcase: make every template's own preview picture (staff jobs, no credits)
 scAdmin=(o=>function(){const h=o(),A=TPLP.admin||{},done=TEMPLATES.filter(t=>A[t.id]&&A[t.id].status==="done").length,run=TEMPLATES.filter(t=>A[t.id]&&A[t.id].status==="rendering").length;
-  return h+'<div class="row" style="margin-top:12px;align-items:center"><button class="btn sm" data-act="tp-make"'+(run?" disabled":"")+">"+ic("image")+L("Make the template previews","اصنع معاينات القوالب")+'</button><span class="small mute">'+done+" / "+TEMPLATES.length+L(" ready"," جاهزة")+(run?" · "+run+L(" making…"," قيد الإنشاء…"):"")+"</span></div>"})(scAdmin);
+  return h+'<div class="row" style="margin-top:12px;align-items:center"><button class="btn sm" data-act="tp-make"'+(run?" disabled":"")+">"+ic("image")+L("Make the template previews","اصنع معاينات القوالب")+'</button><span class="small mute">'+done+" / "+TEMPLATES.filter(t=>!COV362[t.id]&&t.id!=="t9").length+L(" ready"," جاهزة")+(run?" · "+run+L(" making…"," قيد الإنشاء…"):"")+"</span></div>"})(scAdmin);
 document.addEventListener("click",async e=>{const a=e.target.closest&&e.target.closest('[data-act="tp-make"]');if(!a||a.disabled)return;a.disabled=true;
-  try{const r=await API.req("/v1/admin/tplprev",{json:{items:TEMPLATES.map(t=>({id:t.id,prompt:t.p[0],aspect:t.aspect}))}});TPLP.admin=r.items||{};toast(L("Making the template previews — they appear on the Templates page as they finish.","تُصنع معاينات القوالب — تظهر في صفحة القوالب عند انتهائها."),{type:"ok"});renderView()}
+  try{const r=await API.req("/v1/admin/tplprev",{json:{items:TEMPLATES.filter(t=>!COV362[t.id]&&t.id!=="t9").map(t=>({id:t.id,prompt:t.p[0],aspect:t.aspect,real:!["clay","anim2d","anim3d","anime"].includes(t.style)})),model:"mmimage"}});TPLP.admin=r.items||{};toast(L("Making the template previews — they appear on the Templates page as they finish.","تُصنع معاينات القوالب — تظهر في صفحة القوالب عند انتهائها."),{type:"ok"});renderView()}
   catch(err){toast(String(err.message||err),{type:"warn"})}finally{a.disabled=false}});
 setInterval(()=>{if(S.view!=="admin"||API.mode!=="server"||!TPLP.admin||!Object.values(TPLP.admin).some(x=>x.status==="rendering"))return;API.req("/v1/admin/tplprev").then(r=>{TPLP.admin=r.items||{};Object.entries(TPLP.admin).forEach(([k,v])=>{if(v.url)TPLPREV[k]=v.url});renderView()}).catch(()=>{})},5000);
 // ---- UGC ads: its own page — 1 your product · 2 how to market it · 3 who presents it · 4 the ad — with the result beside it.
@@ -29885,6 +29885,26 @@ html[dir=rtl] .hero361 h1 mark{display:inline-block;line-height:1.3;padding:0 .1
 @media (max-width:900px){.tg361,.cg361,#main .home361 .tp361{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.home361{gap:28px}.qks361 button{flex:1;justify-content:center;padding:0 6px}.qkr361{flex-direction:column;align-items:stretch}.qkr361 textarea{flex:none;width:100%;height:72px;min-height:72px!important}.tc361 small{display:none}.hd361 h2{font-size:19px}}
 @media (prefers-reduced-motion:reduce){.tc361 img{transition:none}.tc361:hover img{transform:none}}`;document.head.appendChild(st)})();
+/* ================= v362: TEMPLATES SHOW WHAT THEY MAKE =================
+   A template without its own preview took any showcase item of its category, so a kabsa showed a lagoon and three templates the same
+   woman. Each one now has its own preview (Admin), else the example that really matches it (a showcase item by id, or one of nooi's own
+   pictures), else its drawing — never a picture of something else. The page also opens on All: the last filter was kept for good, with
+   its chip scrolled out of sight, so the page looked as if it had one template. */
+const COV362={t1:"ugc-perfume",t3:"desert-rider",t4:"rooftop-run",t5:"perfume-stone",t6:"/ex357/t_realestate.webp",t7:"/ex357/t_food.webp",t8:"/ex357/t_music.webp",t12:"/ex357/k_drone.webp",t13:"fox-chef",t15:"/ex357/g_horror.webp"};
+function cover362(id){const c=COV362[id],t=TEMPLATES.find(x=>x.id===id);if(!t)return"";const img=u=>'<img class="frame" style="object-fit:cover" src="'+esc(u)+'" alt="" loading="lazy" decoding="async">';
+  if(TPLPREV[id])return img(TPLPREV[id]);if(c&&c[0]==="/")return img(c);
+  const x=c&&(SC.items||[]).find(i=>i.id===c&&i.url);if(x)return x.kind==="image"?img(x.url):'<video class="frame sv" style="object-fit:cover" src="'+esc(x.url)+'#t=0.1" muted loop playsinline preload="metadata"></video>';
+  const a=TPL_ART86(id);return a?'<div class="frame tplart86">'+a+"</div>":""}
+thumb=(o=>function(ref,opt){const h=o.apply(this,arguments),m=/^t:(.+)$/.exec(ref||"");if(!m||typeof h!=="string")return h;const c=cover362(m[1]);if(!c)return h;
+  return h.replace(/<div class="frame tplart86">[\s\S]*?<\/svg><\/div>|<div class="frame tplcov"[\s\S]*?<\/span><\/div>|<div class="frame ph0">[\s\S]*?<\/div>|<img class="frame"[^>]*>|<video class="frame sv"[^>]*><\/video>|<canvas class="frame[^"]*"[^>]*><\/canvas>/,()=>c)})(thumb);
+S.exploreType="all";
+go=(o=>function(v){if(v==="explore"&&S.view!=="explore")S.exploreType="all";return o.apply(this,arguments)})(go);
+renderView=(o=>function(){const r=o.apply(this,arguments);if(S.view==="explore"){const b=document.querySelector('#main .tplcats [aria-pressed="true"]'),p=b&&b.parentElement;if(p&&p.scrollWidth>p.clientWidth){const q=b.getBoundingClientRect(),z=p.getBoundingClientRect();if(q.left<z.left||q.right>z.right)p.scrollLeft+=q.left+q.width/2-z.left-z.width/2}}return r})(renderView);
+(()=>{const st=document.createElement("style");st.id="v362";st.textContent=`
+#main .card.tpl .thumb>video.frame{object-fit:cover!important}
+#main .card.tpl2 .cv253 .ti,#main .card.tpl2 .cv253 .tpd{padding:0!important}
+#main .card.tpl2 .thumb{aspect-ratio:3/4!important;max-height:none!important}
+#main .card.tpl2 .zoom80{top:36px;bottom:auto}`;document.head.appendChild(st)})();
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){

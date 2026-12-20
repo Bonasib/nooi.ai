@@ -214,7 +214,7 @@ async def ui(p, w, lang):
     ok(("image", ["iRef"]) in rw, f"{tag}: a real photo made in the cloud from one view {rw}")
     # Templates: each its own picture or a clean cover — never the logo placeholder or an unrelated clip
     await E("()=>{S.exploreType='all';go('explore');renderAll()}"); await pg.wait_for_timeout(500)
-    r["tpl"] = await E("()=>[document.querySelectorAll('.tpl .frame.tplcov,.tpl .frame.tplart86').length,document.querySelectorAll('.tpl .frame.ph0').length,document.querySelectorAll('.tpl video.frame').length,TEMPLATES.length]")
+    r["tpl"] = await E("()=>[document.querySelectorAll('.tpl .frame.tplcov,.tpl .frame.tplart86,.tpl img.frame[src*=ex357]').length,document.querySelectorAll('.tpl .frame.ph0').length,document.querySelectorAll('.tpl video.frame').length,TEMPLATES.length]")
     ok(r["tpl"][0] == r["tpl"][3] and r["tpl"][1] == 0 and r["tpl"][2] == 0, f"{tag}: templates show their own covers {r['tpl']}")
     await E("()=>{TPLPREV.t1='/media/ai.png';renderView()}"); await pg.wait_for_timeout(200)
     ok(await E("()=>!!document.querySelector('.tpl[data-id=\"t1\"] img.frame[src=\"/media/ai.png\"]')"), f"{tag}: a template's own preview picture is used")
