@@ -1034,3 +1034,7 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .empty360 b { font: 700 16px/1.3 var(--f, system-ui); }
 .empty360 p { margin: 0; color: var(--dim); font-size: 13px; }
 .empty360 .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+/* v362: the split-screen templates draw their layout (they had no style, so the panels read as "1234") */
+.laysw { display: grid; gap: 2px; width: 100%; max-width: 72px; aspect-ratio: 16 / 10; margin: 0 auto 6px; direction: ltr; }
+.laysw i { display: grid; place-items: center; min-width: 0; min-height: 0; border-radius: 3px; background: rgba(217, 244, 59, .18); border: 1px solid rgba(217, 244, 59, .6); font: 600 8px/1 var(--mono); font-style: normal; color: var(--text, inherit); }
+.laysw i:nth-child(odd) { background: rgba(155, 140, 255, .28); border-color: rgba(155, 140, 255, .7); }

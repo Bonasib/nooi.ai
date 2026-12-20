@@ -2473,3 +2473,9 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Characters: "Describe your character" (`#dcf361`) above the list.
 - Fixed: `home360()` took the scene's cast and stickers out of the scene on short windows, so the agents stood over the title and the box.
 - Test: `tests/v361.py` (port 8861).
+
+## v362 Templates show what they make
+- Covers (`cover362`): the template's own preview (Admin → Showcase, `TPLPREV`) → its matching example (`COV362`: a showcase id or a picture in `public/ex357`) → its drawing (`TPL_ART86`). The old category pool gave unrelated pictures. A new template needs a `COV362` line or its own preview.
+- "Make the template previews" makes only the ones with no match (t2, t10, t11, t14, t16) with MiniMax Image-01 (`model:"mmimage"`, 1 credit each; the API's default is still nano); `real:false` drops "photorealistic" for clay / 2D / 3D.
+- The page opens on All (the filter isn't kept between visits) and scrolls the picked chip into sight. Video covers fill the card. The editor's split-screen templates draw their layout (`.laysw`).
+- Test: `tests/v362.py` (port 8862).
