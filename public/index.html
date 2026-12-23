@@ -30248,6 +30248,14 @@ home361=(o=>function(){const u="/media/qfvq7onemxzzkpj2.mp4",still=RM355()||inne
 // ---- 9. the page a new visitor sees shows real films too, not only drawings
 vLanding=(o=>function(){const h=o.apply(this,arguments);return typeof h==="string"&&API.mode==="server"?h.replace('<section class="lpsec" id="lp-show">',()=>'<div class="lpsec lpmw365">'+made365().replace(/<button type="button" class="btn ghost sm" data-go="edit">[\s\S]*?<\/button>/,"")+'</div><section class="lpsec" id="lp-show">'):h})(vLanding);
 
+// ---- 10. the drawing styles move too, wherever a style is offered (Video, Images, the home box, the studios): the picture's file
+// name is the style's id, so its cell of the shared style video is laid over it
+function styles365(){const a=ATLAS355.style;if(!a||!a.src)return;const ks=a.nk||(a.nk=a.keys.map(nk84));
+  document.querySelectorAll("img.st353:not([data-sx365])").forEach(im=>{const k=(im.getAttribute("src")||"").match(/\/([\w-]+)\.webp/),i=k?ks.indexOf(nk84(k[1])):-1,p=im.parentElement;im.dataset.sx365="1";if(i<0||im.offsetWidth<56||p.dataset.at355)return;
+    if(getComputedStyle(p).position==="static")p.style.position="relative";p.dataset.at355="style:"+i;im.insertAdjacentHTML("afterend",'<canvas class="at355 sx365" aria-hidden="true" width="320" height="240"></canvas>');
+    const c=im.nextElementSibling;if(!a.pi){a.pi=new Image();a.pi.src=a.poster}const dr=()=>{if(!c.dataset.on&&a.pi.naturalWidth)cell355(c,a.pi,a,i,a.pi.naturalWidth,a.pi.naturalHeight)};a.pi.complete?dr():a.pi.addEventListener("load",dr,{once:true})})}
+atlas355=(o=>function(){try{styles365()}catch(_){}return o.apply(this,arguments)})(atlas355);
+
 (()=>{const st=document.createElement("style");st.id="v365";st.textContent=`
 .ph284i canvas.at355{opacity:0;transition:opacity .25s}.ph284i.on355 canvas.at355{opacity:1}.ph284i.on355 .ov357{display:none}
 .sc357 video.bg365{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s;z-index:1}.sc357 video.bg365.on{opacity:1}.sc357 .au357{z-index:2}
@@ -30255,6 +30263,7 @@ vLanding=(o=>function(){const h=o.apply(this,arguments);return typeof h==="strin
 .qr365 button b{font-size:16px}.qr365 button small{color:var(--mute);font-size:12px}.qr365 button i{position:absolute;inset-inline-end:12px;top:13px;font-style:normal;font-size:12px;color:var(--mute);direction:ltr}
 .qr365 button[aria-checked=true]{border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime)}.qr365 button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 .view.home361{margin-inline:auto}
+ canvas.sx365{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;z-index:1}.ov355 .lb355{z-index:2}
 .hero361.hv365{overflow:hidden;isolation:isolate}.hero361 .hbg365{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.8;-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}.hero361.hv365::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(90% 80% at 50% 45%,rgba(8,10,8,.62),rgba(8,10,8,.18) 70%)}
 .lpmw365 .mwr365{justify-content:flex-start}
 .mwr365{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;scrollbar-width:none}.mwr365::-webkit-scrollbar{display:none}
