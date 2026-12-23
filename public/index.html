@@ -30038,7 +30038,7 @@ st.textContent=c+R+'"ring"]{transform-origin:50% 8%}}\n'+k;document.head.appendC
 // ---- 3. characters: one portrait card everywhere (the prompt box, its picker, the Characters page)
 const pics364=c=>{if(!c)return[];const k=c.cast273||/^cast-/.test(c.id)?castById(c.id)||{}:{};const own=c.who?[c.face,c.smile,c.body]:[avatar106(c),k.smile||"",c.body273||k.body||""].concat((S.jobs||[]).filter(j=>j.kind==="look"&&j.meta&&j.meta.char===c.id&&j.status==="complete"&&mediaUrl(j)).slice(0,2).map(mediaUrl));return[...new Set(own.filter(Boolean))].slice(0,3)};
 // their video: one you made with them, else the ready example
-const vid364=c=>{if(!c)return"";const j=(S.jobs||[]).find(x=>x.kind==="video"&&x.status==="complete"&&mediaUrl(x)&&x.meta&&(x.meta.char===c.id||(Array.isArray(x.meta.chars87)&&x.meta.chars87.some(y=>y.id===c.id))||(Array.isArray(x.meta.chars178)&&x.meta.chars178.some(y=>y.id===c.id||y.name===c.name))));if(j)return mediaUrl(j);const d=typeof cdOf274==="function"?cdOf274(c.id):null;return d&&d.url||""};
+const vid364=c=>{if(!c)return"";if(typeof vidLive365==="function"){const z=vidLive365(c);if(z)return z}const j=(S.jobs||[]).find(x=>x.kind==="video"&&x.status==="complete"&&mediaUrl(x)&&x.meta&&(x.meta.char===c.id||(Array.isArray(x.meta.chars87)&&x.meta.chars87.some(y=>y.id===c.id))||(Array.isArray(x.meta.chars178)&&x.meta.chars178.some(y=>y.id===c.id||y.name===c.name))));if(j)return mediaUrl(j);const d=typeof cdOf274==="function"?cdOf274(c.id):null;return d&&d.url||""};
 const name364=c=>c.who?L(c.name[0],c.name[1]):(c.cast273&&castById(c.id)?L(castById(c.id).name[0],castById(c.id).name[1]):c.name);
 const line364=c=>{const k=c.who?c:castById(c.id);if(k)return k.group?L(k.country[0],k.country[1]):L(k.country[0],k.country[1])+" · "+k.age;const g=c.gender==="female"?L("Woman","امرأة"):c.gender==="male"?L("Man","رجل"):"";return[g,c.age].filter(Boolean).join(" · ")};
 const hasVoice364=c=>!!(c.who?c.voice:c.cast273||(c.voice&&(c.voice.vid||c.voice.id)));
@@ -30156,7 +30156,7 @@ label.char98.off364{display:none!important}
 
 /* ================= v365: EVERY OPTION SHOWS A MOVING EXAMPLE · QUALITY IS BACK · "MADE WITH NOOI" · THE AUDIT'S FIXES ================= */
 // ---- 1. the examples. The server says which groups have their grid video ready (lib/examples365.js); a tile cuts its own cell from it.
-const EXL365={at:0},EXV365=new Set(["video","effects365","ugcads","motion","greet342","drama346","relight344","slideshow","avatars348"]);
+const EXL365={at:0},EXV365=new Set(["home","chars","image","video","effects365","ugcads","motion","greet342","drama346","relight344","slideshow","avatars348"]);
 function exLoad365(){if(EXL365.at||API.mode!=="server")return;EXL365.at=Date.now();API.req("/v1/examples365").then(r=>{Object.assign(ATLAS355,r||{});try{atlas355();empty365();document.querySelectorAll(".stg357").forEach(x=>big365(x))}catch(e){}}).catch(()=>{EXL365.at=0})}
 renderView=(o=>function(){const r=o.apply(this,arguments);if(EXV365.has(S.view)){exLoad365();empty365()}return r})(renderView);
 // the big example of a dialog plays the option's own clip, over the picture until it is ready
@@ -30241,6 +30241,13 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
   TOOLDESC.effects365=["A wall of moving effects — tap one and make it with your own idea.","جدار من المؤثرات المتحركة — اضغط على أحدها واصنعه بفكرتك."];if(typeof FEATURE_OF_VIEW!=="undefined")FEATURE_OF_VIEW.effects365="video";
   if(!DROPS336.some(x=>x[0]===N[0]))DROPS336.unshift([N[0],0,"Effects","المؤثرات","Sixteen moving effects — into sand, wings of light, frozen time — one tap to use.","ستة عشر مؤثراً متحركاً — إلى رمل وأجنحة من ضوء وتوقف الزمن — بضغطة واحدة."])})();
 
+// ---- 7. a character with a clip of its own moves under the pointer and in the box (the Gatos: made from their own pictures)
+{const live=c=>{const u=((ATLAS355.cast||{}).big||{})[String(c&&(c.slug||c.id)||"").replace(/^cast-/,"")];return u||""};globalThis.vidLive365=live}
+// ---- 8. the first thing on Home moves: a man draws a city of light in the desert (made on nooi from one sentence); a still on phones
+home361=(o=>function(){const u="/media/qfvq7onemxzzkpj2.mp4",still=RM355()||innerWidth<768;return o.apply(this,arguments).replace('<section class="hero361">',()=>'<section class="hero361 hv365">'+(API.mode!=="server"?"":still?'<img class="hbg365" src="/v1/poster/qfvq7onemxzzkpj2.mp4" alt="">':'<video class="hbg365" src="'+u+'" poster="/v1/poster/qfvq7onemxzzkpj2.mp4" muted autoplay loop playsinline></video>'))})(home361);
+// ---- 9. the page a new visitor sees shows real films too, not only drawings
+vLanding=(o=>function(){const h=o.apply(this,arguments);return typeof h==="string"&&API.mode==="server"?h.replace('<section class="lpsec" id="lp-show">',()=>'<div class="lpsec lpmw365">'+made365().replace(/<button type="button" class="btn ghost sm" data-go="edit">[\s\S]*?<\/button>/,"")+'</div><section class="lpsec" id="lp-show">'):h})(vLanding);
+
 (()=>{const st=document.createElement("style");st.id="v365";st.textContent=`
 .ph284i canvas.at355{opacity:0;transition:opacity .25s}.ph284i.on355 canvas.at355{opacity:1}.ph284i.on355 .ov357{display:none}
 .sc357 video.bg365{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s;z-index:1}.sc357 video.bg365.on{opacity:1}.sc357 .au357{z-index:2}
@@ -30248,6 +30255,8 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 .qr365 button b{font-size:16px}.qr365 button small{color:var(--mute);font-size:12px}.qr365 button i{position:absolute;inset-inline-end:12px;top:13px;font-style:normal;font-size:12px;color:var(--mute);direction:ltr}
 .qr365 button[aria-checked=true]{border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime)}.qr365 button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 .view.home361{margin-inline:auto}
+.hero361.hv365{overflow:hidden;isolation:isolate}.hero361 .hbg365{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.8;-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}.hero361.hv365::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(90% 80% at 50% 45%,rgba(8,10,8,.62),rgba(8,10,8,.18) 70%)}
+.lpmw365 .mwr365{justify-content:flex-start}
 .mwr365{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;scrollbar-width:none}.mwr365::-webkit-scrollbar{display:none}
 .mwc365{--mh:300px;flex:none;width:calc(var(--mh)*var(--ar));scroll-snap-align:start;display:grid;gap:3px;align-content:start;min-width:0}
 .mwc365>b{font-size:14px;margin-top:6px}.mwc365>small{color:var(--mute);font-size:12.5px;line-height:1.5}

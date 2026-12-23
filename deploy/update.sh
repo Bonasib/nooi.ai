@@ -35,6 +35,13 @@ rm -rf "$TMP"
 # script may be the one running)
 for f in update:nooi-update backup:nooi-backup; do src="$APP/deploy/${f%%:*}.sh"; dst="$BINDIR/${f#*:}"
   [ -f "$src" ] && [ -d "$BINDIR" ] && t="$(mktemp "$BINDIR/.${f#*:}.XXXXXX")" && cp "$src" "$t" && chmod 755 "$t" && mv -f "$t" "$dst" || true; done
+# v365: HTTP/2 for the site. Over HTTP/1.1 a browser opens only 6 connections to a site, so a page full of videos held every other
+# request back (the library froze the rest of the page). certbot writes "listen 443 ssl;" — it gets "http2" once; nginx checks the new
+# file first and the old one comes back if it doesn't like it.
+NGS="${ETC:-/etc}/nginx/sites-available/nooi"
+if [ -f "$NGS" ] && command -v nginx >/dev/null && ! grep -q "http2" "$NGS" && grep -Eq "listen [^;]*443 ssl" "$NGS"; then
+  cp "$NGS" "$NGS.before-http2"; sed -i -E 's/(listen [^;]*443 ssl)/\1 http2/' "$NGS"
+  if nginx -t >/dev/null 2>&1; then systemctl reload nginx && echo "✓ HTTP/2 on" || true; else cp "$NGS.before-http2" "$NGS"; echo "⚠ nginx didn't take HTTP/2 — kept as it was"; fi; fi
 # v188: the server's own disk timer — every 5 minutes it clears what nooi doesn't need when Admin asks ("Free space now") or the disk
 # is 90 % full, and keeps the report Admin shows ("What fills the disk") up to date (deploy/space.sh --auto)
 CROND="${CROND:-/etc/cron.d}"
