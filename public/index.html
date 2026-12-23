@@ -2385,7 +2385,7 @@ const FINISH=[
  {id:"interp",n:["Smooth motion · 60fps","حركة ناعمة · 60 إطاراً"],d:["Frame interpolation and slow motion.","استيفاء الإطارات والحركة البطيئة."],cr:6,o:[["fps",["Frame rate","معدل الإطارات"],[["30","30"],["60","60"],["120","120"]]],["slow",["Slow motion","حركة بطيئة"],[["1","1×"],["2","2×"],["4","4×"]]]]},
  {id:"extend",n:["Extend video","تمديد الفيديو"],d:["Continue the shot past its last frame.","أكمل اللقطة بعد آخر إطار."],cr:10,o:[["len",["Add","إضافة"],[["3","+3s"],["5","+5s"],["10","+10s"]]]],prompt:1},
  {id:"reframe",n:["Auto-reframe","إعادة التأطير التلقائي"],d:["Turn 16:9 into 9:16 or 1:1, following the subject.","حوّل 16:9 إلى 9:16 أو 1:1 مع تتبّع الشخص."],cr:4,o:[["to",["Target","الأبعاد الهدف"],[["9:16","9:16"],["1:1","1:1"],["4:5","4:5"],["16:9","16:9"]]]]},
- {id:"captions",n:["Auto captions","ترجمة تلقائية"],d:["Transcribe speech and burn in styled captions.","تفريغ الكلام وإضافة ترجمة منسّقة."],cr:3,o:[["lang",["Language","اللغة"],[["ar","العربية"],["en","English"],["both","AR + EN"]]],["style",["Style","النمط"],[["clean","Clean","بسيط"],["karaoke","Word highlight","إبراز الكلمة"],["box","Boxed","بصندوق"]]]]},
+ {id:"captions",n:["Auto captions","نصوص تلقائية على الفيديو"],d:["Transcribe speech and burn in styled captions.","تفريغ الكلام وإضافة ترجمة منسّقة."],cr:3,o:[["lang",["Language","اللغة"],[["ar","العربية"],["en","English"],["both","AR + EN"]]],["style",["Style","النمط"],[["clean","Clean","بسيط"],["karaoke","Word highlight","إبراز الكلمة"],["box","Boxed","بصندوق"]]]]},
  {id:"dub",n:["Translate & dub","ترجمة ودبلجة"],d:["Same voice, new language, synced lips.","الصوت نفسه، بلغة جديدة، مع مزامنة الشفاه."],cr:15,o:[["to",["Into","إلى"],[["ar","العربية"],["en","English"],["fr","Français"],["es","Español"],["tr","Türkçe"],["ur","اردو"],["hi","हिन्दी"]]],["keep",["Voice","الصوت"],[["clone","Keep original voice","الاحتفاظ بالصوت الأصلي"],["new","Use a library voice","صوت من المكتبة"]]]]},
  {id:"restore",n:["Restore & stabilize","ترميم وتثبيت"],d:["Denoise, deblur and stabilize shaky footage.","إزالة التشويش والضبابية وتثبيت اللقطات المهتزة."],cr:6,o:[["what",["Fix","الإصلاح"],[["all","All","الكل"],["denoise","Denoise","إزالة التشويش"],["stab","Stabilize","تثبيت"]]]]},
  {id:"inpaint",n:["Remove objects","إزالة العناصر"],d:["Erase people, logos or wires from a shot.","امسح أشخاصاً أو شعارات أو أسلاكاً من اللقطة."],cr:8,o:[],prompt:1}
@@ -16493,7 +16493,7 @@ function panel140(){const c=edxPick(),srv=API.mode==="server",m=c&&clipMedia(c),
       card140("music",L("Music for this video","موسيقى لهذا الفيديو"),L("As long as your edit; it goes on the music track.","بطول المونتاج؛ توضع في مسار الموسيقى."),F.music,'<div class="row"><input type="text" id="edaimu" dir="auto" placeholder="'+esc(L("calm piano, upbeat pop…","بيانو هادئ، بوب حماسي…"))+'"><button class="btn sm" data-act="edai-mu">'+L("Make","اصنع")+"</button></div>")+
       card140("denoise",L("Clean up voices","تنقية الأصوات"),L("Clearer speech in the clips: less rumble, more presence, even level — and less background noise in the export.","كلام أوضح في المقاطع: هدير أقل وحضور أكثر ومستوى متوازن — وضجيج خلفية أقل في التصدير."),0,cleanSw140())+"</div>"+
     '<span class="lbl">'+L("Languages","اللغات")+'</span><div class="ai140g">'+
-      card140("captions",L("Auto captions","ترجمة تلقائية"),L("Captions that follow the speech word by word — made on your device.","ترجمة تتبع الكلام كلمة بكلمة — تُصنع على جهازك."),0,go140("caps",L("Make captions","اصنع الترجمة"),no))+
+      card140("captions",L("Auto captions","نصوص تلقائية"),L("Captions that follow the speech word by word — made on your device.","ترجمة تتبع الكلام كلمة بكلمة — تُصنع على جهازك."),0,go140("caps",L("Make captions","اصنع الترجمة"),no))+
       card140("globe",L("Translate captions & text","ترجم الترجمة والنصوص"),L("Into another language, keeping the timing.","إلى لغة أخرى مع الحفاظ على التوقيت."),null,'<div class="row"><select id="edtrl" aria-label="'+esc(L("Language","اللغة"))+'">'+langs.map(x=>'<option value="'+x[0]+'">'+x[1]+"</option>").join("")+'</select><button class="btn sm" data-act="edai-tr">'+L("Translate","ترجم")+'</button></div><label class="row small" style="gap:6px;margin-top:2px"><input type="checkbox" id="edtrtx" checked> '+L("Also the text on screen","والنصوص على الشاشة أيضاً")+"</label>")+
       card140("voice",L("Dub into another language","دبلجة إلى لغة أخرى"),L("The same voices speak another language; the captions follow.","الأصوات نفسها تتكلم لغة أخرى؛ وتتبعها الترجمة."),null,go140("dub",L("Dub this clip…","دبلج هذا المقطع…"),no||!vid))+
       card140("char",L("Lip-sync","مزامنة الشفاه"),L("A face in this clip says your words or your audio.","وجه في هذا المقطع يقول كلماتك أو صوتك."),F.lipsync,go140("lips",L("Lip-sync this clip…","زامن شفاه هذا المقطع…"),no))+"</div>"}
@@ -29365,15 +29365,19 @@ function move355(){document.querySelectorAll("img.bg284[src*='cine284/m_']:not([
 function lab355(){document.querySelectorAll(".pk84o:not([data-l355])").forEach(o=>{const im=o.querySelector(".pk84oi img.st353,.pk86art img.st353");const b=o.querySelector(":scope>b");if(!im||!b)return;o.dataset.l355="1";
     const w=im.parentElement;w.classList.add("ov355");w.insertAdjacentHTML("beforeend",'<i class="lb355" aria-hidden="true">'+esc(b.textContent)+"</i>");o.classList.add("hb355")})}
 const AT355={v:{},raf:0};
-function atlas355(){for(const [f,a] of Object.entries(ATLAS355)){if(!a||!a.src)continue;
-  document.querySelectorAll(".c284.ph284:not([data-at355])").forEach(b=>{if(F284(b)!==f)return;const v=b.dataset.val!=null?b.dataset.val:b.dataset.v,i=a.keys.indexOf(v);if(i<0)return;b.dataset.at355=f+":"+i;
-    const s=b.querySelector(".ph284i");if(s)s.insertAdjacentHTML("afterbegin",'<canvas class="at355" width="240" height="'+Math.round(240*(a.h||9)/(a.w||16))+'"></canvas>')});
-  if(!AT355.v[f]&&document.querySelector('[data-at355^="'+f+':"]')){const el=document.createElement(/\.(mp4|webm)$/i.test(a.src)?"video":"img");el.src=a.src;if(el.tagName==="VIDEO"){el.muted=true;el.loop=true;el.playsInline=true;el.autoplay=true;el.play().catch(()=>{})}AT355.v[f]=el}}
+const RM355=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
+const cell355=(c,el,a,i,W,H)=>{const cw=W/a.cols,ch=H/a.rows;c.getContext("2d").drawImage(el,(i%a.cols)*cw,Math.floor(i/a.cols)*ch,cw,ch,0,0,c.width,c.height);if(!c.dataset.on){c.dataset.on="1";c.parentElement.classList.add("on355")}};
+function atlas355(){for(const [f,a] of Object.entries(ATLAS355)){if(!a||!a.src)continue;const ks=a.nk||(a.nk=a.keys.map(k=>k===""?null:nk84(k)));
+  document.querySelectorAll(".c284.ph284:not([data-at355])").forEach(b=>{if((b.dataset.f365||F284(b)||(b.dataset.act==="mv337"?"move":""))!==f)return;const v=b.dataset.val!=null?b.dataset.val:b.dataset.v,i=v?ks.indexOf(nk84(v)):-1;if(i<0)return;b.dataset.at355=f+":"+i;
+    const s=b.querySelector(".ph284i");if(!s)return;s.insertAdjacentHTML("afterbegin",'<canvas class="at355" aria-hidden="true" width="320" height="'+Math.round(320*(a.h||9)/(a.w||16))+'"></canvas>');
+    if(a.poster){if(!a.pi){a.pi=new Image();a.pi.src=a.poster}const c=s.firstChild,dr=()=>{if(!c.dataset.on&&a.pi.naturalWidth)cell355(c,a.pi,a,i,a.pi.naturalWidth,a.pi.naturalHeight)};a.pi.complete?dr():a.pi.addEventListener("load",dr,{once:true})}});
+  if(!RM355()&&!AT355.v[f]&&document.querySelector('[data-at355^="'+f+':"]')){const el=document.createElement(/\.(mp4|webm)$/i.test(a.src)?"video":"img");el.src=a.src;if(el.tagName==="VIDEO"){el.muted=true;el.loop=true;el.playsInline=true;el.preload="auto";el.play().catch(()=>{})}AT355.v[f]=el}}
   if(!AT355.raf&&Object.keys(AT355.v).length)AT355.raf=requestAnimationFrame(atDraw355)}
-function atDraw355(){AT355.raf=0;let any=false;for(const [f,el] of Object.entries(AT355.v)){const a=ATLAS355[f],W=el.videoWidth||el.naturalWidth,H=el.videoHeight||el.naturalHeight;if(!W)continue;const cw=W/a.cols,chh=H/a.rows;
-    document.querySelectorAll('[data-at355^="'+f+':"] canvas.at355').forEach(c=>{if(!c.isConnected||!c.offsetWidth)return;any=true;const i=+c.closest("[data-at355]").dataset.at355.split(":")[1];
-      c.getContext("2d").drawImage(el,(i%a.cols)*cw,Math.floor(i/a.cols)*chh,cw,chh,0,0,c.width,c.height)})}
-  if(any||document.querySelector("canvas.at355"))AT355.raf=requestAnimationFrame(atDraw355)}
+// one video feeds every tile of its group; it stops while none of them can be seen
+function atDraw355(){AT355.raf=0;let any=false;const vh=innerHeight;for(const [f,el] of Object.entries(AT355.v)){const a=ATLAS355[f],W=el.videoWidth||el.naturalWidth,H=el.videoHeight||el.naturalHeight,ok=W&&(el.readyState==null||el.readyState>=2);let seen=false;
+    document.querySelectorAll('[data-at355^="'+f+':"] canvas.at355').forEach(c=>{if(!c.offsetWidth)return;any=true;const r=c.getBoundingClientRect();if(r.bottom<0||r.top>vh)return;seen=true;if(ok)cell355(c,el,a,+c.closest("[data-at355]").dataset.at355.split(":")[1],W,H)});
+    if(el.pause&&seen===el.paused){if(seen)el.play().catch(()=>{});else el.pause()}}
+  if(any)AT355.raf=requestAnimationFrame(atDraw355)}
 new MutationObserver(()=>{if(AT355.q)return;AT355.q=requestAnimationFrame(()=>{AT355.q=0;try{move355();lab355();atlas355()}catch(_){}})}).observe(document.documentElement,{childList:true,subtree:true});
 (()=>{if(!document.querySelector('link[href*="family=Anton"]')){const l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Anton&display=swap";document.head.appendChild(l)}
   const st=document.createElement("style");st.id="v355m";st.textContent=`
@@ -29998,9 +30002,9 @@ const MOT364={
   blink:"eye eye204 eye216 eyeoff216 look287 vss",seek:"search zone210 sel216 guides143 hash210",flash:"camera cam3d rec bolt light196 relight344 point287 spot287 sun dusk",
   roll:"video type93 fps93 studio336 drama346 multicam196 jobs291 board story seq148",develop:"image bg grade bg144 cv145 fade145 proxy196 moon",
   open:"cbook calendar library folder layers copy copy146 takes93 stack200 dash board347 tools grid libadd sizes210 card wallet mail greet342 gift ticket",
-  twinkle:"spark finish wand look93 bge147 ai291 vfx logo star studio209 kf key287 trophy204 sticker143",beat:"heart200 paw",
+  twinkle:"effects365 spark finish wand look93 bge147 ai291 vfx logo star studio209 kf key287 trophy204 sticker143",beat:"heart200 paw",
   guard:"lock lock204 lock216 unlock216 shield key warn trash legal",nod:"char users crew account team196 help support info chat143 chat287 bubble200 comment196 dub agent148 mocap body3d user crm home hand pin339 hook genre93 mg150",
-  drift:"tree215 cloud cloud216 fog wind mk146 flag287 morph",tap:"check check143 ok ready210 ms146 ms209 toggle keys screen dv149 expand full fit frame stop stop287 pause menu more200 at147 chip291 hdd291 srv291",
+  drift:"tree215 cloud cloud216 fog wind mk146 flag287 morph",tap:"res365 check check143 ok ready210 ms146 ms209 toggle keys screen dv149 expand full fit frame stop stop287 pause menu more200 at147 chip291 hdd291 srv291",
   add:"plus plus143",close:"x clr146",link:"link relink198 plug mcp group146"};
 const MOV364={};for(const k in MOT364)MOT364[k].split(" ").forEach(n=>{MOV364[n]=k});
 // names for the option icons that have no icon name of their own (their key says what they are)
@@ -30149,6 +30153,116 @@ label.char98.off364{display:none!important}
 @media (max-width:767px){.hr364{padding:18px 16px;gap:14px}.cg364,.ch364 .cgrid273{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#modalRoot .cg364{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#modalRoot .cc364{border-radius:12px}#modalRoot .nm364{padding:24px 8px 7px}#modalRoot .nm364 b{font-size:13px}.ph364{flex-wrap:wrap}.sr364{flex:1 1 100%}.ed364{padding:12px}.ch364 .crw88 .del88{opacity:1}}
 @media (hover:hover) and (min-width:768px){.ch364 .crw88 .del88{opacity:0}.ch364 .crw88:hover .del88,.ch364 .crw88 .del88:focus-visible{opacity:1}}
 `;document.head.appendChild(st)})();
+
+/* ================= v365: EVERY OPTION SHOWS A MOVING EXAMPLE · QUALITY IS BACK · "MADE WITH NOOI" · THE AUDIT'S FIXES ================= */
+// ---- 1. the examples. The server says which groups have their grid video ready (lib/examples365.js); a tile cuts its own cell from it.
+const EXL365={at:0},EXV365=new Set(["video","effects365","ugcads","motion","greet342","drama346","relight344","slideshow","avatars348"]);
+function exLoad365(){if(EXL365.at||API.mode!=="server")return;EXL365.at=Date.now();API.req("/v1/examples365").then(r=>{Object.assign(ATLAS355,r||{});try{atlas355();empty365();document.querySelectorAll(".stg357").forEach(x=>big365(x))}catch(e){}}).catch(()=>{EXL365.at=0})}
+renderView=(o=>function(){const r=o.apply(this,arguments);if(EXV365.has(S.view)){exLoad365();empty365()}return r})(renderView);
+// the big example of a dialog plays the option's own clip, over the picture until it is ready
+function big365(st){const k=(st.dataset.k||"").split("|"),a=ATLAS355[k[0]],i=a&&a.big?a.keys.findIndex(x=>nk84(x)===k[1]):-1,fig=st.querySelector(".sc357");if(!fig)return;const old=fig.querySelector("video.bg365"),u=i>=0&&k[2]!=="1"?a.big[a.keys[i]]:"";
+  if(old&&old.dataset.u===u)return;if(old)old.remove();if(!u||RM355())return;const v=document.createElement("video");v.className="bg365";v.dataset.u=u;v.muted=true;v.loop=true;v.playsInline=true;v.src=u;v.onplaying=()=>v.classList.add("on");fig.appendChild(v);v.play().catch(()=>{})}
+stage357=(o=>function(){const r=o.apply(this,arguments);try{document.querySelectorAll(".dlg357 .stg357").forEach(big365)}catch(e){}return r})(stage357);
+// the words an option sends are the words its example was made with (they were two or three words: "a zoom in")
+Object.entries({static:"a locked-off camera on a tripod that does not move at all",pan:"the camera stays in one spot and pans smoothly from left to right",tilt:"the camera stays in one spot and tilts up slowly from the ground to the face and the sky",dollyIn:"the camera physically glides straight forward towards the subject, from a wide view to a close view, slow and smooth",dollyOut:"the camera physically glides straight backwards away from the subject, from a close view to a wide view",zoomIn:"the camera does not travel, the lens zooms in smoothly to the face, the background flattening",crashZoom:"a sudden very fast crash zoom from a wide view straight into the eyes, then holds",dollyZoom:"a dolly zoom vertigo effect: the subject stays the same size while the background stretches and rushes away",orbit:"the camera circles all the way around the subject in a smooth arc, the background sliding past",crane:"the camera starts at the face and rises high up on a crane, looking down as the subject becomes small",aerial:"an aerial drone view from high above glides over the place",fpv:"a fast first-person drone dives in, skims the ground and sweeps past the subject at high speed",bullet:"bullet time: the action freezes in mid-air while the camera circles around the frozen moment",tracking:"the camera moves along beside the walking subject at the same speed, keeping them the same size in the frame",handheld:"a handheld camera follows closely with the natural small sways and steps of the operator",truck:"the camera slides sideways in a straight line, things in the foreground passing close",whip:"the camera whips very fast sideways with strong motion blur and stops sharply on the subject",float:"the camera drifts weightlessly and slowly around the subject like in a dream, gently swaying",lowpush:"from a very low angle near the ground the camera pushes in and up, making the subject tall and heroic",spin:"the camera rolls a full 360 degrees around its own lens axis so the whole world turns upside down and back",ramp:"a speed ramp: real time, then sudden extreme slow motion, then a snap back to full speed",shake:"the camera holds with a tense, fast micro shake as if the ground trembles"}).forEach(([k,w])=>{MVW337[k]=MVW337[k]+" ("+w+")"});
+
+// ---- 2. Quality (the box had lost it): the sizes the picked engine really makes, with what each does to the price
+const RESL365=r=>({"480P":L("Draft · quick and cheap","مسودة · سريعة وأرخص"),"720P":L("HD · the usual","HD · المعتاد"),"768P":L("HD","HD"),"1080P":L("Full HD · for posting","Full HD · للنشر"),"2K":"2K","4K":"4K"}[r]||"");
+const resX365=r=>r==="480P"||r==="540P"||r==="360P"?.7:r==="1080P"?1.5:r==="2K"||r==="4K"?2:1;
+const resAll365=()=>cap187(S.draft.model).res||["720P"],resNow365=()=>{const l=resAll365();return l.length<2?l[0]:near187(l,S.draft.q365||"720P")},resMul365=()=>resAll365().length<2||/^hailuo/.test(S.draft.model||"")?1:resX365(resNow365());
+if(!ICONS.res365)ICONS.res365='<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7.500 9.500v5M7.500 12h3M10.500 9.500v5M14 9.500v5h1.300a2.500 2.500 0 0 0 0-5z"/>';
+box93=(o=>function(panel,spec){const i=Array.isArray(spec)?spec.findIndex(x=>x.key==="length"):-1;if(S.view==="video"&&i>=0&&!spec.some(x=>x.key==="res365"))spec=[...spec.slice(0,i+1),{key:"res365",icon:ic("res365"),title:L("Quality","الجودة"),value:()=>resNow365().toLowerCase(),
+    html:()=>{const l=resAll365(),n=resNow365();return'<span class="lbl" style="margin-top:0">'+esc(L("Quality","الجودة"))+'</span><div class="qr365" role="radiogroup" aria-label="'+esc(L("Quality","الجودة"))+'">'+l.map(r=>'<button type="button" role="radio" aria-checked="'+(r===n)+'" data-act="res365" data-v="'+r+'"><b>'+r.toLowerCase()+"</b><small>"+esc(RESL365(r))+"</small>"+(l.length>1&&!/^hailuo/.test(S.draft.model||"")&&resX365(r)!==1?"<i>× "+resX365(r)+"</i>":"")+"</button>").join("")+"</div>"+
+      (l.length<2?'<p class="small mute">'+esc(L("This engine makes one size.","هذا المحرك يصنع حجماً واحداً."))+"</p>":'<p class="small mute">'+esc(L("Try the idea as a draft first, then make it again in full quality.","جرّب الفكرة كمسودة أولاً، ثم اصنعها بالجودة الكاملة."))+"</p>")},test:()=>false},...spec.slice(i+1)];
+  return o.call(this,panel,spec)})(box93);
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-act="res365"]');if(!b)return;e.preventDefault();S.draft.q365=b.dataset.v;persist();renderView()});
+const Q365={on:false};
+makeVideo=(o=>function(){const k=S.view==="video"&&!HF187.send;if(!k)return o.apply(this,arguments);Q365.on=true;try{return o.apply(this,arguments)}finally{Q365.on=false}})(makeVideo);
+addJob=(o=>function(j){if(Q365.on&&j&&j.kind==="video"&&resAll365().length>1&&!(j.meta&&j.meta.res)){j.meta=Object.assign({},j.meta,{res:resNow365(),q365:1});if(typeof j.cost==="number")j.cost=Math.round(j.cost*resMul365())}return o.apply(this,arguments)})(addJob);
+VIEWS.video=(o=>function(){const h=o.apply(this,arguments),x=resMul365();if(typeof h!=="string"||x===1)return h;return h.replace(/(<button class="btn primary big" data-act="gen-video"[^>]*>[\s\S]*?<span class="cost">)(\d+)( cr<\/span>)/,(m,a,n,z)=>a+Math.round(+n*x)+z)})(VIEWS.video);
+simple361=(o=>function(){const r=o.apply(this,arguments);if(S.view==="video"&&!QK361.pin){const b=document.querySelector('#main .dock98 [data-o93="res365"]');if(b&&!b.hasAttribute("data-k361")){b.toggleAttribute("data-k361",true)}}return r})(simple361);
+
+// ---- 3. films made with nooi, on Home. A poster first; the film loads only when it is pointed at or opened
+const MADE365=[
+ ["pihblxmlmx9hv45l","9/16",["AI video editing","مونتاج بالذكاء الاصطناعي"],["Cut in nooi Studio","صُنع في nooi Studio"],"edit"],
+ ["r1dbsiuvmx74je7c","16/9",["China from the sky","الصين من السماء"],["A cinematic edit, cut to the music","مونتاج سينمائي على إيقاع الموسيقى"],"edit"],
+ ["b1bnguj8mx74xlh5","16/9",["From one sentence","من جملة واحدة"],["A product promo built by the agents","إعلان منتج صنعه الوكلاء"],"edit"],
+ ["8v9l156gmx77gkw0","3/2",["Every fan","كل مشجّع"],["A sports promo with titles and sound","إعلان رياضي بعناوين وصوت"],"edit"],
+ ["wrfsg4bjmx732x32","9/16",["China 2026","الصين 2026"],["A vertical trend, beat by beat","ترند عمودي على كل إيقاع"],"edit"]];
+const vtile365=(u,ar,t,act)=>'<button type="button" class="mwv365" data-act="'+(act||"mw365")+'" data-u="'+u+'" aria-label="'+esc(L("Play","تشغيل")+": "+t)+'"><video muted loop playsinline preload="none" poster="/v1/poster/'+u.split("/").pop()+'" data-src="'+u+'"></video><i class="pl365">'+svg('<path d="M8 5v14l11-7z"/>')+"</i></button>";
+function made365(){if(API.mode!=="server")return"";return'<section class="mw365"><div class="hd361"><h2>'+esc(L("Made with nooi","صُنع بـ nooi"))+'</h2><button type="button" class="btn ghost sm" data-go="edit">'+esc(L("Open the editor","افتح المحرر"))+svg('<path d="M9 6l6 6-6 6"/>')+'</button></div><div class="mwr365" tabindex="0" role="group" aria-label="'+esc(L("Films made with nooi","أفلام صُنعت بـ nooi"))+'">'+
+  MADE365.map(m=>'<article class="mwc365" style="--ar:'+m[1]+'">'+vtile365("/media/"+m[0]+".mp4",m[1],L(m[2][0],m[2][1]))+"<b>"+esc(L(m[2][0],m[2][1]))+"</b><small>"+esc(L(m[3][0],m[3][1]))+"</small></article>").join("")+"</div></section>"}
+home361=(o=>function(){return o.apply(this,arguments).replace('<section class="tl361">',()=>made365()+'<section class="tl361">')})(home361);
+const MW365={on:null};
+function mwPlay365(b,on){const v=b&&b.querySelector("video");if(!v||RM355())return;if(on){if(MW365.on&&MW365.on!==b)mwPlay365(MW365.on,false);if(!v.src)v.src=v.dataset.src;MW365.on=b;v.play().then(()=>b.classList.add("on")).catch(()=>{})}else{v.pause();b.classList.remove("on");if(MW365.on===b)MW365.on=null}}
+for(const [t,on] of [["pointerover",true],["pointerout",false]])document.addEventListener(t,e=>{if(e.pointerType!=="mouse")return;const b=e.target.closest&&e.target.closest(".mwv365");if(b&&!b.contains(e.relatedTarget))mwPlay365(b,on)});
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-act="mw365"]');if(!b)return;e.preventDefault();mwPlay365(b,false);viewMedia80(b.dataset.u,"video")});
+
+// ---- 4. the audit's fixes
+// a length that isn't on the chips (8 s, the usual one) is shown as chosen
+VIEWS.video=(o=>function(){const h=o.apply(this,arguments),d=+S.draft.dur;if(typeof h!=="string"||LEN132.includes(d)||!d)return h;let done=false;return h.replace(/<button type="button" class="chip" data-act="len132" data-v="(\d+)"/g,(m,v)=>{if(done||+v<d)return m;done=true;return'<button type="button" class="chip" data-act="len132" data-v="'+d+'" aria-pressed="true">'+esc(mmss132(d))+"</button>"+m})})(VIEWS.video);
+// a panel opened from a chip fits under the top bar at once (the room was measured only when the page was drawn)
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-o93]"))requestAnimationFrame(room363)});
+// a job that couldn't be made says why on its own card, and its words go back into the box with one tap
+card98=(o=>function(j,i){const h=o.apply(this,arguments);if(j.status!=="failed"||typeof errText81!=="function")return h;const k=h.lastIndexOf("</div>");return h.slice(0,k)+'<div class="fl365" dir="auto"><span>'+esc(errText81(j))+'</span><button type="button" class="btn sm" data-act="again365" data-id="'+esc(j.id)+'">'+esc(L("Edit the words and try again","عدّل الوصف وحاول مجدداً"))+"</button></div></div>"})(card98);
+window.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-act="again365"]');if(!b)return;e.preventDefault();e.stopPropagation();const j=S.jobs.find(x=>x.id===b.dataset.id);if(!j)return;const im=j.kind==="image",w=typeof shown88==="function"?shown88(j):(j.title||j.prompt||"");if(im)S.img.prompt=w;else S.draft.prompt=w;persist();renderView();const q=document.getElementById(im?"iprompt":"dprompt");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},true);
+// the note to the owner on the policies page isn't for customers
+VIEWS.legal=(o=>function(){let h=o.apply(this,arguments);if(typeof h==="string"&&!staff82())h=h.replace(/<p class="lede">[\s\S]*?<\/p>/,'<p class="lede">'+esc(L("How nooi.ai works with your content, your data and your payments.","كيف يتعامل nooi.ai مع محتواك وبياناتك ومدفوعاتك."))+"</p>");return h})(VIEWS.legal);
+// links people type
+Object.assign(ALIAS82,{templates:"explore",enhance:"finish"});
+
+// ---- 5. a tool that has nothing of yours yet shows what it makes (a clip of the idea, said to be an example)
+function empty365(){const u=((ATLAS355.tool||{}).big||{})[S.view];if(!u)return;const e=document.querySelector("#main .stage>.empty,#main .gempty342,#main .dempty346");if(!e||e.dataset.e365)return;e.dataset.e365="1";e.classList.add("ex365");
+  e.insertAdjacentHTML("afterbegin",'<video class="exv365" muted loop playsinline '+(RM355()?'preload="none"':"autoplay")+' poster="/v1/poster/'+u.split("/").pop()+'" src="'+u+'"></video><i class="ext365">'+esc(L("An example of the idea","مثال على الفكرة"))+"</i>");const v=e.querySelector("video");if(!RM355())v.play().catch(()=>{})}
+
+// ---- 6. Effects: a wall of moving effects; a tap puts the effect's words in nooi Studio's box
+const FX365=[["giant","Giant in the city","عملاق في المدينة","as tall as the towers, walks gently between the buildings of a busy city while tiny people look up","بطول الأبراج، يمشي بهدوء بين مباني مدينة مزدحمة وينظر إليه الناس الصغار"],
+["tiny","Thumb-sized","بحجم الإبهام","tiny as a thumb, sits on an open human palm and looks around in wonder, macro lens","صغير بحجم الإبهام، يجلس في كف مفتوحة وينظر حوله بدهشة، عدسة ماكرو"],
+["sand","Into sand","إلى رمل","turns into golden sand from the feet up and the wind carries the sand away","يتحول إلى رمل ذهبي من القدمين إلى الأعلى وتحمله الريح"],
+["petals","Into petals","إلى بتلات","opens both arms and slowly breaks apart into thousands of flying white petals","يفتح ذراعيه ويتفكك ببطء إلى آلاف البتلات البيضاء الطائرة"],
+["glass","Into glass","إلى زجاج","turns into clear glass that catches the light, then shatters into glittering pieces in slow motion","يتحول إلى زجاج صافٍ يلتقط الضوء ثم يتحطم إلى قطع لامعة بحركة بطيئة"],
+["water","Into water","إلى ماء","turns into a figure made of clear moving water that splashes and falls","يتحول إلى هيئة من ماء صافٍ متحرك تتناثر وتسقط"],
+["freeze","Frozen world","توقف الزمن","keeps walking while everything else in a crowded market is frozen in mid-air","يواصل المشي بينما تجمّد كل شيء آخر في الهواء في سوق مزدحم"],
+["fly","Take flight","طيران","rises slowly off the ground and flies up over the rooftops at sunset","يرتفع ببطء عن الأرض ويطير فوق الأسطح وقت الغروب"],
+["paint","Living painting","لوحة حيّة","turns, together with the whole place, into thick moving oil paint that follows every movement","يتحول مع المكان كله إلى ألوان زيتية سميكة تتبع كل حركة"],
+["sketch","Into a drawing","إلى رسم","walks from a real street into a hand-drawn black pencil world and becomes a pencil drawing","يمشي من شارع حقيقي إلى عالم مرسوم بالقلم الأسود ويصبح رسماً"],
+["neon","Neon trails","خطوط نيون","dances in a dark room while glowing lime neon lines trace the body and trail behind","يرقص في غرفة مظلمة وترسم خطوط نيون ليمونية حدود جسمه وتتبعه"],
+["clones","Echo clones","نسخ متعددة","runs and leaves eight solid copies behind, each frozen in the next pose","يركض ويترك خلفه ثماني نسخ، كل واحدة متجمدة في وضعية"],
+["wings","Wings of light","أجنحة من ضوء","stands on a rooftop at dusk as large wings of soft light open behind and light the floor","يقف على سطح وقت الغسق وتنفتح خلفه أجنحة كبيرة من ضوء ناعم تضيء الأرض"],
+["eye","Inside the eye","داخل العين","the camera pushes fast into the eye until the iris becomes a huge canyon seen from the air","تندفع الكاميرا بسرعة داخل العين حتى تصبح القزحية وادياً ضخماً من الجو"],
+["door","Door to elsewhere","باب إلى عالم آخر","opens an old wooden door standing alone in a field, and behind it is a bright underwater reef","يفتح باباً خشبياً قديماً وحيداً في حقل، وخلفه شعاب مرجانية مضيئة"],
+["uprain","Rain goes up","مطر إلى الأعلى","stands on a night street under a lime umbrella while the rain falls upwards","يقف في شارع ليلي تحت مظلة ليمونية بينما يصعد المطر إلى الأعلى"]];
+if(!ICONS.effects365)ICONS.effects365='<path d="M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800z"/><path d="M18.500 15.500v4M16.500 17.500h4"/>';
+VIEWS.effects365=()=>'<div class="view efx365"><h1>'+esc(L("Effects","المؤثرات"))+'</h1><p class="lede">'+esc(L("Pick an effect, then change the person or the place in your own words.","اختر مؤثراً ثم غيّر الشخص أو المكان بكلماتك."))+'</p><div class="fxg365">'+FX365.map(x=>'<button type="button" class="c284 ph284 hp284 fxt365" data-f365="fx" data-act="fx365" data-v="'+x[0]+'"><span class="ph284i"></span><span class="lb">'+esc(L(x[1],x[2]))+'</span><small>'+esc(L("Use it","استخدمه"))+"</small></button>").join("")+"</div></div>";
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-act="fx365"]');if(!b)return;e.preventDefault();const x=FX365.find(z=>z[0]===b.dataset.v);if(!x)return;S.draft.prompt=x[0]==="eye"?L("Close-up of a person: ","لقطة قريبة لشخص: ")+L(x[3],x[4]):L("A person ","شخص ")+L(x[3],x[4]);S.draft.aspect="9:16";persist();go("video");setTimeout(()=>{const q=document.getElementById("dprompt");if(q){q.focus({preventScroll:true});q.setSelectionRange(0,L("A person","شخص").length)}},150)});
+(()=>{const N=["effects365","Effects","المؤثرات"];if(!TOOLS82.some(t=>t[1]===N[0])){const k=TOOLS82.findIndex(t=>t[1]==="motion");TOOLS82.splice(k>=0?k+1:TOOLS82.length,0,["video",N[0],N[0],N[1],N[2]])}
+  const vh=HUBS.find(h=>h[0]==="video");if(vh&&!vh[4].some(t=>t[0]===N[0])){const k=vh[4].findIndex(t=>t[0]==="motion");vh[4].splice(k>=0?k+1:vh[4].length,0,N)}
+  if(!ALLNAV.some(x=>x[0]===N[0]))ALLNAV.push([N[0],N[0],N[1],N[2]]);
+  TOOLDESC.effects365=["A wall of moving effects — tap one and make it with your own idea.","جدار من المؤثرات المتحركة — اضغط على أحدها واصنعه بفكرتك."];if(typeof FEATURE_OF_VIEW!=="undefined")FEATURE_OF_VIEW.effects365="video";
+  if(!DROPS336.some(x=>x[0]===N[0]))DROPS336.unshift([N[0],0,"Effects","المؤثرات","Sixteen moving effects — into sand, wings of light, frozen time — one tap to use.","ستة عشر مؤثراً متحركاً — إلى رمل وأجنحة من ضوء وتوقف الزمن — بضغطة واحدة."])})();
+
+(()=>{const st=document.createElement("style");st.id="v365";st.textContent=`
+.ph284i canvas.at355{opacity:0;transition:opacity .25s}.ph284i.on355 canvas.at355{opacity:1}.ph284i.on355 .ov357{display:none}
+.sc357 video.bg365{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s;z-index:1}.sc357 video.bg365.on{opacity:1}.sc357 .au357{z-index:2}
+.qr365{display:flex;flex-wrap:wrap;gap:8px}.qr365 button{display:grid;gap:3px;text-align:start;min-width:132px;flex:1 1 132px;max-width:220px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;position:relative}
+.qr365 button b{font-size:16px}.qr365 button small{color:var(--mute);font-size:12px}.qr365 button i{position:absolute;inset-inline-end:12px;top:13px;font-style:normal;font-size:12px;color:var(--mute);direction:ltr}
+.qr365 button[aria-checked=true]{border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime)}.qr365 button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.view.home361{margin-inline:auto}
+.mwr365{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;scrollbar-width:none}.mwr365::-webkit-scrollbar{display:none}
+.mwc365{--mh:300px;flex:none;width:calc(var(--mh)*var(--ar));scroll-snap-align:start;display:grid;gap:3px;align-content:start;min-width:0}
+.mwc365>b{font-size:14px;margin-top:6px}.mwc365>small{color:var(--mute);font-size:12.5px;line-height:1.5}
+.mwv365{position:relative;display:block;height:var(--mh,auto);width:100%;padding:0;border:0;border-radius:16px;overflow:hidden;background:#0b0c0a;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.mwv365 video{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s ease}.mwv365.on video{transform:scale(1.03)}
+.mwv365 .pl365{position:absolute;inset-inline-end:10px;bottom:10px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.6);color:#fff;transition:opacity .2s}.mwv365 .pl365 svg{width:16px;height:16px;fill:currentColor;stroke:none}.mwv365.on .pl365{opacity:0}
+.mwv365:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.fl365{display:grid;gap:8px;padding:10px 12px;font-size:12.5px;line-height:1.55;color:var(--mute)}.fl365 .btn{justify-self:start}
+.ex365{position:relative;padding:0!important;overflow:hidden;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}.ex365 .exv365{width:100%;max-height:56vh;object-fit:contain;display:block;border-radius:14px;background:#0b0c0a}.ex365 .ext365{position:absolute;top:10px;inset-inline-start:10px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.66);color:#fff;font-size:12px;font-style:normal}
+.stage>.empty.ex365{height:100%;width:100%}.stage>.empty.ex365 .exv365{height:100%;max-height:none;position:absolute;inset:0}.stage>.empty.ex365{color:transparent}
+.fxg365{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}.fxt365{position:relative;aspect-ratio:9/16;border:0;border-radius:16px;overflow:hidden;background:#12140f;color:#fff;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:14px;text-align:start;isolation:isolate}
+.fxt365 .ph284i canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.fxt365 .lb{font-size:16px;font-weight:600;position:relative;z-index:2}.fxt365 small{font-size:12px;opacity:0;transform:translateY(4px);transition:.2s;position:relative;z-index:2}.fxt365:hover small,.fxt365:focus-visible small{opacity:.9;transform:none}.fxt365:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+@media (max-width:767px){.mwc365{--mh:220px}.fxg365{grid-template-columns:1fr 1fr;gap:10px}.fxt365{padding:10px}.fxt365 .lb{font-size:14px}.fxt365 small{opacity:.9;transform:none}
+  #main .dock98:not(.simple361) .opt93{flex-wrap:wrap!important;overflow-x:hidden!important;overflow-y:auto!important;max-height:38vh;-webkit-mask:none!important;mask:none!important}}
+@media (prefers-reduced-motion:reduce){.mwv365 video,.ph284i canvas.at355{transition:none}}`;document.head.appendChild(st)})();
 
 /* ================= LOOP + BOOT ================= */
 let playing=true;

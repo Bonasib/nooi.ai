@@ -5,6 +5,7 @@
 // too many requests · 2013 a bad input. The owner switches each use on or off in Admin → AI providers → MiniMax (S().minimax183);
 // a customer's picked ElevenLabs voice stays where it is. Admin's check (POST /v1/get_voice) costs nothing.
 // (v185: + videos — Hailuo on the same key, for MiniMax picks and whenever the AI engine can't take a job for its balance)
+import { inLine } from "../lib/line124.js";
 import { cfg, configured, S, mmOnly240 } from "../lib/settings.js";
 import { save } from "../lib/store.js";
 import { saveBuffer, download, localPath, MEDIA_DIR } from "../lib/media.js";
@@ -25,10 +26,13 @@ function mmErr(code, msg) {
     : code === 1004 || code === 2049 ? `MiniMax refused the key (${code}) — check it in Admin → AI providers → MiniMax`
     : code === 1002 || code === 1039 ? "MiniMax is busy (too many requests) — try again later"
     : `MiniMax ${code}: ${String(msg || "").slice(0, 200)}`;
-  return Object.assign(new Error(m), { mmCode: code, code: code === 1008 ? 402 : code === 1004 || code === 2049 ? 401 : 502 });
+  return Object.assign(new Error(m), { mmCode: code, code: code === 1008 ? 402 : code === 1004 || code === 2049 ? 401 : 502, ...(code === 1002 || code === 1039 ? { status: 429 } : {}) });
 }
 async function music357(path, body, ms) { try { return await call(path, body, ms); } catch (e) { if (MM_SHUT357.test(String(e && e.message))) { musicShut357 = Date.now(); throw Object.assign(e, { mmShut357: true }); } throw e; } }
-async function call(path, body, ms = 180000) {
+// (v365) MiniMax takes only so many new pictures / videos a minute from one account and refuses the rest ("busy"): they wait their turn in
+// the v124 line (fair between customers, a refused one goes back to the front) instead of failing. Limits: MMIMAGE_RATE / MMVIDEO_RATE.
+const call = (path, body, ms) => { const l = path === "/v1/image_generation" ? "mmimage" : /\/video_generation$/.test(path) ? "mmvideo" : null; return l ? inLine(l, () => send365(path, body, ms)) : send365(path, body, ms); };
+async function send365(path, body, ms = 180000) {
   const r = await fetch(base() + path, { method: "POST", headers: { Authorization: "Bearer " + cfg("minimax").apiKey, "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(ms) });
   const t = await r.text(); let d = {}; try { d = JSON.parse(t); } catch {}
   const v2 = d.error && typeof d.error === "object" ? d.error : null, v2code = v2 && +((String(v2.message || "").match(/\((\d{3,5})\)\s*$/) || [])[1] || 0);   // (v271: the v2 API's errors)
