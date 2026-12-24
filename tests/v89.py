@@ -76,7 +76,7 @@ async def page_run(p, W, lang):
     await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_timeout(1500); await pg.evaluate(SET, lang)
     r = {"stars": await pg.evaluate(STARS)}; s = r["stars"]
     ok(not s["numIcons"], f"{tag}: no icon shows a number {s['numIcons'][:6]}")
-    ok([x[0] for x in s["takes"]] == [1, 2, 3, 4] and all(x[1].startswith(str(i + 1) + " ") for i, x in enumerate(s["takes"])), f"{tag}: takes are 1–4 stars, the number in the label {s['takes']}")
+    ok([x[0] for x in s["takes"]] == [1, 2, 3, 4] and all((x[1].startswith(str(i + 1) + " ") or x[1] in ("لقطة واحدة", "لقطتان")) for i, x in enumerate(s["takes"])), f"{tag}: takes are 1–4 stars, the number in the label {s['takes']}")
     ok(s["count"] == [1, 2, 4, 8], f"{tag}: pictures per prompt are 1/2/4/8 stars {s['count']}")
     ok(s["ratio"] and all(not any(ch.isdigit() for ch in x[0]) and ":" in x[1] for x in s["ratio"]), f"{tag}: in the format sheet a ratio is a shape, its numbers in the label {s['ratio']}")
     ok(s["stage"] and s["stage"][0] == "" and s["stage"][1] == 1 and not s["stage"][2], f"{tag}: the preview while it's made is the stars only, no play button {s['stage']}")

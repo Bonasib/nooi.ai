@@ -50,7 +50,7 @@ async def page():
         await pg.click('#main [data-castf273="kids"]'); await pg.wait_for_timeout(300); out["kids"] = await pg.evaluate("()=>document.querySelectorAll('#main .cast273:not(.gatos280) .cc273').length")
         await pg.click('#main [data-castf273="all"]'); await pg.wait_for_timeout(300)
         await pg.click('#main .cc273[data-cast273="cast-omar"]'); await pg.wait_for_timeout(500)
-        out["sheet"] = await pg.evaluate("()=>{const s=document.querySelector('.cs273');return s?{h:s.querySelector('h2').textContent,big:(s.querySelector('.cbig273')||{}).src||'',meta:s.querySelector('.cmeta273').textContent}:null}")
+        out["sheet"] = await pg.evaluate("()=>{const s=document.querySelector('.cs273');return s?{h:s.querySelector('h2').textContent,big:(s.querySelector('.gp366 img')||{}).src||'',meta:s.querySelector('.cmeta273').textContent}:null}")
         n0 = len(ST["tts"]); await pg.click('[data-act="cast273-hear"]'); await pg.wait_for_timeout(2500); out["tts"] = ST["tts"][n0:]
         await pg.click('[data-act="cast273-use"]'); await pg.wait_for_timeout(700)
         out["char"] = await pg.evaluate("()=>{const c=S.chars.find(c=>c.id==='cast-omar');return c?{name:c.name,face:c.face,sheet:c.sheet273,voice:c.voice,view:S.view,rowImg:!!document.querySelector('#main .charrow img[src*=cast273-omar]')}:null}")
@@ -105,7 +105,7 @@ try:
     chk("v280: Characters shows The Gatos first, 10 cards, with their personality line", g.get("n") == 10 and g.get("h") == "The Gatos" and g.get("first") and "·" not in g.get("line", "x") and g.get("line"), g)
     chk("the Children filter shows the 7 children", out.get("kids") == 7, out.get("kids"))
     s = out.get("sheet") or {}
-    chk("opening Omar shows his sheet, language and voice", "Omar" in s.get("h", "") and "cast273-omar-sheet" in s.get("big", "") and "Arabic" in s.get("meta", "") and "Roger" in s.get("meta", ""), s)
+    chk("opening Omar shows his sheet, language and voice", "Omar" in s.get("h", "") and "/cast/omar/v-" in s.get("big", "") and "Arabic" in s.get("meta", "") and "Roger" in s.get("meta", ""), s)
     omar = next(c for c in cast if c["id"] == "cast-omar")
     chk("'Hear the voice' plays Omar's voice saying hello in Arabic", out.get("tts") and out["tts"][0]["voice"] == omar["voice"]["id"] and "عمر" in out["tts"][0]["text"], out.get("tts"))
     ch = out.get("char") or {}

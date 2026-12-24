@@ -2501,3 +2501,10 @@ The owner sent the target card (two columns; media with play · sound · length;
 - MiniMax pictures / videos wait in the send line (`mmimage`, `mmvideo`). `deploy/update.sh` turns HTTP/2 on in nginx once (checked with `nginx -t`, the old file comes back if refused).
 - ByteDance refuses pictures with realistic faces: those faces keep their still — never worked around.
 - Test: `tests/v365.py` (port 8865).
+
+## v366 The box on a phone · Create image's own options · characters as moving galleries
+- Phone: the box shows one short row; "All options" (`ALL366.on`) lists every option, and EVERY option opens as a bottom sheet that scrolls (`dlg357` for any key, title from `title366`). A new `box93` option needs nothing more.
+- Create image has the same choices as nooi Studio with the same clips and words: state `S.img.cine93` through `as366(fn)`; groups in `G366`, "Avoid" = `S.img.neg` → `meta.neg`. Size (1K / 2K / 4K) only on engines that make it (`IMGRES366`), priced by `imgMult366` when `meta.q366`.
+- Characters: no name, number or sticker ON a picture — the name sits under it. The window is a gallery (`stage366`, `show366`, swipe, moves by itself until touched); cards change picture one at a time (`tick366`); a character's video joins the gallery. Off with reduced motion.
+- Pictures: `scripts/castviews366.py` cut ten clean ones for the 20 with a sheet (needs OpenCV 4); the owner makes five for each of the others in the window (`lib/castviews366.js`, MiniMax, from their own portrait).
+- Test: `tests/v366.py` (port 8866).
