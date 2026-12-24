@@ -52,7 +52,7 @@ try:
             pg.click("#sec93-moves337 [data-act='mv337'][data-v='orbit']"); pg.wait_for_timeout(400)
             # words to the engine
             wds = pg.evaluate("cineWords93()")
-            ok("film noir" in wds.lower() and "calm, slow tempo" in wds and "#123456" in wds and "first a slow dolly in, then a crane up, then an orbit" in wds.lower(), pre + f"the words: {wds}")
+            ok("film noir" in wds.lower() and "calm, slow tempo" in wds and "#123456" in wds and all(x in wds.lower() for x in ("first a slow dolly in (", "then a crane up (", "then an orbit")), pre + f"the words: {wds}")
             ov = pg.evaluate("document.documentElement.scrollWidth-innerWidth")
             ok(ov <= 1, pre + f"nothing sideways ({ov})")
             m = pg.evaluate("()=>{let got=null;const ad=addJob;addJob=function(j){got=j;return null};try{S.draft.prompt='a man walks in the rain';makeVideo()}catch(e){}finally{addJob=ad}return got&&{p:got.prompt,c:got.meta&&got.meta.cinema}}")

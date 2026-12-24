@@ -2492,3 +2492,12 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Characters in the box: `box364()` replaces the "@ No character" list (kept hidden) on Video and Image with portraits; `open364(kind)` is the picker. The first pick is `charId`, the others are `@Name` in the words — the same jobs as before, three at most. `face364(c)` = the portrait everywhere; under the mouse it plays their video (`vid364`) or their other pictures.
 - Characters page: `chars364()` moves the existing blocks (never rewrites them): make one → yours → the opened one (`CH364.open`) → The Gatos → ready. Skipped with `QK361.pin`.
 - Test: `tests/v364.py` (port 8864).
+
+## v365 Every option shows a moving example, and does what it shows
+- `lib/ex365.json` = field → option → a clip in /media (232 clips, one woman, made on nooi with Seedance). `lib/examples365.js` packs each field into ONE silent grid video + poster (once, `ex365-*.mp4`), `GET /v1/examples365` → `ATLAS355` on the page; `tool` (empty tools) and `cast` (the Gatos) are single clips. A clip that is gone leaves that option's picture. To replace one: put its file name in the JSON.
+- The words an option adds (`CIN82[..][3]`, `MVW337`, `STYLE` in lib/intent.js) are the words its clip was made with: change both together. `styles365()` lays the style cells over `img.st353`.
+- nooi Studio's Quality chip (`res365`): 480 / 720 / 1080P; `meta.q365` prices it (`resMult365`: ×0.7 / ×1 / ×1.5). No engine is offered above what it makes (4K was wrong for Seedance).
+- Home: five finished films ("Made with nooi", `MADE365`) and a film behind the title (a still on phones); the same films on the landing page. "Effects" page (`effects365`, `FX365`). A failed job says why and gives its words back.
+- MiniMax pictures / videos wait in the send line (`mmimage`, `mmvideo`). `deploy/update.sh` turns HTTP/2 on in nginx once (checked with `nginx -t`, the old file comes back if refused).
+- ByteDance refuses pictures with realistic faces: those faces keep their still — never worked around.
+- Test: `tests/v365.py` (port 8865).

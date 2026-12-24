@@ -202,7 +202,7 @@ async def page_part(p, phone, lang):
         await E("()=>closeSheet()")
         # Seedance 2.0: Sound can be turned on; the price follows how many and the length
         await E("()=>{S.hf.vModel='seedance20';persist();renderView()}"); s = await sheet(); R["sheet-seedance"] = s
-        ok(not s["snd"]["dis"] and s["q"] == ["480P", "720P", "1080P*", "4K"], f"{tag}: Seedance → Sound can be on, 1080P chosen: {s}")
+        ok(not s["snd"]["dis"] and s["q"] == ["480P", "720P", "1080P*"], f"{tag}: Seedance → Sound can be on, 1080P chosen: {s}")
         await pg.click('#modalRoot [data-act="hf187-snd"]'); await pg.wait_for_timeout(250)
         on = await E("()=>[document.querySelector('#modalRoot [data-act=\"hf187-snd\"]').getAttribute('aria-checked'),S.hf.sound]")
         ok(on == ["true", True], f"{tag}: Sound should turn on: {on}")
