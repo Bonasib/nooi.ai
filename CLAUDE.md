@@ -2505,6 +2505,13 @@ The owner sent the target card (two columns; media with play · sound · length;
 ## v366 The box on a phone · Create image's own options · characters as moving galleries
 - Phone: the box shows one short row; "All options" (`ALL366.on`) lists every option, and EVERY option opens as a bottom sheet that scrolls (`dlg357` for any key, title from `title366`). A new `box93` option needs nothing more.
 - Create image has the same choices as nooi Studio with the same clips and words: state `S.img.cine93` through `as366(fn)`; groups in `G366`, "Avoid" = `S.img.neg` → `meta.neg`. Size (1K / 2K / 4K) only on engines that make it (`IMGRES366`), priced by `imgMult366` when `meta.q366`.
-- Characters: no name, number or sticker ON a picture — the name sits under it. The window is a gallery (`stage366`, `show366`, swipe, moves by itself until touched); cards change picture one at a time (`tick366`); a character's video joins the gallery. Off with reduced motion.
+- Characters: no name, number or sticker ON a picture — the name sits under it. The window goes from shot to shot by itself until touched (`show366`, swipe); a character's video joins it.
 - Pictures: `scripts/castviews366.py` cut ten clean ones for the 20 with a sheet (needs OpenCV 4); the owner makes five for each of the others in the window (`lib/castviews366.js`, MiniMax, from their own portrait).
 - Test: `tests/v366.py` (port 8866).
+
+## v367 Characters on a film set · the choices as wheels
+- `public/cine367/cine.js` (WebGL, loaded when needed): a character's cut-out (`c-<view>.webp`) with its relief (`n-<view>.webp`) is lit by a lamp that travels over the face, a coloured edge light, smoke and blurred lights behind, a camera with real depth, and a sweep of light from shot to shot. Six sets (`SETS`), always the same one per character (`setOf`). Stills (`p-<view>.webp`) are drawn by the same code and used on cards, thumbs and wherever WebGL is missing or motion is reduced.
+- New character pictures: `scripts/cinecast367.py` (cut-out + relief, needs the two ONNX models named in it), then `scripts/cinestills367.py`. Change the shader → run cinestills again. The clean `v-*.webp` stay the pictures the engines get.
+- One card is alive at a time (`live367`: under the mouse, or the middle of a phone); the window lowers its own resolution on a slow device.
+- The box's choices are wheels (`drum367`, `.dw367`): one column per group, turned by finger, mouse or keys; the wheel presses the option's own hidden button, so a new option needs nothing. The grid icon shows them all as pictures (`S.tiles367`). Under `navigator.webdriver` the tiles stay unless `window.__w367`.
+- Test: `tests/v367.py` (port 8868).

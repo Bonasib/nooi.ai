@@ -355,3 +355,4 @@ echo "▶ v363: every prompt box — pictures with readable names, engine logos 
 echo "▶ v364: menus without repeated words, icons that move like what they are, characters picked inside the prompt box, the Characters page as a gallery"; python3 tests/v364.py
 python3 tests/v365.py   # every option moves, Quality, Effects, films on Home
 python3 tests/v366.py   # the box on a phone, Create image options, characters as moving galleries
+python3 tests/v367.py   # characters on a film set, the choices as wheels
