@@ -26414,7 +26414,7 @@ async function castLoad(){if(CAST.items||CAST.busy||API.mode!=="server")return;C
 const castById=id=>(CAST.items||[]).find(c=>c.id===id);
 const CASTF=[["all","All","الكل"],["female","Women","نساء"],["male","Men","رجال"],["kids","Children","أطفال"],["senior","Seniors","كبار السن"],["ar","Arabic","بالعربية"]];
 const castPass=(c,f)=>f==="all"||(f==="kids"?c.kid:f==="senior"?c.band==="senior":f==="ar"?c.lang==="ar":!c.kid&&c.gender===f);
-function castCard(c,act){return'<button type="button" class="cc273" data-'+act+'="'+esc(c.id)+'" aria-label="'+esc(L(c.name[0],c.name[1]))+'"><img src="'+esc(c.thumb)+'" alt="" loading="lazy" decoding="async"><span class="cn273"><b dir="auto">'+esc(L(c.name[0],c.name[1]))+"</b><small>"+(c.group?esc(L(c.country[0],c.country[1])):(c.flag?'<i class="cc288">'+flag82(c.flag)+"</i>":"")+esc(L(c.country[0],c.country[1]))+" · "+c.age)+"</small></span>"+(c.kid?'<i class="kid273">'+esc(L("Child","طفل"))+"</i>":"")+(charById(c.id)?'<i class="mine273">'+ic("check")+"</i>":"")+"</button>"}
+function castCard(c,act){return'<button type="button" class="cc273" data-'+act+'="'+esc(c.id)+'" aria-label="'+esc(L(c.name[0],c.name[1]))+'"><img src="'+esc(c.thumb)+'" alt="" loading="lazy" decoding="async"><span class="cn273"><b dir="auto">'+esc(L(c.name[0],c.name[1]))+"</b><small>"+(c.group?esc(L(c.country[0],c.country[1])):(c.flag?'<i class="cc288">'+flag82(c.flag)+"</i>":"")+esc(L(c.country[0],c.country[1]))+(c.kid?" · "+esc(L("Child","طفل")):""))+"</small></span>"+(charById(c.id)?'<i class="mine273">'+ic("check")+"</i>":"")+"</button>"}
 function castBlock(){if(API.mode!=="server")return"";if(!CAST.items){castLoad();return""}if(!CAST.items.length)return"";const gatos=CAST.items.filter(c=>c.group==="gatos"),people=CAST.items.filter(c=>!c.group),list=people.filter(c=>castPass(c,CAST.f));
   // (v280) The Gatos: their own section above the ready characters
   const gt=gatos.length?'<section class="cast273 gatos280" aria-label="The Gatos"><div class="spread"><h2 class="sec" style="margin:0"><bdi>The Gatos</bdi></h2><span class="small mute">'+esc(L("Ten funny characters with a face and their own voice — for avatars, UGC ads and videos.","عشر شخصيات مضحكة بوجه وصوت خاص — للأفاتار وإعلانات UGC والفيديو."))+'</span></div><div class="cgrid273">'+gatos.map(c=>castCard(c,"cast273")).join("")+"</div></section>":"";
@@ -26431,21 +26431,21 @@ thumb=(o=>function(ref,op){if(typeof ref==="string"&&/^c[pb]:cast-/.test(ref)){c
   return'<div class="thumb '+(op.cls||"")+'" '+(op.attrs||"")+(op.ar?' style="aspect-ratio:'+op.ar+'"':"")+'><img class="frame" src="'+esc(u)+'" alt="" loading="lazy" style="object-fit:cover;width:100%;height:100%"></div>'}}return o.apply(this,arguments)})(thumb);
 // the sheet goes with the face as a reference (v259 looks for a made sheet first)
 sheet259=(o=>function(c){return o.apply(this,arguments)||(c&&c.sheet273)||""})(sheet259);
-function castSheet273(){const c=castById(CAST.open);if(!c){closeSheet();return}const mine=!!charById(c.id),pics=[c.smile||c.thumb,c.body,c.sheet].filter(Boolean),ln=c.langName?L(c.langName[0],c.langName[1]):c.lang;
-  $("#modalRoot").innerHTML='<div class="modal sheetwrap" data-act="close-sheet"><div class="sheet cs273" role="dialog" aria-modal="true" aria-label="'+esc(L(c.name[0],c.name[1]))+'" data-act="noop">'+
-    '<div class="spread" style="margin-bottom:10px"><div><span class="cat253">'+(c.flag?'<i class="cc288">'+flag82(c.flag)+"</i>":"")+esc(L(c.country[0],c.country[1]))+'</span><h2 style="margin:2px 0 0" dir="auto">'+esc(L(c.name[0],c.name[1]))+' <small class="mute" style="font-size:14px">· '+c.age+"</small></h2></div>"+
+function castSheet273(){const c=castById(CAST.open);if(!c){closeSheet();return}const mine=!!charById(c.id),ln=c.langName?L(c.langName[0],c.langName[1]):c.lang,vs=pics366(c),i=Math.min(V366.i,vs.length-1),v=vs[i];
+  $("#modalRoot").innerHTML='<div class="modal sheetwrap" data-act="close-sheet"><div class="sheet cs273 cs366" role="dialog" aria-modal="true" aria-label="'+esc(L(c.name[0],c.name[1]))+'" data-act="noop">'+
+    '<div class="ch366"><div><span class="cat253">'+(c.flag?'<i class="cc288">'+flag82(c.flag)+"</i>":"")+esc(L(c.country[0],c.country[1]))+'</span><h2 dir="auto">'+esc(L(c.name[0],c.name[1]))+"</h2></div>"+
     '<button class="btn ghost sm" data-act="close-sheet" aria-label="'+esc(L("Close","إغلاق"))+'">'+ic("x")+"</button></div>"+
-    '<div class="cpics273'+(c.sheet?"":" one")+'">'+(c.sheet?'<img class="cbig273" src="'+esc(c.sheet)+'" alt="'+esc(L("Character sheet","ورقة الشخصية"))+'">':'<img class="cbig273" src="'+esc(c.face)+'" alt="">')+(c.sheet?'<div class="csm273">'+pics.slice(0,2).map(u=>'<img src="'+esc(u)+'" alt="" loading="lazy">').join("")+"</div>":"")+"</div>"+
-    '<p class="small" style="margin:10px 0 0" dir="ltr">'+esc(c.who)+", "+esc(L("wearing ","ترتدي/يرتدي "))+esc(c.outfit)+".</p>"+
+    '<div class="cb366"><div class="cv366">'+stage366(vs,i)+
+    (vs.length>1?'<div class="ct366" dir="ltr" role="group" aria-label="'+esc(L("Its pictures","صورها"))+'">'+vs.map((x,k)=>'<button type="button" data-act="cv366" data-i="'+k+'" aria-pressed="'+(k===i)+'" aria-label="'+esc(vn366(x[0]))+'"><img src="'+esc(x[3]||x[1])+'" alt="" loading="lazy">'+(x[0]==="video"?ic("play"):"")+"</button>").join("")+"</div>":"")+staff366(c,v)+"</div>"+
+    '<div class="cd366"><div class="ca366"><button class="btn primary" data-act="cast273-use">'+ic(mine?"check":"plus")+"<span>"+esc(mine?L("In my characters","ضمن شخصياتي"):L("Use this character","استخدم هذه الشخصية"))+"</span></button>"+
+    '<div class="cr366"><button class="btn" data-act="cast273-hear">'+ic("voice")+"<span>"+esc(L("Hear the voice","اسمع الصوت"))+'</span></button><button class="btn" data-act="cast273-video">'+ic("video")+"<span>"+esc(L("Make a video","اصنع فيديو"))+'</span></button><button class="btn" data-act="cast273-ugc">'+ic("megaphone")+"<span>"+esc(L("UGC ad","إعلان UGC"))+'</span></button></div><p class="small mute" role="status" data-cast273msg></p></div>'+
+    '<p class="cw366" dir="ltr">'+esc(c.who[0].toUpperCase()+c.who.slice(1))+", wearing "+esc(c.outfit)+".</p>"+
     '<div class="cmeta273"><span>'+ic("globe")+esc(L("Speaks ","يتكلم ")+ln)+"</span><span>"+ic("mic")+esc(L("Voice: ","الصوت: ")+c.voice.name+" · "+c.voice.tone)+"</span>"+(c.kid?"<span>"+ic("info")+esc(L("Child character — family-friendly content only.","شخصية طفل — لمحتوى عائلي مناسب فقط."))+"</span>":"")+"</div>"+
-    '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn" data-act="cast273-hear">'+ic("play")+esc(L("Hear the voice","اسمع الصوت"))+"</button>"+
-    '<button class="btn primary" data-act="cast273-use">'+ic("user")+esc(mine?L("In my characters","ضمن شخصياتي"):L("Use this character","استخدم الشخصية"))+"</button>"+
-    '<button class="btn" data-act="cast273-ugc">'+ic("coin")+esc(L("UGC ad with them","إعلان UGC بها"))+"</button>"+
-    '<button class="btn" data-act="cast273-video">'+ic("video")+esc(L("Video with them","فيديو بها"))+'</button></div><p class="small mute" role="status" data-cast273msg style="margin:8px 0 0"></p></div></div>';
-  const f=$("#modalRoot [data-act=cast273-use]");if(f)f.focus()}
+    '<p class="small mute cn366">'+esc(L("Write @"+c.name[0]+" in any prompt: the face, clothes and voice stay the same in every shot.","اكتب @"+c.name[0]+" في أي وصف: يبقى الوجه والملابس والصوت نفسها في كل لقطة."))+'</p><div class="cpics273" hidden></div></div></div></div></div>';
+  const f=$("#modalRoot [data-act=cast273-use]");if(f)f.focus({preventScroll:true});play366()}
 document.addEventListener("click",async e=>{const t=e.target;if(!t.closest)return;let x;
   if((x=t.closest("[data-castf273]"))){CAST.f=x.dataset.castf273;renderView();return}
-  if((x=t.closest("[data-cast273]"))){CAST.open=x.dataset.cast273;castSheet273();return}
+  if((x=t.closest("[data-cast273]"))){CAST.open=x.dataset.cast273;V366.i=0;castSheet273();return}
   const a=t.closest("[data-act^='cast273-']");if(!a)return;const c=castById(CAST.open);if(!c)return;e.preventDefault();const act=a.dataset.act,msg=$("#modalRoot [data-cast273msg]");
   if(act==="cast273-hear"){a.disabled=true;if(msg)msg.textContent=L("Getting the voice…","جارٍ تجهيز الصوت…");
     try{const r=await API.req("/v1/voice/sample",{method:"POST",json:{cast:c.id}});if(CAST.audio)CAST.audio.pause();CAST.audio=new Audio(r.url);CAST.audio.play().catch(()=>{});if(msg)msg.textContent=""}
@@ -29332,7 +29332,7 @@ function cast355(){if(S.view!=="video")return;const ch=document.querySelector("#
   ch.insertAdjacentHTML("beforebegin",'<button type="button" class="t136 add cast355" data-act="cast355" title="'+esc(L("Cast & elements","الشخصيات والعناصر"))+'">'+ic("crew")+"<small>"+esc(L("Cast","الشخصيات"))+"</small></button>")}
 // the four film-set choices sit beside the references as cards, like the reference's box (Film setup · Camera · Palette · Light)
 const CARDS355=["setup337","rig341","pal337","c_light"];
-function cards355(){if(S.view!=="video")return;const rf=document.querySelector("#main .box93 .rf130");if(!rf)return;const box=rf.closest(".box93");
+function cards355(){if(S.view!=="video"||phone366())return;const rf=document.querySelector("#main .box93 .rf130");if(!rf)return;const box=rf.closest(".box93");
   let row=rf.querySelector(".cards355");const cs=CARDS355.map(k=>box.querySelector('.opt93>[data-o93="'+k+'"],.cards355>[data-o93="'+k+'"]')).filter(Boolean);if(!cs.length)return;
   if(!row){row=document.createElement("div");row.className="cards355";const at=rf.querySelector("label.char98");rf.insertBefore(row,at||null)}
   cs.forEach(c=>{c.classList.add("cd355");if(c.parentElement!==row)row.appendChild(c)})}
@@ -29535,7 +29535,7 @@ img.bg284[data-mv355=rush]{animation:mv356-rush 2.2s linear infinite}
   html[dir=rtl] #main .view .mode93{-webkit-mask:linear-gradient(270deg,#000 88%,transparent);mask:linear-gradient(270deg,#000 88%,transparent)}
   #main .view .mode93::-webkit-scrollbar{display:none}
   #main .view .mode93>button{flex:0 0 auto;white-space:nowrap;padding:7px 12px;font-size:13px}}
-@media (min-width:768px) and (max-height:760px){
+@media (min-width:768px) and (max-height:820px){
   #main .st98 .empty98{padding:1.5vh 0 0}#main .st98 .e98i{display:none}#main .st98 .e98 h2{margin-bottom:2px}#main .st98 .e98 p{margin:0;font-size:13px}
   #main .st98 .ex98{margin-top:8px;gap:6px}#main .st98 .ex98b{padding:6px 12px;font-size:12.5px}#main .st98 .ex98b:nth-child(n+3){display:none}}
 @media (min-width:768px) and (max-height:600px){#main .st98 .e98 p,#main .st98 .ex98{display:none}}
@@ -29573,10 +29573,13 @@ function motion357(b){const f=fld357(b),v=nk84(b.dataset.val!=null?b.dataset.val
 const DLG357={setup337:["Film setup","إعداد الفيلم",["genre","atmo","era","pace","tempo"]],rig341:["Camera","الكاميرا",["cam","lens","focal","ap","focus","moves"]],
   pal337:["Colour palette","لوحة الألوان",["pal","own337"]],c_light:["Lighting","الإضاءة",["light","lightdir","lightq","lightk"]]};
 const ST357={g:{},hv:null};
-function dlg357(){const st=typeof ST93==="function"?ST93():null,k=st&&st.open,d=DLG357[k],sec=k&&document.getElementById("sec93-"+k),on=!!(d&&sec&&!sec.hidden&&S.view==="video");
+function dlg357(){const st=typeof ST93==="function"?ST93():null,k=st&&st.open,sec=k&&document.getElementById("sec93-"+k),d=DLG357[k]||(sec&&phone366()&&sec.closest(".cz98")?title366(k):null),on=!!(d&&sec&&!sec.hidden&&(S.view==="video"||S.view==="image"));
+  bk366();
   document.documentElement.classList.toggle("dlg357",on);document.querySelectorAll("#main .sec93.dlg357").forEach(s=>{if(!on||s!==sec)s.classList.remove("dlg357","nt357")});if(!on)return;
   sec.classList.add("dlg357");sec.classList.toggle("nt357",!sec.querySelector(":scope>.tb353"));sec.setAttribute("role","dialog");sec.setAttribute("aria-label",L(d[0],d[1]));
-  if(!sec.querySelector(":scope>.dh357"))sec.insertAdjacentHTML("afterbegin",'<div class="dh357"><b>'+esc(L(d[0],d[1]))+'</b><span class="sp"></span><button type="button" class="rs357" data-act="rs357" data-k="'+k+'">'+esc(L("Reset all","إعادة الكل"))+'</button><button type="button" class="x357" data-act="x357" aria-label="'+esc(L("Close","إغلاق"))+'">'+ic("x")+"</button></div>");
+  if(!sec.querySelector(":scope>.dh357"))sec.insertAdjacentHTML("afterbegin",'<div class="dh357"><b>'+esc(L(d[0],d[1]))+'</b><span class="sp"></span>'+(d[2]?'<button type="button" class="rs357" data-act="rs357" data-k="'+k+'">'+esc(L("Reset all","إعادة الكل"))+"</button>":"")+'<button type="button" class="x357" data-act="x357" aria-label="'+esc(L("Close","إغلاق"))+'">'+ic("x")+"</button></div>");
+  const l1=[...sec.children].find(x=>!x.matches(".dh357"));if(l1&&l1.matches(".lbl")&&!l1.matches("[for]")&&l1.textContent.trim()===L(d[0],d[1]))l1.hidden=true;
+  if(k==="more")sec.querySelectorAll("details:not([open])").forEach(x=>x.open=true);
   stage357(sec,k)}
 // the big example: the choice you picked (or the one under the pointer), the ones before and after it beside it, ‹ name › to step through them
 function stRoot357(sec){return sec.querySelector(":scope>.sub353:not([hidden])")||sec}
@@ -29602,7 +29605,7 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
   if(a==="stg357"){step357(+t.dataset.d||1);return}
   if(a==="sg357"){ST357.g[t.dataset.k]=t.dataset.f;ST357.hv=null;const sec=document.getElementById("sec93-"+t.dataset.k);if(sec){const st=sec.querySelector(".stg357");if(st)st.dataset.k="";stage357(sec,t.dataset.k);
 }return}
-  if(a==="rs357"){const d=DLG357[t.dataset.k];if(!d)return;cine93();const c=C337();d[2].forEach(f=>{if(f==="moves")c.moves=[];else delete c[f]});persist();renderView();return}
+  if(a==="rs357"){const d=DLG357[t.dataset.k];if(!d)return;if(/^i_/.test(t.dataset.k)){const c=img366();d[2].forEach(f=>delete c[f]);persist();renderView();return}cine93();const c=C337();d[2].forEach(f=>{if(f==="moves")c.moves=[];else delete c[f]});persist();renderView();return}
   if(a==="x357"){const st=ST93();st.open="";persist();renderView();return}
   if(a==="hm357"){const q=document.getElementById("hfq"),b=document.querySelector("#main .hfbox");if(b)b.scrollIntoView({block:"center",behavior:"smooth"});if(q)setTimeout(()=>q.focus({preventScroll:true}),350)}},true);
 // a tile under the pointer shows in the big example; leaving the tiles shows the chosen one again; a pick makes its group the example's group
@@ -29841,20 +29844,21 @@ document.addEventListener("input",e=>{if(e.target&&e.target.id==="qk361"){S.hf.p
 document.addEventListener("submit",e=>{if(e.target&&e.target.id==="qkf361"){e.preventDefault();send361()}else if(e.target&&e.target.id==="dcf361"){e.preventDefault();const q=document.getElementById("dc361"),t=q?q.value.trim():"";if(t)char361(t);else if(q)q.focus()}});
 document.addEventListener("keydown",e=>{if(e.target&&(e.target.id==="qk361"||e.target.id==="dc361")&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.target.form.requestSubmit()}});
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="qk361-k"],[data-act="adv361"]');if(!a)return;e.preventDefault();
+  if(a.dataset.act==="adv361"&&phone366()){ALL366.on=true;simple361();return}
   if(a.dataset.act==="adv361"){S.adv361=!S.adv361;persist();simple361();const b=document.querySelector('[data-act="adv361"]');if(b)b.focus({preventScroll:true});return}
   S.kind361=a.dataset.v;persist();document.querySelectorAll('[data-act="qk361-k"]').forEach(b=>b.setAttribute("aria-pressed",String(b===a)));
   const q=document.getElementById("qk361"),p=PH361[S.kind361];if(q){q.placeholder=L(p[0],p[1]);q.focus({preventScroll:true})}},true);
 // ---- nooi Studio's box: engine, length, format and sound; the rest behind "More options". A setting that was changed always shows
-function simple361(){if(S.view!=="video")return;const d=document.querySelector("#main .dock98"),row=d&&d.querySelector(".opt93");if(!row||!d.querySelector('[data-o93="setup337"]'))return;
-  const on=!S.adv361&&!QK361.pin,auto=[L("Auto","تلقائي"),L("None","بدون"),L("Standard","عادي"),L("Optional","اختياري"),"1×"],open=ST93().open;
+function simple361(){if(S.view!=="video"&&S.view!=="image")return;const d=document.querySelector("#main .dock98"),row=d&&d.querySelector(".opt93");if(!row||!d.querySelector('[data-o93="setup337"],[data-o93="i_cam"]'))return;
+  const ph=phone366(),on=(ph?!ALL366.on:!S.adv361)&&!QK361.pin,auto=[L("Auto","تلقائي"),L("None","بدون"),L("Standard","عادي"),L("Optional","اختياري"),"1×"],open=ST93().open;
   d.classList.toggle("simple361",on);let n=0;
   d.querySelectorAll("[data-o93]").forEach(b=>{const k=b.dataset.o93,v=((b.querySelector(".o93v")||{}).textContent||"").trim();
-    const keep=k==="model"||k==="length"||k==="sound"||k===open||(k==="type"?S.draft.type!=="story":!auto.includes(v));if(b.hasAttribute("data-k361")!==keep)b.toggleAttribute("data-k361",keep);if(!keep)n++});
-  row.querySelectorAll(".pk84c").forEach(b=>{const keep=/(^|\.)aspect$/.test(b.dataset.p84||b.dataset.k||"")||aspect361(b)||S.draft.style!=="cinematic";if(b.hasAttribute("data-k361")!==keep)b.toggleAttribute("data-k361",keep);if(!keep)n++});
+    const keep=k==="model"||k==="length"||k==="sound"||k==="imodel"||k==="icount"||k==="ires366"||(!ph&&(k==="i_pal"||k==="i_light"||k==="i_cam"))||(k===open&&!ph)||(k==="type"?S.draft.type!=="story":!auto.includes(v));if(b.hasAttribute("data-k361")!==keep)b.toggleAttribute("data-k361",keep);if(!keep)n++});
+  row.querySelectorAll(".pk84c").forEach(b=>{const keep=/(^|\.)aspect$/.test(b.dataset.p84||b.dataset.k||"")||aspect361(b)||(S.view==="image"?/style/.test(b.dataset.key||""):S.draft.style!=="cinematic");if(b.hasAttribute("data-k361")!==keep)b.toggleAttribute("data-k361",keep);if(!keep)n++});
   let t=row.querySelector('[data-act="adv361"]');if(QK361.pin){if(t)t.remove();return}
   if(!t){t=document.createElement("button");t.type="button";t.className="o93 adv361";t.dataset.act="adv361"}
-  const lab=on?L("More options","خيارات أكثر"):L("Fewer options","خيارات أقل");if(t.dataset.l!==lab){t.dataset.l=lab;t.innerHTML=svg(on?'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>':'<path d="M6 15l6-6 6 6"/>')+"<span>"+esc(lab)+"</span>"}
-  t.setAttribute("aria-expanded",String(!on));if(row.lastElementChild!==t)row.appendChild(t)}
+  const lab=ph?L("All options","كل الخيارات"):on?L("More options","خيارات أكثر"):L("Fewer options","خيارات أقل");if(t.dataset.l!==lab){t.dataset.l=lab;t.innerHTML=svg(on?'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>':'<path d="M6 15l6-6 6 6"/>')+"<span>"+esc(lab)+"</span>"}
+  t.setAttribute("aria-expanded",String(!on));if(ph){if(row.firstElementChild!==t)row.prepend(t)}else if(row.lastElementChild!==t)row.appendChild(t);list366(d,row)}
 const aspect361=b=>/\d+:\d+/.test(b.textContent);
 // ---- Characters: describe it first; the photo and the detailed traits stay under it
 function chars361(){if(S.view!=="chars"||QK361.pin)return;const v=document.querySelector("#main .view"),l=v&&v.querySelector(".charlist");if(!l||v.querySelector("#dcf361"))return;
@@ -30040,10 +30044,10 @@ const pics364=c=>{if(!c)return[];const k=c.cast273||/^cast-/.test(c.id)?castById
 // their video: one you made with them, else the ready example
 const vid364=c=>{if(!c)return"";if(typeof vidLive365==="function"){const z=vidLive365(c);if(z)return z}const j=(S.jobs||[]).find(x=>x.kind==="video"&&x.status==="complete"&&mediaUrl(x)&&x.meta&&(x.meta.char===c.id||(Array.isArray(x.meta.chars87)&&x.meta.chars87.some(y=>y.id===c.id))||(Array.isArray(x.meta.chars178)&&x.meta.chars178.some(y=>y.id===c.id||y.name===c.name))));if(j)return mediaUrl(j);const d=typeof cdOf274==="function"?cdOf274(c.id):null;return d&&d.url||""};
 const name364=c=>c.who?L(c.name[0],c.name[1]):(c.cast273&&castById(c.id)?L(castById(c.id).name[0],castById(c.id).name[1]):c.name);
-const line364=c=>{const k=c.who?c:castById(c.id);if(k)return k.group?L(k.country[0],k.country[1]):L(k.country[0],k.country[1])+" · "+k.age;const g=c.gender==="female"?L("Woman","امرأة"):c.gender==="male"?L("Man","رجل"):"";return[g,c.age].filter(Boolean).join(" · ")};
+const line364=c=>{const k=c.who?c:castById(c.id);if(k)return k.group?L(k.country[0],k.country[1]):L(k.country[0],k.country[1])+(k.kid?" · "+L("Child","طفل"):k.lang==="ar"?" · "+L("speaks Arabic","يتكلم العربية"):"");const g=c.gender==="female"?L("Woman","امرأة"):c.gender==="male"?L("Man","رجل"):"";return g};
 const hasVoice364=c=>!!(c.who?c.voice:c.cast273||(c.voice&&(c.voice.vid||c.voice.id)));
-function face364(c,live){const p=pics364(c),v=vid364(c);return'<span class="pt364'+(p.length?"":" none")+(live?" live":"")+'"'+(v?' data-vid364="'+esc(v)+'"':"")+(p.length>1?' data-more364="'+esc(p.slice(1).join("|"))+'"':"")+">"+(p.length?'<img src="'+esc(p[0])+'" alt="" loading="lazy" decoding="async">':'<span class="sil87">'+SIL87+"</span>")+"</span>"}
-function stk364(c,mine){const a=[];if(mine)a.push(["new",L("Mine","لي")]);if(vid364(c))a.push(["hot",L("Video","فيديو")]);const k=c.who?c:castById(c.id);if(k){if(k.group==="gatos")a.push(["hot",L("Funny","مضحك")]);else if(k.kid)a.push(["pro",L("Child","طفل")]);else if(k.lang==="ar")a.push(["voice",L("Speaks Arabic","يتكلم العربية")])}else if(hasVoice364(c))a.push(["voice",L("Voice","بصوت")]);return a.length?'<span class="sk364">'+a.slice(0,2).map(x=>'<i class="stk345 k-'+x[0]+'">'+esc(x[1])+"</i>").join("")+"</span>":""}
+function face364(c,live){const p=pics364(c),v=vid364(c);if(typeof load366==="function"&&!V366.all)load366();return'<span data-c364="'+esc(c.who?c.id:c.cast273||"")+'" class="pt364'+(p.length?"":" none")+(live?" live":"")+'"'+(v?' data-vid364="'+esc(v)+'"':"")+(p.length>1?' data-more364="'+esc(p.slice(1).join("|"))+'"':"")+">"+(p.length?'<img src="'+esc(p[0])+'" alt="" loading="lazy" decoding="async">':'<span class="sil87">'+SIL87+"</span>")+"</span>"}
+function stk364(c,mine){const a=[];if(mine)a.push(["new",L("Mine","لي")]);if(vid364(c))a.push(["hot",L("Video","فيديو")]);return a.length?'<span class="sk364">'+a.slice(0,2).map(x=>'<i class="stk345 k-'+x[0]+'">'+esc(x[1])+"</i>").join("")+"</span>":""}
 // a card comes alive under the mouse (its video, else its other pictures in turn); a chosen one in the box does too
 function wake364(el){if(!el||el.dataset.on364)return;el.dataset.on364="1";if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const v=el.dataset.vid364;
   if(v){const x=document.createElement("video");x.muted=true;x.loop=true;x.playsInline=true;x.setAttribute("playsinline","");x.src=v;x.setAttribute("aria-hidden","true");x.onplaying=()=>x.classList.add("in");x.onerror=()=>x.remove();el.appendChild(x);x.play().catch(()=>{});return}
@@ -30293,8 +30297,202 @@ atlas355=(o=>function(){try{styles365()}catch(_){}return o.apply(this,arguments)
 .fxg365{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}.fxt365{position:relative;aspect-ratio:9/16;border:0;border-radius:16px;overflow:hidden;background:#12140f;color:#fff;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:14px;text-align:start;isolation:isolate}
 .fxt365 .ph284i canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.fxt365 .lb{font-size:16px;font-weight:600;position:relative;z-index:2}.fxt365 small{font-size:12px;opacity:0;transform:translateY(4px);transition:.2s;position:relative;z-index:2}.fxt365:hover small,.fxt365:focus-visible small{opacity:.9;transform:none}.fxt365:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 @media (max-width:767px){.mwc365{--mh:220px}.fxg365{grid-template-columns:1fr 1fr;gap:10px}.fxt365{padding:10px}.fxt365 .lb{font-size:14px}.fxt365 small{opacity:.9;transform:none}
-  #main .dock98:not(.simple361) .opt93{flex-wrap:wrap!important;overflow-x:hidden!important;overflow-y:auto!important;max-height:38vh;-webkit-mask:none!important;mask:none!important}}
+}
 @media (prefers-reduced-motion:reduce){.mwv365 video,.ph284i canvas.at355{transition:none}}`;document.head.appendChild(st)})();
+
+/* ================= v366: OPTIONS THAT SCROLL ON A PHONE · CREATE IMAGE WITH THE STUDIO'S SETTINGS · A CHARACTER'S OWN WINDOW =================
+   1. On a phone the box had up to nine rows of chips: it covered the page, its own panels and the menu, and the last options couldn't
+      be reached. Now one row that scrolls, "All options" first in it: a list (one option a line, with what is chosen) that scrolls to
+      the end. Every option opens as a sheet from the bottom with its own scroll; closing it goes back to the list.
+   2. Create image: Colours, Light, Camera, Framing, Mood, Avoid and the size — the same tiles, pictures, clips and words as nooi
+      Studio (one list, CIN82), kept apart from the video's own choices in S.img.cine93.
+   3. A character's window: all its pictures (lib/castviews366.js), one clear button in the middle, the rest under it. */
+function phone366(){return innerWidth<768}
+const ALL366={on:false};
+function title366(k){const c=document.querySelector('#main .cz98 [data-o93="'+k+'"] .o93t'),t=k==="model"||k==="imodel"?L("Engine","المحرك"):c?c.textContent.trim():"";return t?[t,t]:null}
+// the list of all options
+function list366(d,row){const on=ALL366.on&&phone366();document.documentElement.classList.toggle("all366",on);let h=row.querySelector(":scope>.ah366"),f=row.querySelector(":scope>.af366");
+  if(!on){if(h)h.remove();if(f)f.remove();row.removeAttribute("aria-modal");bk366();return}
+  if(!h){row.insertAdjacentHTML("afterbegin",'<div class="ah366"><b>'+esc(L("All options","كل الخيارات"))+'</b><button type="button" class="x357" data-act="all366x" aria-label="'+esc(L("Close","إغلاق"))+'">'+ic("x")+"</button></div>");
+    row.insertAdjacentHTML("beforeend",'<div class="af366"><button type="button" class="btn primary" data-act="all366x">'+esc(L("Done","تم"))+"</button></div>")}
+  bk366()}
+// one backdrop for the list and the sheets: a tap on it closes the one on top and never reaches the page under it
+function bk366(){const st=typeof ST93==="function"?ST93():null,cz=document.querySelector("#main .cz98");if(!cz)return;const need=phone366()&&(ALL366.on||!!(st&&st.open));let b=cz.querySelector(":scope>.bk366");
+  if(need&&!b){b=document.createElement("div");b.className="bk366";b.dataset.act="bk366";cz.appendChild(b)}else if(!need&&b)b.remove();document.documentElement.classList.toggle("sh366",need)}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest('[data-act="all366x"],[data-act="bk366"]');if(!t)return;e.preventDefault();e.stopPropagation();
+  if(t.dataset.act==="bk366"&&ST93().open){ST93().open="";persist();renderView();return}ALL366.on=false;simple361()},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ALL366.on&&!ST93().open&&!document.querySelector("#modalRoot>*")){ALL366.on=false;simple361()}});
+// a chip opened or closed: the sheet follows at once
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-o93]"))requestAnimationFrame(()=>{dlg357();bk366()})});
+go=(o=>function(v){if(ALL366.on&&v!==S.view)ALL366.on=false;const r=o.apply(this,arguments);if(!document.querySelector("#main .cz98"))document.documentElement.classList.remove("all366","sh366","dlg357");return r})(go);
+// pull a sheet down by its title to close it
+{let y=null,el=null;const T=".sec93.dlg357>.dh357,.opt93>.ah366";
+ document.addEventListener("touchstart",e=>{const h=phone366()&&e.target.closest&&!e.target.closest("button")&&e.target.closest(T);if(!h)return;y=e.touches[0].clientY;el=h.parentElement},{passive:true});
+ document.addEventListener("touchmove",e=>{if(y==null)return;el.style.translate="0 "+Math.max(0,e.touches[0].clientY-y)+"px"},{passive:true});
+ document.addEventListener("touchend",e=>{if(y==null)return;const d=e.changedTouches[0].clientY-y,x=el;y=null;el=null;x.style.translate="";if(d>70){if(x.classList.contains("sec93")){ST93().open="";persist();renderView()}else{ALL366.on=false;simple361()}}})}
+let W366=innerWidth<768;addEventListener("resize",()=>{const n=innerWidth<768;if(n!==W366){W366=n;ALL366.on=false;if(["video","image"].includes(S.view))renderView()}});
+
+// ---- Create image
+function img366(){return S.img.cine93=S.img.cine93||{}}
+function as366(fn){const keep=S.draft.cine93;S.draft.cine93=img366();try{return fn()}finally{S.img.cine93=S.draft.cine93;S.draft.cine93=keep}}
+const row366=(k,en,ar)=>'<span class="lbl l354">'+esc(L(en,ar))+"</span>"+as366(()=>cineSec93(k)).replace(/draft\.cine93/g,"img.cine93").replace(/<button class="tile pal337own"[\s\S]*?<\/button>/,"");
+const val366=ks=>{const c=img366(),a=[];for(const k of ks){const p=c[k]&&+c[k]!==0&&pick354(k,c[k]);if(p)a.push(L(p[1],p[2]))}return a.length?a.join(" · "):L("Auto","تلقائي")};
+const G366={i_pal:[["Colours","الألوان"],["pal"],[["pal","Palette","لوحة الألوان"]],'<circle cx="12" cy="12" r="9"/><circle cx="8.500" cy="10" r="1.300" fill="currentColor"/><circle cx="12" cy="7.500" r="1.300" fill="currentColor"/><circle cx="15.500" cy="10" r="1.300" fill="currentColor"/><path d="M12 21c-2 0-2-3 0-3.500s4-1 6-1"/>'],
+  i_light:[["Light","الإضاءة"],["light","lightdir","lightq","lightk"],[["light","Look of the light","طابع الإضاءة"],["lightdir","Where it comes from","من أين تأتي"],["lightq","Soft or hard","ناعمة أم حادّة"],["lightk","Colour","لونها"]],'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/>'],
+  i_cam:[["Camera","الكاميرا"],["cam","lens","focal","ap","focus"],[["cam","Camera","الكاميرا"],["lens","Lens","العدسة"],["focal","Focal length","البعد البؤري"],["ap","Aperture","فتحة العدسة"],["focus","Focus","التركيز"]],'<rect x="3" y="7" width="18" height="13" rx="2.500"/><path d="M8 7l1.500-3h5L16 7"/><circle cx="12" cy="13.500" r="3.500"/>'],
+  i_frame:[["Framing","التأطير"],["shot","angle","comp"],[["shot","Shot size","حجم اللقطة"],["angle","Angle","الزاوية"],["comp","Composition","التكوين"]],'<path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="2.500"/>'],
+  i_mood:[["Mood & era","الجو والحقبة"],["genre","atmo","era"],[["genre","Genre","النوع"],["atmo","Atmosphere","الأجواء"],["era","Era","الحقبة"]],'<path d="M4 15a4 4 0 0 1 1-7.900A6 6 0 0 1 16.500 8 4 4 0 0 1 18 15.500z"/><path d="M8 19h8"/>']};
+for(const [k,g] of Object.entries(G366))DLG357[k]=[g[0][0],g[0][1],g[1]];
+FN357.shot=FN357.shot||["Shot size","حجم اللقطة"];FN357.angle=FN357.angle||["Angle","الزاوية"];FN357.comp=FN357.comp||["Composition","التكوين"];
+// the sizes an engine really makes (only engines that take a size; the server has the same list: lib/models.js IMGRES366)
+const RES366={"nano-banana-2":["1K","2K","4K"],"nano-banana-pro":["1K","2K","4K"],"gpt-image-2":["1K","2K","4K"],"flux-2":["1K","2K"]},SIZED366={nano:1,nanopro:1,img20:1,flux2:1,flux:1};
+const sizes366=m=>{const e=SIZED366[m]&&((API.cfg||{}).engineRoutes||{})[m],k=e&&Object.keys(RES366).find(x=>String(e).startsWith(x));return k?RES366[k]:[]};
+const size366=()=>{const l=sizes366(S.img.model);return l.length?(l.includes(S.img.res366)?S.img.res366:"2K"):""},x366=r=>r==="1K"?.7:r==="4K"?1.5:1;
+const imgCost366=()=>Math.max(1,Math.round((IMG_MODELS[S.img.model]||{cr:2}).cr*x366(size366())));
+const SIZEN366=r=>({"1K":L("Draft · cheaper","مسودة · أرخص"),"2K":L("Sharp · the usual","واضحة · المعتاد"),"4K":L("For print and zoom","للطباعة والتكبير")}[r]);
+box93=(o=>function(panel,spec){if(S.view==="image"&&Array.isArray(spec)&&spec.some(x=>x.key==="imodel")&&!spec.some(x=>x.key==="i_cam")){
+    const add=Object.entries(G366).map(([k,g])=>({key:k,icon:svg(g[3]),title:L(g[0][0],g[0][1]),value:()=>val366(g[1]),test:()=>false,html:()=>'<p class="small mute" style="margin:0 0 8px">'+esc(L("Every example is the same scene with this one choice changed.","كل مثال هو المشهد نفسه مع تغيير هذا الخيار فقط."))+"</p>"+g[2].map(x=>row366(x[0],x[1],x[2])).join("")}));
+    const l=sizes366(S.img.model),n=size366();if(l.length)add.push({key:"ires366",icon:ic("res365"),title:L("Size","الحجم"),value:()=>n,test:()=>false,html:()=>'<span class="lbl" style="margin-top:0">'+esc(L("Size","الحجم"))+'</span><div class="qr365" role="radiogroup" aria-label="'+esc(L("Size","الحجم"))+'">'+l.map(r=>'<button type="button" role="radio" aria-checked="'+(r===n)+'" data-act="size366" data-v="'+r+'"><b>'+r+"</b><small>"+esc(SIZEN366(r))+"</small>"+(x366(r)!==1?"<i>× "+x366(r)+"</i>":"")+"</button>").join("")+"</div>"});
+    add.push({key:"i_neg",icon:svg('<circle cx="12" cy="12" r="9"/><path d="M5.700 5.700l12.600 12.600"/>'),title:L("Avoid","تجنّب"),value:()=>String(S.img.neg||"").trim()||L("Nothing","لا شيء"),test:()=>false,html:()=>'<label class="lbl" for="ineg366" style="margin-top:0">'+esc(L("What should not be in the picture","ما الذي لا تريده في الصورة"))+'</label><textarea id="ineg366" data-bind="img.neg" dir="auto" maxlength="300" rows="3" placeholder="'+esc(L("e.g. text, extra people, blur","مثال: كتابة، أشخاص آخرون، ضبابية"))+'">'+esc(S.img.neg||"")+"</textarea>"});
+    const i=spec.findIndex(x=>x.key==="@pk");spec=[...spec.slice(0,i+1),...spec.slice(i+1).filter(x=>x.key==="imodel"||x.key==="icount"),...add,...spec.slice(i+1).filter(x=>x.key!=="imodel"&&x.key!=="icount")]}
+  return o.call(this,panel,spec)})(box93);
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-act="size366"]');if(!b)return;e.preventDefault();S.img.res366=b.dataset.v;persist();renderView()});
+const words366=()=>as366(()=>cineWords93()).trim();
+const MK366={on:false};
+makeImages=(o=>function(p){if(p!=null||S.view!=="image")return o.apply(this,arguments);MK366.on=true;try{return o.apply(this,arguments)}finally{MK366.on=false}})(makeImages);
+addJob=(o=>function(j){if(MK366.on&&j&&j.kind==="image"){const w=words366(),n=String(S.img.neg||"").trim(),z=sizes366(j.model).length?(sizes366(j.model).includes(S.img.res366)?S.img.res366:"2K"):"";
+    if(w){j.title=j.title||j.prompt;j.prompt=String(j.prompt||"").replace(/[.\s]*$/,"")+". "+w}
+    j.meta=Object.assign({},j.meta,w?{cinema:1}:{},n?{neg:n}:{},z?{res:z,q366:1}:{});if(z&&typeof j.cost==="number")j.cost=Math.max(1,Math.round(j.cost*x366(z)))}
+  return o.apply(this,arguments)})(addJob);
+VIEWS.image=(o=>function(){const h=o.apply(this,arguments),x=x366(size366());if(typeof h!=="string"||x===1)return h;return h.replace(/(data-act="gen-images"[\s\S]*?<span class="cost">)(\d+)( cr<\/span>)/,(m,a,n,z)=>a+imgCost366()*(+S.img.count||1)+z)})(VIEWS.image);
+
+// ---- a character's pictures
+const V366={i:0,all:null,run:null,t:0},VN366={video:["Moving","متحركة"],photo:["Portrait","صورة شخصية"],smile:["Smile","ابتسامة"],neutral:["Front","من الأمام"],threeq:["Three-quarter","ثلاثة أرباع"],surprise:["Surprised","متفاجئ"],closed:["Eyes closed","عينان مغمضتان"],ah:["Speaking","يتكلم"],
+  front:["Full body","الجسم كامل"],left:["From the side","من الجانب"],back:["From behind","من الخلف"],right:["Other side","الجانب الآخر"]},ORD366=["smile","neutral","threeq","surprise","closed","ah","front","left","back","right"];
+const vn366=k=>L(...(VN366[k]||[k,k])),body366=k=>["front","left","back","right"].includes(k);
+function pics366(c){const v=(V366.all||{})[c.id];if(!V366.all)load366();const m=new Map(v||[]),a=ORD366.filter(k=>m.has(k)).map(k=>[k,m.get(k),body366(k)]);
+  if(!c.sheet||!a.length)a.unshift(["photo",c.face,false]);const z=vid364(c);if(z)a.splice(1,0,["video",z,false,c.face]);return a}
+let LD366=false;function load366(){if(LD366||API.mode!=="server")return;LD366=true;API.req("/v1/cast/views").then(r=>{V366.all=r.items||{};if(CAST.open&&document.querySelector("#modalRoot .cs366"))castSheet273()}).catch(()=>{}).finally(()=>{LD366=false})}
+// the gallery: the picture in the middle, its neighbours tilted beside it; it moves by itself until you touch it
+const GL366={t:0,x:null,moved:false};
+function stage366(vs,i){return'<div class="gl366'+(vs.length<2?" one":"")+'" dir="ltr" data-gl366>'+vs.map((x,k)=>'<div class="gp366'+(x[2]?" body":"")+'" data-k="'+k+'" data-p="'+pos366(k,i,vs.length)+'"'+(x[2]?' style="--bg366:url(&quot;'+esc(x[1])+'&quot;)"':"")+">"+
+  (x[0]==="video"?'<video src="'+esc(x[1])+'" poster="'+esc(x[3])+'" muted loop playsinline preload="metadata" aria-label="'+esc(vn366(x[0]))+'"></video>':'<img src="'+esc(x[1])+'" alt="'+esc(vn366(x[0]))+'" draggable="false"'+(Math.abs(k-i)>1?' loading="lazy"':"")+">")+"</div>").join("")+
+  '</div><p class="gn366" aria-live="off">'+esc(vn366(vs[i][0]))+"</p>"}
+// how far a picture is from the middle, the short way round: 0 in the middle, ±1 beside it, ±2 out of sight
+function pos366(k,i,n){let d=k-i;if(n>2){if(d>n/2)d-=n;if(d<-n/2)d+=n}return Math.max(-2,Math.min(2,d))}
+function show366(i,mine){const c=castById(CAST.open),vs=c&&pics366(c),g=document.querySelector("#modalRoot .gl366");if(!vs||!g)return;const n=vs.length;V366.i=i=((i%n)+n)%n;const v=vs[i];
+  g.querySelectorAll(".gp366").forEach(x=>{const p=String(pos366(+x.dataset.k,i,n));if(x.dataset.p!==p){x.classList.toggle("jump",Math.abs(+x.dataset.p-+p)>2);x.dataset.p=p}const z=x.querySelector("video");if(z){if(p==="0"&&!RM355())z.play().catch(()=>{});else z.pause()}});
+  const m=document.querySelector("#modalRoot .gn366");if(m)m.textContent=vn366(v[0]);
+  document.querySelectorAll('#modalRoot [data-act="cv366"]').forEach(b=>{const on=+b.dataset.i===i;b.setAttribute("aria-pressed",String(on));if(on){const w=b.parentElement;w.scrollTo({left:b.offsetLeft-w.offsetLeft-(w.clientWidth-b.offsetWidth)/2,behavior:RM355()?"auto":"smooth"})}});
+  const d=document.querySelector("#modalRoot .st366");if(d)d.outerHTML=staff366(c,v);if(mine)clearInterval(GL366.t)}
+function play366(){clearInterval(GL366.t);show366(V366.i);if(RM355())return;const id=CAST.open;GL366.t=setInterval(()=>{if(CAST.open!==id||!document.querySelector("#modalRoot .gl366:not(.one)")){clearInterval(GL366.t);return}if(!document.hidden&&GL366.x==null)show366(V366.i+1)},2600)}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-act="cv366"]');if(b){e.preventDefault();show366(+b.dataset.i,true);return}
+  const g=e.target.closest&&e.target.closest("#modalRoot .gp366");if(g&&!GL366.moved&&g.dataset.p!=="0")show366(+g.dataset.k,true)});
+document.addEventListener("pointerdown",e=>{const g=e.target.closest&&e.target.closest("#modalRoot .gl366:not(.one)");if(!g||!e.isPrimary)return;GL366.x=e.clientX;GL366.moved=false;clearInterval(GL366.t)});
+document.addEventListener("pointermove",e=>{if(GL366.x==null||!e.isPrimary)return;const g=document.querySelector("#modalRoot .gl366"),d=e.clientX-GL366.x;if(!g){GL366.x=null;return}if(Math.abs(d)>6)GL366.moved=true;g.classList.add("drag");g.style.setProperty("--d366",Math.max(-1,Math.min(1,d/(g.clientWidth*.55))))});
+["pointerup","pointercancel"].forEach(t=>document.addEventListener(t,e=>{if(GL366.x==null||!e.isPrimary)return;const g=document.querySelector("#modalRoot .gl366"),d=e.clientX-GL366.x;GL366.x=null;if(!g)return;g.classList.remove("drag");g.style.removeProperty("--d366");if(t==="pointerup"&&Math.abs(d)>40)show366(V366.i+(d<0?1:-1),true)}));
+document.addEventListener("keydown",e=>{if((e.key==="ArrowLeft"||e.key==="ArrowRight")&&document.querySelector("#modalRoot .gl366:not(.one)")&&!/INPUT|TEXTAREA/.test(e.target.tagName))show366(V366.i+(e.key==="ArrowRight"?1:-1),true)});
+// the cards on the page and in the picker change picture by themselves, one card at a time, each time another way
+const TK366={n:0,last:null},IN366=["dissolve","wipe","rise","iris","slide"];
+function cards366(){return[...document.querySelectorAll("#modalRoot .cc364 .pt364,#main .ch364 .pt364")].filter(x=>{if(!!x.closest("#modalRoot")!==!!document.querySelector("#modalRoot .sheet"))return false;const r=x.getBoundingClientRect();return r.width>60&&r.top<innerHeight-40&&r.bottom>90})}
+function swap366(el){const c=castById(el.dataset.c364||""),a=c?pics366(c).filter(x=>x[0]!=="video"&&x[0]!=="photo"&&!x[2]).map(x=>x[1]).slice(0,5):[],im=el.querySelector("img"),l=a.length>1?a:[im&&im.getAttribute("src"),...(el.dataset.more364||"").split("|")].filter(Boolean);if(!im||l.length<2)return false;
+  const at=(+el.dataset.at366||0)+1;el.dataset.at366=at;const g=new Image();g.alt="";g.src=l[at%l.length];const kind=IN366[TK366.n%IN366.length];
+  g.decode().then(()=>{if(!el.isConnected||el.dataset.on364)return;g.className="in366 "+kind;el.appendChild(g);g.addEventListener("animationend",()=>{im.src=g.src;im.decode().catch(()=>{}).finally(()=>g.remove())},{once:true})}).catch(()=>{});return true}
+function tick366(){if(document.hidden||RM355())return;const v=cards366();if(!v.length)return;
+  if(matchMedia("(hover:none)").matches){const mid=innerHeight/2,near=v.filter(x=>x.dataset.vid364&&!x.classList.contains("live")).sort((a,b)=>Math.abs(a.getBoundingClientRect().top+90-mid)-Math.abs(b.getBoundingClientRect().top+90-mid)).slice(0,2);
+    document.querySelectorAll(".pt364[data-on364]").forEach(x=>{if(!near.includes(x))rest364(x)});near.forEach(wake364)}
+  const s=v.filter(x=>!x.dataset.on364&&!x.querySelector(".in366"));for(let i=0;i<s.length;i++){TK366.n++;const el=s[(TK366.n*3)%s.length];if(el!==TK366.last&&swap366(el)){TK366.last=el;break}}}
+setInterval(tick366,1500);
+// the owner makes the other pictures of the characters that came with one portrait
+const own366=()=>API.mode==="server"&&typeof isAdmin==="function"&&isAdmin();
+function staff366(c,v){if(c.sheet||!own366())return"";const n=5-pics366(c).filter(x=>x[0]!=="photo"&&x[0]!=="video").length,run=V366.run&&V366.run.on;
+  return'<div class="st366 row">'+(run?'<span class="small mute" role="status">'+esc(L("Making pictures — "+V366.run.left+" left","جارٍ صنع الصور — بقي "+V366.run.left))+"</span>":
+    (n>0?'<button class="btn sm" data-act="mk366" data-id="'+esc(c.id)+'">'+ic("spark")+esc(L("Make its other pictures","اصنع بقية صورها"))+" ("+n+")</button>":"")+'<button class="btn sm ghost" data-act="mk366">'+esc(L("For every character","لكل الشخصيات"))+"</button>"+
+    (v[0]!=="photo"&&v[0]!=="video"?'<button class="btn sm ghost" data-act="mk366" data-id="'+esc(c.id)+'" data-k="'+v[0]+'">'+esc(L("Make this one again","أعد هذه الصورة"))+'</button><button class="btn sm ghost" data-act="rm366" data-id="'+esc(c.id)+'" data-k="'+v[0]+'">'+esc(L("Take it out","احذفها"))+"</button>":""))+
+    (V366.run&&V366.run.error&&!run?'<span class="small" role="alert">'+esc(V366.run.error)+"</span>":"")+"</div>"}
+async function follow366(){clearTimeout(V366.t);try{const r=await API.req("/v1/admin/cast366");V366.run=r.run;const v=await API.req("/v1/cast/views");V366.all=v.items||V366.all}catch(e){}if(document.querySelector("#modalRoot .cs366"))castSheet273();if(V366.run&&V366.run.on)V366.t=setTimeout(follow366,4000)}
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest('[data-act="mk366"],[data-act="rm366"]');if(!b)return;e.preventDefault();b.disabled=true;const id=b.dataset.id,k=b.dataset.k;
+  try{if(b.dataset.act==="rm366"){await API.req("/v1/admin/cast366",{method:"DELETE",json:{id,key:k}});V366.i=0}else{const r=await API.req("/v1/admin/cast366",{method:"POST",json:{...(id?{ids:[id]}:{}),...(k?{keys:[k]}:{})}});V366.run=r.run}}catch(err){toast(L(err.message||"",err.errorAr||err.message||""),{type:"warn"})}follow366()});
+
+(()=>{const st=document.createElement("style");st.id="v366";st.textContent=`
+/* phone: the box */
+@media (max-width:767px){
+html.sh366 #main .view{transform:none!important;animation:none!important}html.sh366 #main .box93{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.sh366 #main .dock98{z-index:90;transform:none!important}html.sh366 #main>.topm,html.sh366 #bottomnav{z-index:1!important}html.sh366 #modalRoot .modal{z-index:120}html.sh366 #main{overflow:hidden}html.sh366 :is(.fd134,.fu135){display:none!important}
+.sec93.dlg357 .panel.cast{border:0;padding-inline:0;background:none}
+.bk366{position:fixed;inset:0;z-index:92;background:rgba(0,0,0,.66);order:99}
+#main .dock98 .cz98b .opt93{flex-wrap:nowrap;scroll-snap-type:x proximity}
+#main .dock98 .opt93>.adv361{position:sticky;inset-inline-start:0;z-index:2;order:-1;background:var(--panel2)!important;border-color:var(--line2)}
+#main .dock98 .opt93 .pk84row{display:flex;flex-wrap:nowrap;gap:8px}
+html.all366 #main .dock98 .cz98b .opt93{position:fixed!important;inset:auto 0 0 0!important;z-index:93;display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch;gap:0;max-height:84vh;max-height:84dvh;overflow:hidden auto!important;
+ margin:0!important;padding:0 0 env(safe-area-inset-bottom,0)!important;border-radius:20px 20px 0 0;background:var(--panel);border:1px solid var(--line2);border-bottom:0;-webkit-mask:none!important;mask:none!important;overscroll-behavior:contain;animation:up366 .24s cubic-bezier(.2,.8,.3,1)}
+@keyframes up366{from{translate:0 40px;opacity:0}to{translate:0 0;opacity:1}}
+.ah366{position:sticky;top:0;z-index:3;order:-2;display:flex!important;align-items:center;justify-content:space-between;padding:14px 12px 10px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+html[dir=rtl] .ah366{padding:14px 18px 10px 12px}.ah366::before,#main .sec93.dlg357>.dh357::before{content:"";position:absolute;top:6px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:4px;background:var(--line2)}
+.ah366 b{font-size:16px}.ah366 .x357{width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;background:transparent;color:var(--text)}.ah366 .x357 svg{width:20px;height:20px}
+.af366{position:sticky;bottom:0;z-index:3;order:99;padding:10px 16px 12px;background:var(--panel);border-top:1px solid var(--line)}.af366 .btn{width:100%;min-height:48px;justify-content:center;font-weight:700}
+html.all366 #main .opt93 .adv361{display:none!important}
+html.all366 #main .opt93 .pk84row{display:flex!important;flex-direction:column;gap:0;width:100%}
+html.all366 #main .opt93 :is(.o93,.pk84c):not(.adv361):not([hidden]){display:flex!important;align-items:center;gap:12px;width:100%!important;height:auto;min-height:56px;padding:8px 40px 8px 16px!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important;box-shadow:none!important;position:relative;font-size:15px;text-align:start}
+html[dir=rtl].all366 #main .opt93 :is(.o93,.pk84c):not(.adv361){padding:8px 16px 8px 40px!important}
+html.all366 #main .opt93 :is(.o93,.pk84c):not(.adv361)::after{content:"";position:absolute;inset-inline-end:20px;top:50%;width:8px;height:8px;margin-top:-4px;border:solid var(--mute);border-width:2px 2px 0 0;rotate:45deg}html[dir=rtl].all366 #main .opt93 :is(.o93,.pk84c)::after{rotate:-135deg}
+html.all366 #main .opt93 .pk84row{border:0!important;margin:0!important;padding:0!important}html.all366 #main .opt93 .o93 .o93t{display:block!important}html.all366 #main .opt93 .pk84c>svg{display:none!important}
+html.all366 #main .opt93 :is(.o93t,.pk84k){font-size:15px}
+html.all366 #main .opt93 :is(.o93,.pk84c):not(.adv361)::after{background:none!important;-webkit-mask:none!important;mask:none!important;border:solid var(--mute)!important;border-width:2px 2px 0 0!important;opacity:1;transform:none!important;margin-inline:0!important}
+#main .sec93.dlg357>.lbl[hidden]{display:none!important}.sg357{flex-wrap:nowrap!important;justify-content:safe center!important;overflow-x:auto;max-width:100%;padding:0 12px;scrollbar-width:none}.sg357 button{flex:none}
+#main .dock98 .cz98b .opt93{flex:1 1 100%!important}
+html.all366 #main .opt93 :is(.o93v,.pk84v){margin-inline-start:auto;max-width:56%!important;white-space:normal!important;text-align:end;font-size:14px;line-height:1.35}
+/* phone: an option's sheet */
+#main .sec93.dlg357{left:0!important;right:0!important;top:auto!important;bottom:0!important;transform:none!important;width:100%!important;max-height:86vh!important;max-height:86dvh!important;border-radius:20px 20px 0 0!important;border-bottom:0!important;box-shadow:none!important;grid-template-columns:minmax(0,1fr)!important;animation:up366 .22s cubic-bezier(.2,.8,.3,1)!important;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))!important}
+html.keep366 #main .sec93.dlg357,html.keep366.all366 #main .opt93{animation:none!important}
+#main .sec93.dlg357>*{grid-column:1!important}#main .sec93.dlg357>.dh357{padding-top:16px;border-radius:20px 20px 0 0}.dh357 .x357{width:40px;height:40px}
+#main .sec93.dlg357>.tb353{grid-row:auto!important;position:sticky!important;top:62px!important;z-index:4;flex-direction:row!important;overflow-x:auto;border-inline-end:0!important;border-bottom:1px solid var(--line)!important;background:var(--panel)!important;padding:8px 14px!important;scrollbar-width:none}#main .sec93.dlg357>.tb353 .t353{width:auto;flex:none}
+/* phone: what can be added, all in view */
+#main .cz98 .rf130{gap:8px}#main .cz98 .cx364 .ca364:not(.more){flex-direction:column;justify-content:center;gap:5px;width:84px;height:62px;padding:4px!important}#main .cz98 .ca364:not(.more) .fs364 img{width:24px;height:24px}#main .cz98 .ca364:not(.more) b{font:500 11.5px/1.2 var(--sans)}
+#main .cz98 .rf136>:is(.add98,.add136,button,label):not(.off364){flex:none}
+.empty98 .e98 p,.empty98 .ex98{display:none}
+}
+#main .cz98m>.drop.add98:not(:has(img,video)){display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:62px;height:62px}#main .cz98m>.drop.add98 small{font-size:11.5px;line-height:1.2}#main .cz98m>.drop.add98:has(img,video) small{display:none}
+#main .cz98 .rf136>.add98{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:5px}#main .cz98 .rf136>.add98 small{margin:0!important;position:static!important;line-height:1.2}
+#main .cz98 textarea#ineg366{width:100%;min-height:84px;border:1px solid var(--line2)!important;border-radius:12px;padding:12px;background:var(--panel2)!important;font-size:16px}
+/* Home: the lit word never covers the line above it */
+#main .hero361 h1{line-height:1.22}#main .hero361 h1 mark{display:inline-block;line-height:1;padding:.07em .14em .09em}html[dir=rtl] #main .hero361 h1{line-height:1.5}html[dir=rtl] #main .hero361 h1 mark{line-height:1.25;padding:0 .16em .08em}
+/* a character */
+.sheet.cs366{max-width:940px;padding:0!important}.cs366 .ch366{position:sticky;top:0;z-index:4;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px 12px;background:var(--panel);border-radius:inherit}
+.cs366 .ch366 h2{margin:2px 0 0;font-size:22px}.cs366 .ch366 small{font-size:14px;font-weight:400}.cs366 .ch366 .btn{width:40px;height:40px;padding:0;justify-content:center;border-radius:50%}
+.cb366{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;padding:4px 18px 20px;align-items:start}
+.gl366{position:relative;height:min(50vh,430px);overflow:hidden;perspective:1100px;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}.gl366.one{cursor:default}
+.gp366{--p:0;position:absolute;top:8px;bottom:8px;left:50%;aspect-ratio:4/5;border-radius:18px;overflow:hidden;background:#e4e4e8;box-shadow:0 18px 44px rgba(0,0,0,.45);translate:-50% 0;transition:transform .62s cubic-bezier(.22,.8,.24,1),opacity .5s,filter .5s;--q:calc(var(--p) + var(--d366,0));transform:translateX(calc(var(--q)*74%)) rotateY(calc(var(--q)*-32deg)) scale(calc(1 - .16*max(var(--q),-1*var(--q))))}
+.gl366.drag .gp366{transition:none}.gp366.jump{transition:none}
+.gp366[data-p="0"]{z-index:3}.gp366[data-p="1"]{--p:1;z-index:2;filter:brightness(.55);cursor:pointer}.gp366[data-p="-1"]{--p:-1;z-index:2;filter:brightness(.55);cursor:pointer}.gp366[data-p="2"]{--p:2;opacity:0;pointer-events:none}.gp366[data-p="-2"]{--p:-2;opacity:0;pointer-events:none}
+.gp366 img,.gp366 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%;display:block}.gp366.body img{object-fit:contain;-webkit-mask:linear-gradient(90deg,transparent 14%,#000 30%,#000 70%,transparent 86%);mask:linear-gradient(90deg,transparent 14%,#000 30%,#000 70%,transparent 86%)}
+.gp366.body::before{content:"";position:absolute;inset:-30px;background:var(--bg366) center/cover;filter:blur(26px)}
+.gn366{margin:2px 0 0;text-align:center;font:600 13px/1.4 var(--sans);color:var(--mute)}
+.ct366 button{position:relative}.ct366 button>svg{position:absolute;inset:0;margin:auto;width:20px;height:20px;color:#fff;filter:drop-shadow(0 1px 3px #000)}
+#main .pt364 .in366,#modalRoot .pt364 .in366{z-index:1;scale:1.07;animation:.85s cubic-bezier(.3,.7,.2,1) both}
+.in366.dissolve{animation-name:di366!important}.in366.wipe{animation-name:wi366!important}.in366.rise{animation-name:ri366!important}.in366.iris{animation-name:ir366!important}.in366.slide{animation-name:sl366!important}
+@keyframes di366{from{opacity:0;filter:blur(14px);scale:1.2}}@keyframes wi366{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}@keyframes ri366{from{clip-path:inset(100% 0 0 0);scale:1.2}to{clip-path:inset(0)}}@keyframes ir366{from{clip-path:circle(0 at 50% 38%)}to{clip-path:circle(90% at 50% 38%)}}@keyframes sl366{from{transform:translateX(100%)}}
+@media (prefers-reduced-motion:no-preference){.gp366[data-p="0"]>:is(img){animation:kb366 6s ease-in-out infinite alternate}.gp366.body>img{animation:none!important}@keyframes kb366{to{scale:1.07}}}
+@media (prefers-reduced-motion:reduce){.gp366{transition:none}}
+/* the name sits under the picture, never on the face */
+#main .cc364:not(.sm):not(.new364),#modalRoot .cc364:not(.sm):not(.new364),.ch364 .cc273{aspect-ratio:auto;overflow:visible;border:0;border-radius:16px;background:none;color:var(--text)}
+.cc364:not(.sm):not(.new364) .pt364,.ch364 .cc273 .pt364{position:relative;inset:auto;width:100%;aspect-ratio:3/4;border-radius:16px;border:1px solid var(--line2)}
+#modalRoot .cc364:not(.new364) .pt364{border-radius:12px}.cc364:not(.sm):hover .pt364,.ch364 .cc273:hover .pt364{border-color:var(--lime)}
+.cc364:not(.sm):not(.new364)[aria-pressed="true"],.cc364:not(.sm):not(.new364)[aria-current="true"]{box-shadow:none}.cc364:not(.sm)[aria-pressed="true"] .pt364,.cc364:not(.sm)[aria-current="true"] .pt364{border-color:var(--lime);box-shadow:0 0 0 2px var(--lime)}
+#main .cc364:not(.new364) .nm364,#modalRoot .cc364:not(.new364) .nm364,.ch364 .cc273 .cn273{position:static;padding:8px 2px 2px;background:none;display:flex;flex-direction:column;gap:2px;color:var(--text)}
+.cc364:not(.new364) .nm364 small,.ch364 .cc273 .cn273 small{color:var(--mute);opacity:1}.ch364 .cc273 .cc288{background:var(--panel2)}.ch364 .crw88 .del88{transform:none!important}.ch364 .cc273 .hv345{bottom:auto;height:auto;aspect-ratio:3/4;border-radius:16px}
+.cc364.new364{height:100%;min-height:150px}.cc364.sm b{position:absolute;clip-path:inset(50%);height:1px;overflow:hidden;padding:0}
+.ct366{display:flex;justify-content:safe center;gap:8px;margin-top:10px;overflow-x:auto;padding:3px;scrollbar-width:none}.ct366 button{flex:none;width:58px;height:72px;padding:0;border:0;border-radius:12px;overflow:hidden;background:#e9e9ec;cursor:pointer;opacity:.72}.ct366 img{width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block}
+.ct366 button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--lime)}.ct366 button:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.ca366 .btn.primary{display:flex;width:100%;min-height:54px;justify-content:center;align-items:center;gap:9px;border-radius:16px;font-size:16px;font-weight:700}.ca366 .btn.primary svg{width:20px;height:20px;flex:none}
+.cr366{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.cr366 .btn{flex-direction:column;justify-content:center;align-items:center;gap:6px;min-height:68px;padding:8px 4px;border-radius:14px;text-align:center;white-space:normal;font-size:13px;line-height:1.25}.cr366 .btn svg{width:20px;height:20px}
+.ca366 [data-cast273msg]{margin:8px 0 0;text-align:center}.ca366 [data-cast273msg]:empty{display:none}
+.cw366{margin:16px 0 0;line-height:1.6;font-size:14.5px}.cn366{margin:12px 0 0}.cs366 .cd274{margin-top:16px}.st366{flex-wrap:wrap;gap:6px;margin-top:10px}
+@media (max-width:767px){.cb366{grid-template-columns:minmax(0,1fr);gap:14px;padding:2px 16px 20px}.gl366{height:min(46vh,100vw);margin-inline:-16px}.sheet.cs366{max-height:90vh;max-height:90dvh}}
+@media (prefers-reduced-motion:reduce){#main .sec93.dlg357,html.all366 #main .opt93{animation:none!important}}`;document.head.appendChild(st)})();
+// a redraw while a sheet is open (a choice was made) doesn't play its entrance again
+renderView=(o=>function(){const was=!!document.querySelector("#main .sec93.dlg357"),k=was&&ST93().open,ls=ALL366.on&&!!document.querySelector("#main .ah366");const r=o.apply(this,arguments);document.documentElement.classList.toggle("keep366",(was&&ST93().open===k)||(ls&&!was));try{bk366();
+  const d=S.view==="image"&&document.querySelector("#main .cz98m>.drop.add98");if(d&&!d.querySelector("small"))d.insertAdjacentHTML("beforeend","<small>"+esc(L("Picture","صورة"))+"</small>")}catch(e){}return r})(renderView);
 
 /* ================= LOOP + BOOT ================= */
 let playing=true;
