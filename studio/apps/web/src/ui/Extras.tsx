@@ -15,6 +15,8 @@ import { STICKERS, stickerFile, stickerFor, stickerUrl } from "../media/stickers
 import { BANNERS, ICON_STICKERS, canvasFile, drawBanner, drawIconSticker, iconName, tileOf } from "../media/icons";
 import type { Banner } from "../media/icons";
 import { SFX, playSfx, sfxFile } from "../media/sfx";
+import { LIB_GROUPS, libFile, libFind, libList, loadLib, onLibPlay, playLib, stopLib } from "../media/lib368";
+import type { Snd } from "../media/lib368";
 
 export function StickersPanel() {
   const { t } = useTranslation(); const lang = useUI((s) => s.lang); const [busy, setBusy] = useState(""); const [ban, setBan] = useState<Banner | null>(null);
@@ -100,6 +102,29 @@ export const SFX_GROUPS: [string, string[]][] = [
   ["people", ["crowd", "laugh", "applause"]],
 ];
 const normS = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u064B-\u065F\u0670]/g, "").replace(/[إأآ]/g, "ا").replace(/ة/g, "ه");
+/** (v368) the real sounds: groups and a search; ▶ hears it, + puts it at the playhead, a bed can go under the whole video */
+function LibSounds() {
+  const { t } = useTranslation(); const lang = useUI((s) => s.lang); const [all, setAll] = useState<Snd[]>(libList()); const [g, setG] = useState("nature"); const [q, setQ] = useState(""); const [on, setOn] = useState(""); const [busy, setBusy] = useState("");
+  useEffect(() => { void loadLib().then(setAll); onLibPlay(setOn); return () => { stopLib(); onLibPlay(() => {}); }; }, []);
+  const p = useProject(), vis = Math.max(0, ...p.tracks.filter((x) => x.kind === "video").flatMap((x) => x.clips).map((c) => c.start + c.dur));
+  if (!all.length) return null;
+  const shown = q.trim() ? libFind(q).slice(0, 40) : all.filter((s) => s.g === g);
+  const add = async (s: Snd, whole = false) => { setBusy(s.id); try { stopLib(); const f = await libFile(s.id, whole ? Math.min(600, vis) : undefined); if (!f) { toast(t("snd.offline"), "warn"); return; } await A.addMade(f, { kind: "sound", ...(whole ? { at: 0 } : {}) }); if (whole) A.setProp("volume", 0.5); } finally { setBusy(""); } };
+  return (<div className="snd368" data-testid="snd368">
+    <p className="hint">{t("snd.hint", { n: all.length })}</p>
+    <input className="ns-input sfxq335" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("snd.search")} aria-label={t("snd.search")} data-testid="snd-search" />
+    {!q.trim() && <div className="chips sndg" role="group" aria-label={t("snd.groups")}>{LIB_GROUPS.map((k) => <button key={k} type="button" className="chip" aria-pressed={g === k} onClick={() => setG(k)} data-testid={"snd-g-" + k}>{t("snd.g." + k)}</button>)}</div>}
+    {!q.trim() && g === "motion" && <p className="hint">{t("snd.made")}</p>}
+    {shown.length === 0 && <p className="hint">{t("snd.none")}</p>}
+    <div className="sfxl">{shown.map((s) => (
+      <div key={s.id} className="sfxi">
+        <button type="button" className="ns-btn icon" aria-pressed={on === s.id} onClick={() => playLib(s.id)} aria-label={t(on === s.id ? "snd.stop" : "sfx.listen") + ": " + (lang === "ar" ? s.ar : s.en)} data-testid={"snd-play-" + s.id}><Icon name={on === s.id ? "pause" : "play"} size={14} /></button>
+        <span className="sfxn">{lang === "ar" ? s.ar : s.en}<small dir="ltr">{s.d.toFixed(s.d < 10 ? 1 : 0)}s</small></span>
+        {s.loop && vis > s.d * 0.5 ? <Btn disabled={!!busy} onClick={() => void add(s, true)} testid={"snd-all-" + s.id}>{t("snd.whole")}</Btn> : null}
+        <button type="button" className="ns-btn icon" disabled={!!busy} onClick={() => void add(s)} aria-label={t("sfx.add") + ": " + (lang === "ar" ? s.ar : s.en)} title={t("sfx.add")} data-testid={"snd-add-" + s.id}><Icon name="plus" size={16} /></button>
+      </div>))}</div>
+  </div>);
+}
 export function SfxPanel() {
   const { t } = useTranslation(); const lang = useUI((s) => s.lang); const [busy, setBusy] = useState(""); const [q, setQ] = useState("");
   const add = async (id: string) => { setBusy(id); try { const f = await sfxFile(id); if (f) await A.addMade(f, { kind: "sound" }); } finally { setBusy(""); } };
@@ -107,6 +132,8 @@ export function SfxPanel() {
   const groups = [...SFX_GROUPS, ["more", SFX.map((s) => s.id).filter((id) => !seen.has(id))] as [string, string[]]]
     .map(([g, l]) => [g, l.map((id) => SFX.find((s) => s.id === id)!).filter((s) => s && (!nq || normS(s.en).includes(nq) || normS(s.ar).includes(nq) || s.id.toLowerCase().includes(nq)))] as const).filter(([, l]) => l.length);
   return (<>
+    <LibSounds />
+    <details className="sfxold"><summary>{t("snd.old")}</summary>
     <p className="hint">{t("sfx.hint")}</p>
     <input className="ns-input sfxq335" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("sfx.search")} aria-label={t("sfx.search")} data-testid="sfx-search" />
     {groups.length === 0 && <p className="hint">{t("sfx.none")}</p>}
@@ -116,6 +143,7 @@ export function SfxPanel() {
         <span className="sfxn">{lang === "ar" ? s.ar : s.en}<small dir="ltr">{s.sec.toFixed(1)}s</small></span>
         <Btn icon="plus" onClick={() => void add(s.id)} disabled={!!busy} testid={"sfx-" + s.id}>{t("sfx.add")}</Btn>
       </div>))}</div></div>)}
+    </details>
   </>);
 }
 

@@ -42,6 +42,10 @@ NGS="${ETC:-/etc}/nginx/sites-available/nooi"
 if [ -f "$NGS" ] && command -v nginx >/dev/null && ! grep -q "http2" "$NGS" && grep -Eq "listen [^;]*443 ssl" "$NGS"; then
   cp "$NGS" "$NGS.before-http2"; sed -i -E 's/(listen [^;]*443 ssl)/\1 http2/' "$NGS"
   if nginx -t >/dev/null 2>&1; then systemctl reload nginx && echo "✓ HTTP/2 on" || true; else cp "$NGS.before-http2" "$NGS"; echo "⚠ nginx didn't take HTTP/2 — kept as it was"; fi; fi
+# v368: speech to text on this server (captions, transcripts) — installed once, in the background, when it has the memory and the room
+if [ -f "$APP/deploy/whisper.sh" ] && [ "${NOOI_WHISPER:-1}" != 0 ] && [ -d /run/systemd/system ] && ! grep -q '^WHISPER_URL=' "$APP/.env" 2>/dev/null; then
+  (APP="$APP" nohup nice -n 10 bash "$APP/deploy/whisper.sh" --auto >"$APP/data/whisper-install.log" 2>&1 </dev/null &) || true
+elif [ -d /run/systemd/system ]; then systemctl try-restart nooi-whisper 2>/dev/null || true; fi
 # v188: the server's own disk timer — every 5 minutes it clears what nooi doesn't need when Admin asks ("Free space now") or the disk
 # is 90 % full, and keeps the report Admin shows ("What fills the disk") up to date (deploy/space.sh --auto)
 CROND="${CROND:-/etc/cron.d}"

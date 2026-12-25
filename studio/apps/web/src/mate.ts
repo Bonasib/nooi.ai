@@ -1,11 +1,15 @@
 // Nooi Mate: plain words (English or Arabic) → action cards the person confirms with one tap. Read here, on the device: no AI
 // call, no credits. What it does not understand it says, with examples (the AI version through the site comes in Step 5).
+import i18n from "i18next";
 import * as C from "@nooi/editor-core";
 import type { MediaClip } from "@nooi/editor-core";
 import * as A from "./actions";
 import { editor, playerRef, toast, ui } from "./state";
 import { decodeSound, fileOf, importFiles, monoOf } from "./media/library";
 import { SFX, sfxFile } from "./media/sfx";
+import { libFind, libFile, loadLib } from "./media/lib368";
+import type { Snd } from "./media/lib368";
+void loadLib();
 import { api } from "./api";
 import { templateOf } from "./motion/templates";
 import { placesIn318 } from "./motion/maps318";
@@ -311,6 +315,21 @@ const SFXW313: [string, string[]][] = [
   ["typing", ["typing", "keyboard", "كيبورد", "صوت كتابة", "صوت الكتابة", "صوت الكيبورد", "صوت الطباعة", "صوت آلة كاتبة", "صوت الآلة الكاتبة", "typewriter sound", "typewriter keys"]], ["scratch", ["record scratch", "scratch", "vinyl scratch", "خدش أسطوانة", "خدش", "سكراتش"]], ["rewind", ["rewind", "tape rewind", "ترجيع", "إرجاع الشريط", "ريوايند"]], ["coin", ["coin", "cash", "عملة"]], ["success", ["success", "win", "نجاح", "فوز"]], ["error", ["error", "fail", "خطأ", "فشل"]], ["heartbeat", ["heartbeat", "heart beat", "نبض القلب", "دقات القلب"]]];
 export const sfxOf313 = (s: string) => SFXW313.find(([, w]) => w.some((x) => /^[a-z ]+$/i.test(x) ? new RegExp("\\b" + x + "\\b", "i").test(s) : s.includes(x)))?.[0] || null;
 const SOUNDW313 = /\b(?:sound|sfx|sound effect)\b|صوت|مؤثر صوتي/i;
+/** (v368) a real sound asked for in words: "rain sound", "the sound of a door closing", «صوت مطر»، «صوت خطوات على الثلج» */
+export function libOf368(text: string): Snd | null {
+  const t = text.replace(/["“«][^"”»]*["”»]/g, " "); let m = /\bsounds? of (?:an? |the |some )?([a-z' ]{3,50})/i.exec(t) || /\b((?:[a-z']+ ){1,4})(?:sounds?|sfx|noise|ambience)\b/i.exec(t) || /(?:صوت|أصوات|اصوات|مؤثر صوتي)\s+([\u0600-\u06FF ]{2,50})/.exec(t);
+  if (!m) return null; const q = m[1].replace(/\b(?:at|on every|under|over|in the|for the|on the (?:first|second|third|last)|to the)\b.*$/i, "").replace(/\s(?:في النهاية|في البداية|تحت|عند|على (?:المقطع|اللقطة|كل|الفيديو)|طوال|للمقطع|للفيديو)[\s\S]*$/, "");
+  return libFind(q, true)[0] || null;
+}
+/** "add rain sound" asks for the sound only — not the rain effect too (unless an effect is named) */
+const onlySound368 = (t: string) => SOUNDW313.test(t) && !!libOf368(t) && !/(?<!sound )\beffect|تأثير|مؤثر(?! صوتي)/i.test(t);
+export async function addLib368(s: Snd, where: "end" | "start" | "here" | "whole", clip?: "first" | "last" | number | null): Promise<boolean> {
+  const vis = filmEnd323(editor.project), all = [...mainPics318()].sort((a, b) => a.start - b.start), c = clip == null ? null : clip === "last" ? all[all.length - 1] : clip === "first" ? all[0] : all[Math.min(clip, all.length - 1)];
+  const whole = where === "whole" && vis > 0, secs = c ? (s.loop ? c.dur : s.d > c.dur ? c.dur : undefined) : whole ? Math.min(600, vis) : undefined;
+  const f = await libFile(s.id, secs); if (!f) { toast(i18n.t("snd.offline"), "warn"); return false; }
+  const x = await A.addMade(f, { kind: "sound", at: c ? c.start : whole || where === "start" ? 0 : where === "end" && vis > 0 ? Math.max(0, vis - s.d) : A.now() });
+  if (x && s.loop) A.run("sound level", (p) => { const k = C.findClip(p, x.id)?.clip; if (k?.type === "media") k.volume = 0.5; }); return !!x;
+}
 /** (v316) the Social motion graphics asked for by name — a subscribe button, a follow card, a like burst… — at the end, the start
  *  or the playhead; a quoted word fills the graphic's own text. Returns where it starts. */
 const SOC316: [string, RegExp, string | null][] = [["so-chat", /\bchat (?:messages?|bubbles?)\b|\btext messages?\b|\bdms?\b|رسائل دردشة|رسائل|محادثة|دردشة/i, "m"], ["so-subscribe", /\bsubscribe\b|اشتراك|اشترك/i, "label"], ["so-follow", /\bfollow (?:card|button|me)\b|بطاقة متابعة|زر (?:ال)?متابعة|تابعني/i, "name"],
@@ -854,7 +873,7 @@ function understandOne(text: string, t: T): Card[] {
   const deblur325 = /\b(?:de-?blur|un-?blur|remove (?:the )?blur|reduce (?:the )?blur|fix (?:the )?blur|blurry (?:video|clip|footage)|out of focus|make it (?:sharp|clear|crisp)(?:er)?|sharpen)\b|(?:أزل|ازل|إزالة|ازالة|شيل|قلل|خفف|اصلح|أصلح|عالج)\s*(?:ال)?(?:ضباب|ضبابية|غباش|تشويش الصورة|البلر|بلر)|(?:وضّح|وضح|اجعل[هـها]* أوضح|زد الوضوح|زِد الوضوح|حدة الصورة|زيادة الحدة)/i.test(s);
   if (deblur325) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, "deblur") }), run: V(() => A.applyEffect("deblur")) });
   for (const [k, w] of [["rain", ["rain", "مطر"]], ["snow", ["snow", "ثلج"]], ["fog", ["fog", "ضباب"]], ["leak", ["light leak", "تسرب"]], ["sparkle", ["sparkle", "بريق", "لمعان", "لمعة"]], ["grain", ["grain", "film grain", "noise effect", "حبيبات", "تحبيب", "نويز"]], ["vhs", ["vhs", "في إتش إس", "في اتش اس", "شريط فيديو قديم"]]] as [string, string[]][])
-    if (has(s, ...w) && !(k === "fog" && (deblur325 || /خلفي[ةه] ضبابي|blurr?(ed|y)? background/.test(s)))) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, k) }), run: V(() => A.applyEffect(k)) });
+    if (has(s, ...w) && !onlySound368(text) && !(k === "fog" && (deblur325 || /خلفي[ةه] ضبابي|blurr?(ed|y)? background/.test(s)))) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, k) }), run: V(() => A.applyEffect(k)) });
   const beatW = has(s, "every beat", "each beat", "on the beat", "on beat", "to the beat", "with the beat", "the beats", "كل إيقاع", "كل ايقاع", "الإيقاع", "الايقاع", "كل نبضة", "كل ضربة", "مع البيت", "على البيت");
   const cutBeat = beatW && (has(s, "cut", "cuts", "قطع", "القطعات", "قص") && !has(s, "shake", "punch", "اهتزاز", "نبض", "ضربة تقريب"));
   const beatMove: "shake" | "punch" | null = beatW && !cutBeat ? (has(s, "shake", "اهتزاز", "رجة", "هز") ? "shake" : has(s, "punch", "zoom", "pulse", "bounce", "bump", "تقريب", "نبض", "نبضة", "قفزة", "زووم") ? "punch" : null) : null;
@@ -963,6 +982,9 @@ function understandOne(text: string, t: T): Card[] {
   }
   if (ARC335.test(bare320s335(text).replace(/arch (?:wipe|transition)|مسح بقوس|انتقال (?:على شكل )?قوس/gi, " "))) cards.push({ title: t("mate.arc"), run: () => { if (!arcTexts335(text)) toast(t("mate.noTexts"), "info"); }, late: 2 });
   if (!qs.length && OUTLINE313.test(text) && /text|title|words|caption|font|خط|نص|عنوان|كلام|الكتابة/i.test(text)) cards.push({ title: t("mate.outline"), run: () => { if (!styleTexts313(text)) toast(t("mate.noTexts"), "info"); } });
+  const lib368 = !bdg && !soc && !keys318 && SOUNDW313.test(text) && !sfxOf313(s) && !has(s, "every cut", "each cut", "all cuts", "كل قطع", "كل انتقال", "whoosh", "swoosh", "ووش") ? libOf368(text) : null;
+  if (lib368) { const S = lib368, lng = ui.get().lang === "ar", where = /\b(?:at the end|in the end|ending)\b|النهاية|آخر الفيديو/i.test(text) ? "end" : /\b(?:at the start|at the beginning)\b|البداية|أول الفيديو/i.test(text) ? "start" : S.loop && !/playhead|\bhere\b|المؤشر|هنا/i.test(text) ? "whole" : "here";
+    cards.push({ title: t("mate.lib368", { name: lng ? S.ar : S.en, where: wch != null ? (wch === "first" || wch === 0 ? t("mate.firstClip") : wch === "last" ? t("mate.at.end") : t("mate.nthClip", { n: (wch as number) + 1 })) : where === "whole" ? t("mate.libWhole") : t("mate.at." + where) }), late: true, run: async () => { await addLib368(S, where, wch); } }); }
   const fxId = sfxOf313(s), everyCut = has(s, "every cut", "each cut", "the cuts", "all cuts", "between clips", "كل قطع", "القطعات", "كل انتقال", "بين المقاطع");
   if (has(s, "progress bar", "progress line", "شريط تقدم", "شريط التقدم", "شريط تقدّم", "شريط التقدّم")) { const top = /\btop\b|فوق|أعلى|اعلى/i.test(text);
     cards.push({ title: t(top ? "mate.progressTop" : "mate.progress"), run: () => { if (!progressBar314(top)) toast(t("mate.noClips"), "info"); }, late: true }); }
@@ -1110,7 +1132,7 @@ function understandOne(text: string, t: T): Card[] {
     const sF = flip0 ? sN.replace(/mirror|مرآة/g, " ") : sN;
     const lk = byName(sN, C.LOOKS); if (lk && !cards.some((c) => c.title.includes(nm(C.LOOKS, lk.id)))) cards.push({ title: t("mate.look", { name: nm(C.LOOKS, lk.id) }), run: V(() => A.applyLook(lk.id)) });
     const tr0 = trSyn312(s) || byName(s, C.TRANSITIONS), trAsk = tr0 && has(s, "transition", "انتقال", "between", "بين ");
-    const fx = byName(sF, C.EFFECTS); if (fx && !(trAsk && tr0 && (tr0.en.toLowerCase() === fx.en.toLowerCase() || tr0.ar === fx.ar || fx.id === "glitch" && /glitch|تشويش/i.test(tr0.en + tr0.ar))) && !cards.some((c) => c.title.includes(nm(C.EFFECTS, fx.id)))) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, fx.id) }), run: V(() => A.applyEffect(fx.id)) });
+    const fx = onlySound368(text) ? null : byName(sF, C.EFFECTS); if (fx && !(trAsk && tr0 && (tr0.en.toLowerCase() === fx.en.toLowerCase() || tr0.ar === fx.ar || fx.id === "glitch" && /glitch|تشويش/i.test(tr0.en + tr0.ar))) && !cards.some((c) => c.title.includes(nm(C.EFFECTS, fx.id)))) cards.push({ title: t("mate.fx", { name: nm(C.EFFECTS, fx.id) }), run: V(() => A.applyEffect(fx.id)) });
     const tr = trSyn312(s) || byName(s, C.TRANSITIONS); if (tr && (has(s, "transition", "انتقال", "between", "بين ") || (!cards.length && has(s, tr.en.toLowerCase(), tr.ar)))) cards.push({ title: t("mate.trans", { name: nm(C.TRANSITIONS, tr.id) }), run: VT(() => A.applyTransition(tr.id, undefined, { sound: has(s, "its sound", "with sound", "with its sound", "with a sound", "بصوته", "بصوتها", "مع صوته", "مع صوتها", "مع صوت") })) });
     const mo = byName(s, C.MOTIONS); if (mo && !cards.some((c) => c.title.includes(nm(C.MOTIONS, mo.id)))) cards.push({ title: t("mate.motion", { name: nm(C.MOTIONS, mo.id) }), run: V(() => A.applyMotion(mo.id)) });
   }
@@ -1155,7 +1177,7 @@ function understandOne(text: string, t: T): Card[] {
 
 // v285: what the device can't read goes to the site's text AI (the quick tier — no credits), which rewrites it as short commands
 // from this list; those are then read here like typed ones, so the AI never runs anything the editor doesn't offer.
-export const SAY285 = ["sale badge \"50% OFF\" on the first clip", "price tag \"$29\" on each product", "new badge", "a ding on every cut", "progress bar at the bottom", "end with \"…\"", "top text \"…\"", "bottom text \"…\"", "white text with black outline", "laugh sound at the end", "applause sound at the end", "freeze the last clip", "speed ramp bullet time on every clip", "shake on every beat", "zoom punch on every beat", "cut to the beat", "bass boost", "split here", "delete", "duplicate", "reverse", "freeze", "speed 2", "slow motion", "mute", "unmute", "louder", "quieter",
+export const SAY285 = ["sale badge \"50% OFF\" on the first clip", "price tag \"$29\" on each product", "new badge", "a ding on every cut", "progress bar at the bottom", "end with \"…\"", "top text \"…\"", "bottom text \"…\"", "white text with black outline", "laugh sound at the end", "rain sound", "footsteps sound on the first clip", "door closes sound", "applause sound at the end", "freeze the last clip", "speed ramp bullet time on every clip", "shake on every beat", "zoom punch on every beat", "cut to the beat", "bass boost", "split here", "delete", "duplicate", "reverse", "freeze", "speed 2", "slow motion", "mute", "unmute", "louder", "quieter",
   "clean the voice", "fade in", "fade out", "zoom in", "zoom out", "shake", "reset position", "vertical", "horizontal", "square", "title \"…\"",
   "remove pauses", "add marker", "montage", "split screen 2", "split screen 4", "captions", "music", "logo", "export", "undo", "redo"];
 export async function askAI285(text: string, t: T, req: (path: string, o: { json: unknown }) => Promise<unknown>): Promise<Card[]> {

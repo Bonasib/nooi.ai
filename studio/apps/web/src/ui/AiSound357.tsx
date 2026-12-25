@@ -11,6 +11,7 @@ import { api } from "../api";
 import { editor, toast, useUI } from "../state";
 import * as A from "../actions";
 import { at } from "../site";
+import { libFile, libFind, loadLib } from "../media/lib368";
 
 type Kind = "music" | "sfx";
 const IDEAS: Record<Kind, { en: string; ar: string }[]> = {
@@ -56,6 +57,8 @@ export function AiSound() {
     } catch (e) {
       const ee = e as Error & { errorAr?: string }; toast((lang === "ar" && ee.errorAr) || ee.message || t("as357.fail"), "warn");
       // (v357) a sound the engine couldn't make: nooi's own sound that is closest to the words goes in instead (free, on the device)
+      const lib = kind === "sfx" ? (await loadLib(), libFind(prompt, true)[0]) : null;   // (v368) a real recording first
+      if (lib) { const f = await libFile(lib.id, lib.loop ? +len : undefined); if (f) { await A.addMade(f, { kind: "sound" }); toast(t("as357.own"), "info"); return; } }
       const own = kind === "sfx" ? ownFor357(prompt) : "";
       if (own) { const sx = await import("../media/sfx"); const f = await sx.sfxFile(own); if (f) { await A.addMade(f, { kind: "sound" }); toast(t("as357.own"), "info"); } }
     }

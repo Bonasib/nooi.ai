@@ -93,6 +93,11 @@ if grep -qE "^RENDER_API_URL=." "$APP/.env" 2>/dev/null; then
   command -v docker >/dev/null && docker ps --filter "name=nooi-render" --format '{{.Names}}: {{.Status}}' 2>/dev/null
 else echo "off (Studio exports on the device) — to turn on: bash $APP/deploy/render.sh"; fi
 
+# v368: speech to text on this server (deploy/whisper.sh)
+sec "Speech to text on this server (captions)"
+if grep -qE "^WHISPER_URL=." "$APP/.env" 2>/dev/null; then curl -fsS --max-time 5 "$(grep '^WHISPER_URL=' "$APP/.env" | cut -d= -f2-)/health" 2>/dev/null || echo "⚠ installed, but it isn't answering — check: journalctl -u nooi-whisper -n 50"; echo
+else echo "off"; tail -4 "$APP/data/whisper-install.log" 2>/dev/null; echo "to turn on: bash $APP/deploy/whisper.sh"; fi
+
 sec "Warnings in the last 6 hours (last 40)"
 journalctl -u nooi --since '6 hours ago' --no-pager -o cat 2>/dev/null | grep -iE 'warn|error|fail|timed out|poll|mirror|save|restart|ENOSPC|heap' | tail -40 | cut -c1-240 | mask
 

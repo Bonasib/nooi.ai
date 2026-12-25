@@ -212,7 +212,7 @@ app.post("/v1/edit135/quote", requireUser, wrap(async (req, res) => {
 app.post("/v1/scan136", requireUser, wrap(async (req, res) => {
   const b = req.body || {}, lang = String(b.lang || "en").slice(0, 5), o = ownMedia136(req.user, b), file = await fileOf132(o.url), staff = isStaff(req.user);
   let s = await scan136(file, { lang, prompt: (o.job && (o.job.payload?.prompt || o.job.title)) || "", isImage: o.image });
-  const hearPrice = o.image || !s.dur ? 0 : staff ? 0 : (locPrice().stt || 2) * Math.max(1, Math.ceil(s.dur / 60));
+  const hearPrice = o.image || !s.dur ? 0 : staff ? 0 : (locPrice().stt ?? 2) * Math.max(1, Math.ceil(s.dur / 60));
   if (b.hear && !o.image && !s.heard) {
     if (!sttReady()) return res.status(501).json({ error: staff ? "Hearing what is said needs speech-to-text connected (Admin → AI providers)." : "Hearing what is said isn't available right now.", errorAr: "سماع ما يُقال غير متاح الآن." });
     const ref = "hear." + uid(); if (hearPrice) hold(req.user.uid, hearPrice, "Hear what is said · " + String((o.job && o.job.title) || "video").slice(0, 40), ref);
