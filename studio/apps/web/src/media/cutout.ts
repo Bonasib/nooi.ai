@@ -52,9 +52,9 @@ const dataUrl = async (cv: OffscreenCanvas) => { const b = await cv.convertToBlo
 
 export interface CutResult { asset: Asset; from: number }
 /** a video's seconds [from, to] cut out: a new asset (kept on this device) — the sound stays with the original clip */
-export async function cutoutVideo(a: Asset, from: number, to: number, o: { onProgress?: (k: number) => void; signal?: AbortSignal } = {}): Promise<CutResult> {
+export async function cutoutVideo(a: Asset, from: number, to: number, o: { onProgress?: (k: number) => void; signal?: AbortSignal; matte?: (sec: number) => OffscreenCanvas; name?: string } = {}): Promise<CutResult> {   // (v370) matte: another mask for a moment (seconds since `from`) instead of the person finder
   const f = await fileOf(a); if (!f) throw new Error("file");
-  const S = await finder(), matte = new Matte(S);
+  const matte = o.matte ? null : new Matte(await finder());
   const input = new Input({ source: new BlobSource(f), formats: ALL_FORMATS }); const vt = await input.getPrimaryVideoTrack(); if (!vt) throw new Error("video");
   const W0 = vt.displayWidth, H0 = vt.displayHeight, k = Math.min(1, 1920 / W0, 1080 / H0), w = even(W0 * k), h = even(H0 * k);
   const dur0 = await input.computeDuration(); to = Math.min(to, dur0); from = Math.max(0, Math.min(from, to - 0.05));
@@ -71,7 +71,7 @@ export async function cutoutVideo(a: Asset, from: number, to: number, o: { onPro
       process: (s) => {
         if (o.signal?.aborted) throw new DOMException("Cancelled", "AbortError");
         px.clearRect(0, 0, w, h); s.draw(px, 0, 0, w, h);
-        const m = matte.of(pic);
+        const m = o.matte ? o.matte(s.timestamp - from) : matte!.of(pic);
         x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
         x.drawImage(pic, 0, 0); x.drawImage(m, 0, 0, m.width, m.height, 0, h, w, h);
         const tt = s.timestamp - from;
@@ -92,7 +92,7 @@ export async function cutoutVideo(a: Asset, from: number, to: number, o: { onPro
   await conv.execute();
   const mp4 = format instanceof Mp4OutputFormat, blob = new Blob([(out.target as BufferTarget).buffer!], { type: mp4 ? "video/mp4" : "video/webm" });
   const id = uid("a"), key = "f_" + id; await putFile(key, blob);
-  const asset: Asset = { id, kind: "video", name: (a.name + " · cut-out").slice(0, 80), src: "local:" + key, size: blob.size, mime: blob.type, w, h, duration: Math.round(len * 1000) / 1000, fps: a.fps,
+  const asset: Asset = { id, kind: "video", name: (o.name || a.name + " · cut-out").slice(0, 80), src: "local:" + key, size: blob.size, mime: blob.type, w, h, duration: Math.round(len * 1000) / 1000, fps: a.fps,
     hasAudio: false, alpha: "stacked", folder: a.folder ?? null, createdAt: Date.now(), thumb: thumbDone ? await dataUrl(thumb) : undefined, strip: shot ? await dataUrl(strip) : undefined };
   o.onProgress?.(1); return { asset, from };
 }

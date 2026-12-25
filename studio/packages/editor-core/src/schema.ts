@@ -65,6 +65,7 @@ export interface Anchor { clip: Id; at: number }
 export interface ClipBase { id: Id; start: number; dur: number; name?: string; keyframes: Keyframes; transform: Transform; opacity: number; anchor?: Anchor | null;
   backdrop?: Id | null   // (v277) pro tools — motion blur (a share of one frame's time the shutter stays open, 0 = off) and following a tracked clip
   mblur?: number;
+  split?: { g: Id; bg?: boolean } | null;   // (v370) made by "Split into layers": the layers of one picture or clip share g; bg = what was behind them
   follow?: { clip: Id; rot?: boolean; size?: boolean } | null;   // (v325) rot / size: turn and grow with a tracked hand
   lay?: import("./layers369").Lay369 | null;   // (v369) a piece of a layered scene: its depth and how it comes in
   twin?: Id | null;   // (v357) a cut-out copy of another clip: drawn with that clip's place, moves, colour and effects, so the two never drift apart
