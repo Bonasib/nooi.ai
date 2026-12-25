@@ -11,7 +11,7 @@ export const libList = () => list;
 export const loadLib = (): Promise<Snd[]> => (asked ||= fetch(at("/sfx368/index.json")).then((r) => { if (!r.ok) throw new Error("sounds " + r.status); return r.json() as Promise<Snd[]>; }).then((l) => (list = l)).catch(() => { asked = null; return []; }));
 export const libUrl = (id: string) => at("/sfx368/" + id + ".mp3");
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u064B-\u065F\u0670]/g, "").replace(/[إأآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
-const STOP = new Set("the and with for add put some sound sounds effect effects real realistic very then its under over على في من مع عند تحت فوق صوت اصوات موثر موثرات صوتي اضف ضع واقعي حقيقي كل".split(" "));
+const STOP = new Set("the and with for add put some sound sounds effect effects real realistic very then its under over على في من مع عند تحت فوق صوت اصوات موثر موثرات صوتي اضف ضع واقعي حقيقي كل".split(" ").map(norm));
 const stem = (w: string) => { let x = w.replace(/^(?:و|ب|ل|ك|ف)?ال(?=.{3,})/, ""); if (/^[a-z]/.test(x)) x = x.replace(/(?:ing|es|s)$/, (m) => (x.length - m.length >= 3 ? "" : m)); return x; };
 const words = (s: string) => norm(s).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !STOP.has(w)).map(stem);
 /** the library's sounds for some words, best first (English or Arabic); `strict`: a word of the sound's own name or search words must be said */

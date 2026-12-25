@@ -83,7 +83,7 @@ async def desktop(p):
     await pg.wait_for_timeout(500); tr_px = await E(PIX, [0.94, 0.1])   # (PIX: x from the left, y from the top)
     chk("Logo: on the whole video in the top-right corner (red there on the preview)", lg and abs(lg[0]["sc"] - 0.18) < 1e-6 and lg[0]["x"] > 0.3 and lg[0]["y"] < -0.3 and tr_px[0] > 200 and tr_px[1] < 90, [lg, tr_px])
     await pg.click('[data-testid="rail-audio"]'); await pg.click('.panel .subtabs button:has-text("Sound effects")'); n_x = await E("()=>document.querySelectorAll('.panel [data-testid^=sfx-]').length")
-    await pg.click('[data-testid="sfx-whoosh"]'); await pg.wait_for_function("()=>" + P + ".tracks.some(t=>t.name==='A2'&&t.clips.length)", timeout=15000)
+    await pg.evaluate("()=>document.querySelectorAll('.sfxold').forEach(d=>d.open=true)"); await pg.click('[data-testid="sfx-whoosh"]'); await pg.wait_for_function("()=>" + P + ".tracks.some(t=>t.name==='A2'&&t.clips.length)", timeout=15000)
     a = await E("()=>{const t=" + P + ".tracks.find(t=>t.name==='A2');const c=t.clips[0];const a=" + P + ".assets[c.asset];return {kind:a.kind,dur:+a.duration.toFixed(2),wave:(a.waveform||[]).length>0}}")
     chk("Sound effects: 16 made on the device; Whoosh goes onto A2 with its waveform", n_x >= 16 and a["kind"] == "audio" and 0.8 < a["dur"] < 1.0 and a["wave"], [n_x, a])
     # export with rain + the sticker + the logo
