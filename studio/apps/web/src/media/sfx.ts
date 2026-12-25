@@ -117,7 +117,10 @@ export async function sfxBuffer(id: string): Promise<AudioBuffer | null> {
   const c = new OfflineAudioContext(2, Math.ceil(s.sec * RATE), RATE); const master = c.createDynamicsCompressor(); master.connect(c.destination);
   s.make(c, master); return await c.startRendering();
 }
+// (v368) these were imitated with a synthesizer; now a real recording of the same length is used, the made one only when it can't be fetched
+const REAL368: Record<string, string> = { typing: "typing", crowd: "restaurant", applause: "applause", laugh: "laugh", heartbeat: "heartbeat", wind: "wind", shutter: "camera", paper: "paper-flutter", pageFlip: "page", scribble: "marker", crackle: "vinyl", roomtone: "fan", coin: "coins", coinSpin: "coin-spin" };
 export async function sfxFile(id: string): Promise<File | null> {
+  if (REAL368[id]) { const { loadLib, libFile } = await import("./lib368"); if ((await loadLib()).length) { const f = await libFile(REAL368[id], SFX.find((x) => x.id === id)!.sec, "sfx-" + id); if (f) return f; } }
   const ab = await sfxBuffer(id); if (!ab) return null;
   return new File([encodeWav(ab)], "sfx-" + id + ".wav", { type: "audio/wav" });
 }

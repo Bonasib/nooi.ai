@@ -1035,3 +1035,8 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .laysw { display: grid; gap: 2px; width: 100%; max-width: 72px; aspect-ratio: 16 / 10; margin: 0 auto 6px; direction: ltr; }
 .laysw i { display: grid; place-items: center; min-width: 0; min-height: 0; border-radius: 3px; background: rgba(217, 244, 59, .18); border: 1px solid rgba(217, 244, 59, .6); font: 600 8px/1 var(--mono); font-style: normal; color: var(--text, inherit); }
 .laysw i:nth-child(odd) { background: rgba(155, 140, 255, .28); border-color: rgba(155, 140, 255, .7); }
+
+/* (v368) the library of real sounds */
+.snd368 { display: grid; gap: 8px; } .snd368 .hint { margin: 0; } .snd368 .sndg { display: flex; flex-wrap: wrap; gap: 6px; } .snd368 .sfxn { flex-wrap: wrap; row-gap: 0; }
+.snd368 .sfxi .ns-btn { flex: none; } .snd368 .sfxi .ns-btn[aria-pressed=true] { background: var(--lime); color: #0b0d08; } .sfxold { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 8px; } .sfxold > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--dim); padding: 8px 0; }
+@media (max-width: 767px) { .snd368 .sndg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 2px 0; } .snd368 .sndg > * { flex: none; } }

@@ -1,0 +1,197 @@
+# v368: nooi's library of real sounds. id | group | English | Arabic | source (key:file; "walk:key:prefix*N@ms" = steps walked) | extra search words
+# groups: nature city home doors kitchen steps people animals desk break action machine cloth
+rain|nature|Rain|مطر|A:opengameart-40-cc0-water-splash-slime-sfx/audio/*loop-rain|weather storm طقس
+rain-light|nature|Light rain|مطر خفيف|L:30-cc0-sfx-loops/rain.ogg|drizzle رذاذ
+thunder|nature|Thunder|رعد|L:100-cc0-sfx-2/sfx100v2_thunder_01.ogg|storm lightning عاصفة برق
+wind|nature|Wind|رياح|B:wind.ogg|air breeze هواء
+wind-storm|nature|Storm wind in a building|رياح عاصفة داخل مبنى|F:Freesound/Nature/557188__julien-matthey__jm_natural-elements_wind-01-tornado-inside-a-metalic-squeaking-building.opus|tornado إعصار
+stream|nature|Stream|جدول ماء|B:stream.ogg|river water نهر ماء
+creek|nature|Creek trickling|ماء يترقرق|F:Freesound/Nature/381202__kaydinhamby__water-trickling.opus|river water نهر
+waterfall|nature|Waterfall|شلال|L:100-cc0-sfx-2/sfx100v2_loop_water_01.ogg|water ماء
+birds|nature|Birds|عصافير|B:birds.ogg|morning forest صباح غابة طيور
+crickets|nature|Crickets at night|صراصير الليل|B:summer-night.ogg|night ليل
+night-farm|nature|Night in the countryside|ليل الريف|F:Owlish/Sound Effects Pack/Ambience/night-crickets-ambience-on-rural-property.opus|crickets ليل مزرعة
+boat|nature|Boat on the water|قارب على الماء|B:boat.ogg|sea water بحر سفينة
+fireplace|nature|Fireplace|نار المدفأة|B:fireplace.ogg|fire campfire نار حطب
+earthquake|nature|Earthquake rumble|هزة أرضية|F:Owlish/Sound Effects Pack/Ambience/earthquake.opus|rumble زلزال
+splash|nature|Splash|ارتطام بالماء|L:40-cc0-water-splash-slime-sfx/splash_10.ogg|water ماء رشة
+splash-small|nature|Small splash|رشة ماء|L:40-cc0-water-splash-slime-sfx/splash_03.ogg|water ماء
+water-drops|nature|Dripping water|قطرات ماء|X:sounds/redeclipse-ambience/water_drops.ogg|drip cave كهف تنقيط
+leaves|nature|Leaves rustling|حفيف أوراق الشجر|A:opengameart-20-rustles-dry-leaves/audio/rustle05|tree شجر
+digging|nature|Digging in earth|حفر في التراب|F:Freesound/Foley/260130__splicesound__hand-digging-dirt-leaves-crunch.opus|soil تراب
+highway|city|Highway|طريق سريع|L:100-cc0-sfx-2/sfx100v2_loop_highway.ogg|cars traffic سيارات زحام
+construction|city|Construction site|موقع بناء|L:100-cc0-sfx-2/sfx100v2_loop_construction_site.ogg|work عمال
+restaurant|city|Restaurant crowd|زحام مطعم|B:coffee-shop.ogg|cafe people coffee مقهى ناس قهوة
+engine-idle|city|Engine idling|محرك يعمل|L:100-cc0-sfx-2/sfx100v2_loop_machine_04.ogg|car motor سيارة
+ship-bell|city|Ship bell|جرس سفينة|F:ShipsBells/tangtang.opus|bell جرس
+bell-hit|city|Bell strike|ضربة جرس|F:ShipsBells/tang.opus|bell جرس
+door-open|doors|Door opens|فتح باب|A:opengameart-door-open-door-close-set/audio/qubodup-door-open01|باب
+door-open-2|doors|Door opens (old)|فتح باب قديم|A:opengameart-door-open-door-close-set/audio/qubodup-door-open04|باب صرير
+door-close|doors|Door closes|إغلاق باب|A:opengameart-door-open-door-close-set/audio/qubodup-door-close10|باب
+door-slam|doors|Door slams|صفق الباب|A:opengameart-door-open-door-close-set/audio/qubodup-door-close09|slam باب بقوة
+door-creak|doors|Door creak|صرير باب|K:creak2.ogg|squeak باب
+stone-door|doors|Stone door|باب حجري|F:bonebrah/stone_door.opus|temple معبد
+door-handle|doors|Door and latch|مقبض ومزلاج|A:opengameart-202-more-sound-effects/audio/key-lock-door-01|handle باب
+keys|doors|Keys jangling|خشخشة مفاتيح|A:opengameart-202-more-sound-effects/audio/key-lock-door-08|مفتاح
+keys-shake|doors|Bunch of keys|رزمة مفاتيح|A:opengameart-fantasy-accessory-sfx-library/audio/keys-rattle-02|مفتاح
+unlock|doors|Lock opens|فتح قفل|A:opengameart-fantasy-accessory-sfx-library/audio/keyhole-lockbox-unlock-03|key مفتاح قفل
+knock|doors|Knocking on wood|طرق على الباب|M:walk:L:100-CC0-wood-metal-SFX/wood_hit_0*4@230|باب خشب
+drawer|doors|Drawer closes|إغلاق درج|L:bb - Toolbox Rummaging (Sept 2021)/Close Drawer 1.wav|درج مكتب
+tap|home|Tap water|ماء الصنبور|F:Owlish/Sound Effects Pack/Water/tap-water-1.opus|sink faucet مغسلة حنفية
+toilet|home|Toilet flush|سيفون|L:100-CC0-SFX/toilet_01.ogg|bathroom حمام
+clock|home|Clock ticking|تكتكة ساعة|F:Owlish/Sound Effects Pack/Ambience/loopable-ticking-clock.opus|time وقت ساعة
+stopwatch|home|Stopwatch|ساعة إيقاف|F:Freesound/Mechanical/588649__bennettfilmteacher__ticking-stopwatch.opus|timer وقت
+phone-line|home|Phone ringing (on the line)|رنين الهاتف|F:Owlish/Sound Effects Pack/Technology/Phonering-otherend.opus|call اتصال هاتف
+phone-vibrate|home|Phone vibrating|اهتزاز الجوال|F:Owlish/Sound Effects Pack/Technology/Phone_vibrate.opus|mobile جوال
+vinyl|home|Record player|أسطوانة قديمة|F:Owlish/Sound Effects Pack/Technology/record_player.opus|vinyl crackle فينيل
+needle|home|Needle on the record|إبرة الأسطوانة|L:Micro Pack - Record Fuzzies/Needle Drop.wav|vinyl فينيل
+fan|home|Room fan|مروحة غرفة|L:bb - Fans and Drones (Jul 2021)/Bathroom Fan.wav|room tone صمت الغرفة
+ac|home|Air conditioner|مكيف|L:bb - Fans and Drones (Jul 2021)/Outdoor AC Unit.wav|room tone هواء
+fridge|home|Refrigerator hum|طنين ثلاجة|L:bb - Fans and Drones (Jul 2021)/Refridgerator.wav|room tone مطبخ
+spray|home|Spray bottle|بخاخ|F:Owlish/Sound Effects Pack/Water/spray-bottle.opus|رش
+camera|home|Camera shutter|لقطة كاميرا|J:camera-shutter.wav|photo تصوير صورة
+chair-roll|home|Office chair rolling|كرسي يتحرك|L:Micro Pack - Chairmat/Chair Roll 2.wav|كرسي مكتب
+tea-stir|kitchen|Stirring tea|تحريك الشاي|F:Freesound/Foley/322393__glitchedtones__cup-stir-making-tea.opus|cup coffee spoon كوب ملعقة قهوة
+tea-lid|kitchen|Kettle lid|غطاء الإبريق|F:Freesound/Foley/378328__13f_panska_tlolkova_matilda__making_tea.opus|tea شاي
+kettle|kitchen|Kettle boiling|غليان الماء|F:Owlish/Sound Effects Pack/Water/kettle-boil.opus|boil ماء إبريق
+boiling|kitchen|Water boiling|ماء يغلي|L:30-cc0-sfx-loops/water_boiling.ogg|cook طبخ
+cup|kitchen|Cup set down|وضع كوب|A:opengameart-202-more-sound-effects/audio/kitchen-08|glass clink كأس
+dishes|kitchen|Dishes|أطباق|A:opengameart-202-more-sound-effects/audio/kitchen-07|plates صحون
+pots|kitchen|Washing pots and pans|غسل القدور|L:MissLavs Sounds/potsandpansclean.ogg|kitchen مطبخ
+pour-grain|kitchen|Pouring grain into a bowl|سكب حبوب في وعاء|A:opengameart-fantasy-accessory-sfx-library/audio/wood-bowl-drop-grain-01|rice coffee أرز قهوة
+knife|kitchen|Knife drawn|سحب سكين|L:Micro Pack - Kitchen Knives/Big Knife - Unsheath 1.wav|blade سيف
+knife-scrape|kitchen|Knives sharpened|سن السكاكين|L:Micro Pack - Kitchen Knives/Big Knife - Scrape 3.wav|chef طباخ
+chop|kitchen|Chopping|تقطيع|M:walk:K:chop*5@260|cook طبخ سكين
+can-open|kitchen|Can tab|فتح علبة|L:Micro Pack - Small Can/Small Can - Pluck Tab 1.wav|soda مشروب
+can-crush|kitchen|Can crushed|سحق علبة|L:Micro Pack - Small Can/Small Can - Crush 1.wav|metal معدن
+cork|kitchen|Cork pops|فتح سدادة|A:opengameart-fantasy-accessory-sfx-library/audio/vial-glass-square-empty-open-02|bottle زجاجة
+sip|kitchen|A sip|رشفة|F:Owlish/Sound Effects Pack/Human/drink-sip-and-swallow.opus|drink شرب
+microwave|kitchen|Microwave|مايكروويف|L:bb - Fans and Drones (Jul 2021)/Microwave.wav|مطبخ
+walk-wood|steps|Walking on wood|مشي على خشب|M:walk:I:footstep_wood_*9@520|footsteps خطوات
+walk-concrete|steps|Walking on concrete|مشي على إسمنت|M:walk:I:footstep_concrete_*9@520|footsteps street خطوات شارع
+walk-grass|steps|Walking on grass|مشي على عشب|M:walk:I:footstep_grass_*8@600|footsteps خطوات
+walk-snow|steps|Walking on snow|مشي على ثلج|M:walk:I:footstep_snow_*9@560|footsteps خطوات
+walk-gravel|steps|Walking on gravel and ice|مشي على حصى|M:walk:A:opengameart-42-snow-and-gravel-footsteps/audio/corsica-s-walking-on-snow-covered-gravel-and-ice-0*8@600|footsteps خطوات
+walk-metal|steps|Walking on metal|مشي على معدن|M:walk:A:opengameart-footsteps-leather-cloth-armor/audio/step-metal*8@540|footsteps خطوات
+run-concrete|steps|Running|ركض|M:walk:F:Owlish/Sound Effects Pack/Footsteps/hard-footstep*12@290|run footsteps جري خطوات
+heels|steps|High heels|كعب عالٍ|F:Owlish/Sound Effects Pack/Footsteps/Womens_shoes_2.opus|walk footsteps خطوات حذاء
+step-echo|steps|One step in a hall|خطوة في قاعة|F:Owlish/Sound Effects Pack/Footsteps/reverb_step_1.opus|echo صدى
+walk-mud|steps|Walking in mud|مشي في الطين|M:walk:L:25-CC0-mud-sfx/mud_0*7@620|footsteps خطوات
+applause|people|Applause|تصفيق جمهور|J:applause.wav|crowd clap ناس
+clap|people|One person clapping|تصفيق شخص|F:Owlish/Sound Effects Pack/Human/solo-clap.opus|clap
+laugh|people|Short laugh|ضحكة قصيرة|F:Owlish/Sound Effects Pack/Human/laugh1.opus|ضحك
+cough|people|Cough|سعال|F:Owlish/Sound Effects Pack/Human/cough2.opus|sick كحة
+yawn|people|Yawn|تثاؤب|F:Owlish/Sound Effects Pack/Human/yawn2.opus|sleep نوم
+gasp|people|Scared breathing|تنفس خائف|F:Owlish/Sound Effects Pack/Human/scared-breathing.opus|breath horror رعب
+breath|people|Deep breath|نفس عميق|F:Owlish/Sound Effects Pack/Human/freakedbreath.opus|breathe تنفس
+scream|people|Scream|صرخة|F:Owlish/Sound Effects Pack/Human/SCREAM.opus|horror رعب
+whistle|people|Whistle|صفير|F:Owlish/Sound Effects Pack/Human/attention-whistle.opus|call نداء
+snap|people|Finger snap|فرقعة أصابع|F:Owlish/Sound Effects Pack/Human/click-finger-snap.opus|أصبع
+heartbeat|people|Heartbeat|دقات قلب|F:Freesound/Foley/699948__8bitmyketison__faux-heartbeat-loop.opus|heart قلب توتر
+dog|animals|Dog growls and barks|كلب|L:MissLavs Sounds/angerdog2.ogg|bark نباح
+cat|animals|Cat meows|قطة|L:Micro Pack - Cat Meows/Cat Meows - Food Time 10.wav|meow مواء
+cats|animals|Hungry cats|قطط جائعة|L:Micro Pack - Cat Meows/Cat Meows - Feeding Frenzy.wav|meow مواء
+crow|animals|Crow|غراب|A:opengameart-superpowers-assets-sound-effects/audio/raven-2|bird طائر
+owl|animals|Owl|بومة|F:Freesound/Animals/465697__breviceps__owl-hoot.opus|night bird ليل
+lion|animals|Lion roar|زئير أسد|F:Freesound/Animals/516829__matrixxx__lion-growl.opus|animal وحش
+frog|animals|Frog|ضفدع|F:LokiF/Swamp/cricket_1.opus|swamp مستنقع
+cicada|animals|Cicadas|زيز|F:LokiF/Swamp/cicada_2.opus|summer insects صيف حشرات
+fly|animals|Fly buzzing|ذبابة|F:LokiF/Swamp/fly_3.opus|insect حشرة
+typing|desk|Typing on a keyboard|كتابة على لوحة المفاتيح|A:opengameart-keyboard-soundpack-1-typing-and-single-keystrokes/audio/human-vel-005|computer كمبيوتر
+typing-fast|desk|Fast typing|كتابة سريعة|L:bb - Keyboard Sounds (Mar 2021)/Keyboard - Typing Lots of Swears.wav|computer كمبيوتر
+mouse|desk|Mouse clicks|نقرات الفأرة|F:Owlish/Sound Effects Pack/Technology/mouse-clicks-scrolls.opus|computer كمبيوتر ماوس
+pencil|desk|Pencil writing|كتابة بقلم رصاص|L:bb - Books Paper Writing (Jan 2021)/Mech Pencil Writing 1.wav|draw رسم
+marker|desk|Marker writing|كتابة بقلم خطاط|L:bb - Books Paper Writing (Jan 2021)/Thicc Tip Writing 2.wav|draw رسم
+sketch|desk|Pencil sketching|رسم بالقلم|L:bb - Books Paper Writing (Jan 2021)/Mech Pencil Scribbles.wav|draw رسم
+page|desk|Page turn|تقليب صفحة|L:bb - Books Paper Writing (Jan 2021)/Page Turn 1.wav|book كتاب ورق
+pages|desk|Flicking through pages|تصفح كتاب|L:bb - Books Paper Writing (Jan 2021)/Riffle Turn Page 1.wav|book كتاب ورق
+book-close|desk|Book closes|إغلاق كتاب|K:bookClose.ogg|كتاب
+paper-crumple|desk|Paper crumpled|تجعيد ورقة|F:Owlish/Sound Effects Pack/Paper/crumples2.opus|ورق
+paper-flutter|desk|Paper flutters|رفرفة ورقة|L:Micro Pack - Paper Cutter/Paper Flutter 2.wav|collage ورق كولاج
+paper-cut|desk|Paper cut|قص ورق|L:Micro Pack - Paper Cutter/Cut Paper 2.wav|scissors collage مقص
+scissors|desk|Scissors|مقص|A:opengameart-202-more-sound-effects/audio/stationery-02|cut قص
+tape|desk|Tape pulled|شريط لاصق|L:bb - Toolbox Rummaging (Sept 2021)/Pull Tape 2.wav|box صندوق
+cards|desk|Cards shuffled|خلط أوراق اللعب|C:cardShuffle.ogg|game لعبة
+dice|desk|Dice thrown|رمي نرد|A:opengameart-fantasy-accessory-sfx-library/audio/dice-two-roll-04|game لعبة
+coins|desk|Coins|عملات معدنية|A:opengameart-fantasy-accessory-sfx-library/audio/coins-shake-07|money مال نقود
+coin-spin|desk|Coin spins and falls|عملة تدور وتقع|A:opengameart-fantasy-accessory-sfx-library/audio/coin-spin-fall-04|money مال
+glass-break|break|Glass shatters|تحطم زجاج|A:opengameart-superpowers-assets-sound-effects/audio/glass-breaking-2|window نافذة كسر
+glass-fall|break|Glass pieces fall|سقوط قطع زجاج|L:75-cc0-breaking-falling-hit-sfx/bfh1_glass_falling_02.ogg|كسر زجاج
+glass-clink|break|Glasses clink|رنين كأسين|J:glass-clink.wav|cheers كأس
+wood-break|break|Wood breaks|تكسر خشب|A:opengameart-35-wooden-crackshitsdestructions/audio/impactwood24-mp3|crash كسر
+wood-crash|break|Wood collapses|انهيار خشب|A:opengameart-35-wooden-crackshitsdestructions/audio/impactwood01-mp3|crash كسر سقوط
+wood-crack|break|Wood cracks|تشقق خشب|L:100-CC0-wood-metal-SFX/wood_cracking_02.ogg|كسر
+metal-fall|break|Metal falls|سقوط معدن|L:100-CC0-wood-metal-SFX/metal_falling_01.ogg|clang حديد
+metal-hit|break|Metal hit|ضربة معدن|J:metal-clang.wav|clang حديد
+rocks|break|Rocks fall|سقوط حجارة|L:80-CC0-RPG-SFX/stones_03.ogg|stones صخور
+thump|break|Heavy thump|ارتطام ثقيل|L:bb - Toolbox Rummaging (Sept 2021)/Big Thump.wav|fall سقوط
+punch|action|Punch|لكمة|I:impactPunch_heavy_001.ogg|fight قتال ضرب
+punch-hard|action|Hard hit|ضربة قوية|A:opengameart-37-hitspunches/audio/hit24-mp3|fight قتال
+slap|action|Slap|صفعة|F:Owlish/Sound Effects Pack/Impacts/slap2.opus|hit ضرب
+sword-draw|action|Sword drawn|سحب سيف|A:opengameart-rpg-sound-pack/audio/sword-unsheathe3|blade سيف
+swing|action|Stick swung through air|تلويح بعصا|A:opengameart-swish-bamboo-stick-weapon-swhoshes/audio/swosh-05|whoosh ووش هواء
+gunshot|action|Gunshot|طلق ناري|L:25-CC0-bang-sfx/bang_06.ogg|gun سلاح
+cannon|action|Cannon|مدفع|F:Thimras/cannon_fire.opus|war explosion حرب انفجار
+crash-ship|action|Huge crash|اصطدام هائل|F:Thimras/ship_ram_ship.opus|explosion انفجار تصادم
+firework|action|Firework|ألعاب نارية|L:25-CC0-bang-sfx/fw_04.ogg|celebration احتفال
+fireworks|action|Fireworks show|عرض ألعاب نارية|L:25-CC0-bang-sfx/fw_loop.ogg|celebration احتفال عيد
+saw|machine|Sawing wood|منشار|L:30-cc0-sfx-loops/saw.ogg|carpenter نجار
+hammer|machine|Hammering|مطرقة|M:walk:L:100-CC0-wood-metal-SFX/hammer_0*5@420|build بناء
+ratchet|machine|Ratchet|مفتاح ربط|L:bb - Smol Mechanisms (May 2021)/Ratchet Muted 3.wav|repair ورشة
+reel|machine|Fishing reel|بكرة صيد|F:Freesound/Mechanical/507077__paulprit__angel-fly-fish-reel-slow-wind_2.opus|mechanism ميكانيكا
+toolbox|machine|Rummaging in a toolbox|صندوق عدة|L:bb - Toolbox Rummaging (Sept 2021)/Rummage 2.wav|repair ورشة
+switch|machine|Light switch|مفتاح كهرباء|L:100-CC0-SFX/switch_01.ogg|click نقرة
+alarm|machine|Alarm|إنذار|L:100-cc0-sfx-2/sfx100v2_loop_machine_03.ogg|warning تحذير
+zipper|cloth|Zipper|سحّاب|F:Owlish/Sound Effects Pack/Cloth, Rustle/212180__owlstorm__bag-zipper.opus|bag شنطة
+blanket|cloth|Blanket moved|تحريك بطانية|F:Owlish/Sound Effects Pack/Cloth, Rustle/320142__owlstorm__blanket-movement-4.opus|bed سرير قماش
+cloth|cloth|Clothes rustle|حفيف ملابس|K:cloth4.ogg|fabric قماش
+belt|cloth|Belt buckle|حزام|K:beltHandle2.ogg|لباس
+plastic|cloth|Plastic bag|كيس بلاستيك|L:bb - Toolbox Rummaging (Sept 2021)/Crinkly Plastic.wav|bag كيس
+# motion: made by code (Wyzowl's SFX Kit, CC0) — for graphics and titles, not recordings
+m-whoosh-hard|motion|Whoosh, strong|ووش قوي|W:whoosh-medium-hard|transition انتقال
+m-whoosh-slow|motion|Whoosh, slow|ووش بطيء|W:whoosh-slow-medium|transition انتقال
+m-whoosh-fast|motion|Whoosh, fast|ووش سريع|W:whoosh-fast-medium|transition انتقال
+m-swish|motion|Swish|حركة خاطفة|W:swish-medium|flick
+m-zip-in|motion|Zips in|دخول سريع|W:zip-in-medium|appear ظهور
+m-zip-out|motion|Zips out|خروج سريع|W:zip-out-medium|vanish اختفاء
+m-reverse|motion|Reverse whoosh|ووش معكوس|W:reverse-whoosh-medium-strong|suck
+m-reverse-long|motion|Reverse whoosh, long|ووش معكوس طويل|W:reverse-whoosh-long-strong|suck
+m-riser-2|motion|Riser 2 s|تصاعد ثانيتين|W:riser-2s-strong|tension توتر
+m-riser-4|motion|Riser 4 s|تصاعد ٤ ثوانٍ|W:riser-4s-strong|tension توتر
+m-faller|motion|Faller|هبوط|W:faller-2s-strong|down نزول
+m-bounce|motion|Bounce|ارتداد|W:move-bounce|قفز
+m-spring|motion|Spring|زنبرك|W:move-spring|نابض
+m-spin|motion|Spin|دوران|W:move-spin|دوران
+m-slam|motion|Cinematic slam|ضربة سينمائية|W:cinematic-slam-massive|trailer title عنوان
+m-drum|motion|Cinematic drum|طبل سينمائي|W:cinematic-drum-massive|trailer عنوان
+m-metal|motion|Cinematic metal hit|ضربة معدنية سينمائية|W:cinematic-metal-massive|trailer
+m-thunder|motion|Cinematic thunder hit|ضربة رعدية|W:cinematic-thunder-massive|trailer
+m-boom|motion|Boom|انفجار عميق|W:boom-drop-strong|bass
+m-subdrop|motion|Sub drop|هبوط الباس|W:bass-sub-drop-long|bass
+m-808|motion|808 bass|باس ٨٠٨|W:bass-808-long|bass phonk فونك
+m-rumble|motion|Rumble|هدير|W:bass-rumble-long|bass
+m-pop|motion|Pop|فقاعة|W:pop-large-bubble|appear ظهور
+m-poof|motion|Poof|اختفاء بنفخة|W:appear-poof|smoke دخان
+m-materialise|motion|Appears|ظهور|W:appear-materialise|magic سحر
+m-dissolve|motion|Dissolves|تلاشي|W:appear-dissolve|vanish اختفاء
+m-shimmer|motion|Shimmer|لمعان|W:shimmer-long-sparkle|sparkle بريق
+m-success|motion|Success|نجاح|W:notification-success-chime|done تم
+m-error|motion|Error|خطأ|W:notification-error-clear|wrong
+m-message|motion|Message arrives|وصول رسالة|W:notification-message-in-clear|chat محادثة
+m-doorbell|motion|Doorbell|جرس الباب|W:props-doorbell|door باب
+m-phone|motion|Phone rings|رنين جوال|W:phone-ring-modern|call اتصال
+m-register|motion|Cash register|صندوق المحاسبة|W:money-register|sale بيع
+m-notes|motion|Counting notes|عدّ نقود|W:money-notes|money مال
+m-count|motion|Number counts up|عداد يصعد|W:data-countup-long|data أرقام
+m-chart|motion|Chart appears|ظهور مخطط|W:data-chart-reveal|data بيانات
+m-scan|motion|Scan|مسح ضوئي|W:digital-scan-clear|tech تقنية
+m-glitch|motion|Glitch|تشويش|W:digital-corrupt|error تقنية
+m-power-up|motion|Power up|تشغيل|W:digital-power-up|tech تقنية
+m-power-down|motion|Power down|إطفاء|W:digital-power-down|tech تقنية
+m-radio|motion|Radio tuning|ضبط الراديو|W:digital-radio|static تشويش
+m-countdown|motion|Countdown|عد تنازلي|W:time-countdown|timer وقت
+m-confetti|motion|Confetti|قصاصات احتفال|W:celebration-confetti|party حفلة
+m-sting-bold|motion|Logo sting, bold|نغمة شعار قوية|W:sting-bold-long|logo شعار
+m-sting-warm|motion|Logo sting, warm|نغمة شعار دافئة|W:sting-warm-long|logo شعار
+m-sting-tech|motion|Logo sting, tech|نغمة شعار تقنية|W:sting-tech-long|logo شعار
+m-sting-air|motion|Logo sting, airy|نغمة شعار هادئة|W:sting-airy-long|logo شعار

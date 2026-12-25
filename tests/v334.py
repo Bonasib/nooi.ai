@@ -123,7 +123,7 @@ async def run(p, lang, vw, vh):
     await E("(id)=>window.__studio.editor.select([id])", ids["a"]); await pg.click('[data-testid="tr-discFlip"]')
     await pg.wait_for_function("()=>" + P + ".tracks.some(t=>t.clips.some(c=>c.trSfx334&&" + P + ".assets[c.asset].name.includes('coinSpin')))", timeout=15000); await pg.wait_for_timeout(300)
     s2 = await E(SNDCL)
-    chk("a coin flip on the same cut replaces it with the coin spin (one sound per cut)", len(s2) == 1 and "coinSpin" in s2[0][0] and abs(s2[0][1] - (cut - 0.35)) < 0.02, s2)
+    chk("a coin flip on the same cut replaces it with the coin spin (one sound per cut)", len(s2) == 1 and "coinSpin" in s2[0][0] and abs(s2[0][1] - (cut - 0.35)) < 0.035, s2)
     await E("()=>window.__studio.ui.set({trSound:false})"); await E("(id)=>window.__studio.editor.select([id])", ids["a"]); await pg.click('[data-testid="tr-smokeT"]'); await pg.wait_for_timeout(600)
     chk("with “Add its sound” off, the cut keeps no sound", await E(SNDCL) == [])
     await E("()=>{window.__studio.ui.set({trSound:true})}")

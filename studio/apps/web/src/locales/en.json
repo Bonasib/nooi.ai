@@ -615,6 +615,8 @@
   "reviewHint": "Share a link where others watch and leave notes at exact moments — coming soon."
  },
  "mate": {
+  "lib368": "Add the sound “{{name}}” · {{where}}",
+  "libWhole": "under the whole video",
   "cine331": "Cinematic camera moves: {{moves}}",
   "cmDrone": "drone from the sky",
   "cmZoom": "zoom shots",
@@ -1741,6 +1743,33 @@
   "without": "Clips without a 120 fps copy repeat their own frames.",
   "signIn": "Sign in so nooi's server can make the 120 fps copies.",
   "fail": "The 120 fps copy couldn't be made — nothing was charged."
+ },
+ "snd": {
+  "hint": "{{n}} sounds, free to use in any video, no attribution needed. ▶ to hear, + to add at the playhead.",
+  "search": "Search: rain, door, footsteps…",
+  "groups": "Kinds of sounds",
+  "made": "Made by code for titles and graphics — not recordings.",
+  "none": "Nothing with these words. Describe it in Music & voice → Real music & sounds, and AI makes it.",
+  "old": "More sounds made on your device",
+  "offline": "This sound couldn't be downloaded. Try again.",
+  "stop": "Stop",
+  "whole": "Whole video",
+  "g": {
+   "nature": "Nature",
+   "city": "City & places",
+   "steps": "Footsteps",
+   "doors": "Doors & keys",
+   "home": "Home",
+   "kitchen": "Kitchen",
+   "people": "People",
+   "animals": "Animals",
+   "desk": "Desk & paper",
+   "cloth": "Fabric",
+   "break": "Breaking & falling",
+   "action": "Action",
+   "machine": "Tools",
+   "motion": "Titles & motion"
+  }
  },
  "as357": {
   "own": "nooi's own sound closest to your words went on instead (free).",

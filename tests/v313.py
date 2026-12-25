@@ -32,7 +32,7 @@ async def run(b, w, lang):
     await pg.wait_for_function("Object.values(" + P + ".assets).length>=3", timeout=60000)
     await E("()=>window.__studio.ui.set({panelOpen:false})")
     cards, missed = await ask(pg, "اجعله عمودي وأضف كل المقاطع إلى الخط الزمني" if lang == "ar" else "vertical, add all the clips to the timeline")
-    await E("()=>{const b=document.querySelector('[data-testid=mate-all]')||document.querySelector('[data-testid=mate-apply-0]');b&&b.click()}"); await pg.wait_for_timeout(1500)
+    await E("()=>{const b=document.querySelector('[data-testid=mate-all]')||document.querySelector('[data-testid=mate-apply-0]');b&&b.click()}"); await pg.wait_for_function("(()=>{const c=[...document.querySelectorAll('.mate .mcard')];return c.length&&c.every(x=>x.classList.contains('done'))})()", timeout=60000); await pg.wait_for_timeout(500)
     await E("()=>window.__studio.player.seek(0.5)")
     if lang == "ar": q = "ميم: نص فوق «لما تخلص المشروع أخيراً» ونص تحت «ثم يطلب العميل تعديلاً واحداً»، نص أبيض بحدود سوداء، أضف صوت ضحكة في النهاية، وثبّت المقطع الأخير"
     else: q = 'meme format: top text "POV: you finally finished the project" and bottom text "then the client says one more change", white text with black outline, add a laugh sound at the end, freeze the last clip'
@@ -40,7 +40,7 @@ async def run(b, w, lang):
     j = " | ".join(cards)
     chk(f"[{lang} {w}] read: top text, bottom text, a laugh at the end, freeze the last clip — no stray «with black outline» title, nothing unread",
         not missed and len(cards) in (4, 5) and ("ضحكة" in j or "Laugh" in j) and ("المقطع الأخير" in j or "last clip" in j) and not any(c.lower().startswith(("add title", "أضف العنوان")) for c in cards), {"cards": cards, "missed": missed})
-    await E("()=>document.querySelector('[data-testid=mate-all]').click()"); await pg.wait_for_timeout(2500)
+    await E("()=>document.querySelector('[data-testid=mate-all]').click()"); await pg.wait_for_function("(()=>{const c=[...document.querySelectorAll('.mate .mcard')];return c.length&&c.every(x=>x.classList.contains('done'))})()", timeout=60000); await pg.wait_for_timeout(500)
     v = await E("()=>{const p=" + P + ";const t=p.tracks.filter(t=>t.kind==='video').slice(-1)[0];return t.clips.map(c=>({s:+c.start.toFixed(2),d:+c.dur.toFixed(2),n:p.assets[c.asset]?.name,fr:!!c.freeze||c.speed===0||c.dur>0&&c.type==='media'&&!!c.still}))}")
     end = max(c["s"] + c["d"] for c in v)
     chk(f"[{lang} {w}] the last clip is frozen (the video is 2 s longer, the still is from c2, not c0)", abs(end - 8) < 0.06 and any(c["n"] and "c2" in c["n"] and c["d"] > 1.9 and c["s"] > 3.9 for c in v[3:]) and len(v) >= 4, v)
