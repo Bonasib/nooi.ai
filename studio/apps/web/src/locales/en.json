@@ -90,7 +90,8 @@
   "recast": "Recast",
   "extend": "Extend with AI",
   "aiedit": "Edit with AI",
-  "behind": "Behind subject"
+  "behind": "Behind subject",
+  "layers": "Layered scene"
  },
  "media": {
   "upload": "Upload",
@@ -615,6 +616,7 @@
   "reviewHint": "Share a link where others watch and leave notes at exact moments — coming soon."
  },
  "mate": {
+  "layers369": "Open Layered scene with these words",
   "lib368": "Add the sound “{{name}}” · {{where}}",
   "libWhole": "under the whole video",
   "cine331": "Cinematic camera moves: {{moves}}",
@@ -2024,5 +2026,71 @@
   "demoText": "DEMO — edit me",
   "demoName": "Demo title (delete any time)",
   "fit": "Fit tracks — the timeline just tall enough for its tracks"
+ },
+ "ls": {
+  "what": "A paper-collage shot with real depth: a background and cut-out pieces at different distances, and one camera moving between them.",
+  "idea": "The shot in words",
+  "ideaPh": "An old steam train comes out of a snowy mountain tunnel, pine trees at the sides, birds above",
+  "style": "Style",
+  "pieces": "Pieces",
+  "nPieces": "{{n}} pieces",
+  "quality": "Quality",
+  "best": "Best",
+  "fast": "Lower cost",
+  "make": "Make the scene",
+  "own": "Or from your own pictures · free",
+  "addBg": "Background",
+  "addPieces": "Pieces to cut out",
+  "newScene": "New scene",
+  "cutting": "Cutting the pieces out…",
+  "planning": "Planning the shot…",
+  "drawing": "Pictures ready: {{n}} of {{of}}",
+  "noPlan": "Write what is in the shot first.",
+  "missing": "{{n}} pictures couldn't be made and weren't charged — add your own, or make the scene again.",
+  "camera": "Camera",
+  "strength": "Strength of the move",
+  "motion": "Movement",
+  "smooth": "Smooth",
+  "on2": "Stop motion",
+  "on3": "Choppier",
+  "wobble": "Paper wobble",
+  "dof": "Focus blur",
+  "shake": "Hand-held shake",
+  "edge": "Cut edge",
+  "e": {
+   "paper": "Paper edge",
+   "torn": "Torn",
+   "none": "No edge"
+  },
+  "layers": "Pieces, near to far",
+  "layersHint": "Tap a piece, then drag it on the picture. Nearer pieces move more.",
+  "bg": "Background",
+  "near": "Near",
+  "far": "Far",
+  "depth": "Depth",
+  "enter": "How it comes in",
+  "remove": "Remove",
+  "addTitle": "Title inside the scene",
+  "titleWord": "TITLE",
+  "cam": {
+   "push": "Push in",
+   "fly": "Fly through",
+   "pull": "Pull back",
+   "panR": "Slide right",
+   "panL": "Slide left",
+   "crane": "Crane up",
+   "orbit": "Arc round",
+   "still": "Still"
+  },
+  "in": {
+   "none": "Already there",
+   "drop": "Drops in",
+   "rise": "Rises",
+   "left": "From the left",
+   "right": "From the right",
+   "pop": "Pops up",
+   "swing": "Swings",
+   "unfold": "Unfolds"
+  }
  }
 }

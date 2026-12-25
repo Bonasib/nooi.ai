@@ -66,6 +66,7 @@ export interface ClipBase { id: Id; start: number; dur: number; name?: string; k
   backdrop?: Id | null   // (v277) pro tools — motion blur (a share of one frame's time the shutter stays open, 0 = off) and following a tracked clip
   mblur?: number;
   follow?: { clip: Id; rot?: boolean; size?: boolean } | null;   // (v325) rot / size: turn and grow with a tracked hand
+  lay?: import("./layers369").Lay369 | null;   // (v369) a piece of a layered scene: its depth and how it comes in
   twin?: Id | null;   // (v357) a cut-out copy of another clip: drawn with that clip's place, moves, colour and effects, so the two never drift apart
 }        // (v234) a background placed under that clip (a picked new background replaces it)
 export interface MediaClip extends ClipBase {
@@ -164,5 +165,6 @@ export interface Project {
   tracks: Track[];            // top to bottom as shown; the top video/text track is drawn over the ones under it
   transitions: Transition[]; markers: Marker[]; beats: number[];
   ducking: Ducking; export: ExportSettings;
+  scenes369?: Record<Id, import("./layers369").Scene369>;   // (v369) layered scenes: one camera moving between pieces at different depths
   magnetic?: boolean;         // the magnetic main track: V1 closes its gaps and what is attached to it moves with it (default on)
 }

@@ -157,7 +157,8 @@ export function applyMotion(id: string, clipId?: string) {
 // where a clip's picture sits in the frame (fractions of the frame, centre and size) — its source fitted into the frame, cropped,
 // scaled and moved as it is at `local` seconds (titles: about the size of their words)
 export function pictureBox(p: Project, c: Clip, local = 0): { cx: number; cy: number; w: number; h: number } {
-  const x = C.propAt(c, "x", local), y = C.propAt(c, "y", local), s = C.propAt(c, "scale", local);
+  let x = C.propAt(c, "x", local), y = C.propAt(c, "y", local), s = C.propAt(c, "scale", local);
+  const pl = c.lay && local > 0 ? C.place369(p, c, c.start + local, { x, y, scale: s, rotation: 0 }, p.width / p.height) : null; if (pl) { x = pl.x; y = pl.y; s = pl.scale; }   // (v369) where the scene's camera shows it
   if (c.type === "text" && c.motion) return { cx: 0.5 + x, cy: 0.5 + y, w: s, h: s };   // (v227) a motion graphic is drawn on the whole frame
   if (c.type === "text") { const n = Math.max(1, ...c.text.replace(c.style.accent ? /\*/g : /$^/, "").split("\n").map((l) => l.length)), lines = c.text.split("\n").length, w = Math.min(1, c.style.size * 0.55 * n * (p.height / p.width)) * s;
     // (v332) a text anchored by its start / end edge has its middle half a width away from its place (mirrored for Arabic)
@@ -258,7 +259,7 @@ export function barClips(p = editor.project, t: number | null = null): string[] 
   const out: string[] = [];
   const vis = p.tracks.filter((tr) => tr.kind === "video" && !tr.hidden);
   for (const tr of vis) for (const c of tr.clips) {
-    if (c.type !== "media" || c.fillBg || c.adjust) continue; const a = p.assets[c.asset]; if (!a || a.kind === "audio" || !a.w || !a.h) continue;
+    if (c.type !== "media" || c.fillBg || c.adjust || c.lay) continue; const a = p.assets[c.asset]; if (!a || a.kind === "audio" || !a.w || !a.h) continue;
     if (t != null && (t < c.start || t > c.start + c.dur)) continue;
     if (c.pano?.on) continue;
     // (v309) a clip that moves (a slow zoom, a pan) is checked across its length: bars at any moment count — a zoom from 1× leaves them

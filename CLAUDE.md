@@ -2523,3 +2523,9 @@ The owner sent the target card (two columns; media with play · sound · length;
 - `deploy/whisper.sh` installs it; `deploy/update.sh` runs it once by itself in the background (`--auto`: ≥ 3.5 GB memory, ≥ 6 GB free; turbo from 6.5 GB, else small; `NOOI_WHISPER=0` or `--remove` keeps it off). Log: `data/whisper-install.log`; `doctor.sh` has a line.
 - `providers/whisper368.js` → `transcribeWork` / `transcribeWords`, after the ElevenLabs / OpenAI keys. `sttFree()` (only our server) → price 0 and 15 minutes at a time for the editor's captions. No speakers are told apart (`spk` 0).
 - Test: `tests/v368.py` (ports 8869/8870).
+
+## v369 Layered scene (nooi Studio → Stock & AI → Layered scene)
+- editor-core `layers369.ts`: `clip.lay {s, z 0 near … 1 far, enter, at, cover, src, cut}` + `project.scenes369[s]` (camera, strength, step 0/12/8 fps, wobble, focus blur, shake). `place369` turns a clip's own place into where the camera shows it (used by `render.ts` and `pictureBox`); everything comes from the time alone, so preview = export. A `cover` background sizes itself so its edge never shows. `layoutScene369` puts the pieces on tracks by depth (a title can stand between them).
+- `media/paper369.ts`: a picture → a paper piece on the device (own transparency → plain backdrop flood fill, holes included → person finder → photo print), paper / torn / no edge, shadow baked into the PNG. `lay.src` = the original, so the edge can be made again.
+- From words: `/v1/llm/json` plans the pieces (`cleanPlan369`; `wordsPlan369` without a text AI), one picture job each alone on white (price first; Best = nanopro, Lower cost = nano). A failed picture is only left out. Device export only.
+- Test: `tests/v369.py` (port 8871).

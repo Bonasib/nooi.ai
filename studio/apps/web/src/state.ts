@@ -24,6 +24,7 @@ export interface UI {
   tracking?: { clip: string; k: number } | null;
   mateQ?: string | null;   // (v325) words to hand to the agents when they open (an example tapped in the motion gallery)
   ixOpen?: boolean;   // (v355) open an edit from another editor
+  ls369?: string | null;   // (v369) the agents open Layered scene with its words filled in
   ae359?: { kind: string; text: string } | null;   // (v359) the agents open Edit with AI filled in
   saveErr: string;   // why the last save to the account did not go through
 }
