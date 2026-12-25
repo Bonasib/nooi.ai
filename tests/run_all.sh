@@ -357,5 +357,6 @@ python3 tests/v365.py   # every option moves, Quality, Effects, films on Home
 python3 tests/v366.py   # the box on a phone, Create image options, characters as moving galleries
 python3 tests/v367.py   # characters on a film set, the choices as wheels
 python3 tests/v368.py   # real sounds in the editor, speech to text on our own server
+python3 tests/v371.py   # an AI agent builds a video in nooi Studio, live in the open editor
 python3 tests/v370.py   # split into layers: each thing of a picture or a clip on its own layer, erased, replaced, changed
 python3 tests/v369.py   # layered scene: paper pieces at depths, one camera, from words or your pictures

@@ -106,7 +106,7 @@ export function Preview() {
         <span className="sp" />
         <Btn icon="reverse" label={t("preview.loop")} pressed={loop} onClick={() => ui.set({ loop: !loop })} />
         <Btn icon="fit" label={t("preview.safe")} pressed={safe} onClick={() => ui.set({ safe: !safe })} />
-        <Btn icon="fit" label={t("preview.full")} onClick={() => box.current?.requestFullscreen?.()} />
+        <Btn icon="fit" label={t("preview.full")} onClick={() => box.current?.requestFullscreen?.()?.catch(() => undefined)} />
       </div>
     </section>
   );

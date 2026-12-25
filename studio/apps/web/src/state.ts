@@ -90,12 +90,14 @@ export function autosave() {
 export function slimForCloud(p: Project): Project {
   return { ...p, assets: Object.fromEntries(Object.entries(p.assets).map(([k, a]) => { const b = { ...a }; delete b.strip; if (b.thumb && b.thumb.length > 24000) delete b.thumb; return [k, b]; })) };
 }
+let agentNOf: (id: string) => number | undefined = () => undefined;   // (v371) how many of the AI agent's edits this copy has (agent371.ts)
+export function setAgentNOf(f: typeof agentNOf) { agentNOf = f; }
 let retryT = 0, tries = 0;
 export async function saveCloud(): Promise<boolean> {
   clearTimeout(retryT);
   if (!api.online || !api.me.signedIn) { ui.set({ saved: "local", saveErr: "" }); return false; }
   const p = editor.project; const id = cloudId(p.id);
-  try { const r = await api.saveProject(id, p.name, slimForCloud(p), cloudBase || undefined); cloudBase = r.updated || Date.now(); tries = 0; ui.set({ saved: "saved", saveErr: "" }); return true; }
+  try { const r = await api.saveProject(id, p.name, slimForCloud(p), cloudBase || undefined, agentNOf(id)); cloudBase = r.updated || Date.now(); tries = 0; ui.set({ saved: "saved", saveErr: "" }); return true; }
   catch (e) {
     const er = e as { status?: number; message?: string; errorAr?: string }; const st = er.status;
     const why = (ui.get().lang === "ar" && er.errorAr) || er.message || ""; ui.set({ saved: "error", saveErr: st == null ? i18nText("save.offline") : why });

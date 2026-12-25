@@ -1,8 +1,10 @@
 import { HUE_BANDS, SCHEMA_VERSION } from "./schema";
 import type { Asset, ColorAdjust, MediaClip, Project, TextClip, TextStyle, Track, TrackKind, Transform } from "./schema";
 
-let seq = 0;
-export const uid = (p = "") => p + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 7) + (seq++).toString(36);
+let seq = 0, made: { seed: string; n: number } | null = null;
+/** (v371) while an AI agent's edit is applied its ids come from the edit itself, so the server's copy and an open editor make the same ones */
+export function withIds<T>(seed: string, f: () => T): T { const was = made; made = { seed, n: 0 }; try { return f(); } finally { made = was; } }
+export const uid = (p = "") => made ? p + made.seed + (made.n++).toString(36) : p + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 7) + (seq++).toString(36);
 
 export const transform0 = (): Transform => ({ x: 0, y: 0, scale: 1, rotation: 0, flipH: false, flipV: false, crop: [0, 0, 0, 0] });
 export const color0 = (): ColorAdjust => ({

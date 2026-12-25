@@ -775,13 +775,15 @@ const SND331: Record<string, [string, string, number, "start" | "cut" | "bed"]> 
   crashZoom: ["A punchy cinematic impact with a deep boom", "impact", 0.9, "start"],
   reveal: ["A deep cinematic brass hit with a long rumbling tail", "braam", 0.85, "start"],
 };
+/** (v371) on while an AI agent's sentence is carried out: nothing that costs credits is made for it */
+export const FREE371 = { on: false };
 async function aiSfx331(prompt: string, dur: number): Promise<File | null> {
   try { const j = await api.startJob({ kind: "sfx", prompt, dur: Math.max(1, Math.min(10, Math.round(dur))), title: "Sound · " + prompt.slice(0, 40) }) as { id: string; status: string; url?: string };
     let r: { status: string; url?: string } = j; for (let i = 0; i < 60 && r.status !== "done" && r.status !== "failed"; i++) { await new Promise((x) => setTimeout(x, 2500)); r = await api.job(j.id).catch(() => r) as typeof r; }
     if (r.status !== "done" || !r.url) return null; const b = await (await fetch(r.url)).blob(); return new File([b], prompt.slice(0, 30) + ".mp3", { type: b.type || "audio/mpeg" }); } catch { return null; }
 }
 export async function realSounds331(): Promise<{ ai: number; own: number }> {
-  const p = editor.project, main = (mainTrack(p)?.clips || []).filter((c) => isPic(c)).sort((a, b) => a.start - b.start); let ai = 0, own = 0, engineOk = !!api.me.signedIn;
+  const p = editor.project, main = (mainTrack(p)?.clips || []).filter((c) => isPic(c)).sort((a, b) => a.start - b.start); let ai = 0, own = 0, engineOk = !!api.me.signedIn && !FREE371.on;
   for (const c of main) { const mv = MOVE331[c.id] || "orbit", [prompt, fallback, vol, when] = SND331[mv] || SND331.orbit;
     const fx = SFX.find((x) => x.id === fallback)!, len = when === "bed" ? Math.max(1.5, c.dur) : fx.sec;
     const at = when === "cut" ? Math.max(0, c.start - (fallback === "swell" ? 0 : 0.35)) : c.start;

@@ -18,11 +18,13 @@ import i18n from "./i18n";
 import { App } from "./App";
 import { Recover360, watchChunks360 } from "./ui/Recover360";
 import { api } from "./api";
-import { editor, openProject, toast, autosave, playerRef, ui } from "./state";
+import { editor, openProject, toast, autosave, playerRef, ui, setAgentNOf } from "./state";
+setAgentNOf(agentN);
 import * as A from "./actions";
 import { getJSON } from "./media/idb";
 import { installShortcuts } from "./shortcuts";
-import { syncCloud359, watchCloud359, checkCloud359 } from "./cloud359";
+import { syncCloud359, watchCloud359, checkCloud359, openCloudId371 } from "./cloud359";
+import { agentN, agentTick, watchAgent371 } from "./agent371";
 import { hasLegacy, importLegacy } from "./legacy";
 import { assetFromJob, visualsFor, urlOf, knownAssets, uploadAsset } from "./media/library";
 knownAssets(() => editor.project.assets);
@@ -34,6 +36,7 @@ async function boot() {
   let opened = false;
   const pid = q.get("project");
   if (pid) { const p = await getJSON("proj_" + pid); if (p) { await openProject(p); opened = true; } }
+  const opened0 = opened;   // (v371) a project named in the address that isn't on this device comes from the account
   if (!opened) { const last = localStorage.getItem("nooi-studio-last"); const p = last ? await getJSON("proj_" + last) : null; if (p && !q.has("new")) { await openProject(p); opened = true; } }
   if (!opened && !q.has("job") && hasLegacy() && !localStorage.getItem("nooi-studio-legacy")) {   // (v232: a video named in the address wins; the old edit comes over on the next visit)
     const p = await importLegacy(i18n.t("proj.fromEditor")); localStorage.setItem("nooi-studio-legacy", "1");
@@ -47,8 +50,8 @@ async function boot() {
   // (v359) your projects on this device too: once signed in, an empty editor opens the newest project on the account, and a project
   // changed on another device opens in its newer version; then it keeps looking while open (cloud359.ts)
   { const fresh = !job && !pid && !q.has("new"); let synced = false;
-    const once = () => { if (synced || !api.online || !api.me.signedIn) return; synced = true; void syncCloud359(fresh).then((r) => { (window as unknown as { __sync359?: string }).__sync359 = r; }); };
-    once(); api.on(once); watchCloud359(); }
+    const once = () => { if (synced || !api.online || !api.me.signedIn) return; synced = true; if (pid && !opened0) { void openCloudId371(pid).then((ok) => { void agentTick(); if (!ok) toast(i18n.t("ag371.missing"), "warn"); (window as unknown as { __sync359?: string }).__sync359 = ok ? "opened" : "missing"; }); return; } void syncCloud359(fresh).then((r) => { (window as unknown as { __sync359?: string }).__sync359 = r; }); };
+    once(); api.on(once); watchCloud359(); watchAgent371(); (window as unknown as { __agent371?: unknown }).__agent371 = agentTick; }
   if (q.has("job") || q.has("project") || q.has("new")) history.replaceState(null, "", location.pathname);
   void migrate;
 }

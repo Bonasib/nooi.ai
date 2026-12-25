@@ -212,6 +212,7 @@ export function MateDrawer() {
         </div>)}
         <p className="hint small">{byAI ? t("mate.ai") : t("mate.local")}</p>
         <Btn icon="ai" onClick={() => ui.set({ mate: false, hub: true })}>{t("hub.title")}</Btn>
+        <p className="hint small" data-testid="mate-connect">{t("ag371.connect")} <a href={at("/?view=integrations")} target="_blank" rel="noreferrer">{t("ag371.how")}</a></p>
       </div>
     </aside>
   );

@@ -5,6 +5,7 @@
 // newer version (or, with changes not saved here yet, asks); every save says which account copy it was made on, so the server
 // refuses a save from a device that hasn't seen the newer one (v149's 409 — the editor then asks).
 import { api } from "./api";
+import { setAgentSeen } from "./agent371";
 import { editor, cloudId, openProject, setCloudBase, getCloudBase, toast, ui } from "./state";
 import { getJSON, putJSON } from "./media/idb";
 import i18n from "./i18n";
@@ -18,11 +19,13 @@ async function localAt(id: string): Promise<number> { const idx = (await getJSON
 /** the account copy opened here and kept on this device (without sending it back) */
 export async function openCloud359(r: Row): Promise<boolean> {
   try { const g = await api.getProject(r.id); const st = (g.doc as { studio?: Project } | undefined)?.studio; if (!st) return false;
-    await openProject(st); setCloudBase(at(r)); const p = editor.project;
+    await openProject(st); setCloudBase(at(r)); const p = editor.project; setAgentSeen(r.id, (g as { agentSeq?: number }).agentSeq || 0);   // (v371: the AI agent's edits so far are in this copy)
     await putJSON("proj_" + p.id, p); localStorage.setItem("nooi-studio-last", p.id);
     const idx = (await getJSON<{ id: string; name: string; updated: number }[]>("projects")) || []; await putJSON("projects", [{ id: p.id, name: p.name, updated: Date.now() }, ...idx.filter((x) => x.id !== p.id)].slice(0, 100));
     ui.set({ saved: "saved" }); return true; } catch { return false; }
 }
+/** (v371) a project on the account opened by its id (an AI agent's address, or the project it is working on) */
+export async function openCloudId371(id: string): Promise<boolean> { const r = (await rows().catch(() => [] as Row[])).find((x) => x.id === id); return !!r && openCloud359(r); }
 /** after the editor opened (boot): fresh = it opened an empty project (nothing named in the address) */
 export async function syncCloud359(fresh: boolean): Promise<string> {
   if (!api.online || !api.me.signedIn) return "off"; const list = await rows().catch(() => [] as Row[]); if (!list.length) return "none";

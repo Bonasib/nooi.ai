@@ -2536,3 +2536,12 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Names come from `/v1/scan136` (free, signed in). "What was behind: with AI" and "Change with words" are one picture job each, priced first.
 - `readFrames` (plate360.ts): moments before a file's first frame show the first frame (they were black, and black got into clean plates).
 - Test: `tests/v370.py` (port 8872).
+
+## v371 Claude / ChatGPT build videos in nooi Studio (MCP)
+- One module, two places: editor-core `agent371.ts` (`applyOp371`) makes an agent's list of plain edits on the account's copy (server: `lib/studio371/core.mjs`) and in the open editor (`agent371.ts` in the web app), with the same ids (`withIds(seed)`). One request = one undo step. The editor asks `GET /v1/studio371/poll` every 2.5 s and answers `POST /v1/studio371/answer` (exact frames, export, the editor's own agents).
+- `lib/studio371.js` = the tools `nooi_studio_guide / new / read / catalog / edit / beats / look / say / export` (+ `nooi_generate_sound`, the only one that costs credits). `look`, `say`, `export` need the project open in a tab; they wait ~10 s for one that has just been opened. Read-only connections can't write.
+- **After changing editor-core or the motion graphics, build the studio** (`pnpm --filter @nooi/studio-web build`): it also remakes `lib/studio371/` (`node scripts/studio-agent.mjs --check` says if it is old). A new edit goes in `agent371.ts` AND in the guide's text in `lib/studio371.js`.
+- Tracks: what is added later lies on top; a motion scene or graphic never covers a title (`spot`).
+- Fonts (`engine/text.ts loadFont(name, words)`): a font is asked for with the title's own words. Without them only the Latin piece came, and Arabic was drawn in the device's font in stills and at the start of an export.
+- Motion code runs in the sealed sandbox of `motion/code.ts`; words inside it use plain fonts — titles are `text` edits.
+- Test: `tests/v371.py` (port 8874), editor-core `test/v371.test.ts`.

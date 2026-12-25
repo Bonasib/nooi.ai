@@ -19,7 +19,7 @@ import { encodeWav } from "./wav";
 import { zipBlobs } from "../media/pack";
 import { fontFor292, loadFont } from "./text";
 
-export interface ExportOpts extends ExportSettings { range?: [number, number]; loud?: number | null; onProgress?: (k: number, note: string) => void; signal?: AbortSignal; width?: number; height?: number }
+export interface ExportOpts extends ExportSettings { stills?: number[]; onStill?: (t: number, b: Blob) => void; range?: [number, number]; loud?: number | null; onProgress?: (k: number, note: string) => void; signal?: AbortSignal; width?: number; height?: number }
 // (v293) the video's bit rate comes from the platform preset (TikTok 8 Mb/s at 1080p …), scaled by quality, size and frame
 // rate — the size shown before exporting is worked out from the same numbers. Before, the encoder's own "high quality"
 // gave ~30 Mb/s on 1080×1920 (a 24 s reel was 91 MB while the dialog said ~24 MB), far above what the platforms keep.
@@ -86,8 +86,8 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
   const need = new Set<string>(); for (const t of p.tracks) for (const c of t.clips) if (c.type === "media") need.add(c.asset);
   report(0, "media"); await preparePics(p);
   // (v292) every title's font before the first frame (a font still downloading drew the first seconds in the device's font)
-  { const fs = new Set<string>(); for (const t of p.tracks) for (const c of t.clips) if (c.type === "text") { fs.add(c.style.font); fs.add(fontFor292(c.style.font, c.text, c.style.weight)); }
-    await Promise.all([...fs].map((f) => loadFont(f))); }
+  { const fs: Promise<unknown>[] = []; for (const t of p.tracks) for (const c of t.clips) if (c.type === "text") for (const f of new Set([c.style.font, fontFor292(c.style.font, c.text, c.style.weight), ...(c.style.accentFont ? [fontFor292(c.style.accentFont, c.text, 400)] : [])])) fs.push(loadFont(f, c.text));
+    await Promise.all(fs); }
   // (v318) an animated map's shapes before the first frame
   if (p.tracks.some((t) => t.clips.some((c) => c.type === "text" && String((c as { motion?: { tpl?: string } }).motion?.tpl || "").startsWith("mp-")))) await (await import("../motion/maps318")).mapReady318();   // (v247: the pictures in motion scenes, before the first frame)
   for (const id of need) {
@@ -124,6 +124,10 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
     drawMoment(comp, p, t, (c) => ready.get(c.id) || null, (id) => luts.get(id) || null);
   };
   try {
+    if (o.stills) {   // (v371) single frames, exactly as the export draws them
+      for (const t of [...o.stills].sort((a, b) => a - b)) { await frameAt(t); o.onStill?.(t, canvas instanceof OffscreenCanvas ? await canvas.convertToBlob({ type: "image/jpeg", quality: 0.82 }) : await new Promise<Blob>((r, j) => (canvas as HTMLCanvasElement).toBlob((b) => (b ? r(b) : j(new Error("frame"))), "image/jpeg", 0.82))); }
+      return { blob: new Blob(), name, mime: "image/jpeg", width: w, height: h, seconds: 0 };
+    }
     if (o.format === "gif") {
       const gw = Math.min(w, 480), gh = Math.round((gw * h) / w / 2) * 2; const shots: Uint8Array[] = [];
       for (let i = 0; i < frames; i++) {
@@ -184,6 +188,11 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
     for (const i of inputs.values()) try { i.dispose(); } catch { /* */ }
     for (const b of imgs.values()) b.close(); comp.dispose();
   }
+}
+
+/** (v371) the video at some moments, as JPEG pictures of w × h */
+export async function stills(p: Project, times: number[], w: number, h: number): Promise<{ t: number; blob: Blob }[]> {
+  const out: { t: number; blob: Blob }[] = []; await exportProject(p, { ...p.export, format: "webm", codec: null, size: null, fps: p.fps, width: w, height: h, stills: times, onStill: (t, blob) => out.push({ t, blob }) }); return out;
 }
 
 // the whole sound of the edit, mixed offline (the same volume, fades, keyframes, mute/solo and ducking as the preview)

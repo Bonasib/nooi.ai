@@ -1,4 +1,9 @@
 {
+  "ag371": {
+    "did": "Your AI agent: {{what}}", "edit": "changed the project", "say": "Your AI agent asks: {{q}}", "export": "Your AI agent is exporting the video — keep this tab open", "exported": "The video is exported and in your library",
+    "opened": "Opened the project your AI agent is building: {{name}}", "other": "Your AI agent is working on «{{name}}»", "open": "Open it", "missing": "That project isn't on this account — sign in with the account the AI agent is connected to",
+    "connect": "Claude or ChatGPT can build here too, while you watch.", "how": "Connect"
+  },
  "app": {
   "title": "nooi Studio Editor",
   "sheet": "Tools"
