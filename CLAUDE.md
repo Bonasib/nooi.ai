@@ -2529,3 +2529,10 @@ The owner sent the target card (two columns; media with play · sound · length;
 - `media/paper369.ts`: a picture → a paper piece on the device (own transparency → plain backdrop flood fill, holes included → person finder → photo print), paper / torn / no edge, shadow baked into the PNG. `lay.src` = the original, so the edge can be made again.
 - From words: `/v1/llm/json` plans the pieces (`cleanPlan369`; `wordsPlan369` without a text AI), one picture job each alone on white (price first; Best = nanopro, Lower cost = nano). A failed picture is only left out. Device export only.
 - Test: `tests/v369.py` (port 8871).
+
+## v370 Split into layers (nooi Studio → Stock & AI → Split into layers)
+- `public/layers370/`: `worker.js` (EfficientSAM-Ti with ONNX Runtime Web from `/vendor/ort`: WebGPU on a real graphics chip, else WASM; 17 MB once), `fill.js` (our own patch matching: what was behind). Sources and licence in its README. Everything on the visitor's device, free.
+- `media/split370.ts`: `splitImage` (filled background + a see-through PNG per thing, exactly in place), `splitVideo` (≤ 8 s: the thing is looked at every few frames — closer where it changes a lot — and slides between them; its layer is a stacked see-through video, `plate` = the clip without it, lying over the original so the sound stays). `ui/Split370.tsx` = the panel; `clip.split {g, bg}` ties the layers together.
+- Names come from `/v1/scan136` (free, signed in). "What was behind: with AI" and "Change with words" are one picture job each, priced first.
+- `readFrames` (plate360.ts): moments before a file's first frame show the first frame (they were black, and black got into clean plates).
+- Test: `tests/v370.py` (port 8872).

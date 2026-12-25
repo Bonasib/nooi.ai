@@ -12,18 +12,20 @@ import { at } from "../site";
 export const MAX_SEC360 = 12, MAX_W360 = 960;
 export interface Frames360 { w: number; h: number; fps: number; times: number[]; rgba: RGBA[]; gray: Gray360[] }
 /** the clip's frames between source times a and b, at `fps`, scaled to at most MAX_W360 wide */
-export async function readFrames(a: Asset, from: number, to: number, fps: number, onStep?: (k: number) => void): Promise<Frames360> {
+export async function readFrames(a: Asset, from: number, to: number, fps: number, onStep?: (k: number) => void, maxW = MAX_W360): Promise<Frames360> {
   const src = a.src?.startsWith("local:") ? new BlobSource((await fileOf(a))!) : new UrlSource(at(a.src));
   const inp = new Input({ source: src, formats: ALL_FORMATS }); const vt = await inp.getPrimaryVideoTrack(); if (!vt) throw new Error("no picture");
-  const sw = vt.displayWidth, sh = vt.displayHeight, k = Math.min(1, MAX_W360 / sw), w = Math.max(2, Math.round((sw * k) / 2) * 2), h = Math.max(2, Math.round((sh * k) / 2) * 2);
+  const sw = vt.displayWidth, sh = vt.displayHeight, k = Math.min(1, maxW / sw), w = Math.max(2, Math.round((sw * k) / 2) * 2), h = Math.max(2, Math.round((sh * k) / 2) * 2);
   const sink = new CanvasSink(vt, { width: w, height: h, fit: "fill", poolSize: 2 });
   const n = Math.max(1, Math.min(Math.round(MAX_SEC360 * fps), Math.round((to - from) * fps))); const times = [...Array(n)].map((_, i) => from + (i + 0.25) / fps);
-  const rgba: RGBA[] = [], gray: Gray360[] = []; const cv = new OffscreenCanvas(w, h), x = cv.getContext("2d", { willReadFrequently: true })!; let i = 0;
+  const rgba: RGBA[] = [], gray: Gray360[] = []; const cv = new OffscreenCanvas(w, h), x = cv.getContext("2d", { willReadFrequently: true })!; let i = 0, blank = 0;
   for await (const fr of sink.canvasesAtTimestamps(times)) {
+    if (!fr && blank === i) blank++;   // before the file's first frame
     if (fr) x.drawImage(fr.canvas as CanvasImageSource, 0, 0); const d = x.getImageData(0, 0, w, h).data; const g = new Float32Array(w * h);
     for (let q = 0; q < w * h; q++) g[q] = d[q * 4] * 0.299 + d[q * 4 + 1] * 0.587 + d[q * 4 + 2] * 0.114;
     rgba.push({ w, h, data: new Uint8ClampedArray(d) }); gray.push({ w, h, data: g }); onStep?.(++i / n);
   }
+  if (blank < rgba.length) for (let q = 0; q < blank; q++) { rgba[q] = rgba[blank]; gray[q] = gray[blank]; }   // (v370) those moments show the first frame, not black
   return { w, h, fps, times, rgba, gray };
 }
 /** a run of frames drawn by `draw(i, ctx)` → a WebM (VP9) of that many frames at `fps` */

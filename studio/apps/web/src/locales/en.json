@@ -91,7 +91,7 @@
   "extend": "Extend with AI",
   "aiedit": "Edit with AI",
   "behind": "Behind subject",
-  "layers": "Layered scene"
+  "layers": "Layered scene", "split": "Split into layers"
  },
  "media": {
   "upload": "Upload",
@@ -616,7 +616,7 @@
   "reviewHint": "Share a link where others watch and leave notes at exact moments — coming soon."
  },
  "mate": {
-  "layers369": "Open Layered scene with these words",
+  "layers369": "Open Layered scene with these words", "split370": "Split the picture into layers",
   "lib368": "Add the sound “{{name}}” · {{where}}",
   "libWhole": "under the whole video",
   "cine331": "Cinematic camera moves: {{moves}}",
@@ -2027,6 +2027,7 @@
   "demoName": "Demo title (delete any time)",
   "fit": "Fit tracks — the timeline just tall enough for its tracks"
  },
+ "sp": {"what": "Every thing in the picture on a layer of its own: tap what you want, and what was behind it is filled in. On your device, free.", "whatVideo": "Pause on a clear moment, tap the thing, and it becomes a layer that follows it — or it is erased from the clip. On your device, free, up to {{n}} seconds.", "pick": "Pick a picture or a video clip on the timeline first.", "look": "Find what is in the picture", "lookFrame": "Look at this frame", "again": "Look again", "againHere": "Look at the frame shown now", "thing": "Thing {{n}}", "stage": "The picture with the things found in it — tap one to pick it", "tool": "What a tap does", "found": "The things found", "t": {"pick": "Pick", "add": "Add to it", "cut": "Take away"}, "tapHint": "Tap a thing to pick it. Something not outlined? Tap it and it is found.", "fixHint": "Tap the part that is missing or too much — the last thing you picked is corrected.", "fixFirst": "Pick a thing first, then correct its edge.", "naming": "Naming the things…", "more": "Find small things too", "all": "Pick all", "none": "Pick none", "behind": "What was behind them", "b": {"device": "On this device · free", "ai": "With AI", "deviceHint": "Filled from the rest of the picture. Best on walls, sky, paper, grass and small things.", "aiHint": "The picture engine paints what was behind — best for big things and busy places."}, "deep": "Give the layers depth: one camera moves between them (Layered scene)", "toLayers": "Own layer ({{n}})", "allLayers": "All {{n}} on their own layers", "erase": "Erase", "pic": "Replace with a picture", "oneOnly": "Replacing works on one thing at a time.", "words": "Change the thing with words", "wordsPh": "e.g. make the jacket blue · turn it into a gold statue", "change": "Change it", "wordsVideo": "Change it with words (AI, priced first)", "layers": "The layers", "behindName": "Behind", "hide": "Hide", "show": "Show", "gone": "Erased — undo brings it back", "made": "{{n}} layers made — each one is a clip you can move, colour or animate", "changed": "The layer was changed", "nothing": "Nothing clear was found there — try the middle of the thing.", "noFile": "The file isn't on this device or your account yet.", "noTool": "The tool couldn't be loaded — check the connection and try again.", "plainOnly": "Turn off reverse or freeze on this clip first.", "first": "The first {{n}} seconds of the clip are done — split a long clip to do the rest.", "lost": "The thing was hard to follow in some moments — check it, and split the clip there if needed.", "stop": "Stop", "s": {"load": "Getting the tool ready (17 MB, once)…", "look": "Looking…", "find": "Finding the things…", "small": "Finding the small things…", "fill": "Filling what was behind…", "ai": "The AI is painting…", "cut": "Cutting the layers…", "done": "Done", "read": "Reading the clip…", "follow": "Following it…", "edge": "Fitting the edges…", "layer": "Making the layer…", "behind": "Finding what was behind…", "plate": "Making the clip without it…"}},
  "ls": {
   "what": "A paper-collage shot with real depth: a background and cut-out pieces at different distances, and one camera moving between them.",
   "idea": "The shot in words",
