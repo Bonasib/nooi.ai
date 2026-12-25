@@ -3,7 +3,9 @@
 //   node scripts/studio-agent.mjs            make them      node scripts/studio-agent.mjs --check     are they up to date?
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath, pathToFileURL } from "node:url"; import { createRequire } from "node:module";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), OUT = path.join(ROOT, "lib/studio371"), CORE = path.join(ROOT, "studio/packages/editor-core/src"), WEB = path.join(ROOT, "studio/apps/web/src");
-const { build } = createRequire(path.join(ROOT, "package.json"))("esbuild");
+// esbuild comes with the site's packages, or with the studio's own (where only those are installed)
+const from = [path.join(ROOT, "package.json"), path.join(ROOT, "studio/apps/web/node_modules/vite/package.json")];
+const { build } = (() => { for (const f of from) try { return createRequire(fs.existsSync(f) ? fs.realpathSync(f) : f)("esbuild"); } catch { /* the next one */ } throw new Error("esbuild isn't installed: run npm install"); })();
 const stub = { name: "stub", setup(b) { b.onResolve({ filter: /\?(worker|url)/ }, (a) => ({ path: a.path, namespace: "stub" })); b.onLoad({ filter: /.*/, namespace: "stub" }, () => ({ contents: "export default ''" })); b.onResolve({ filter: /^@nooi\/editor-core$/ }, () => ({ path: path.join(CORE, "index.ts") })); } };
 const opt = { bundle: true, format: "esm", platform: "node", target: "node18", write: false, logLevel: "error", plugins: [stub], legalComments: "none", absWorkingDir: ROOT };
 export async function make() {
