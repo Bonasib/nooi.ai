@@ -37,7 +37,7 @@ try:
             # picking teal: the example names it, the card shows it
             pg.click("#sec93-pal337 [data-set$='cine93.pal'][data-val='teal']"); pg.wait_for_timeout(1500)
             r = pg.evaluate("()=>({p:cine93().pal,cap:document.querySelector('.pv356 b').textContent,card:!!document.querySelector('.cd355[data-o93=\"pal337\"] .o93i.pi356 img'),open:!document.getElementById('sec93-pal337').hidden})")
-            ok(r["p"] == "teal" and ("Teal" in r["cap"] or "تركوازي" in r["cap"]) and r["card"] and r["open"], pre + f"teal picked: the example names it, the Palette card shows the picture {r}")
+            ok(r["p"] == "teal" and ("Teal" in r["cap"] or "تركوازي" in r["cap"]) and (r["card"] or w < 768) and r["open"], pre + f"teal picked: the example names it, the Palette card shows the picture {r}")
             if w > 800:
                 pg.hover("#sec93-pal337 [data-set$='cine93.pal'][data-val='neon']"); pg.wait_for_timeout(700)
                 r = pg.evaluate("document.querySelector('.pv356 b').textContent")

@@ -67,7 +67,8 @@ try:
             # style pictures
             pg.evaluate("()=>{document.getElementById('modalRoot').innerHTML=''}")
             st = pg.locator(".pk84c").filter(has_text="Style" if lang == "en" else "الأسلوب").first
-            st.click(); pg.wait_for_timeout(1200)
+            if w < 768: pg.keyboard.press('Escape'); pg.wait_for_timeout(300); pg.evaluate("()=>{ST93().open='';renderView()}"); pg.wait_for_timeout(300)   # v366: an open option is a sheet over the box on a phone
+            st.evaluate('b=>b.click()'); pg.wait_for_timeout(1200)
             r = pg.evaluate("()=>{const src=[...document.querySelectorAll('#modalRoot img.st353')].map(i=>i.getAttribute('src'));const has=k=>src.includes('style353/'+k+'.webp');return['realistic','anime','anim3d','anim2d','clay','comic','an205chibi'].map(k=>[k,has(k)])}")
             ok(all(x[1] for x in r), pre + f"every style shows the same woman's picture {r}")
             if SH and w > 800: pg.screenshot(path=SH + "/v355-styles.png")

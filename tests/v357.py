@@ -90,7 +90,7 @@ try:
                 ok(pg.evaluate("ST93().open") == "", pre + f"Escape closes {k}")
             # the other options stay where they were (inline above the box)
             pg.click(".o93[data-o93='type']"); pg.wait_for_timeout(900)
-            ok(not pg.evaluate("document.documentElement.classList.contains('dlg357')"), pre + "Type opens in place, with its pictures")
+            ok(pg.evaluate("document.documentElement.classList.contains('dlg357')") == (w < 768), pre + "Type opens in place (a bottom sheet on a phone, v366), with its pictures")
             pg.evaluate("()=>{ST93().open='';renderView()}")
             ok(errs == [], pre + f"no page errors {errs[:3]}")
             # ---- the start screen
