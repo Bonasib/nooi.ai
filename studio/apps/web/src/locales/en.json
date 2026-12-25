@@ -685,6 +685,7 @@
   "music": "Open music",
   "export": "Open Export",
   "ex5": "Split here, then slow motion",
+  "musicMake372": "Make “{{name}}” music for the video (free)",
   "musicAdd": "Put the music “{{name}}” under the video",
   "addClips": "Add the library's clips to the timeline",
   "noClips": "Every clip in the library is already on the timeline.",

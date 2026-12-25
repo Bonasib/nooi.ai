@@ -5,7 +5,7 @@ import { picsVersion206 } from "./scenes206";
 import type { MediaClip, Project, TextClip } from "@nooi/editor-core";
 import { Motion as M } from "@nooi/editor-core";
 import { defaultsOf, templateOf, type MCtx, type Props } from "./templates";
-import { codeFrame } from "./code";
+import { codeFrame, isCode, setProps372 } from "./code";
 import { textLook } from "../engine/text";
 
 export const STILL = { opacity: 1, dx: 0, dy: 0, scale: 1, blur: 0, chars: Infinity };
@@ -53,10 +53,10 @@ export function drawTemplate(ctx: CanvasRenderingContext2D, id: string, props: P
 /** the motion clip at `local` seconds, frame-size (the compositor moves/scales/turns it like any layer) */
 export function motionCanvas(c: TextClip, local: number, W: number, H: number, p?: Project) {
   const id = c.motion!.tpl, tpl = templateOf(id), fps = p?.fps || 30, frame = Math.floor(Math.max(0, Math.min(c.dur, local)) * fps + 1e-6), at = c.start + frame / fps;
-  const props = propsOf(c), sound = tpl && (tpl.group === "audio" || id === "code") ? Math.round((levelAt(p, at) ?? -1) * 200) + ":" + (tpl.group === "audio" ? barsAt(p, at, 8).map((v) => Math.round(v * 50)).join(",") : "") : "";
+  const props = propsOf(c), sound = tpl && (tpl.group === "audio" || isCode(id)) ? Math.round((levelAt(p, at) ?? -1) * 200) + ":" + (tpl.group === "audio" ? barsAt(p, at, 8).map((v) => Math.round(v * 50)).join(",") : "") : "";
   let e = cache.get(c.id); if (!e || e.cv.width !== W || e.cv.height !== H) { e = { cv: mk(W, H), key: "" }; cache.set(c.id, e); }
   const ctx = e.cv.getContext("2d") as CanvasRenderingContext2D;
-  if (id === "code") {
+  if (isCode(id)) {
     const f = codeFrame(c, props, frame, fps, c.dur, W, H, levelAt(p, at) ?? 0, barsAt(p, at, 64));
     const key = "code|" + (f ? f.key : "none") + "|" + W + "x" + H; if (e.key === key) return { cv: e.cv, look: lookOf(c, local), changed: false };
     e.key = key; ctx.clearRect(0, 0, W, H); if (f) ctx.drawImage(f.bmp, 0, 0, W, H); return { cv: e.cv, look: lookOf(c, local), changed: true };
@@ -67,4 +67,5 @@ export function motionCanvas(c: TextClip, local: number, W: number, H: number, p
   drawTemplate(ctx, id, props, frame / fps, c.dur, W, H, p, at);
   return { cv: e.cv, look: lookOf(c, local), changed: true };
 }
+setProps372((c) => ({ code: "", ...propsOf(c) }));   // (v372)
 export const forgetMotion = (id: string) => cache.delete(id);

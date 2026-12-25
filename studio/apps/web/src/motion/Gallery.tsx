@@ -4,16 +4,17 @@ import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Btn, Icon, Slider } from "@nooi/ui";
 import type { TextClip } from "@nooi/editor-core";
-import { ui, useProject, useUI } from "../state";
+import { toast, ui, useProject, useUI } from "../state";
+import { api } from "../api";
 import * as A from "../actions";
 import { GROUPS, TEMPLATES, defaultsOf, templateOf, type Field } from "./templates";
 import { drawTemplate, propsOf, MG_ANIMS } from "./render";
 import { TEXT_ANIMS } from "@nooi/editor-core";
-import { codeErrors, codePicture, onCode, tryCode } from "./code";
+import { codeErrors, codePicture, is3d, onCode, tryCode } from "./code";
 
 const TW = 320, TH = 180;
 // (v244) an icon for each group of graphics
-const GICON: Record<string, string> = { all: "template", design: "wand", scenes: "media", promo: "sparkle", lower: "lower", titles: "text", social: "chat", data: "chart", infographics: "checklist", "3d": "cube", drawn: "pencil", shapes: "sticker", callouts: "marker",
+const GICON: Record<string, string> = { all: "template", design: "wand", scenes: "media", promo: "sparkle", lower: "lower", titles: "text", social: "chat", data: "chart", infographics: "checklist", "3d": "cube", product3d: "cube", drawn: "pencil", shapes: "sticker", callouts: "marker",
   timers: "history", audio: "wave", intros: "film", wipes: "transitions", badges: "sparkle", frames: "fit", backgrounds: "image", code: "settings" };
 // (v320) every tile in view plays by itself (a small example of the move), on phones too: one shared clock at ~15 frames a
 // second for at most 16 tiles at once; the one under the pointer plays at full speed
@@ -27,6 +28,10 @@ function MotionTile({ id }: { id: string }) {
   useEffect(() => {
     const cv = ref.current; if (!cv || !seen) return; const x = cv.getContext("2d")!; const props = defaultsOf(tpl, lang); let raf = 0, live = true;
     const still = Math.min(tpl.dur * 0.55, 1.8);
+    if (is3d(id)) {   // (v372) ten frames made by the shot itself, side by side in one picture
+      const im = new Image(); let k = -1; const show = (t: number) => { const i = Math.floor((t * 5) % 10); if (!live || !im.naturalWidth || i === k) return; k = i; x.clearRect(0, 0, TW, TH); x.drawImage(im, (im.naturalWidth / 10) * i, 0, im.naturalWidth / 10, im.naturalHeight, 0, 0, TW, TH); cv.dataset.drawn = "1"; };
+      im.onload = () => { show(1.2); if (vis || play) live320(cv, (t) => { show(t); cv.dataset.play = "1"; }); }; im.src = new URL(`${import.meta.env.BASE_URL}p3/${id}.webp`, location.href).href; return () => { live = false; live320(cv, null); };
+    }
     if (id === "code") { void codePicture(String(props.code), TW, TH, 40).then((b) => { if (!live || !b) return; x.clearRect(0, 0, TW, TH); x.drawImage(b, 0, 0); b.close(); cv.dataset.drawn = "1"; }); return () => { live = false; }; }
     const draw = (t: number) => { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, TW, TH); if (drawTemplate(x, id, props, t, tpl.dur, TW, TH)) cv.dataset.drawn = "1"; };
     const off = (id.charCodeAt(3) % 7) * 0.37;   // tiles don't move in step
@@ -82,9 +87,21 @@ function PicsField({ f, v, label, lang }: { f: Field; v: unknown; label: string;
       {a.thumb ? <img src={a.thumb} alt="" /> : <i />}{i >= 0 && <b>{i + 1}</b>}</button>; })}</div>
       : <small className="hint">{lang === "ar" ? "أضف صوراً في «الوسائط» أولاً — حتى ذلك الحين تُرسم أماكن الصور." : "Add pictures in Media first — until then the slots are drawn as placeholders."}</small>}</div>;
 }
+// (v372) a 3D file for a product shot: one from this device (kept on the account), or a 3D object made on nooi
+function GlbField({ f, v, label, lang }: { f: Field; v: unknown; label: string; lang: "en" | "ar" }) {
+  const cur = String(v || ""), [busy, setBusy] = useState(false), [mine, setMine] = useState<{ id: string; url: string; title: string }[]>([]), ar = lang === "ar", path = (u: string) => u.replace(/^https?:\/\/[^/]+(?=\/media\/)/, "");
+  useEffect(() => { let on = true; if (api.me.signedIn) void api.jobs().then((l) => { if (on) setMine((l as unknown as { id: string; kind?: string; url?: string; title?: string }[]).filter((j) => j.kind === "3d" && j.url && /\.glb/i.test(j.url)).slice(0, 20).map((j) => ({ id: j.id, url: path(j.url!), title: j.title || j.id }))); }); return () => { on = false; }; }, []);
+  const put = async (file?: File) => { if (!file) return; if (!/\.glb$/i.test(file.name)) { toast(ar ? "اختر ملفاً بامتداد glb." : "Choose a .glb file.", "warn"); return; } if (!api.online || !api.me.signedIn) { toast(ar ? "سجّل الدخول لإضافة ملف ثلاثي الأبعاد." : "Sign in to add a 3D file.", "warn"); return; } setBusy(true); try { A.setMotionProp(f.k, path(await api.upload(file, file.name))); } catch (e) { toast(String((e as Error).message || e), "warn"); } setBusy(false); };
+  return <div className="ns-field" data-testid="mgp-glb"><span>{label}</span><div className="row">
+    <label className="ns-btn"><Icon name="upload" />{busy ? (ar ? "يُرفع…" : "Uploading…") : cur ? (ar ? "ملف آخر" : "Another file") : (ar ? "اختر ملفاً" : "Choose a file")}<input type="file" accept=".glb,model/gltf-binary" hidden onChange={(e) => { void put(e.target.files?.[0]); e.target.value = ""; }} data-testid="mgp-glb-file" /></label>
+    {cur && <Btn icon="close" onClick={() => A.setMotionProp(f.k, "")} testid="mgp-glb-off">{ar ? "ساعة نوي" : "nooi's watch"}</Btn>}</div>
+    {mine.length > 0 && <select className="ns-input" value={mine.some((m) => m.url === cur) ? cur : ""} onChange={(e) => A.setMotionProp(f.k, e.target.value)} data-testid="mgp-glb-mine"><option value="">{ar ? "من مجسّماتك على نوي" : "From your 3D objects on nooi"}</option>{mine.map((m) => <option key={m.id} value={m.url}>{m.title.slice(0, 50)}</option>)}</select>}
+    <small className="hint">{ar ? "بدون ملف تظهر ساعة نوي." : "Without a file, nooi's watch is shown."}</small></div>;
+}
 // ---- the picked graphic's props
 function FieldRow({ f, v, lang }: { f: Field; v: unknown; lang: "en" | "ar" }) {
   const label = lang === "ar" ? f.ar : f.en, tid = "mgp-" + f.k;
+  if (f.type === "glb") return <GlbField f={f} v={v} label={label} lang={lang} />;
   if (f.type === "pics") return <PicsField f={f} v={v} label={label} lang={lang} />;
   if (f.type === "number") return <Slider label={label} value={Number(v) || 0} min={f.min ?? 0} max={f.max ?? 100} step={f.step} onChange={(x) => A.live.set("motion.props." + f.k, x)} onCommit={A.live.end} testid={tid} />;
   if (f.type === "color") return <label className="ns-field mgcol"><span>{label}</span><input type="color" value={/^#[0-9a-f]{6}$/i.test(String(v)) ? String(v) : "#ffffff"} onChange={(e) => A.setMotionProp(f.k, e.target.value)} data-testid={tid} /></label>;
@@ -93,11 +110,12 @@ function FieldRow({ f, v, lang }: { f: Field; v: unknown; lang: "en" | "ar" }) {
   return <label className="ns-field"><span>{label}</span><input className="ns-input" dir="auto" value={String(v ?? "")} onChange={(e) => A.live.set("motion.props." + f.k, e.target.value)} onBlur={A.live.end} data-testid={tid} />
     {f.type === "list" && <small className="hint">{lang === "ar" ? "افصل بينها بفواصل" : "separate with commas"}</small>}</label>;
 }
+function ShotError({ c }: { c: TextClip }) { const e = useSyncExternalStore(onCode, () => codeErrors.get(c.id) || ""); return e ? <p className="err" role="alert" dir="auto" data-testid="mg-err">{e}</p> : null; }
 function CodeField({ c, v }: { c: TextClip; v: string }) {
   const { t } = useTranslation(); const [draft, setDraft] = useState(v); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   useEffect(() => setDraft(v), [c.id, v]);
   const live = useSyncExternalStore(onCode, () => codeErrors.get(c.id) || "");
-  const run = async () => { setBusy(true); const e = await tryCode(draft); setBusy(false); setErr(e); if (!e) A.setMotionProp("code", draft); };
+  const run = async () => { setBusy(true); const e = await tryCode(draft, {}, c.motion!.tpl); setBusy(false); setErr(e); if (!e) A.setMotionProp("code", draft); };
   return (<div className="mgcode">
     <span className="ns-lbl">{t("mg.code")}</span>
     <textarea className="ns-in code" spellCheck={false} dir="ltr" rows={14} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); void run(); } e.stopPropagation(); }} data-testid="mg-src" />
@@ -122,6 +140,7 @@ export function MotionProps({ c }: { c: TextClip }) {
   return (<div className="mgprops" data-testid="mg-props">
     <p className="hint">{lang === "ar" ? tpl.ar : tpl.en} · {t("mg.frames")}</p>
     {tpl.fields.map((f) => f.type === "code" ? <CodeField key={f.k} c={c} v={String(props.code || "")} /> : <FieldRow key={f.k} f={f} v={props[f.k]} lang={lang} />)}
+    {is3d(tpl.id) && !tpl.fields.some((f) => f.type === "code") && <ShotError c={c} />}
     <InOut c={c} side="animIn" />
     <InOut c={c} side="animOut" />
     <p className="hint">{t("mg.keys")}</p>

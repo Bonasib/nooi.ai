@@ -110,7 +110,7 @@ function change(p: Project, c: Clip, e: Record<string, unknown>) {
     if (e.text != null) { const own = c.name === c.text.slice(0, 24); c.text = str(e.text, 2000); if (!c.motion && !e.as && own) c.name = c.text.slice(0, 24); }   // (a name given with "as" stays)
     if (e.template != null) { const t = pick(TEXT_TEMPLATES, e.template, "text template"); c.template = t.id; c.style = textStyle0(t.style as Partial<TextStyle>); c.animIn = { type: t.animIn, dur: 0.4 }; c.animOut = { type: t.animOut, dur: 0.3 }; }
     if (e.style) Object.assign(c.style, styleOf(e.style)); if (e.anim_in != null) c.animIn = animOf(e.anim_in, c.animIn); if (e.anim_out != null) c.animOut = animOf(e.anim_out, c.animOut);
-    if (e.props || e.code != null) { if (!c.motion) fail(`${c.id} is a title — props and code are for motion graphics`); c.motion = { ...c.motion!, props: { ...c.motion!.props, ...((e.props || {}) as Record<string, unknown>), ...(e.code != null ? { code: str(e.code, 60000) } : {}) } }; }
+    if (e.props || e.code != null || e.fonts || e.models) { if (!c.motion) fail(`${c.id} is a title — props and code are for motion graphics`); c.motion = { ...c.motion!, props: { ...c.motion!.props, ...((e.props || {}) as Record<string, unknown>), ...(e.code != null ? { code: str(e.code, 60000) } : {}), ...(Array.isArray(e.fonts) ? { fonts: (e.fonts as unknown[]).slice(0, 8).map((f) => str(f, 60)) } : {}), ...(e.models ? { models: e.models } : {}) } }; }
     return;
   }
   const sound = p.assets[c.asset]?.kind === "audio";
@@ -131,7 +131,9 @@ function fit(p: Project, c: MediaClip, how: string) {
   c.transform.scale = how === "fill" ? Math.ceil((Math.max(rw, rh) / Math.min(rw, rh)) * 1000) / 1000 : 1;
 }
 
-const SHAPED = new Set(["media", "text", "graphic", "motion_code"]);
+const SHAPED = new Set(["media", "text", "graphic", "motion_code", "scene_3d"]);
+/** the clips drawn by code an agent (or the user) wrote: flat, or a 3D scene */
+const CODED: Record<string, string> = { motion_code: "code", scene_3d: "scene3d" };
 /** one edit; returns the ids of what it made or changed */
 function one(p: Project, e: Edit371): { ids?: Id[]; note?: string } {
   const at = e.at == null ? null : num(e.at, 0, 36000, "at");
@@ -162,9 +164,9 @@ function one(p: Project, e: Edit371): { ids?: Id[]; note?: string } {
       const c = textClip(str(e.text, 2000), at!, { dur: opt(e.length, 0.05, 36000, "length", 3), style: textStyle0({ ...(t.style as Partial<TextStyle>), ...styleOf(e.style) }), template: t.id, animIn: { type: t.animIn, dur: 0.4 }, animOut: { type: t.animOut, dur: 0.3 } });
       change(p, c, { ...e, template: null, style: null }); return { ids: [put(p, spot(p, "text", c.start, c.dur, e), c).id] };
     }
-    case "graphic": case "motion_code": {
-      const code = e.do === "motion_code"; if (code && !str(e.code).trim()) fail("motion_code: write the code that draws one frame");
-      const c = textClip(str(e.as || e.name || (code ? "Motion code" : e.graphic), 60), at!, { dur: opt(e.length, 0.05, 600, "length", 5), animIn: { type: "none", dur: 0 }, animOut: { type: "none", dur: 0 }, motion: { tpl: code ? "code" : str(e.graphic, 60), props: { ...((e.props || {}) as Record<string, unknown>), ...(code ? { code: str(e.code, 60000) } : {}) } } });
+    case "graphic": case "motion_code": case "scene_3d": {
+      const code = CODED[e.do]; if (code && !str(e.code).trim()) fail(e.do === "scene_3d" ? "scene_3d: write the code that builds the scene and returns how each moment is shot" : "motion_code: write the code that draws one frame");
+      const c = textClip(str(e.as || e.name || (code ? (code === "code" ? "Motion code" : "3D scene") : e.graphic), 60), at!, { dur: opt(e.length, 0.05, 600, "length", 5), animIn: { type: "none", dur: 0 }, animOut: { type: "none", dur: 0 }, motion: { tpl: code || str(e.graphic, 60), props: { ...((e.props || {}) as Record<string, unknown>), ...(code ? { code: str(e.code, 60000), ...(Array.isArray(e.fonts) ? { fonts: (e.fonts as unknown[]).slice(0, 8).map((f) => str(f, 60)) } : {}), ...(e.models ? { models: e.models } : {}) } : {}) } } });
       for (const a of (e.assets || []) as Asset[]) if (!p.assets[a.id]) p.assets[a.id] = structuredClone(a);
       place(c, e); if (e.anim_in != null) c.animIn = animOf(e.anim_in, c.animIn); if (e.anim_out != null) c.animOut = animOf(e.anim_out, c.animOut); if (e.keyframes) keys(c, e.keyframes);
       return { ids: [put(p, spot(p, "text", c.start, c.dur, e, undefined, true), c).id] };
@@ -229,7 +231,7 @@ function one(p: Project, e: Edit371): { ids?: Id[]; note?: string } {
   }
   return fail(`Unknown edit "${str(e.do, 40)}" — nooi_studio_guide lists them`);
 }
-export const EDITS371 = ["project", "media", "text", "graphic", "motion_code", "captions", "change", "move", "trim", "split", "remove", "remove_time", "speed", "reverse", "freeze", "duplicate", "detach_sound", "keyframes", "motion", "effect", "look", "transition", "marker", "beats", "track", "ducking"];
+export const EDITS371 = ["project", "media", "text", "graphic", "motion_code", "scene_3d", "captions", "change", "move", "trim", "split", "remove", "remove_time", "speed", "reverse", "freeze", "duplicate", "detach_sound", "keyframes", "motion", "effect", "look", "transition", "marker", "beats", "track", "ducking"];
 
 /** the edits of one request applied to `p` in place. strict (the server): the first edit that can't be done stops everything and
  *  says which; not strict (an open editor whose project may have moved on): it is left out and the others are made */
@@ -253,7 +255,7 @@ export function describe371(p: Project, o: { full?: boolean } = {}) {
   const cut = (v: unknown) => (typeof v === "string" && v.length > 160 && !o.full ? v.slice(0, 160) + "…" : v);
   const one = (c: Clip): Record<string, unknown> => ({ id: c.id, name: c.name || "", start: r3(c.start), end: r3(T.clipEnd(c)),
     ...(c.type === "media" ? { file: p.assets[c.asset]?.name || c.asset, kind: p.assets[c.asset]?.kind, ...(c.in ? { trim_start: r3(c.in) } : {}), ...(c.speed !== 1 ? { speed: c.speed } : {}), ...(c.reverse ? { reversed: true } : {}), ...(c.muted ? { muted: true } : c.volume !== 1 ? { volume: c.volume } : {}), ...(c.effects.length ? { effects: c.effects.map((x) => x.type + " " + (x.params.amount ?? "")) } : {}), ...(c.blend !== "normal" ? { blend: c.blend } : {}), ...(c.fillBg ? { fit: "blur" } : {}) }
-      : c.motion ? { [c.motion.tpl === "code" ? "motion_code" : "graphic"]: c.motion.tpl === "code" ? cut(c.motion.props.code) : c.motion.tpl, ...(c.motion.tpl === "code" ? {} : { props: Object.fromEntries(Object.entries(c.motion.props).map(([k, v]) => [k, cut(v)])) }) }
+      : c.motion ? { [c.motion.tpl === "code" ? "motion_code" : c.motion.tpl === "scene3d" ? "scene_3d" : "graphic"]: c.motion.tpl === "code" || c.motion.tpl === "scene3d" ? cut(c.motion.props.code) : c.motion.tpl, ...(c.motion.tpl === "code" || c.motion.tpl === "scene3d" ? {} : { props: Object.fromEntries(Object.entries(c.motion.props).map(([k, v]) => [k, cut(v)])) }) }
         : { text: c.text, template: c.template, font: c.style.font, size: c.style.size, color: c.style.color, in: c.animIn.type, out: c.animOut.type }),
     ...box(c), ...(Object.keys(c.keyframes).length ? { keyframes: Object.fromEntries(Object.entries(c.keyframes as Keyframes).map(([k, l]) => [k, (l || []).slice(0, o.full ? 400 : 12).map((q) => [q.t, r3(q.v)])])) } : {}) });
   return { name: p.name, size: `${p.width}x${p.height}`, fps: p.fps, seconds: r3(T.duration(p)), background: p.background,
