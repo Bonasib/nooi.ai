@@ -143,7 +143,7 @@ class Api {
   // ---- projects (the same list as the account's other editor projects)
   listProjects() { return this.req<{ projects: { id: string; name: string; updated: number; kind?: string }[] }>("/v1/projects").then((r) => r.projects).catch(() => []); }
   getProject(id: string) { return this.req<{ id: string; name: string; doc: Record<string, unknown> }>("/v1/projects/" + id); }
-  saveProject(id: string, name: string, studio: unknown, base?: number) { return this.req<{ id: string; updated: number }>("/v1/projects/" + id, { method: "PUT", json: { name, doc: { studio }, ...(base ? { base } : {}) } }); }
+  saveProject(id: string, name: string, studio: unknown, base?: number, agentN?: number) { return this.req<{ id: string; updated: number }>("/v1/projects/" + id, { method: "PUT", json: { name, doc: { studio }, ...(base ? { base } : {}), ...(agentN != null ? { agentN } : {}) } }); }
 }
 function script(src: string): Promise<void> {
   return new Promise((res, rej) => { if (document.querySelector(`script[src="${src}"]`)) return res(); const s = document.createElement("script"); s.src = src; s.onload = () => res(); s.onerror = () => rej(new Error("script")); document.head.appendChild(s); });

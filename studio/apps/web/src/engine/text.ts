@@ -185,24 +185,28 @@ let fontV292 = 0;
 export function fontFor292(font: string, text: string, weight = 700): string {
   let f = font;
   if (AR.test(text) && !AR_FONTS.has(font)) f = DISPLAY292.test(font) ? "Lalezar" : weight >= 600 ? "Tajawal" : "IBM Plex Sans Arabic";
-  if (!loaded.has(f)) void loadFont(f).then(() => { fontV292++; if (typeof window !== "undefined") window.dispatchEvent(new Event("nooi-font")); });
+  if (!loaded.has(f + "|" + text)) void loadFont(f, text).then((late) => { if (!late) return; fontV292++; if (typeof window !== "undefined") window.dispatchEvent(new Event("nooi-font")); });
   return f;
 }
 // load a Google font by name (for the preview and the export); resolves when ready or after 6 s
 // (v333) it waited for the 700 weight only: a font with one weight (Great Vibes, Pacifico, Lobster…) resolved before its face had
 // arrived, the title was drawn in the fallback font, cached under that key — and stayed so in the preview and in the export.
 // Now the stylesheet is waited for (the plain request when the weights request is refused), then the faces that exist.
-const loaded = new Set<string>();
+// (v371) a font comes in pieces, one per script, and asking for it without the words brought the Latin piece only: Arabic in Cairo was
+// drawn with the device's font first (and kept so in a still or at the start of an export). Now the words themselves are asked for.
+const loaded = new Map<string, Promise<boolean>>(), sheets = new Map<string, Promise<unknown>>();
 const sheet333 = (href: string) => new Promise<boolean>((res) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; l.onload = () => res(true); l.onerror = () => res(false); document.head.appendChild(l); });
-export function loadFont(name: string): Promise<void> {
-  if (loaded.has(name) || typeof document === "undefined") return Promise.resolve(); loaded.add(name);
-  const fam = encodeURIComponent(name).replace(/%20/g, "+");
+/** resolves when the font can draw these words (6 s at most) — true when something was still missing before */
+export function loadFont(name: string, text = "Aa أب"): Promise<boolean> {
+  const key = name + "|" + text; if (typeof document === "undefined") return Promise.resolve(false); const was = loaded.get(key); if (was) return was;
+  const fam = encodeURIComponent(name).replace(/%20/g, "+"), fresh = !sheets.has(name);
   // (v226) Google refuses the whole request when a font lacks one of these weights (Pacifico, Lobster…): then it is asked for as it is
+  if (fresh) sheets.set(name, (async () => { if (!(await sheet333("https://fonts.googleapis.com/css2?family=" + fam + ":wght@400;700;900&display=swap"))) await sheet333("https://fonts.googleapis.com/css2?family=" + fam + "&display=swap"); })());
   const ready = (async () => {
-    if (!(await sheet333("https://fonts.googleapis.com/css2?family=" + fam + ":wght@400;700;900&display=swap"))) await sheet333("https://fonts.googleapis.com/css2?family=" + fam + "&display=swap");
-    await Promise.all([400, 700].map((w) => document.fonts.load(`${w} 32px "${name}"`).catch(() => [])));
+    await sheets.get(name); const w = [400, 700, 900], miss = w.some((x) => { try { return !document.fonts.check(`${x} 32px "${name}"`, text); } catch { return true; } });
+    if (miss) await Promise.all(w.map((x) => document.fonts.load(`${x} 32px "${name}"`, text).catch(() => []))); return miss || fresh;
   })();
-  return Promise.race([ready, new Promise<void>((r) => setTimeout(r, 6000))]).catch(() => undefined);
+  const p = Promise.race([ready, new Promise<boolean>((r) => setTimeout(() => r(true), 6000))]).catch(() => true); loaded.set(key, p); return p;
 }
 
 let tmp335: HTMLCanvasElement | OffscreenCanvas | null = null;

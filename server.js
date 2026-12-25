@@ -63,6 +63,7 @@ import { registerV88 } from "./lib/v88.js";   // v88: prompts in English for the
 import { registerScrub131 } from "./lib/scrub131.js";
 import { registerEdit145 } from "./lib/edit145.js";
 import { registerEdit147 } from "./lib/edit147.js";
+import { registerStudio371 } from "./lib/studio371.js";   // v371: AI agents build in nooi Studio
 import { registerEdit148 } from "./lib/edit148.js";   // v145: the editor's Reverse (a clip's part backwards, made here, free)   // v131: a light copy of a clip for dragging the editor's playhead
 import { registerEdit149 } from "./lib/edit149.js";   // v149: captions translated on the server, the price of sound for a whole edit
 import { registerCaptions169 } from "./lib/captions169.js";   // v169: the editor's exact captions (every word and when it is said), priced per minute
@@ -419,7 +420,7 @@ registerSketch(app);
 registerWorld(app); registerWorld287(app, requireUser);
 registerV88(app, requireUser); startKeepMedia(); registerScrub131(app, requireUser); registerEdit145(app, requireUser); registerProxy196(app, requireUser); registerExport202(app);
 registerEdit147(app, requireUser);
-registerEdit148(app, requireUser); registerEdit149(app, requireUser, isStaff); registerCaptions169(app, requireUser, isStaff); registerMotion150(app, requireUser);
+registerEdit148(app, requireUser); registerStudio371(app, requireUser); registerEdit149(app, requireUser, isStaff); registerCaptions169(app, requireUser, isStaff); registerMotion150(app, requireUser);
 registerIngest(app);
 registerExplore(app); registerExplore200(app); registerSocial204(app); registerShowcase(app); registerCast273(app); registerCastViews366(app); registerGifts(app); registerInvoices(app); registerRefer173(app); registerLaunch182(app, requireUser);
 registerExamples365(app);   // (v365) the moving examples of the options

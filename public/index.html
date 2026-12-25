@@ -30578,6 +30578,15 @@ html.keep366 #main .sec93.dlg357,html.keep366.all366 #main .opt93{animation:none
 renderView=(o=>function(){const was=!!document.querySelector("#main .sec93.dlg357"),k=was&&ST93().open,ls=ALL366.on&&!!document.querySelector("#main .ah366");const r=o.apply(this,arguments);document.documentElement.classList.toggle("keep366",(was&&ST93().open===k)||(ls&&!was));try{bk366();
   const d=S.view==="image"&&document.querySelector("#main .cz98m>.drop.add98");if(d&&!d.querySelector("small"))d.insertAdjacentHTML("beforeend","<small>"+esc(L("Picture","صورة"))+"</small>")}catch(e){}return r})(renderView);
 
+/* ================= v371: AI AGENTS IN NOOI STUDIO (the Integrations page) ================= */
+const TOOLS371=["nooi_studio_guide","nooi_studio_new","nooi_studio_read","nooi_studio_catalog","nooi_studio_edit","nooi_studio_beats","nooi_studio_look","nooi_studio_say","nooi_studio_export","nooi_generate_sound"];
+VIEWS.integrations=(o=>function(){const h=o.apply(this,arguments);if(typeof h!=="string"||h.includes("nooi_studio_edit"))return h;const i=h.indexOf('<code dir="ltr">nooi_credits</code>'),j=i<0?-1:h.indexOf("</p></div>",i);if(j<0)return h;
+  const ex=L("Make a 12-second ad for my watch in nooi Studio: draw it as a sketch, then a wireframe, then real metal, cut to the beat, with the title “Built to last”.","اصنع في nooi Studio إعلاناً مدته 12 ثانية لساعتي: ارسمها كاسكتش، ثم خطوطاً هندسية، ثم معدناً حقيقياً، وقصّ على الإيقاع، مع العنوان «صُنعت لتبقى».");
+  const add='<div class="st371"><h3 style="margin-top:16px">'+L("In nooi Studio, the new editor","في nooi Studio، المحرر الجديد")+'</h3><p class="small dim" style="margin:6px 0 8px">'+
+    L("Your assistant builds whole videos: clips, titles, motion graphics, scenes it draws itself, real sounds, keyframes and transitions. Open the project and watch each step appear; you can undo any of them and work on it together. Editing doesn't use credits.",
+      "يبني مساعدك فيديوهات كاملة: مقاطع وعناوين ورسوم متحركة ومشاهد يرسمها بنفسه وأصوات واقعية وحركات وانتقالات. افتح المشروع وشاهد كل خطوة تظهر، وتستطيع التراجع عن أي منها والعمل معه. التحرير لا يستهلك رصيداً.")+'</p><div class="toolnames">'+TOOLS371.map(n=>'<code dir="ltr">'+n+"</code>").join("")+'</div><p class="small" style="margin:10px 0 0"><b>'+L("Try this with your assistant","جرّب هذا مع مساعدك")+'</b></p><p class="small dim" dir="auto" style="margin:4px 0 0">'+esc(ex)+"</p></div>";
+  return h.slice(0,j+4)+add+h.slice(j+4)})(VIEWS.integrations);
+
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){
