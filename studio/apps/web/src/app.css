@@ -1040,3 +1040,23 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .snd368 { display: grid; gap: 8px; } .snd368 .hint { margin: 0; } .snd368 .sndg { display: flex; flex-wrap: wrap; gap: 6px; } .snd368 .sfxn { flex-wrap: wrap; row-gap: 0; }
 .snd368 .sfxi .ns-btn { flex: none; } .snd368 .sfxi .ns-btn[aria-pressed=true] { background: var(--lime); color: #0b0d08; } .sfxold { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 8px; } .sfxold > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--dim); padding: 8px 0; }
 @media (max-width: 767px) { .snd368 .sndg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 2px 0; } .snd368 .sndg > * { flex: none; } }
+/* (v369) layered scene */
+.ls369 { display: grid; gap: 10px; } .ls369 > * { min-width: 0; } .ls369 .hint { margin: 0; }
+.ls369st, .ls369row { display: flex; flex-wrap: wrap; gap: 6px; } .ls369own { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
+.ls369 .ns-seg { flex-wrap: wrap; max-width: 100%; justify-self: start; } .ls369h { margin: 6px 0 0; }
+.ls369cam { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+.ls369cam > button { display: grid; gap: 4px; padding: 5px; border: 1px solid var(--line); border-radius: var(--r2); background: var(--panel2); color: var(--text); font-size: 11.5px; cursor: pointer; }
+.ls369cam > button[aria-checked="true"] { border-color: var(--lime); box-shadow: inset 0 0 0 1px var(--lime); }
+.lc369 { position: relative; display: block; height: 44px; border-radius: 6px; overflow: hidden; background: linear-gradient(#26324a, #5b6d86); }
+.lc369 b { position: absolute; bottom: -2px; border-radius: 40% 40% 0 0; animation: 2.4s ease-in-out infinite alternate; }
+.lc369 b:nth-child(1) { inset-inline: 18%; height: 22px; background: #8fa3bd; } .lc369 b:nth-child(2) { left: 32%; width: 30%; height: 26px; background: #f3ead7; } .lc369 b:nth-child(3) { left: -4%; width: 26%; height: 38px; background: #1c2536; box-shadow: 58px 0 0 #1c2536; }
+.lc369.push b:nth-child(2) { animation-name: lcs2; } .lc369.push b:nth-child(3), .lc369.fly b:nth-child(3) { animation-name: lcs3; } .lc369.fly b:nth-child(2) { animation-name: lcs3b; }
+.lc369.pull b:nth-child(2) { animation-name: lcs2; animation-direction: alternate-reverse; } .lc369.pull b:nth-child(3) { animation-name: lcs3; animation-direction: alternate-reverse; }
+.lc369.panR b:nth-child(2) { animation-name: lcx2; } .lc369.panR b:nth-child(3) { animation-name: lcx3; } .lc369.panL b:nth-child(2) { animation-name: lcx2; animation-direction: alternate-reverse; } .lc369.panL b:nth-child(3) { animation-name: lcx3; animation-direction: alternate-reverse; }
+.lc369.crane b:nth-child(2) { animation-name: lcy2; } .lc369.crane b:nth-child(3) { animation-name: lcy3; } .lc369.orbit b:nth-child(2) { animation-name: lcx2; } .lc369.orbit b:nth-child(3) { animation-name: lco; }
+@keyframes lcs2 { to { scale: 1.25; } } @keyframes lcs3 { to { scale: 1.9; opacity: 0.35; } } @keyframes lcs3b { to { scale: 1.8; } }
+@keyframes lcx2 { from { translate: 4px 0; } to { translate: -4px 0; } } @keyframes lcx3 { from { translate: 12px 0; } to { translate: -12px 0; } } @keyframes lcy2 { from { translate: 0 -2px; } to { translate: 0 5px; } } @keyframes lcy3 { from { translate: 0 -5px; } to { translate: 0 16px; } } @keyframes lco { from { translate: 12px 0; rotate: 3deg; } to { translate: -12px 0; rotate: -3deg; } }
+@media (prefers-reduced-motion: reduce) { .lc369 b { animation: none !important; } }
+.ls369l { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .ls369l > li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px; border: 1px solid var(--line); border-radius: var(--r2); background: var(--panel2); } .ls369l > li.on { border-color: var(--lime); }
+.ls369t { width: 52px; height: 52px; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: #3a3d44; color: #fff; display: grid; place-items: center; cursor: pointer; } .ls369t img { width: 100%; height: 100%; object-fit: contain; }
+.ls369l b { display: block; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ls369l label { display: flex; align-items: center; gap: 6px; } .ls369l label small { font-size: 11px; color: var(--mute); } .ls369l label .ns-range { flex: 1; min-width: 0; } .ls369l select { width: 100%; min-height: 28px; }

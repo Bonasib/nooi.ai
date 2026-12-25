@@ -1,5 +1,6 @@
 // The rail and its panels: Media (the library), Audio, Text, Captions, Effects (+ transitions), Color, AI.
 import { BehindPanel } from "./Behind360";
+import { LayersPanel } from "./Layers369";
 import { BinBar, matte360, pickTile, sortAssets, useBin } from "./Bin360";
 import { retryExact } from "../exactfill360";
 import { relink360 } from "../relink360";
@@ -226,7 +227,7 @@ function AudioTabs() { const tabs = ["audio", "sfx"]; const sub = subOf(useUI((s
 function PeopleTabs() { const tabs = ["avatars", "recast"]; const sub = subOf(useUI((s) => s.sub.people), tabs); return (<><Sub rail="people" tabs={tabs} />{sub === "recast" ? <RecastPanel /> : <AvatarsPanel />}</>); }
 function TitleTabs() { const sub = useUI((s) => s.sub.titles) || "text"; return (<><Sub rail="titles" tabs={["text", "mgfx", "captions", "behind"]} />{sub === "captions" ? <CaptionsPanel /> : sub === "mgfx" ? <MotionGallery /> : sub === "behind" ? <BehindPanel /> : <TextPanel />}</>); }   // (v360) Behind subject
 function StickerTabs() { const sub = useUI((s) => s.sub.stickers) || "stickers"; return (<><Sub rail="stickers" tabs={["stickers", "logo"]} />{sub === "logo" ? <LogoPanel /> : <StickersPanel />}</>); }
-function StockTabs() { const tabs = ["aigen", "aiedit", "extend", "restyle", "replace", "background", "aitools"]; const sub = subOf(useUI((s) => s.sub.stock), tabs); return (<><Sub rail="stock" tabs={tabs} />{sub === "aitools" ? <AIPanel /> : sub === "extend" ? <ExtendPanel /> : sub === "restyle" ? <RestylePanel /> : sub === "replace" ? <ReplacePanel /> : sub === "background" ? <BackdropPanel /> : sub === "aiedit" ? <AiEditPanel /> : <AiGenPanel />}</>); }
+function StockTabs() { const tabs = ["aigen", "layers", "aiedit", "extend", "restyle", "replace", "background", "aitools"]; const sub = subOf(useUI((s) => s.sub.stock), tabs); return (<><Sub rail="stock" tabs={tabs} />{sub === "aitools" ? <AIPanel /> : sub === "extend" ? <ExtendPanel /> : sub === "restyle" ? <RestylePanel /> : sub === "replace" ? <ReplacePanel /> : sub === "background" ? <BackdropPanel /> : sub === "layers" ? <LayersPanel /> : sub === "aiedit" ? <AiEditPanel /> : <AiGenPanel />}</>); }
 function EffectsPanel() {
   const { t } = useTranslation(); const sub = useUI((s) => s.sub.effects) || "effects"; const lang = useUI((s) => s.lang);
   const hover = (id: string | null) => ui.set({ preview: id });

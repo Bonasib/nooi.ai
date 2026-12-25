@@ -87,6 +87,11 @@ export function understandAll(text: string, t: T): { cards: Card[]; missed: stri
   VOX318 = { track: /\btrack|tracking|follows? the (?:subject|person)|تتب[عّ]|يتب[عّ]|تعق[بّ]/i.test(text), which: null, subj: null,   // (v318)
     border: BORDER318.test(text), shadow: SHADOW318.test(text), parallax: PARA318.test(text), sounds: SOUNDS318.test(text) };
   CLAIM318.clear(); Q359 = quotesIn(text);
+  // (v369) "a layered scene: a train, two pines and a moon" — one card for the whole sentence (its commas are the scene's own list);
+  // it opens Layered scene with the words filled in, where the price shows before anything is made
+  { const m = LAYERED369.exec(text); if (m) { const what = text.slice(m.index + m[0].length).replace(/^[\s:،,\-–—]+(?:of|with|from|showing|فيه|فيها|من|عن|يظهر فيه|لـ?)?\s*/i, "").trim() || text.slice(0, m.index).trim();
+    return { cards: [{ title: t("mate.layers369"), run: () => { ui.set((u) => ({ rail: "stock", panelOpen: true, sub: { ...u.sub, stock: "layers" }, ls369: what })); } }], missed: [] }; } }
+  
   { const b = text.replace(/["“«][^"”»]*["”»]/g, " "); WANT331 = { drone: DRONE331.test(b), orbit: ORBIT331.test(b), zoom: ZOOM331.test(b), trans: TRANS331.test(b) || CINE331.test(b), look: CINE331.test(b), done: false, sounds: false }; }
   THEME320 = /\bdark\b|night mode|داكن|ليلي/i.test(text) ? "dark" : /\blight (?:background|theme|mode)\b|bright background|خلفية فاتحة|فاتح/i.test(text) ? "light" : null;
   // (v319) a vertical video from wide footage fills the frame (the person kept in the picture) — unless blurred bars were asked for
@@ -785,6 +790,7 @@ export async function realSounds331(): Promise<{ ai: number; own: number }> {
 }
 const bareQ0 = (x: string) => x.replace(/["“«][^"”»]*["”»]/g, " ");
 // (v359) the AI edit of a part of a clip, by what is asked (the panel opens filled in; the price is shown there first)
+const LAYERED369 = /\b(?:layered (?:scene|shot|collage)|parallax (?:scene|collage)|multi-?plane scene)\b|(?:مشهد|لقطة) (?:بـ?|من |متعدد ال|متعددة ال)?(?:ال)?طبقات|كولاج (?:متحرك|بعمق|بطبقات)/i;
 let Q359: string[] = [];   // the quotes of the whole request (a step may have lost them to the step before)
 const AE359: [string, RegExp][] = [
   ["place", /change (?:the )?(?:location|place|room|background|setting) (?:to|into)|(?:move|take) (?:him|her|them|the person) to|غي[ّ]?ر (?:ال)?(?:مكان|موقع|غرفة|خلفية) (?:إلى|الى|ل)|انقل(?:ه|ها)? (?:إلى|الى)/i],

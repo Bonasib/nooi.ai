@@ -72,7 +72,7 @@ export function Preview() {
   const bx = sel ? A.pictureBox(p, sel, Math.max(0, Math.min(sel.dur, local))) : null; const rot = sel ? propAt(sel, "rotation", Math.max(0, Math.min(sel.dur, local))) : 0;
   // a clip whose picture sits mostly outside the frame (moved there by mistake): say so, with one tap to put it back
   const lost = !clock.playing ? p.tracks.filter((tr) => tr.kind !== "audio" && !tr.hidden).flatMap((tr) => tr.clips).find((c) => {
-    if (clock.t < c.start || clock.t > c.start + c.dur || c.keyframes.x?.length || c.keyframes.y?.length || (c.type === "media" && p.assets[c.asset]?.kind === "audio")) return false;
+    if (c.lay || clock.t < c.start || clock.t > c.start + c.dur || c.keyframes.x?.length || c.keyframes.y?.length || (c.type === "media" && p.assets[c.asset]?.kind === "audio")) return false;
     const b = A.pictureBox(p, c, 0), ox = Math.max(0, Math.min(1, b.cx + b.w / 2) - Math.max(0, b.cx - b.w / 2)), oy = Math.max(0, Math.min(1, b.cy + b.h / 2) - Math.max(0, b.cy - b.h / 2));
     // (v295) bigger than the frame on purpose (reframed to fill 9:16, zoomed in) is not lost: only a picture that also leaves most of the frame empty
     return b.w * b.h > 1e-4 && (ox * oy) / (b.w * b.h) < 0.5 && ox * oy < 0.5; }) : undefined;

@@ -40,7 +40,7 @@ export function ExportDialog() {
   // (v228) nooi Motion graphics are drawn here frame by frame first; the nooi server / this computer's FFmpeg then lays them in
   const moving = p.tracks.some((tr) => !tr.hidden && tr.clips.some((c) => c.type === "text" && !!c.motion)); const placeOf = where;
   // (v277) motion blur, track mattes, colour masks, 360° and tracking are drawn by this device's compositor
-  const proUsed = p.tracks.some((tr) => tr.clips.some((c) => (c.mblur || 0) > 0 || !!c.follow || Object.keys(c.keyframes).some((k) => k.includes(".")) || (c.type === "media" && (!!c.matte || !!c.cmask?.on || !!c.pano?.on || !!c.track?.lock || c.effects.some((e) => e.enabled && (e.type === "roundPic" || e.type === "dropShadow" || DEV334.has(e.type))) || rigUsed(c.rig)))))
+  const proUsed = p.tracks.some((tr) => tr.clips.some((c) => !!c.lay || (c.mblur || 0) > 0 || !!c.follow || Object.keys(c.keyframes).some((k) => k.includes(".")) || (c.type === "media" && (!!c.matte || !!c.cmask?.on || !!c.pano?.on || !!c.track?.lock || c.effects.some((e) => e.enabled && (e.type === "roundPic" || e.type === "dropShadow" || DEV334.has(e.type))) || rigUsed(c.rig)))))
     || p.transitions.some((x) => DEV334.has(x.type));   // (v334) the new effects and cuts are drawn on the device only
   const preset = PRESETS.find((x) => x.id === o.preset); const { w, h } = exportFrame(p, o); const d = duration(p);
   const cine = CINE_CODECS.find((x) => x.id === o.codec) || null;   // (v355) a cinema codec
