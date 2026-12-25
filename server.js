@@ -57,7 +57,8 @@ import { registerScenes } from "./lib/scenes.js";
 import { registerLearn } from "./lib/learn.js";
 import { registerVss, vssServer } from "./lib/vss.js";
 import { registerLocalize, locEngines } from "./lib/localize.js";
-import { registerVoice327 } from "./lib/voice327.js";   // v327: cloned voices · lips that follow a voice-over
+import { registerVoice327 } from "./lib/voice327.js";
+import { registerVoice373 } from "./lib/voice373.js";   // v327: cloned voices · lips that follow a voice-over
 import { registerAgents } from "./lib/agents.js";
 import { registerV88 } from "./lib/v88.js";   // v88: prompts in English for the engines, poster frames, deleting results
 import { registerScrub131 } from "./lib/scrub131.js";
@@ -413,7 +414,7 @@ app.post("/v1/engine/cb/:id/:sig", (req, res) => { if (req.params.sig === cbSig(
 registerScenes(app);
 registerLearn(app);
 registerVss(app);
-registerLocalize(app); registerVoice327(app, requireUser);
+registerLocalize(app); registerVoice327(app, requireUser); registerVoice373(app, requireUser);
 registerAgents(app);
 registerMotion(app);
 registerSketch(app);

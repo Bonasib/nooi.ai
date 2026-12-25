@@ -107,7 +107,7 @@ async def page_checks(b):
     # a character with no voice chosen
     await E("()=>{go('chars');S.charSel=0;const c=S.chars[0];if(c.voice){c.voice.vid='';c.voice.clone=null}renderAll()}"); await pg.wait_for_timeout(1500)
     n4 = len(stats()["reqs"])
-    await E("()=>{window.__log=[];document.querySelectorAll('#main details').forEach(d=>d.open=true);const b=document.querySelector('#main [data-act=\"speak-char\"]');b.scrollIntoView({block:'center'})}")
+    await E("()=>{QK361.pin=true;renderView();window.__log=[];document.querySelectorAll('#main details').forEach(d=>d.open=true);const b=document.querySelector('#main [data-act=\"speak-char\"]');b.scrollIntoView({block:'center'})}")
     await pg.click('#main [data-act="speak-char"]', timeout=5000)
     for _ in range(40):
         await pg.wait_for_timeout(250)

@@ -30587,6 +30587,28 @@ VIEWS.integrations=(o=>function(){const h=o.apply(this,arguments);if(typeof h!==
       "يبني مساعدك فيديوهات كاملة: مقاطع وعناوين ورسوم متحركة ومشاهد يرسمها بنفسه وأصوات واقعية وحركات وانتقالات. افتح المشروع وشاهد كل خطوة تظهر، وتستطيع التراجع عن أي منها والعمل معه. التحرير لا يستهلك رصيداً.")+'</p><div class="toolnames">'+TOOLS371.map(n=>'<code dir="ltr">'+n+"</code>").join("")+'</div><p class="small" style="margin:10px 0 0"><b>'+L("Try this with your assistant","جرّب هذا مع مساعدك")+'</b></p><p class="small dim" dir="auto" style="margin:4px 0 0">'+esc(ex)+"</p></div>";
   return h.slice(0,j+4)+add+h.slice(j+4)})(VIEWS.integrations);
 
+/* ================= v373: CLONE A VOICE — the cloning studio (public/voice373/lab.js) on the Voice page =================
+   Before: a clone made here was sent to the voice engine as a job and its voice was never used by a voice-over. Now a voice is made by the
+   same tool as in nooi Studio (lib/voice327.js), "My voices" is the account's own list, and a job carries it ({id:"cv_…"} → lib/voice373.js). */
+const VC373={at:0,mod:null};
+const req373=(p,x)=>{x=x||{};return API.req(p,x.json?{method:x.method||"POST",json:x.json}:x.raw?{method:"POST",body:x.raw,headers:{"Content-Type":"application/octet-stream"}}:{method:x.method||"GET"})};
+async function voices373(force){if(API.mode!=="server"||(!force&&Date.now()-VC373.at<60000))return;VC373.at=Date.now();
+  try{const r=await API.req("/v1/voice/clones327");const old=JSON.stringify(S.voices);S.voices=(r.clones||[]).map(c=>({id:c.id,name:c.name,dialect:(c.langs||[])[0]||"",langs:c.langs||[],gender:c.gender,grade:c.grade,created:c.at,srv:true}));
+    if(S.tools.voice.clone&&!S.voices.some(v=>v.id===S.tools.voice.clone))S.tools.voice.clone=null;if(old!==JSON.stringify(S.voices)){persist();if(["voice","subs","chars"].includes(S.view)&&!document.querySelector(".vl"))renderView()}}catch(e){VC373.at=0}}
+async function lab373(o){o=o||{};let m;try{m=VC373.mod||(VC373.mod=await import(new URL("voice373/lab.js",document.baseURI.startsWith("file:")?document.baseURI:location.origin+"/").href))}catch(e){toast(L("The voice studio couldn't load — check your connection.","تعذّر فتح استوديو الصوت — تحقق من الاتصال."),{type:"warn"});return null}
+  const t=S.theme==="auto"||!S.theme?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):S.theme;
+  return VC373.open=m.open({lang:S.lang,theme:t,name:o.name||"",voice:o.voice||null,req:req373,upload:async(b,n)=>(await API.upload(b,n)).url,toast:(x,k)=>toast(x,{type:k==="info"?undefined:k}),
+    onMade:async c=>{await voices373(true);const v=S.voices.find(x=>x.id===c.id);if(v&&o.onDone){o.onDone(v);persist()}else if(v&&!S.tools.voice.clone){S.tools.voice.clone=v.id;persist()}},onClose:()=>{void voices373(true);renderView()}})}
+openVoiceClone=(o=>function(x){if(API.mode!=="server")return o(x);if(API.fb&&!API.fb.currentUser&&typeof AU!=="undefined"&&AU.on&&!AU.user)return o(x);return lab373(x||{})})(openVoiceClone);
+playVoiceSample=(o=>async function(id){if(!String(id).startsWith("cv_"))return o(id);try{const r=await API.req("/v1/voice/clones327/"+id+"/sample",{method:"POST",json:{lang:S.lang==="ar"?"ar":"en"}});new Audio(r.url).play().catch(()=>{})}catch(e){toast(L("Couldn't play it: ","تعذّر التشغيل: ")+((S.lang==="ar"&&e.errorAr)||e.message),{type:"warn"})}})(playVoiceSample);
+/* delete on the server too; the second tap of the older handler only took it off the page */
+window.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="vc-del"][data-armed],[data-act="lab373"]');if(!a)return;if(a.dataset.act==="lab373"){e.preventDefault();e.stopPropagation();const v=S.voices.find(x=>x.id===a.dataset.id);if(v)void lab373({voice:{id:v.id,name:v.name,langs:v.langs}});return}
+  if(String(a.dataset.id).startsWith("cv_"))API.req("/v1/voice/clones327/"+a.dataset.id,{method:"DELETE"}).catch(()=>{}).then(()=>voices373(true))},true);
+VIEWS.voice=(o=>function(){void voices373();const t=document.createElement("template");t.innerHTML=o();
+  for(const c of t.content.querySelectorAll('.voice[data-act="vc-use"]')){const v=S.voices.find(x=>x.id===c.dataset.id);if(!v||!v.srv)continue;const b=c.querySelector('[data-act="vc-del"]');if(b)b.insertAdjacentHTML("beforebegin",'<button class="iconbtn" style="color:var(--text);background:none;border-color:var(--line2)" data-act="lab373" data-id="'+v.id+'" aria-label="'+L("Test and pronunciation","الاختبار والنطق")+'" title="'+L("Test and pronunciation","الاختبار والنطق")+'">'+ic("check")+"</button>");
+    const m=c.querySelector(".small.mute");if(m)m.textContent=[(v.langs||[]).map(k=>{const x=LANGS.find(y=>y[0]===k.split("-")[0]);return x?L(x[1],x[2]):k}).filter((x,i,l)=>l.indexOf(x)===i).join(L(", ","، ")),v.grade?L("recording ","جودة التسجيل ")+v.grade+"/100":""].filter(Boolean).join(" · ")||L("Cloned voice","صوت منسوخ")}
+  return t.innerHTML})(VIEWS.voice);
+
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){

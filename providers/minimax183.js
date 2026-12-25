@@ -47,7 +47,8 @@ async function keep(v, ext) { if (/^https?:\/\//.test(v)) return (await download
 // ---- voices: the language to speak, the voice for the wanted person, the feeling
 const ARABIC = new Set(["msa", "najdi", "hijazi", "gulf", "egy", "lev", "iraqi", "kuwaiti", "emirati", "omani", "bahraini", "qatari", "yemeni", "sudani", "libyan", "tunisian", "algerian", "moroccan", "maghrebi", "jordanian", "palestinian", "syrian", "lebanese"]);
 const LANGS = { ar: "Arabic", en: "English", zh: "Chinese", yue: "Chinese,Yue", fr: "French", es: "Spanish", de: "German", pt: "Portuguese", ru: "Russian", tr: "Turkish", it: "Italian", ja: "Japanese", ko: "Korean",
-  hi: "Hindi", id: "Indonesian", vi: "Vietnamese", th: "Thai", nl: "Dutch", pl: "Polish", uk: "Ukrainian", ro: "Romanian", el: "Greek", cs: "Czech", fi: "Finnish", fa: "Persian" };
+  hi: "Hindi", id: "Indonesian", vi: "Vietnamese", th: "Thai", nl: "Dutch", pl: "Polish", uk: "Ukrainian", ro: "Romanian", el: "Greek", cs: "Czech", fi: "Finnish", fa: "Persian",
+  bg: "Bulgarian", da: "Danish", he: "Hebrew", iw: "Hebrew", ms: "Malay", sk: "Slovak", sv: "Swedish", hr: "Croatian", fil: "Filipino", tl: "Filipino", hu: "Hungarian", no: "Norwegian", nb: "Norwegian", sl: "Slovenian", ca: "Catalan", nn: "Nynorsk", ta: "Tamil", af: "Afrikaans" };   // (v373: all 40)
 export function mmLang183(meta, text) {
   const d = String((meta && (meta.lang || meta.dialect)) || "").trim(), low = d.toLowerCase();
   if (ARABIC.has(low) || /^ar([-_]|$)/.test(low)) return "Arabic";
@@ -279,17 +280,21 @@ export function mmText327(t, model) {
   return String(t || "").replace(/\[([a-z][a-z ]{1,24})\]\s*/gi, (_, w) => { const k = MM_TAGS327[String(w).toLowerCase().trim()]; return tags && k ? `(${k}) ` : ""; })
     .replace(/\s*(…|\.\.\.)\s*/g, " <#0.35#> ").replace(/\s{2,}/g, " ").trim();
 }
-async function upload327(file) {
-  const fd = new FormData(); fd.append("purpose", "voice_clone"); fd.append("file", new Blob([fs.readFileSync(file)], { type: "audio/mpeg" }), "voice.mp3");
+async function upload327(file, purpose = "voice_clone") {
+  const fd = new FormData(); fd.append("purpose", purpose); fd.append("file", new Blob([fs.readFileSync(file)], { type: "audio/mpeg" }), "voice.mp3");
   const r = await fetch(base() + "/v1/files/upload", { method: "POST", headers: { Authorization: "Bearer " + cfg("minimax").apiKey }, body: fd, signal: AbortSignal.timeout(120000) });
   const t = await r.text(); let d = {}; try { d = JSON.parse(t); } catch {}
   const code = d.base_resp ? +d.base_resp.status_code || 0 : r.ok ? 0 : r.status; if (!r.ok || code) throw mmErr(code || r.status, (d.base_resp && d.base_resp.status_msg) || t.slice(0, 200));
   const id = d.file && (d.file.file_id || d.file.id); if (!id) throw new Error("MiniMax kept no file"); return id;
 }
 // a sample (mp3, 10 s – 5 min, one speaker) → a voice id on this MiniMax account that t2a_v2 speaks with
-export async function mmClone327(file, voiceId) {
-  const fileId = await upload327(file);
-  await call("/v1/voice_clone", { file_id: fileId, voice_id: voiceId, need_noise_reduction: true, need_volume_normalization: true }, 180000);
+// (v373) o.clean: a recording already checked (quiet room) isn't put through noise reduction, which dulls ق ض ظ s f; o.prompt = {file (<8 s),
+// text}: one line and its exact words, which MiniMax uses to follow the speaker's own way of saying things; o.lang: the language it was read in
+export async function mmClone327(file, voiceId, o = {}) {
+  const fileId = await upload327(file); let prompt = null;
+  if (o.prompt) try { prompt = { prompt_audio: await upload327(o.prompt.file, "prompt_audio"), prompt_text: String(o.prompt.text).slice(0, 400) }; } catch (e) { console.warn("voice clone prompt:", e.message); }
+  const b = { file_id: fileId, voice_id: voiceId, need_noise_reduction: !o.clean, need_volume_normalization: !o.clean, ...(LANGS[o.lang] ? { language_boost: LANGS[o.lang] } : {}) };
+  try { await call("/v1/voice_clone", { ...b, ...(prompt ? { clone_prompt: prompt } : {}) }, 180000); } catch (e) { if (!prompt) throw e; console.warn("voice clone with its line:", e.message); await call("/v1/voice_clone", b, 180000); }
   return voiceId;
 }
 export async function mmDropVoice327(id) { try { await call("/v1/delete_voice", { voice_type: "voice_cloning", voice_id: id }, 20000); } catch {} }

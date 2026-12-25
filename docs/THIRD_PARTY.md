@@ -90,3 +90,6 @@ No code was copied. These three open editors were read for ideas only, and each 
 | Phone apps | Capacitor 8 + @capacitor/filesystem, @capacitor/share | MIT | `apps/mobile` |
 
 The editor's design, icons, words and code are nooi's own. Other editors were looked at for ideas of layout only.
+
+## v372 3D product shots (nooi Studio)
+- three.js 0.186.1 (MIT) — bundled in the editor (`studio/apps/web/src/scene3d`). The watch, the stones, the bottle and every shot are our own geometry and code; no outside 3D models or pictures.
