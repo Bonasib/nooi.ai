@@ -218,7 +218,7 @@ export function mmWhyNot239(cap, body) {
   body = body || {}; const inp = body.inputs || {}, kind = String(body.kind || ""), m = body.meta || {};
   if (!configured("minimax")) return "no MiniMax key — add it in Admin → AI providers → MiniMax";
   const cant = m.replace136 ? "Replace things re-makes seconds of your own video" : /^mc(26|30|swap)$/.test(String(body.model || "")) || m.swap93 || kind === "swap" ? "a Character Swap / Motion Control works from a video"
-    : ["lipsync", "avatar"].includes(kind) ? "lip-sync works from a video" : m.edit135 || m.extend132 ? "editing or extending a video works from that video"
+    : ["lipsync", "avatar"].includes(kind) ? "lip-sync works from a video" : m.edit135 || m.edit375 || m.extend132 ? "editing or extending a video works from that video"
     : Object.values(inp).some((v) => VIDEO_FILE.test(String(v || ""))) ? "the job starts from a video" : cap === "image" && editsPicture(body) ? "it changes a picture you gave (an edit)" : "";
   if (cant) return `MiniMax can't make this one: ${cant} — it needs the AI engine's balance`;
   if (cap === "video" && !mmOn183("video")) return "MiniMax's video switch is off (Admin → AI providers → MiniMax)";

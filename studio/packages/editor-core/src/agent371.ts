@@ -4,6 +4,7 @@
 // open editor runs the same edits on what is on the screen, with the same ids (withIds), so both end up with the same project.
 // Times are seconds on the timeline; places are fractions of the frame from its middle (x −0.5 left … 0.5 right, y −0.5 top … 0.5
 // bottom); a text's size is a fraction of the frame's height.
+import { noteEdits } from "./edited376";
 import { follow } from "./anchors";
 import { animateKeyframes } from "./animate";
 import { linkComps } from "./behind360";
@@ -245,7 +246,7 @@ export function applyEdits371(p: Project, edits: Edit371[], seed: string, strict
  *  Made before (its first new clip is there already): nothing happens twice. */
 export function applyOp371(p0: Project, op: Pick<Op371, "seed" | "edits">, strict = true): { project: Project; done: Done371[] } {
   const p: Project = structuredClone(p0); if (seen371(p0, op.seed)) return { project: p0, done: [] };
-  const done = applyEdits371(p, op.edits, op.seed, strict); follow(p0, p); linkComps(p0, p); T.validTransitions(p); for (const t of p.tracks) T.sortTrack(t); p.updatedAt = Date.now(); return { project: p, done };
+  const done = applyEdits371(p, op.edits, op.seed, strict); follow(p0, p); linkComps(p0, p); noteEdits(p0, p); T.validTransitions(p); for (const t of p.tracks) T.sortTrack(t); p.updatedAt = Date.now(); return { project: p, done };
 }
 export const seen371 = (p: Project, seed: string) => p.tracks.some((t) => t.clips.some((c) => c.id.slice(1, 1 + seed.length) === seed)) || p.transitions.some((x) => x.id.includes(seed)) || p.markers.some((m) => m.id.includes(seed));
 

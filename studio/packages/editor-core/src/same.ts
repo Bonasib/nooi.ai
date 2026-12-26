@@ -28,6 +28,7 @@ export function mergeSameAssets(p: Project): number {
   if (!to.size) return 0;
   const fix = (c: Clip) => {
     if (c.type !== "media") return;
+    if (c.was && to.has(c.was.a)) c.was = { ...c.was, a: to.get(c.was.a)! };
     if (to.has(c.asset)) c.asset = to.get(c.asset)!;
     if (c.lut?.asset && to.has(c.lut.asset)) c.lut = { ...c.lut, asset: to.get(c.lut.asset)! };
     if (c.steadyOf && to.has(c.steadyOf)) c.steadyOf = to.get(c.steadyOf)!;

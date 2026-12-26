@@ -156,7 +156,7 @@ async def phone(p):
     await boot(pg)
     r = await E("""()=>{const off=[...document.querySelectorAll('.topbar button,.topbar a,.topbar select')].filter(e=>getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().width>0).filter(e=>{const r=e.getBoundingClientRect();return r.right>innerWidth+1||r.left<-1}).map(e=>e.dataset.testid||e.className);
       return{off,over:document.documentElement.scrollWidth-innerWidth,rail:document.querySelectorAll('.mrail button').length,exp:!!document.querySelector('[data-testid=export]')}}""")
-    chk("phone: the header fits (nothing off the screen), the 8 dock tools + Auto + Avatars at the foot (v233, v329)", r["off"] == [] and r["over"] <= 1 and r["rail"] == 10 and r["exp"], r)
+    chk("phone: the header fits (nothing off the screen), the 9 dock tools + Auto + Avatars at the foot (v233, v329, Light v356)", r["off"] == [] and r["over"] <= 1 and r["rail"] == 11 and r["exp"], r)
     await pg.click('[data-testid="file-menu"]'); fm = await E("()=>{const r=document.querySelector('.pop').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}")
     chk("phone: the File menu opens inside the screen", fm)
     await pg.keyboard.press("Escape"); await pg.click('[data-testid="mate-open"]'); mw = await E("()=>Math.round(document.querySelector('[data-testid=mate]').getBoundingClientRect().width)")

@@ -68,6 +68,7 @@ export interface ClipBase { id: Id; start: number; dur: number; name?: string; k
   split?: { g: Id; bg?: boolean } | null;   // (v370) made by "Split into layers": the layers of one picture or clip share g; bg = what was behind them
   follow?: { clip: Id; rot?: boolean; size?: boolean } | null;   // (v325) rot / size: turn and grow with a tracked hand
   lay?: import("./layers369").Lay369 | null;   // (v369) a piece of a layered scene: its depth and how it comes in
+  was?: { a: Id; h: string } | null;   // (v376) how the clip was before its first edit (its file and a mark of its settings): different now = a green strip under it
   twin?: Id | null;   // (v357) a cut-out copy of another clip: drawn with that clip's place, moves, colour and effects, so the two never drift apart
 }        // (v234) a background placed under that clip (a picked new background replaces it)
 export interface MediaClip extends ClipBase {
@@ -99,6 +100,9 @@ export interface MediaClip extends ClipBase {
   adjust?: boolean;
   afx?: AudioFx | null;
   nested?: { tracks: { kind: TrackKind; clips: Clip[] }[]; start: number } | null;
+  /** (v375) the versions made by "What's inside" (things in the clip replaced), the original first: off = where the version's second 0
+   *  sits in the original's own seconds, so a version can be put in place at the same moment whatever was trimmed since */
+  vers375?: { asset: Id; off: number; name?: string }[];
   steadyOf?: Id | null;
   rig?: LightRig | null;       // (v355) studio lights on this clip (an adjustment layer's rig lights everything under it)
 }

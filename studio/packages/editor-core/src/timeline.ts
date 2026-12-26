@@ -1,4 +1,5 @@
 // Timeline operations. Every function here changes the project it is given (the store hands them a copy), so undo is a step back.
+import { isEdited, keepPlain } from "./edited376";
 import { mediaClip, track as mkTrack, uid } from "./defaults";
 import { valueAt } from "./easing";
 import type { Asset, Clip, Id, KfProp, Keyframe, Keyframes, MediaClip, ParamKey, Project, TextClip, Track, TrackKind, Transition } from "./schema";
@@ -169,14 +170,14 @@ export function trim(p: Project, id: Id, edge: "start" | "end", t: number, rippl
 export function split(p: Project, id: Id, t: number): Clip | null {
   const f = findClip(p, id); if (!f || f.track.locked) return null;
   const c = f.clip; if (t <= c.start + 0.05 || t >= clipEnd(c) - 0.05) return null;
-  const left = t - c.start, right = clipEnd(c) - t;
+  const left = t - c.start, right = clipEnd(c) - t, ed = isEdited(c);
   const b: Clip = JSON.parse(JSON.stringify(c)); b.id = uid("c"); b.start = r6(t); b.dur = r6(right);
   if (c.type === "media" && b.type === "media" && c.freeze == null) {
     if (c.reverse) { c.in = r6(c.in + right * c.speed); } else b.in = r6(c.in + left * c.speed);
     b.fadeIn = 0; c.fadeOut = 0;
   }
   c.keyframes = cutKfs(c.keyframes, 0, left, 0); b.keyframes = cutKfs(b.keyframes, left, left + right, left);
-  c.dur = r6(left);
+  c.dur = r6(left); if (c.type === "media") { keepPlain(c, ed); keepPlain(b, ed); }
   for (const tr of p.transitions) if (tr.a === c.id) tr.a = b.id;
   f.track.clips.splice(f.index + 1, 0, b); return b;
 }

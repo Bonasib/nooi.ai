@@ -10,7 +10,8 @@ import { user, save, uid } from "./lib/store.js";
 import { createJob, publicJob, againParts136, ownMedia136, replaceQuote136, autoTiers272 } from "./lib/jobs.js";
 import { STRONG272, LIGHT272 } from "./lib/auto272.js";
 import { scan136, withWords136, scanCache136 } from "./lib/scan136.js";
-import { transcribeFile, sttReady, locPrice } from "./lib/localize.js";
+import { transcribeFile, sttReady, sttFree, locPrice } from "./lib/localize.js";
+import { media375, inside375 } from "./lib/inside375.js";
 import { analyzeSite } from "./lib/site.js";
 import { MEDIA_DIR, publicUrl, localPath, download } from "./lib/media.js";
 import { PROVIDERS } from "./providers/index.js";
@@ -222,6 +223,18 @@ app.post("/v1/scan136", requireUser, wrap(async (req, res) => {
     catch (e) { if (hearPrice) release(req.user.uid, ref); throw Object.assign(new Error("The words couldn't be heard — nothing was charged."), { code: 502, errorAr: "تعذّر سماع الكلام — لم يُخصم شيء." }); } }
   const { err, ...rest } = s;   // (why the agents couldn't look — the owner's to fix — is shown to staff only)
   res.json({ ...rest, ...(err ? { failed: true, ...(staff ? { why: err } : {}) } : {}), image: o.image, src: o.url, job: o.job ? o.job.id : null, hearPrice, canHear: !o.image && sttReady() });
+}));
+// v375: What's inside a clip (lib/inside375.js) — its own seconds only, a sound file too, the words said when hearing them is free here
+app.post("/v1/inside375", requireUser, wrap(async (req, res) => {
+  const b = req.body || {}, lang = String(b.lang || "en").slice(0, 2), staff = isStaff(req.user), o = ownMedia136(req.user, b, true), m = await media375(o, b.part), prompt = (o.job && (o.job.payload?.prompt || o.job.title)) || "";
+  const hearPrice = m.image || staff || sttFree() ? 0 : (locPrice().stt ?? 2) * Math.max(1, Math.ceil(m.dur / 60)); let s;
+  if (b.hear && !m.image) { if (!sttReady()) return res.status(501).json({ error: "Hearing what is said isn't available right now.", errorAr: "سماع ما يُقال غير متاح الآن." });
+    const ref = "hear." + uid(); if (hearPrice) hold(req.user.uid, hearPrice, "Hear what is said", ref);
+    try { s = await inside375(m, { lang, prompt, hear: true }); if (hearPrice) settle(req.user.uid, ref); } catch { if (hearPrice) release(req.user.uid, ref); throw Object.assign(new Error("The words couldn't be heard — nothing was charged."), { code: 502, errorAr: "تعذّر سماع الكلام — لم يُخصم شيء." }); } }
+  else s = await inside375(m, { lang, prompt, again: !!b.again });
+  const { why, ...rest } = s, ek = (x) => /^(kie|bd)@/.test(String(engineFor134("video", x) || ""));
+  res.json({ ...rest, ...(staff && why ? { why } : {}), image: !!m.image, audio: !!m.audio, hasSound: !!(m.audio || (m.info && m.info.audio)), part: m.part || null, src: o.url, url: m.url, job: o.job ? o.job.id : null, canHear: !m.image && sttReady(), hearPrice,
+    engines: { best: ek({ model: "seedance20", meta: { edit135: 1 } }), real: ek({ model: "vedit375", meta: { edit375: 1 } }) } });
 }));
 app.post("/v1/replace136/quote", requireUser, wrap(async (req, res) => res.json(await replaceQuote136(req.user, req.body || {}))));
 // v136: a film that came out with a part missing — make the missing parts again (the price is on the card: publicJob partial136.again)

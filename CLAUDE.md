@@ -2565,3 +2565,16 @@ The owner sent the target card (two columns; media with play · sound · length;
 ## v374 The nooi voice engine named on the site
 - What runs on our server is the engine that HEARS (Whisper + the word timing, v368) and the check of a reading (v373). It is named on the Voice page (`.eng374`), in New drops (`DROP374`) and in the cloning studio only while it runs (`/v1/config.ownVoice` = `localStt()`). The voice that speaks is another engine — never write that it is ours.
 - Licences of its models: docs/THIRD_PARTY.md. Voice page: with cloned voices, `PARTS122.voice` took "My voices" for the library (its cards stood above the heading, the library had no tab).
+
+## v375 What's inside a clip (nooi Studio)
+- A picked clip (video, picture, sound) has an icon on the timeline (`InsideButton`), first in the phone's clip bar, a button in its settings, and the agents' words ("what's in this clip", «حلل المقطع»). `ui/Inside375.tsx` = the window; `inside375.ts` = the seconds looked at, changes sent, jobs followed after it is closed or the page reloaded (`publicJob.in375`), versions (`clip.vers375`, the original first; `use375` switches).
+- `lib/inside375.js`: only the clip's own seconds are cut and looked at (`*-p375-*`, kept 3 days). `scan136(…, {deep:true})` adds each thing's box in every frame, three ideas, and whether real people are seen. The words said come from our own server only (free); a paid speech-to-text only when asked.
+- Changes go through Replace things (v136) with `in375:1`: several in one job; `edit` = change one thing about it, `a1…` = something new, `x1…` = something marked, sound files too, a cloned voice, a dialect. A person's photo needs `consent`.
+- Two engines, the customer's choice, never switched by itself: Seedance 2.0 (closest; refuses filmed people) and "Real people" = WAN 2.7 Edit, HappyHorse Edit with more than one picture (`engine375`). Their request shapes and costs are from published lists: check after the first real run.
+- Recovery screen: no WebGL2 → it says the browser's graphics acceleration is off.
+- Test: `tests/v375.py` (ports 8877/8878; `ONLY=server`, `en1440`, `ar390`, `ar1280`).
+
+## v376 The green strip under edited clips (nooi Studio)
+- editor-core `edited376.ts`: `isEdited(c)`; the strip is `.edl` (logo green #C1FF72) in `ui/Timeline.tsx`. The first change notes how the clip was (`clip.was`), so undo or putting it back takes the strip away. Moving, trimming, splitting and transitions don't count. A new clip field that isn't an edit goes in `SKIP`.
+- The ruler shows only the red (heavy) line now: green on the timeline means "edited".
+- Test: `tests/v376.py` (port 8879), editor-core `test/v376.test.ts`.

@@ -108,7 +108,7 @@ async def phone(p):
     await pg.locator('[data-testid="sheet-close"]').click(); await pg.wait_for_timeout(300)
     await E("()=>window.__studio.editor.select([])"); await pg.locator('.clip').first.tap(); await pg.wait_for_timeout(500)
     bar = await E("()=>({bar:!!document.querySelector('[data-testid=clipbar]'),rail:!!document.querySelector('.mrail'),sheet:!!document.querySelector('.msheet'),labels:[...document.querySelectorAll('.clipbar .cbs button span')].map(s=>s.textContent).slice(0,4)})")
-    chk("phone (Arabic): a picked clip swaps the bottom bar for its tools; the preview stays big (no sheet)", bar["bar"] and not bar["rail"] and not bar["sheet"] and bar["labels"][:2] == ["تحرير", "قص"], bar)
+    chk("phone (Arabic): a picked clip swaps the bottom bar for its tools; the preview stays big (no sheet)", bar["bar"] and not bar["rail"] and not bar["sheet"] and bar["labels"][:3] == ["ما بداخله", "تحرير", "قص"], bar)
     # a quick swipe over the picture does not move the clip; a short hold then a move does
     h = await E("()=>{const r=document.querySelector('.handle').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
     cdp = await ctx.new_cdp_session(pg)

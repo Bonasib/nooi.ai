@@ -6,6 +6,7 @@ import { Component } from "react";
 import type { ErrorInfo, ReactNode } from "react";
 import i18n from "../i18n";
 
+const NOGL = /WebGL2/i;   // (v375) the browser has no graphics acceleration: said plainly, with how to turn it on
 const T = (k: string) => i18n.t("x360.rc." + k);
 export async function clearCaches360() {
   try { const rs = await navigator.serviceWorker?.getRegistrations?.(); for (const r of rs || []) await r.unregister(); } catch { /* */ }
@@ -20,8 +21,8 @@ export class Recover360 extends Component<{ children: ReactNode }, { err: Error 
     const go = (q: string) => { location.href = location.pathname + q; };
     return (<div className="rc360" role="alert" data-testid="recover">
       <div className="rc360b">
-        <h1>{T("title")}</h1>
-        <p>{T("body")}</p>
+        <h1>{T(NOGL.test(this.state.err.message) ? "glTitle" : "title")}</h1>
+        <p>{T(NOGL.test(this.state.err.message) ? "glBody" : "body")}</p>
         <p className="rcid" dir="ltr">{T("id")} {this.state.id}</p>
         <div className="rcrow">
           <button type="button" className="ns-btn primary" onClick={() => location.reload()} data-testid="rc-retry">{T("retry")}</button>
