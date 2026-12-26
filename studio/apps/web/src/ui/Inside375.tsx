@@ -48,12 +48,14 @@ const KEEP = createStore<Record<string, { ch: Record<string, Change375>; mine: I
 const useKeep = (id: string) => useSyncExternalStore(KEEP.subscribe, () => KEEP.get()[id]);
 
 // ---------------- the icon on a picked clip
+// (v378) on a phone the tap that picks a clip puts this button under the same finger, and the end of that tap opened the window by
+// itself: only a tap that also began on the button opens it
 export function InsideButton({ c, zoom }: { c: Clip; zoom: number }) {
-  const { t } = useTranslation(); const run = useIn((s) => s.runs[c.id]); if (no375(c)) return null; const w = c.dur * zoom, small = w < 64;
+  const { t } = useTranslation(); const down = useRef(false); const run = useIn((s) => s.runs[c.id]); if (no375(c)) return null; const w = c.dur * zoom, small = w < 64;
   const label = run ? t("in.busyOn", { k: Math.round(run.k * 100) }) : t("in.open");
   return (<div className="in375a" style={small ? { left: (c.start + c.dur) * zoom + 3 } : { left: c.start * zoom, width: w }}>
     <button type="button" className={"in375b" + (run ? " run" : "") + (w > 210 ? " wide" : "")} style={run ? ({ "--k": run.k } as CSSProperties) : undefined} aria-label={label} title={label} data-testid="inside-open"
-      onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); open375(c.id); }}><Icon name="inside" size={16} />{w > 210 && <span>{run ? Math.round(run.k * 100) + "%" : t("in.short")}</span>}</button></div>);
+      onPointerDown={(e) => { e.stopPropagation(); down.current = true; }} onClick={(e) => { e.stopPropagation(); const own = down.current || !e.detail; down.current = false; if (own) open375(c.id); }}><Icon name="inside" size={16} />{w > 210 && <span>{run ? Math.round(run.k * 100) + "%" : t("in.short")}</span>}</button></div>);
 }
 
 // ---------------- before / after: the original under the new one, a line dragged across

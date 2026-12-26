@@ -95,10 +95,10 @@ async def main():
         b = await p.chromium.launch()
         for v in VP:
             try: await size(b, *v)
-            except Exception as e: fails.append(f"{v[0]} crashed: " + repr(e)[:300])
+            except Exception as e: fails.append(f"{v[0]} crashed: " + str(e)[:1500])
         for f in [("tablet 768 English", 768, 1024, "en"), ("tablet 768 Arabic", 768, 1024, "ar"), ("phone 390 English", 390, 844, "en"), ("phone 390 Arabic", 390, 844, "ar"), ("phone sideways 844", 844, 390, "en")]:
             try: await flow(b, *f)
-            except Exception as e: fails.append(f"{f[0]} crashed: " + repr(e)[:300])
+            except Exception as e: fails.append(f"{f[0]} crashed: " + str(e)[:1500])
         await b.close()
 try:
     asyncio.run(main())
