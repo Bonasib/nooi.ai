@@ -99,6 +99,9 @@ export interface MediaClip extends ClipBase {
   adjust?: boolean;
   afx?: AudioFx | null;
   nested?: { tracks: { kind: TrackKind; clips: Clip[] }[]; start: number } | null;
+  /** (v375) the versions made by "What's inside" (things in the clip replaced), the original first: off = where the version's second 0
+   *  sits in the original's own seconds, so a version can be put in place at the same moment whatever was trimmed since */
+  vers375?: { asset: Id; off: number; name?: string }[];
   steadyOf?: Id | null;
   rig?: LightRig | null;       // (v355) studio lights on this clip (an adjustment layer's rig lights everything under it)
 }

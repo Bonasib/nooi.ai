@@ -5,6 +5,7 @@ import { findClip } from "@nooi/editor-core";
 import { editor, ui, useProject } from "../state";
 import type { Rail } from "../state";
 import * as A from "../actions";
+import { no375, open375 } from "../inside375";
 
 export function ClipBar({ openSettings }: { openSettings: (tab: string) => void }) {
   const { t } = useTranslation(); const p = useProject();
@@ -12,6 +13,7 @@ export function ClipBar({ openSettings }: { openSettings: (tab: string) => void 
   const media = c.type === "media", sound = media && p.assets[c.asset]?.kind === "audio";
   const panel = (rail: Rail, sub?: string) => () => ui.set((s) => ({ rail, panelOpen: true, sub: sub ? { ...s.sub, [rail]: sub } : s.sub }));
   const items: [string, string, () => void, boolean?][] = [
+    ["inside", "inside", () => open375(c.id), !!no375(c)],   // (v375) what's in it, to replace
     ["edit", c.type === "text" ? "text" : "select", () => openSettings(c.type === "text" ? "text" : sound ? "audio" : "video")],
     ["split", "split", A.split],
     ["speed", "speed", () => openSettings("speed"), !media],

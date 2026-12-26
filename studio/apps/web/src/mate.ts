@@ -4,6 +4,7 @@ import i18n from "i18next";
 import * as C from "@nooi/editor-core";
 import type { MediaClip } from "@nooi/editor-core";
 import * as A from "./actions";
+import { openHere375 } from "./inside375";
 import { editor, playerRef, toast, ui } from "./state";
 import { decodeSound, fileOf, importFiles, monoOf } from "./media/library";
 import { SFX, sfxFile } from "./media/sfx";
@@ -87,6 +88,8 @@ export function understandAll(text: string, t: T): { cards: Card[]; missed: stri
   VOX318 = { track: /\btrack|tracking|follows? the (?:subject|person)|تتب[عّ]|يتب[عّ]|تعق[بّ]/i.test(text), which: null, subj: null,   // (v318)
     border: BORDER318.test(text), shadow: SHADOW318.test(text), parallax: PARA318.test(text), sounds: SOUNDS318.test(text) };
   CLAIM318.clear(); Q359 = quotesIn(text);
+  // (v375) "what's in this clip", "حلل المقطع", "استبدل ما في المقطع": the window that shows everything in it
+  if (INSIDE375.test(text)) return { cards: [{ title: t("mate.inside375"), run: () => openHere375() }], missed: [] };
   // (v370) "split the picture into layers", "فكك الصورة إلى طبقات": opens the tool on the picked clip (else the one under the playhead)
   if (SPLIT370.test(text)) return { cards: [{ title: t("mate.split370"), run: () => { if (!editor.selection.length) { const p = editor.project, at = playerRef.current?.clock.t ?? 0; const c = p.tracks.flatMap((x) => x.clips).find((x) => x.type === "media" && !x.adjust && p.assets[x.asset]?.kind !== "audio" && at >= x.start && at < x.start + x.dur); if (c) editor.select([c.id]); } ui.set((u) => ({ rail: "stock", panelOpen: true, sub: { ...u.sub, stock: "split" } })); } }], missed: [] };
   // (v369) "a layered scene: a train, two pines and a moon" — one card for the whole sentence (its commas are the scene's own list);
@@ -802,6 +805,7 @@ export async function realSounds331(): Promise<{ ai: number; own: number }> {
 }
 const bareQ0 = (x: string) => x.replace(/["“«][^"”»]*["”»]/g, " ");
 // (v359) the AI edit of a part of a clip, by what is asked (the panel opens filled in; the price is shown there first)
+const INSIDE375 = /\bwhat(?:'?s| is| are)?\b[^.]{0,24}\b(?:in|inside)\b (?:this|the|my) (?:clip|video|picture|photo|image|sound)|\banaly[sz]e (?:this|the|my) (?:clip|video|picture|photo|image|sound)|\breplace (?:something|things|what'?s) (?:in|inside)\b|(?:ماذا|ما|وش|ايش|إيش|شو) (?:يوجد |الموجود |فيه |بداخل |داخل |في |اللي في |الذي في )+(?:هذا |هذه )?(?:ال)?(?:مقطع|فيديو|صورة|صوت|لقطة)|حلل (?:لي )?(?:هذا |هذه )?(?:ال)?(?:مقطع|فيديو|صورة|صوت|لقطة)|(?:استبدل|غي[ّ]?ر) (?:ما|الذي|اللي|شي(?:ء|ئاً|ئا)) (?:في|بداخل|داخل) (?:ال)?(?:مقطع|فيديو|صورة|لقطة)/i;
 const SPLIT370 = /\b(?:split|separate|break|take apart|turn)\b[^.]{0,40}\b(?:in)?to layers\b|\blayeri[sz]e\b|(?:فك[ّ]?ك|افصل|قس[ّ]?م|حو[ّ]?ل)[^.]{0,40}(?:إلى|الى|ل) ?(?:ال)?طبقات|فصل الطبقات|كل عنصر (?:في|ب)? ?طبقة/i;
 const LAYERED369 = /\b(?:layered (?:scene|shot|collage)|parallax (?:scene|collage)|multi-?plane scene)\b|(?:مشهد|لقطة) (?:بـ?|من |متعدد ال|متعددة ال)?(?:ال)?طبقات|كولاج (?:متحرك|بعمق|بطبقات)/i;
 let Q359: string[] = [];   // the quotes of the whole request (a step may have lost them to the step before)

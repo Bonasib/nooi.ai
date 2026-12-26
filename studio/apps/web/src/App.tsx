@@ -13,6 +13,7 @@ import { ClipBar } from "./ui/ClipBar";
 import { MateDrawer, RecOverlay, ReframeDialog, SettingsDialog } from "./ui/Shell";
 import { ImportDialog } from "./ui/Interchange355";
 import { SiteBar } from "./ui/SiteBar";
+import { InsideDialog } from "./ui/Inside375";
 import { AppendDialog, CutListDialog, useBin } from "./ui/Bin360";
 
 // One editor, three arrangements of the same parts:
@@ -93,6 +94,7 @@ export function App() {
         </main>
       )}
       {exp && <ExportDialog />}{pal && <Palette />}{prj && <Projects />}{setOpen && <SettingsDialog />}{rf && <ReframeDialog />}{ix && <ImportDialog />}{binApp && <AppendDialog />}{binCuts && <CutListDialog />}
+      <InsideDialog />
       <MateDrawer /><RecOverlay />
       <Toasts />
     </div>

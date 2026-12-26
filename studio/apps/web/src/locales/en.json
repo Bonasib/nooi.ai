@@ -1,9 +1,17 @@
 {
-  "ag371": {
-    "did": "Your AI agent: {{what}}", "edit": "changed the project", "say": "Your AI agent asks: {{q}}", "export": "Your AI agent is exporting the video — keep this tab open", "exported": "The video is exported and in your library",
-    "opened": "Opened the project your AI agent is building: {{name}}", "other": "Your AI agent is working on «{{name}}»", "open": "Open it", "missing": "That project isn't on this account — sign in with the account the AI agent is connected to",
-    "connect": "Claude or ChatGPT can build here too, while you watch.", "how": "Connect"
-  },
+ "ag371": {
+  "did": "Your AI agent: {{what}}",
+  "edit": "changed the project",
+  "say": "Your AI agent asks: {{q}}",
+  "export": "Your AI agent is exporting the video — keep this tab open",
+  "exported": "The video is exported and in your library",
+  "opened": "Opened the project your AI agent is building: {{name}}",
+  "other": "Your AI agent is working on «{{name}}»",
+  "open": "Open it",
+  "missing": "That project isn't on this account — sign in with the account the AI agent is connected to",
+  "connect": "Claude or ChatGPT can build here too, while you watch.",
+  "how": "Connect"
+ },
  "app": {
   "title": "nooi Studio Editor",
   "sheet": "Tools"
@@ -96,7 +104,8 @@
   "extend": "Extend with AI",
   "aiedit": "Edit with AI",
   "behind": "Behind subject",
-  "layers": "Layered scene", "split": "Split into layers"
+  "layers": "Layered scene",
+  "split": "Split into layers"
  },
  "media": {
   "upload": "Upload",
@@ -563,7 +572,8 @@
   "reset": "Reset",
   "duplicate": "Duplicate",
   "ai": "AI",
-  "delete": "Delete"
+  "delete": "Delete",
+  "inside": "What's inside"
  },
  "gen": {
   "hint": "Describe it in words — the AI makes it and it lands in your library. The price shows first; credits are taken only when it's made.",
@@ -621,7 +631,8 @@
   "reviewHint": "Share a link where others watch and leave notes at exact moments — coming soon."
  },
  "mate": {
-  "layers369": "Open Layered scene with these words", "split370": "Split the picture into layers",
+  "layers369": "Open Layered scene with these words",
+  "split370": "Split the picture into layers",
   "lib368": "Add the sound “{{name}}” · {{where}}",
   "libWhole": "under the whole video",
   "cine331": "Cinematic camera moves: {{moves}}",
@@ -771,7 +782,8 @@
   "hand359": "Words written by hand",
   "behind359": "A title behind the person",
   "band359": "The talking-head band (a wide video in a tall frame)",
-  "noText": "There's no text to write by hand — put the words in quotes"
+  "noText": "There's no text to write by hand — put the words in quotes",
+  "inside375": "See what's inside this clip"
  },
  "hub": {
   "avatars": "AI avatars",
@@ -848,7 +860,76 @@
   "apply": "Apply"
  },
  "sp": {
-  "more": "More speed settings"
+  "what": "Every thing in the picture on a layer of its own: tap what you want, and what was behind it is filled in. On your device, free.",
+  "whatVideo": "Pause on a clear moment, tap the thing, and it becomes a layer that follows it — or it is erased from the clip. On your device, free, up to {{n}} seconds.",
+  "pick": "Pick a picture or a video clip on the timeline first.",
+  "look": "Find what is in the picture",
+  "lookFrame": "Look at this frame",
+  "again": "Look again",
+  "againHere": "Look at the frame shown now",
+  "thing": "Thing {{n}}",
+  "stage": "The picture with the things found in it — tap one to pick it",
+  "tool": "What a tap does",
+  "found": "The things found",
+  "t": {
+   "pick": "Pick",
+   "add": "Add to it",
+   "cut": "Take away"
+  },
+  "tapHint": "Tap a thing to pick it. Something not outlined? Tap it and it is found.",
+  "fixHint": "Tap the part that is missing or too much — the last thing you picked is corrected.",
+  "fixFirst": "Pick a thing first, then correct its edge.",
+  "naming": "Naming the things…",
+  "more": "Find small things too",
+  "all": "Pick all",
+  "none": "Pick none",
+  "behind": "What was behind them",
+  "b": {
+   "device": "On this device · free",
+   "ai": "With AI",
+   "deviceHint": "Filled from the rest of the picture. Best on walls, sky, paper, grass and small things.",
+   "aiHint": "The picture engine paints what was behind — best for big things and busy places."
+  },
+  "deep": "Give the layers depth: one camera moves between them (Layered scene)",
+  "toLayers": "Own layer ({{n}})",
+  "allLayers": "All {{n}} on their own layers",
+  "erase": "Erase",
+  "pic": "Replace with a picture",
+  "oneOnly": "Replacing works on one thing at a time.",
+  "words": "Change the thing with words",
+  "wordsPh": "e.g. make the jacket blue · turn it into a gold statue",
+  "change": "Change it",
+  "wordsVideo": "Change it with words (AI, priced first)",
+  "layers": "The layers",
+  "behindName": "Behind",
+  "hide": "Hide",
+  "show": "Show",
+  "gone": "Erased — undo brings it back",
+  "made": "{{n}} layers made — each one is a clip you can move, colour or animate",
+  "changed": "The layer was changed",
+  "nothing": "Nothing clear was found there — try the middle of the thing.",
+  "noFile": "The file isn't on this device or your account yet.",
+  "noTool": "The tool couldn't be loaded — check the connection and try again.",
+  "plainOnly": "Turn off reverse or freeze on this clip first.",
+  "first": "The first {{n}} seconds of the clip are done — split a long clip to do the rest.",
+  "lost": "The thing was hard to follow in some moments — check it, and split the clip there if needed.",
+  "stop": "Stop",
+  "s": {
+   "load": "Getting the tool ready (17 MB, once)…",
+   "look": "Looking…",
+   "find": "Finding the things…",
+   "small": "Finding the small things…",
+   "fill": "Filling what was behind…",
+   "ai": "The AI is painting…",
+   "cut": "Cutting the layers…",
+   "done": "Done",
+   "read": "Reading the clip…",
+   "follow": "Following it…",
+   "edge": "Fitting the edges…",
+   "layer": "Making the layer…",
+   "behind": "Finding what was behind…",
+   "plate": "Making the clip without it…"
+  }
  },
  "tb": {
   "keyframe": "Keyframe position, size, turn and opacity here"
@@ -1577,7 +1658,9 @@
   "new": "Clone a voice",
   "cancel": "Cancel",
   "off": "Voice cloning isn't connected on this site yet.",
-  "how": "Read a few lines that hold every sound of your language; the voice then says any words you write, in 40+ languages.", "lab": "Test and pronunciation", "noload": "The voice studio couldn't load — check your connection.",
+  "how": "Read a few lines that hold every sound of your language; the voice then says any words you write, in 40+ languages.",
+  "lab": "Test and pronunciation",
+  "noload": "The voice studio couldn't load — check your connection.",
   "name": "Name of the voice",
   "g": "Voice of a…",
   "file": "Upload a recording",
@@ -1978,7 +2061,9 @@
    "projects": "Open my projects",
    "clear": "Clear cached files and reload",
    "safe": "A new empty project doesn't replace the last one: it stays in My projects.",
-   "reopened": "The last project couldn't be opened, so a new empty one is open. The last one is still in Projects."
+   "reopened": "The last project couldn't be opened, so a new empty one is open. The last one is still in Projects.",
+   "glTitle": "This browser has no graphics acceleration",
+   "glBody": "The editor draws with your device's graphics chip, and it is off in this browser. Turn on “Use graphics acceleration” in the browser's settings (System), or open the editor in Chrome, Edge or Safari. Your projects are safe."
   },
   "sort": "Sort",
   "sNew": "Newest",
@@ -2033,7 +2118,6 @@
   "demoName": "Demo title (delete any time)",
   "fit": "Fit tracks — the timeline just tall enough for its tracks"
  },
- "sp": {"what": "Every thing in the picture on a layer of its own: tap what you want, and what was behind it is filled in. On your device, free.", "whatVideo": "Pause on a clear moment, tap the thing, and it becomes a layer that follows it — or it is erased from the clip. On your device, free, up to {{n}} seconds.", "pick": "Pick a picture or a video clip on the timeline first.", "look": "Find what is in the picture", "lookFrame": "Look at this frame", "again": "Look again", "againHere": "Look at the frame shown now", "thing": "Thing {{n}}", "stage": "The picture with the things found in it — tap one to pick it", "tool": "What a tap does", "found": "The things found", "t": {"pick": "Pick", "add": "Add to it", "cut": "Take away"}, "tapHint": "Tap a thing to pick it. Something not outlined? Tap it and it is found.", "fixHint": "Tap the part that is missing or too much — the last thing you picked is corrected.", "fixFirst": "Pick a thing first, then correct its edge.", "naming": "Naming the things…", "more": "Find small things too", "all": "Pick all", "none": "Pick none", "behind": "What was behind them", "b": {"device": "On this device · free", "ai": "With AI", "deviceHint": "Filled from the rest of the picture. Best on walls, sky, paper, grass and small things.", "aiHint": "The picture engine paints what was behind — best for big things and busy places."}, "deep": "Give the layers depth: one camera moves between them (Layered scene)", "toLayers": "Own layer ({{n}})", "allLayers": "All {{n}} on their own layers", "erase": "Erase", "pic": "Replace with a picture", "oneOnly": "Replacing works on one thing at a time.", "words": "Change the thing with words", "wordsPh": "e.g. make the jacket blue · turn it into a gold statue", "change": "Change it", "wordsVideo": "Change it with words (AI, priced first)", "layers": "The layers", "behindName": "Behind", "hide": "Hide", "show": "Show", "gone": "Erased — undo brings it back", "made": "{{n}} layers made — each one is a clip you can move, colour or animate", "changed": "The layer was changed", "nothing": "Nothing clear was found there — try the middle of the thing.", "noFile": "The file isn't on this device or your account yet.", "noTool": "The tool couldn't be loaded — check the connection and try again.", "plainOnly": "Turn off reverse or freeze on this clip first.", "first": "The first {{n}} seconds of the clip are done — split a long clip to do the rest.", "lost": "The thing was hard to follow in some moments — check it, and split the clip there if needed.", "stop": "Stop", "s": {"load": "Getting the tool ready (17 MB, once)…", "look": "Looking…", "find": "Finding the things…", "small": "Finding the small things…", "fill": "Filling what was behind…", "ai": "The AI is painting…", "cut": "Cutting the layers…", "done": "Done", "read": "Reading the clip…", "follow": "Following it…", "edge": "Fitting the edges…", "layer": "Making the layer…", "behind": "Finding what was behind…", "plate": "Making the clip without it…"}},
  "ls": {
   "what": "A paper-collage shot with real depth: a background and cut-out pieces at different distances, and one camera moving between them.",
   "idea": "The shot in words",
@@ -2098,6 +2182,137 @@
    "pop": "Pops up",
    "swing": "Swings",
    "unfold": "Unfolds"
+  }
+ },
+ "in": {
+  "title": "What's inside",
+  "open": "See what's inside and replace it",
+  "short": "What's inside",
+  "busyOn": "Being changed · {{k}}%",
+  "see": "See it",
+  "sending": "Sending the clip",
+  "looking": "Looking at every frame",
+  "listening": "Listening to the sound",
+  "free": "Looking is free. Nothing is made until you see the price.",
+  "signIn": "Sign in to see what is inside a clip and replace it.",
+  "retry": "Try again",
+  "basic": "The AI couldn't look closely this time. Mark what you want to change on the picture, or try again.",
+  "nothing": "Nothing stood out. Mark what you want to change on the picture.",
+  "silent": "There is no sound here that can be told apart.",
+  "g": {
+   "mine": "Added by you",
+   "people": "People",
+   "animals": "Animals",
+   "things": "Things",
+   "places": "Place",
+   "texts": "Writing",
+   "sounds": "Voices and sounds"
+  },
+  "k": {
+   "person": "Person",
+   "animal": "Animal",
+   "vehicle": "Vehicle",
+   "building": "Building",
+   "object": "Thing",
+   "place": "Place",
+   "text": "Writing",
+   "speech": "Voice",
+   "music": "Music",
+   "ambience": "Background sound",
+   "effect": "Sound"
+  },
+  "snd": {
+   "speech": "Someone speaking",
+   "music": "Music",
+   "ambience": "Background sound",
+   "effect": "A short sound"
+  },
+  "m": {
+   "to": "Replace",
+   "edit": "Change",
+   "face": "New face",
+   "remove": "Remove",
+   "voice": "New voice"
+  },
+  "do": "What to do with it",
+  "toPh": "Replace it with… (a white Arabian horse)",
+  "editPh": "What to change, the rest stays (a red coat)",
+  "addPh": "What to add (a cat asleep on the sofa)",
+  "whatIs": "What is it?",
+  "whatIsPh": "the lamp on the desk",
+  "newThing": "Marked thing",
+  "newOne": "New thing",
+  "add": "Add something",
+  "mark": "Mark something else",
+  "markAdd": "Drag a box where the new thing goes.",
+  "markThing": "Drag a box around the thing.",
+  "cancel": "Cancel",
+  "photo": "Photo of the person",
+  "noPic": "Remove the picture",
+  "whoElse": "Or pick someone",
+  "faceHint": "Only the face changes. The body, clothes and movement stay.",
+  "rmThing": "It is taken out and what was behind it is filled in.",
+  "rmSound": "This sound is lowered to near silence in these seconds.",
+  "sameVoice": "Keep the voice",
+  "voices": "Voices",
+  "myVoices": "My cloned voices",
+  "dialect": "Dialect",
+  "leave": "Leave it as it is",
+  "drop": "Delete this mark",
+  "layer": "Put it on its own layer · free",
+  "play": "Hear it",
+  "stop": "Stop",
+  "hear": "Read what is said",
+  "hearing": "Reading what is said",
+  "moments": "Moments of the clip",
+  "at": "The frame at {{t}}",
+  "engine": "Engine",
+  "e": {
+   "best": "Closest to the original",
+   "real": "Real people",
+   "bestHint": "Seedance 2.0. It refuses videos that show real people.",
+   "realHint": "WAN 2.7 Edit. For filmed people. Costs more."
+  },
+  "rights": "I have the right to use this person's picture.",
+  "go": "Make the change",
+  "goN": "Make {{n}} changes",
+  "poor": "You don't have enough credits for this.",
+  "keepAs": "Leave {{n}} as it is",
+  "l": {
+   "remove": "Without {{n}}",
+   "face": "{{n}} · new face"
+  },
+  "changed": "changed",
+  "starting": "Starting",
+  "making": "Making the change",
+  "closeOk": "You can close this window. The clip changes by itself when it is ready.",
+  "s": {
+   "cut": "Taking out the seconds that change",
+   "edit": "Making them again with your changes",
+   "join": "Putting them back in the clip",
+   "picture": "Changing the picture",
+   "sound": "Working on the sound",
+   "voice": "Making the new voice",
+   "mix": "Mixing the sound",
+   "check": "Checking the result"
+  },
+  "done": "The clip is changed.",
+  "doneN": "{{n}} versions are ready. The first one is in place.",
+  "before": "Before",
+  "after": "After",
+  "compare": "Before and after",
+  "keep": "Keep it",
+  "back": "Back to the original",
+  "more": "Change more",
+  "versions": "Versions",
+  "original": "Original",
+  "version": "Version {{n}}",
+  "no": {
+   "pick": "Pick a video, picture or sound on the timeline first.",
+   "kind": "This works on videos, pictures and sounds.",
+   "file": "The file of this clip isn't here.",
+   "cut": "This clip is already cut out. Open the original clip instead.",
+   "nested": "These are several clips in one. Un-nest them first."
   }
  }
 }

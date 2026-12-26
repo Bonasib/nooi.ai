@@ -1,4 +1,5 @@
 // The properties of what is picked — each value with a ◆ to set a keyframe at the playhead; with nothing picked, the project's own.
+import { no375, open375 } from "../inside375";
 import { Reveal360Props } from "./Behind360";
 import { useTranslation } from "react-i18next";
 import { Btn, Icon, Seg, Slider } from "@nooi/ui";
@@ -72,6 +73,7 @@ export function Inspector() {
       <div className="ihead"><h2 className="ns-h2">{c.type === "text" ? ((c as TextClip).motion ? t("insp.mg") : t("insp.text")) : t("insp.clip")}</h2><span className="iname" dir="auto">{c.name || (c.type === "media" ? p.assets[c.asset]?.name : (c as TextClip).text)}</span>
         <Btn icon="close" ghost label={t("insp.close")} onClick={() => editor.select([])} /></div>
       {clips.length > 1 && <p className="hint">{t("insp.many", { n: clips.length })}</p>}
+      {!no375(c) && <button type="button" className="in375i" onClick={() => open375(c.id)} data-testid="insp-inside"><Icon name="inside" size={18} /><span><b>{t("in.title")}</b><small>{t("in.open")}</small></span></button>}
       <div className="subtabs" role="tablist">{tabs.map((x) => <button key={x} role="tab" type="button" aria-selected={cur === x} onClick={() => ui.set({ inspector: x })} data-testid={"insp-" + x}>{t("insp." + x)}</button>)}</div>
       <div className="ibody" onPointerUp={() => { if (editor.inTx) A.live.end(); }}>
         {cur === "mg" && c.type === "text" && <MotionProps c={c as TextClip} />}

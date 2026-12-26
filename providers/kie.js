@@ -181,6 +181,11 @@ export function kieInput(model, p) {
   // (v130) reference pictures: Seedance 2.x gets them all (below); another engine starts from the first one and reads the names
   // v135: edit a made video with words — @Video1 the seconds to edit, @Image1… the customer's pictures, then the part before's last
   // frame after the edit (lib/edit135.js writes the words); the same length as the seconds sent
+  // v375: the same for videos that show real people — WAN 2.7 Edit (one picture beside the video, 2–10 s) and HappyHorse Edit (up to
+  // five, 3–15 s). Shapes from docs.kie.ai as listed in the @apicity/kie client; the pictures are named by their order in the words.
+  if (/^(wan\/2-7-videoedit|happyhorse\/video-edit)$/.test(m) && inp.edVideo) { const pics = [...refsOf130(p).map((x) => absUrl(x.url)), ...(inp.edPrev ? [absUrl(inp.edPrev)] : [])], wan = /^wan/.test(m);
+    const words = String(p.prompt || "").replace(/@Video1/g, "the video").replace(/@Image(\d+)/g, (_, n) => (wan ? "the reference image" : "reference image " + n)).slice(0, 4900);
+    return drop({ prompt: words, video_url: absUrl(inp.edVideo), reference_image: pics.length ? (wan ? pics[0] : pics.slice(0, 5)) : undefined, resolution: pickRes(p, ["720p", "1080p"], "720p"), audio_setting: "origin", ...(wan ? { duration: 0, prompt_extend: false } : {}) }); }
   if (/^bytedance\/seedance-2/.test(m) && p.meta?.edit135 && inp.edVideo) { const pics = [...refsOf130(p).map((x) => absUrl(x.url)), ...(inp.edPrev ? [absUrl(inp.edPrev)] : [])].slice(0, 9);
     return drop({ prompt: String(p.prompt || ""), reference_image_urls: pics.length ? pics : undefined, reference_video_urls: [absUrl(inp.edVideo)], generate_audio: false,
       resolution: pickRes(p, ["480p", "720p", "1080p"], "720p"), aspect_ratio: "adaptive", duration: clamp(Math.round(+p.dur || 5), 4, 15), web_search: false }); }
@@ -381,7 +386,7 @@ export const KIE_BUILTIN = {
     seedance: "bytedance/seedance-2-fast", hailuoh3: "minimax-h3/text-to-video", hailuo: "minimax-h3/text-to-video", wan30: "wan/3-0-video", wan22: "wan/2-7-text-to-video",
     qwenwan: "wan/2-7-text-to-video", hunyuan: "wan/2-7-text-to-video", ltx23: "veo3_fast", ltxfast: "bytedance/seedance-2-fast", veo: "veo3", veofast: "veo3_fast", veo31: "veo3", veo31f: "veo3_fast", grok: "grok-imagine/text-to-video", pixverse6: "pixverse-v6/text-to-video", kling26: "kling-2.6/text-to-video", wan27: "wan/2-7-text-to-video", auto: "bytedance/seedance-2-fast",
     kling30t: "kling/v3-turbo-text-to-video", seedance2mini: "bytedance/seedance-2-mini", gemomni: "gemini-omni-video", grok15: "grok-imagine-video-1-5-preview", happyhorse: "happyhorse/text-to-video",
-    mc26: "kling-2.6/motion-control", mc30: "kling-3.0/motion-control", mcswap: "minimax-h3/reference-to-video" },   // v105: the swap on MiniMax H3 (was wan/2-2-animate-replace)
+    vedit375: "wan/2-7-videoedit", vedit375h: "happyhorse/video-edit", mc26: "kling-2.6/motion-control", mc30: "kling-3.0/motion-control", mcswap: "minimax-h3/reference-to-video" },   // v105: the swap on MiniMax H3 (was wan/2-2-animate-replace)
   image: { nano: "nano-banana-2", nanopro: "nano-banana-pro", img20: "gpt-image-2-text-to-image", img25: "seedream/4.5-text-to-image", qwen: "qwen3/text-to-image", qwen2: "qwen3/text-to-image",
     flux: "flux-2/pro-text-to-image", sdxl: "seedream/4.5-text-to-image", dotimg: "nano-banana-2", mj: "mj:7", seedream5: "seedream/5-pro-text-to-image", imagen4: "google/imagen4-ultra", ideogram3: "ideogram/v3-text-to-image", grokimg: "grok-imagine/text-to-image", flux2: "flux-2/pro-text-to-image", auto: "nano-banana-2",
     nano2lite: "nano-banana-2-lite", seedream5lite: "seedream/5-lite-text-to-image", zimage: "z-image" },

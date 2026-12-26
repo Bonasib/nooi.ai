@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { ProButtons } from "./Grade278";
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { DragEvent, PointerEvent as RPE } from "react";
 import { Btn, Icon, Seg } from "@nooi/ui";
 import * as C from "@nooi/editor-core";
@@ -9,6 +9,8 @@ import { editor, playerRef, toast, ui, useProject, useUI, autosave, markPick } f
 import type { Tool } from "../state";
 import i18n from "../i18n";
 import * as A from "../actions";
+import { in375 } from "../inside375";
+import { InsideButton } from "./Inside375";
 import { AiHub, HistoryMenu, RenderStatus, SpeedMenu, VoiceButton } from "./Shell";
 
 // ◆ on the toolbar: a keyframe for position, size, turn and opacity at the playhead (one undo step); again on the same spot removes them
@@ -41,7 +43,7 @@ function startSize(e: RPE) {
   addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up);
 }
 export function Timeline() {
-  const { t } = useTranslation(); const p = useProject(); const zoom = useUI((s) => s.zoom); const tool = useUI((s) => s.tool); const snapOn = useUI((s) => s.snap);
+  const { t } = useTranslation(); const p = useProject(); const zoom = useUI((s) => s.zoom); const tool = useUI((s) => s.tool); const snapOn = useUI((s) => s.snap); useSyncExternalStore(in375.subscribe, () => Object.keys(in375.get().runs).join());   // (v375) a clip being changed keeps its icon
   const scroll = useRef<HTMLDivElement>(null); const heads = useRef<HTMLDivElement>(null); const [snapAt, setSnapAt] = useState<number | null>(null); const [dropX, setDropX] = useState<number | null>(null);
   const spine = C.spineOf(p); const mag = p.magnetic !== false;
   // (v278) big projects: only the clips near what is in view are drawn (the selected ones always)
@@ -169,12 +171,13 @@ export function Timeline() {
           {p.tracks.map((tr) => <Head key={tr.id} tr={tr} p={p} spine={tr === spine} />)}
         </div>
         <div className="tlscroll" ref={scroll} onScroll={(e) => { if (heads.current) heads.current.scrollTop = e.currentTarget.scrollTop; }} onDragOver={allow} onDragLeave={() => setDropX(null)} onDrop={(e) => onDrop(e, laneAt(e.clientY))}
-          onPointerDown={(e) => { if ((e.target as HTMLElement).closest(".clip,.trb,.mk")) return; if ((e.target as HTMLElement).dataset.lane) { editor.select([]); playerRef.current?.seek(xToT(e.clientX)); } }}>
+          onPointerDown={(e) => { if ((e.target as HTMLElement).closest(".clip,.trb,.mk,.in375a")) return; if ((e.target as HTMLElement).dataset.lane) { editor.select([]); playerRef.current?.seek(xToT(e.clientX)); } }}>
           <div className="tlcontent" style={{ width }}>
             <Ruler p={p} zoom={zoom} width={width} onDown={scrub} />
             {p.tracks.map((tr) => (
               <div key={tr.id} className={"lane " + tr.kind + (tr.locked ? " locked" : "") + (tr.hidden ? " hidden" : "") + (laneH(tr, p) === SLIM ? " empty" : "")} data-lane={tr.id} style={{ height: laneH(tr, p) }}>
                 {tr.clips.filter(near).map((c) => <ClipView key={c.id} c={c} p={p} zoom={zoom} sel={editor.selection.includes(c.id)} kind={tr.kind} onDown={startDrag} anchored={mag && !!c.anchor} />)}
+                {tr.clips.map((c) => (editor.selection.includes(c.id) || in375.get().runs[c.id] ? <InsideButton key={"in" + c.id} c={c} zoom={zoom} /> : null))}
                 {p.transitions.filter((x) => x.track === tr.id).map((x) => { const b = tr.clips.find((c) => c.id === x.b); return b ? <TransBadge key={x.id} id={x.id} at={b.start * zoom} w={x.dur * zoom} type={x.type} /> : null; })}
               </div>
             ))}
