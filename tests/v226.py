@@ -51,8 +51,8 @@ async def desktop(p):
     b = await p.chromium.launch(); pg = await b.new_page(viewport={"width": 1440, "height": 900}); errs = []; E = pg.evaluate; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     await pg.route(re.compile(r".*/v1/(jobs.*|uploads|translate149)$"), mock)
     await pg.goto(B + "/studio/"); await pg.wait_for_function("window.__studio&&document.querySelector('[data-testid=preview]')", timeout=20000); await pg.wait_for_timeout(600)
-    lg = await E("()=>{const s=document.querySelector('.topbar .logo svg');return{rect:!!s.querySelector('rect'),stroke:s.querySelector('path').getAttribute('stroke')}}")
-    chk("the logo: the green wave, no background", lg == {"rect": False, "stroke": "#c1ff72"}, lg)
+    lg = await E("()=>{const s=document.querySelector('.topbar .logo377 svg');return{rect:!!s.querySelector('rect'),stroke:s.querySelector('path').getAttribute('stroke')}}")
+    chk("the logo: the green wave, no background", lg == {"rect": False, "stroke": "#C1FF72"}, lg)
     await pg.click('[data-testid="rail-media"]'); await pg.set_input_files('[data-testid="file-input"]', D + "/a.webm"); await pg.wait_for_function("Object.values(" + P + ".assets).some(a=>a.duration>3&&a.w)", timeout=20000)
     await E("()=>{const s=window.__studio,a=Object.values(s.editor.project.assets)[0];s.actions.addAsset(a,0)}"); await pg.wait_for_timeout(500)
     # preview drawn at the size shown

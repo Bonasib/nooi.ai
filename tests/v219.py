@@ -60,10 +60,10 @@ async def desktop(p):
     b = await p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"]); ctx = await b.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True); pg = await ctx.new_page(); errs = []; E = pg.evaluate
     pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     await pg.goto(B + "/studio/"); await pg.wait_for_function("window.__studio&&document.querySelector('[data-testid=preview]')", timeout=20000); await pg.wait_for_timeout(1200)
-    r = await E("""()=>({rail:[...document.querySelectorAll('.rail button')].map(b=>b.dataset.testid),logo:!!document.querySelector('.topbar .logo svg, .shlogo svg, .shlogo img'),name:!!document.querySelector('.pname'),undo:!!document.querySelector('[data-testid=undo]'),
-      k:!!document.querySelector('.kbtn'),crew:document.querySelectorAll('.crew i').length,fmt:!!document.querySelector('.fmt select'),exp:!!document.querySelector('[data-testid=export]'),
+    r = await E("""()=>({rail:[...document.querySelectorAll('.rail button')].map(b=>b.dataset.testid),logo:!!document.querySelector('.topbar .logo377 svg'),name:!!document.querySelector('.pname'),undo:!!document.querySelector('[data-testid=undo]'),
+      k:!!document.querySelector('.kbtn'),crew:document.querySelectorAll('.agcol377 button').length,fmt:!!document.querySelector('.fmt select'),exp:!!document.querySelector('[data-testid=export]'),
       areas:['.panel','.player','.inspector','.timeline'].map(s=>!!document.querySelector(s)),over:document.documentElement.scrollWidth-innerWidth,dir:document.documentElement.dir})""")
-    chk(f"{tag}: the workspace — top bar, the rail categories (8 + Auto since v233, Avatars since v329), library · preview · inspector · timeline", r["rail"] == ["rail-media", "rail-stock", "rail-templates", "rail-titles", "rail-transitions", "rail-effects", "rail-light", "rail-audio", "rail-stickers", "rail-people", "rail-auto"] and r["logo"] and r["name"] and r["undo"] and r["k"] and r["crew"] == 4 and r["fmt"] and r["exp"] and all(r["areas"]) and r["over"] <= 1, r)
+    chk(f"{tag}: the workspace — top bar, the rail categories (8 + Auto since v233, Avatars since v329), library · preview · inspector · timeline", r["rail"] == ["rail-media", "rail-stock", "rail-templates", "rail-titles", "rail-transitions", "rail-effects", "rail-light", "rail-audio", "rail-stickers", "rail-people", "rail-auto"] and r["logo"] and r["name"] and r["undo"] and r["k"] and r["crew"] == 10 and r["fmt"] and r["exp"] and all(r["areas"]) and r["over"] <= 1, r)
     # ---- media
     await pg.set_input_files('[data-testid="file-input"]', [D + "/a.webm", D + "/b.webm", D + "/v.wav", D + "/warm.cube"])
     await pg.wait_for_function(P + "&&Object.keys(" + P + ".assets).length===4", timeout=30000); await pg.wait_for_timeout(500)
@@ -71,7 +71,7 @@ async def desktop(p):
     am = {x[0]: x for x in r}
     chk(f"{tag}: several files at once → the library (picture, length, waveform, LUT); the timeline untouched", am.get("a", [0, 0, 0, 0, 0])[1:] == ["video", 3.0, True, True] and am.get("b", [0])[1] == "video" and am.get("v", [0, 0, 0])[1:3] == ["audio", 2.0] and am.get("warm", [0, 0])[1] == "lut" and await E("()=>" + P + ".tracks.every(t=>!t.clips.length)"), r)
     names = await E("()=>[...document.querySelectorAll('[data-testid=asset] .libn')].map(x=>x.textContent)")
-    for nm in ("a", "b", "v"): await pg.click('[data-testid="asset"] >> nth=%d' % names.index(nm), position={"x": 30, "y": 25}); await pg.wait_for_timeout(300)
+    for nm in ("a", "b", "v"): await pg.click('[data-testid="asset"] >> nth=%d' % names.index(nm), position={"x": 70, "y": 40}); await pg.wait_for_timeout(300)
     v1, a1 = await E(TR, "V1"), await E(TR, "A1")
     chk(f"{tag}: a tap puts the videos one after another on V1 and the sound on A1 at the playhead", v1 == [[0, 3], [3, 2]] and a1 == [[0, 2]], [v1, a1])
     # ---- preview + play
@@ -162,7 +162,7 @@ async def desktop(p):
     n_after = await E("()=>" + P + ".tracks.reduce((s,t)=>s+t.clips.length,0)")
     chk(f"{tag}: a reload brings the project back (this device)", n_after == n_before and n_after > 0, [n_before, n_after])
     # ---- Arabic, light theme
-    await pg.click('[data-testid="lang"]'); await pg.wait_for_timeout(300)
+    await pg.evaluate("()=>window.__studio.ui.set({lang:window.__studio.ui.get().lang==='ar'?'en':'ar'})"); await pg.wait_for_timeout(300)
     r = await E("()=>({dir:document.documentElement.dir,tl:getComputedStyle(document.querySelector('.timeline')).direction,grid:document.querySelector('.tlgrid').dir,media:document.querySelector('[data-testid=rail-media] span').textContent,over:document.documentElement.scrollWidth-innerWidth})")
     chk(f"{tag}: Arabic mirrors the interface, the timeline still runs left to right", r["dir"] == "rtl" and r["tl"] == "ltr" and r["grid"] == "ltr" and r["media"] == "الوسائط" and r["over"] <= 1, r)
     # (v232/v282: the logo and the theme button live in the site's bar above the editor)

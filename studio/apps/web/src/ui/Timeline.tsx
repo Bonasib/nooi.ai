@@ -11,10 +11,10 @@ import i18n from "../i18n";
 import * as A from "../actions";
 import { in375 } from "../inside375";
 import { InsideButton } from "./Inside375";
-import { AiHub, HistoryMenu, RenderStatus, SpeedMenu, VoiceButton } from "./Shell";
+import { AiHub, HistoryMenu, Pop, RenderStatus, SpeedMenu, VoiceButton } from "./Shell";
 
 // ◆ on the toolbar: a keyframe for position, size, turn and opacity at the playhead (one undo step); again on the same spot removes them
-function keyAll() {
+export function keyAll() {
   const c = A.sel1(); if (!c) return; const local = A.now() - c.start; if (local < 0 || local > c.dur) { toast(i18n.t("toast.playheadOutside"), "info"); return; }
   const props = ["x", "y", "scale", "rotation", "opacity"] as const; const has = props.every((k) => (c.keyframes[k] || []).some((x) => Math.abs(x.t - local) < 1e-3));
   A.run("keyframe", (p) => { const f = C.findClip(p, c.id); if (!f) return; for (const k of props) f.clip.keyframes = has ? C.removeKeyframe(f.clip.keyframes, k, local) : C.setKeyframe(f.clip.keyframes, k, local, C.propAt(f.clip, k, local)); });
@@ -42,7 +42,14 @@ function startSize(e: RPE) {
   const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
   addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up);
 }
-export function Timeline() {
+/** (v377) one + for a new track: video, sound or titles */
+function AddTrack() {
+  const { t } = useTranslation(); const [open, setOpen] = useState(false); const add = (k: Track["kind"]) => { setOpen(false); A.run("track", (q) => (k === "text" ? C.addTrack(q, k, 0) : C.addTrack(q, k))); };
+  return <span className="popwrap"><Btn icon="plus" label={t("ag377.addTrack")} pressed={open} onClick={() => setOpen(!open)} testid="add-track" />
+    <Pop open={open} onClose={() => setOpen(false)} label={t("ag377.addTrack")} className="menu" w={190}><div role="menu">{(["video", "audio", "text"] as const).map((k) => <button key={k} type="button" role="menuitem" className="mitem" onClick={() => add(k)} data-testid={"add-" + k}><Icon name={k === "video" ? "film" : k} size={16} /><span>{t("ag377.tracks." + k)}</span></button>)}</div></Pop></span>;
+}
+/** `lean` (v377, computers and tablets): the tools stand in their own column beside the timeline, so its head is one quiet row */
+export function Timeline({ lean }: { lean?: boolean } = {}) {
   const { t } = useTranslation(); const p = useProject(); const zoom = useUI((s) => s.zoom); const tool = useUI((s) => s.tool); const snapOn = useUI((s) => s.snap); useSyncExternalStore(in375.subscribe, () => Object.keys(in375.get().runs).join());   // (v375) a clip being changed keeps its icon
   const scroll = useRef<HTMLDivElement>(null); const heads = useRef<HTMLDivElement>(null); const [snapAt, setSnapAt] = useState<number | null>(null); const [dropX, setDropX] = useState<number | null>(null);
   const spine = C.spineOf(p); const mag = p.magnetic !== false;
@@ -127,12 +134,22 @@ export function Timeline() {
   }, []);
   // keep the playhead in view while playing
   useEffect(() => playerRef.current?.onClock(() => { const pl = playerRef.current!, el = scroll.current; if (!el || !pl.clock.playing) return; const x = pl.clock.t * ui.get().zoom; if (x > el.scrollLeft + el.clientWidth - 60 || x < el.scrollLeft) el.scrollLeft = Math.max(0, x - 80); }), [playerRef.current]);
+  const pro = useUI((x) => x.level) === "pro";
   const tools: { v: Tool; label: string }[] = [{ v: "select", label: t("tool.select") }, { v: "ripple", label: t("tool.ripple") }, { v: "roll", label: t("tool.roll") }, { v: "slip", label: t("tool.slip") }, { v: "slide", label: t("tool.slide") }];
   return (
     <section className="timeline" aria-label={t("tl.label")}>
       <div className="tlsize" role="separator" aria-orientation="horizontal" aria-label={t("x360.tlsize")} title={t("x360.tlsize")} tabIndex={0} onPointerDown={startSize} onDoubleClick={() => setTlh(0)}
         onKeyDown={(e) => { if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return; e.preventDefault(); const h = (e.currentTarget.closest(".timeline") as HTMLElement).getBoundingClientRect().height; setTlh(Math.max(120, h + (e.key === "ArrowUp" ? 24 : -24))); }} data-testid="tl-size" />
-      <div className="tlbar" role="toolbar" aria-label={t("tl.tools")}>
+      {lean ? <div className="tlbar lean" role="toolbar" aria-label={t("tl.tools")}>
+        <Btn icon="magnet" label={t("tl.snap")} pressed={snapOn} onClick={() => ui.set({ snap: !snapOn })} testid="snap" />
+        {pro && <Btn icon="link" label={t("mag.label")} pressed={p.magnetic !== false} onClick={A.toggleMagnetic} testid="magnetic" />}
+        <Btn icon="marker" label={t("act.marker")} kbd="M" onClick={A.marker} testid="marker" />
+        <AddTrack />
+        <span className="sp" />
+        <RenderStatus />
+        <Btn icon="fit" label={t("x360.fit")} onClick={fitTracks} testid="fit-tracks" />
+        <span className="zoomgrp"><Btn icon="minus" label={t("tl.zoomOut")} onClick={() => A.zoom(1 / 1.25)} /><input className="zoomr" type="range" min={4} max={600} value={zoom} onChange={(e) => ui.set({ zoom: +e.target.value })} aria-label={t("tl.zoom")} /><Btn icon="plus" label={t("tl.zoomIn")} onClick={() => A.zoom(1.25)} /><b dir="ltr">{Math.round((zoom / 60) * 100)}%</b></span>
+      </div> : <div className="tlbar" role="toolbar" aria-label={t("tl.tools")}>
         <Btn icon="undo" label={t("act.undo")} kbd="Ctrl+Z" onClick={A.undo} disabled={!editor.canUndo} testid="undo" />
         <Btn icon="redo" label={t("act.redo")} kbd="Ctrl+Shift+Z" onClick={A.redo} disabled={!editor.canRedo} testid="redo" />
         <HistoryMenu />
@@ -164,7 +181,7 @@ export function Timeline() {
         <Btn icon="magnet" label={t("tl.snap")} pressed={snapOn} onClick={() => ui.set({ snap: !snapOn })} testid="snap" />
         <span className="zoomgrp"><Btn icon="minus" label={t("tl.zoomOut")} onClick={() => A.zoom(1 / 1.25)} /><input className="zoomr" type="range" min={4} max={600} value={zoom} onChange={(e) => ui.set({ zoom: +e.target.value })} aria-label={t("tl.zoom")} /><Btn icon="plus" label={t("tl.zoomIn")} onClick={() => A.zoom(1.25)} /><b dir="ltr">{Math.round((zoom / 60) * 100)}%</b></span>
         <i className="fadeend" aria-hidden="true" />
-      </div>
+      </div>}
       <div className="tlgrid" dir="ltr">
         <div className="theads" style={{ width: HEAD }} ref={heads}>
           <div style={{ height: RULER }} className="rulerpad" />

@@ -63,7 +63,7 @@ async def studio(p):
     await pg.locator('[data-testid="stk-f-seal"]').scroll_into_view_if_needed(); await pg.screenshot(path=D + "/formal.png")
     en = await E("()=>document.querySelector('[data-testid=stk-f-approved] img').src")
     na = await E("()=>Object.keys(" + P + ".assets).length"); await pg.click('[data-testid="stk-f-seal"]'); await pg.wait_for_function("Object.keys(" + P + ".assets).length>" + str(na), timeout=15000)
-    await pg.click('[data-testid="lang"]'); await pg.wait_for_timeout(400); ar = await E("()=>document.querySelector('[data-testid=stk-f-approved] img').src")
+    await pg.evaluate("()=>window.__studio.ui.set({lang:window.__studio.ui.get().lang==='ar'?'en':'ar'})"); await pg.wait_for_timeout(400); ar = await E("()=>document.querySelector('[data-testid=stk-f-approved] img').src")
     await pg.screenshot(path=D + "/formal-ar.png")
     chk("Formal stickers: 24, first in the panel; a seal added as a picture; the stamps drawn in Arabic in Arabic", len(f) == 24 and "APPROVED" in urllib.request.unquote(en) and "%D9%85%D8%B9%D8%AA%D9%85%D8%AF" in ar.upper(), [len(f), f[:4]])
     chk("studio: no page errors", not errs, errs); await b.close()

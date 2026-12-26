@@ -38,7 +38,7 @@ async def run(b, w, lang):
     j = " | ".join(cards)
     chk(f"[{lang} {w}] read: badge, price tags, flash, music, the closing card — nothing unread, no impact at the playhead",
         not missed and len(cards) == 7 and ("شارة تخفيض" in j or "Sale badge" in j) and ("بطاقة سعر" in j or "Price tag" in j) and not any(("عند رأس التشغيل" in c) or ("at the playhead" in c) for c in cards), {"cards": cards, "missed": missed})
-    await E("()=>document.querySelector('[data-testid=mate-all]').click()"); await pg.wait_for_timeout(4000)
+    await E("()=>document.querySelector('[data-testid=mate-all]').click()"); await pg.wait_for_function("(()=>{const c=[...document.querySelectorAll('.mate .mcard')];return !c.length||c.every(x=>x.classList.contains('done'))})()", timeout=60000); await pg.wait_for_timeout(4000)
     v = await E("()=>{const p=" + P + ";const t=p.tracks.filter(t=>t.kind==='video').slice(-1)[0];return t.clips.map(c=>({s:+c.start.toFixed(2),d:+c.dur.toFixed(2)}))}")
     end = max(c["s"] + c["d"] for c in v)
     fm = await E("()=>[" + P + ".width," + P + ".height]")

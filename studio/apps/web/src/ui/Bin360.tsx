@@ -39,10 +39,10 @@ export function BinBar({ shown }: { shown: Asset[] }) {
     <Seg label={t("x360.sort")} value={sort} onChange={(v) => { bin360.set({ sort: v as Sort360 }); try { localStorage.setItem(SK, v); } catch { /* */ } }}
       options={[{ v: "new", label: t("x360.sNew") }, { v: "num", label: t("x360.sNum") }, { v: "name", label: t("x360.sName") }]} />
     <div className="binrow">
-      <Btn icon="check" onClick={() => bin360.set({ sel: vids.map((a) => a.id), anchor: vids[vids.length - 1]?.id || null })} disabled={!vids.length} testid="sel-videos">{t("x360.selVideos")}</Btn>
+      <Btn icon="checklist" label={t("x360.selVideos")} onClick={() => bin360.set({ sel: vids.map((a) => a.id), anchor: vids[vids.length - 1]?.id || null })} disabled={!vids.length} testid="sel-videos" />
       {live.length > 0 && <Btn icon="plus" primary onClick={() => bin360.set({ append: true })} testid="append-open">{t("x360.appendN", { n: live.length })}</Btn>}
       {live.length > 0 && <Btn icon="close" ghost label={t("x360.clearSel")} onClick={() => bin360.set({ sel: [], anchor: null })} testid="sel-clear" />}
-      <Btn icon="checklist" onClick={() => bin360.set({ cuts: true })} testid="cuts-open">{t("x360.cutList")}</Btn>
+      <Btn icon="nle" label={t("x360.cutList")} onClick={() => bin360.set({ cuts: true })} testid="cuts-open" />
     </div>
   </div>);
 }

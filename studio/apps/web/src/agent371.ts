@@ -7,6 +7,7 @@ import { api } from "./api";
 import i18n from "./i18n";
 import { autosave, cloudId, editor, getCloudBase, playerRef, saveCloud, toast, ui } from "./state";
 import { openCloudId371 } from "./cloud359";
+import { diff377, glow377, leave377, pointAt377, snap377 } from "./crew377";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o) as string;
 interface Want { rid: string; kind: "look" | "say" | "export"; res?: "720p" | "1080p" | "4k"; times?: number[]; say?: string; after?: number }
@@ -20,7 +21,8 @@ let owned = ""; export const agentN = (id: string) => (owned === id ? agentSeen(
 
 function apply(op: Op371, id: string) {
   if (!seen371(editor.project, op.seed)) {
-    const empty = !editor.project.tracks.some((x) => x.clips.length); editor.run("AI agent", (p) => { applyEdits371(p, op.edits, op.seed, false); });
+    const empty = !editor.project.tracks.some((x) => x.clips.length), was = snap377(); editor.run("AI agent", (p) => { applyEdits371(p, op.edits, op.seed, false); });
+    requestAnimationFrame(() => { const ids = diff377(was); if (ids.length) { pointAt377("guest", op.label || t("ag371.edit"), ids[0], t("ag377.guest")); glow377(ids, "#7DD3FC"); leave377(2600); } });   // (v377) its cursor shows where it worked
     playerRef.current?.resize(); playerRef.current?.prune(); if (empty) playerRef.current?.seek(0); autosave();
   }
   setAgentSeen(id, op.n);

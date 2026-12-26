@@ -2578,3 +2578,12 @@ The owner sent the target card (two columns; media with play · sound · length;
 - editor-core `edited376.ts`: `isEdited(c)`; the strip is `.edl` (logo green #C1FF72) in `ui/Timeline.tsx`. The first change notes how the clip was (`clip.was`), so undo or putting it back takes the strip away. Moving, trimming, splitting and transitions don't count. A new clip field that isn't an edit goes in `SKIP`.
 - The ruler shows only the red (heavy) line now: green on the timeline means "edited".
 - Test: `tests/v376.py` (port 8879), editor-core `test/v376.test.ts`.
+
+## v377 nooi Studio in one calm arrangement, with the agents beside it
+- `App.tsx` full mode = `.workspace.w377`: one header row (`TopBar`; the site is behind the logo: `SiteMenu`), `AgentColumn` + docked `AgentChat`, `Library` (`.lib377`, its sections as icon tabs `.rail.tabs377`), Preview, Inspector, `ToolColumn` (`Tools377.tsx`), `Timeline lean`. Phones and phones sideways keep their arrangement; the agents open there as a sheet under the picture. A new editing tool goes in `Tools377.tsx` (and the phone's `tlbar` in Timeline.tsx).
+- `ui.level` simple / pro (layout menu) hides the pro tools; nothing is removed. Colours: lime only for the main button, what is picked and the edited strip; sliders are grey.
+- `crew377.ts` = the nine agents of the editor (`agentOf377` gives each step to one by its words), their talks (kept per project on the device), the cursor (`cursor377`), `run377` (a request = steps; `undo377` takes all of it back; nothing spends credits: `FREE371`). Done at once, or "Ask me first" (`nooi.do377`). Under `navigator.webdriver` they wait for Do all unless `window.__ag377`.
+- `shots377.ts`: "find the shot…" — numbered frames of the footage to the vision AI on the free tier.
+- A new kind of step in `mate.ts` needs no change here; add its words to `agentOf377` if it should go to another agent.
+- `api.ts` tries again by itself when the connection drops while the editor opens.
+- Tests: `tests/v377.py` (port 8880; `ONLY=computer|tablet|phone`, `SHOTS=dir`).

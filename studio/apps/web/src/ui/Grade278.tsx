@@ -129,15 +129,22 @@ export function ProClip({ c }: { c: MediaClip }) {
 }
 
 // ---------------- timeline buttons: adjustment layer, nest, preview quality
-export function ProButtons() {
-  const { t } = useTranslation(); useProject(); const nesting = useUI((s) => (s as unknown as { nest278?: boolean }).nest278); const [q, setQ] = useState(() => playerRef.current?.quality || 1);
+export function ProButtons() { return <><NestButtons /><QualitySelect /></>; }
+export function NestButtons() {
+  const { t } = useTranslation(); useProject(); const nesting = useUI((s) => (s as unknown as { nest278?: boolean }).nest278);
   const n = editor.selection.length; const one = n === 1 ? findClip(editor.project, editor.selection[0])?.clip : null;
   return (<>
     <Btn icon="backdrop" label={t("pro2.adjustAdd")} onClick={() => void P.addAdjust()} testid="adjust-add" />
     {one?.type === "media" && (one as MediaClip).nested ? <Btn icon="package" label={t("pro2.unnest")} onClick={() => P.unnest(one.id)} testid="tb-unnest" />
       : <Btn icon="package" label={nesting ? t("pro2.nesting") : t("pro2.nest")} onClick={() => void P.nest()} disabled={n < 2 || !!nesting} testid="tb-nest" />}
+  </>);
+}
+/** how sharp the preview plays (lighter plays smoother) */
+export function QualitySelect() {
+  const { t } = useTranslation(); const [q, setQ] = useState(() => playerRef.current?.quality || 1);
+  return (
     <label className="pq278" title={t("pro2.pq")}><Icon name="eye" size={14} /><select aria-label={t("pro2.pq")} value={q} onChange={(e) => { const v = +e.target.value; setQ(v); playerRef.current?.setQuality(v); }} data-testid="preview-quality">
       <option value={1}>{t("pro2.pqFull")}</option><option value={0.5}>{t("pro2.pqHalf")}</option><option value={0.25}>{t("pro2.pqQuarter")}</option></select></label>
-  </>);
+  );
 }
 export const _keep = { findClip };

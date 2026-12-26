@@ -44,11 +44,11 @@ async def desktop(p):
     r = await E("""()=>{const cs=getComputedStyle(document.documentElement),tb=document.querySelector('.topbar').getBoundingClientRect();
       return{accent:cs.getPropertyValue('--accent').trim(),ai:cs.getPropertyValue('--ai').trim(),ph:cs.getPropertyValue('--playhead').trim(),font:cs.getPropertyValue('--f').trim().slice(0,7),mono:cs.getPropertyValue('--mono').trim().slice(0,16),
         h:Math.round(tb.height),exp:getComputedStyle(document.querySelector('[data-testid=export]')).backgroundColor,
-        parts:['[data-testid=file-menu]','[data-testid=ws]','[data-testid=mate-open]','[data-testid=cloud]','[data-testid=export]','.topbar .logo svg, .shlogo svg, .shlogo img'].map(s=>!!document.querySelector(s)),
+        parts:['[data-testid=file-menu]','[data-testid=ws]','[data-testid=mate-fab]','[data-testid=cloud]','[data-testid=export]','.topbar .logo377 svg'].map(s=>!!document.querySelector(s)),
         rail:[...document.querySelectorAll('.rail button')].map(b=>b.dataset.testid),over:document.documentElement.scrollWidth-innerWidth}}""")
     out["look"] = r
     chk("the Obsidian look (v285: the site's lime accent and AI gradient), AI gradient, red playhead, Inter + JetBrains Mono", r["accent"].lower() == "#d9f43b" and "#a7e83a" in r["ai"].lower() and r["ph"].lower() == "#ff3b30" and r["font"] == '"Inter"' and r["mono"].startswith('"JetBrains Mono"'), r)
-    chk("a 40 px header: logo (the site's bar since v232/v282), File, workspace, the agents, Cloud, Export (lime)", r["h"] == 40 and all(r["parts"]) and r["exp"] == "rgb(217, 244, 59)" and r["over"] <= 1, r)
+    chk("one 48 px header (v377): logo, File, workspace, the agents, Cloud, Export (lime)", r["h"] == 48 and all(r["parts"]) and r["exp"] == "rgb(217, 244, 59)" and r["over"] <= 1, r)
     chk("the dock: the 8 categories + Auto (v233) + Avatars (v329)", r["rail"] == ["rail-media", "rail-stock", "rail-templates", "rail-titles", "rail-transitions", "rail-effects", "rail-light", "rail-audio", "rail-stickers", "rail-people", "rail-auto"], r["rail"])
     # ---- File menu → project settings (520 × 440)
     await pg.click('[data-testid="file-menu"]'); items = await E("()=>[...document.querySelectorAll('.pop [role=menuitem]')].length")
@@ -73,8 +73,8 @@ async def desktop(p):
     tabs = await E("()=>[...document.querySelectorAll('.inspector .subtabs button')].map(b=>b.dataset.testid)")
     secs = await E("()=>['#isec-fx','#isec-motion'].map(s=>!!document.querySelector('.inspector '+s))")
     chk("inspector: Video (with Effects and Animation) · Color · Audio · Speed", tabs == ["insp-video", "insp-color", "insp-audio", "insp-speed"] and all(secs), {"tabs": tabs, "secs": secs})
-    tb = await E("()=>['undo','redo','history','split','delete','ripple-delete','reframe-open','speed-menu','tb-color','hub','tb-keyframe','vo','render-status','snap'].filter(k=>!document.querySelector('.tlbar [data-testid='+k+']'))")
-    chk("the timeline toolbar has every §4.3 tool", tb == [], tb)
+    tb = await E("()=>['undo','redo','history','split','delete','ripple-delete','reframe-open','speed-menu','tb-color','hub','tb-keyframe','vo','render-status','snap'].filter(k=>!document.querySelector('.topbar [data-testid='+k+'],.tools377 [data-testid='+k+'],.timeline [data-testid='+k+']'))")
+    chk("every §4.3 tool has its place: the header, the tool column, the timeline's head", tb == [], tb)
     # speed menu
     await pg.click('[data-testid="speed-menu"]'); await pg.click('[data-testid="sp-2"]'); c = (await E(CLIPS))[0]
     chk("Speed menu → 2×", c["sp"] == 2, c); await pg.keyboard.press("Escape")
@@ -117,10 +117,10 @@ async def desktop(p):
     chk("workspaces: Vertical → 9:16; Audio → a taller timeline and the Audio tab; Colorist → a wider Color tab", v == [1080, 1920] and "ws-audio" in a["app"] and a["tab"] == "insp-audio" and a["tl"] >= 380 and col["tab"] == "insp-color" and col["w"] >= 320, {"v": v, "a": a, "col": col})
     await E("()=>window.__studio.actions.format('16:9')")
     # ---- Nooi Mate
-    await pg.click('[data-testid="mate-open"]'); m = await E("()=>{const r=document.querySelector('[data-testid=mate]').getBoundingClientRect();return[Math.round(r.width),Math.round(r.right)===innerWidth]}")
+    await pg.click('[data-testid="mate-fab"]'); m = await E("()=>{const r=document.querySelector('[data-testid=mate]').getBoundingClientRect();return[Math.round(r.width),Math.round(r.left)<80]}")
     await pg.fill('[data-testid="mate-q"]', "make it vertical and add rain"); await pg.click('[data-testid="mate-go"]'); cards = await E("()=>[...document.querySelectorAll('.mcard span')].map(s=>s.textContent)")
     await pg.click('.mcard:has-text("9:16") button'); await pg.wait_for_timeout(200); v = await E("()=>[" + P + ".width," + P + ".height]")
-    chk("Nooi Mate: a 340 px drawer; words → cards → apply", m == [340, True] and len(cards) == 2 and v == [1080, 1920], {"m": m, "cards": cards, "v": v})
+    chk("Nooi Mate: the agents beside their column; words → cards → apply", 280 <= m[0] <= 340 and m[1] and len(cards) == 2 and v == [1080, 1920], {"m": m, "cards": cards, "v": v})
     await pg.fill('[data-testid="mate-q"]', "blah"); await pg.click('[data-testid="mate-go"]'); none = await pg.locator('[data-testid="mate-none"]').count()
     if not none:   # (v285: what isn't understood here is asked of the site's text AI first; with none connected the answer comes a moment later)
         try: await pg.wait_for_selector('[data-testid="mate-none"]', timeout=12000); none = 1
@@ -144,10 +144,10 @@ async def desktop(p):
     await pg.click('[data-testid="cloud"]'); cp = await E("()=>!!document.querySelector('.pop [data-testid=cloud-save]')"); await pg.keyboard.press("Escape")
     chk("Cloud: the saved state and Save now", cp)
     # ---- Arabic: mirrored, the drawer on the other side, labels in Arabic
-    await pg.click('[data-testid="lang"]'); await pg.wait_for_timeout(300); await pg.click('[data-testid="mate-open"]')
-    ar = await E("()=>({dir:document.documentElement.dir,left:Math.round(document.querySelector('[data-testid=mate]').getBoundingClientRect().left),rail:document.querySelector('[data-testid=rail-templates] span').textContent,file:document.querySelector('[data-testid=file-menu] span').textContent})")
-    chk("Arabic: mirrored, Nooi Mate opens on the left, Arabic labels", ar == {"dir": "rtl", "left": 0, "rail": "القوالب", "file": "ملف"}, ar)
-    await pg.click('[data-testid="lang"]')
+    await pg.evaluate("()=>window.__studio.ui.set({lang:window.__studio.ui.get().lang==='ar'?'en':'ar'})"); await pg.wait_for_timeout(300); await pg.click('[data-testid="mate-fab"]')
+    ar = await E("()=>({dir:document.documentElement.dir,left:innerWidth-Math.round(document.querySelector('[data-testid=mate]').getBoundingClientRect().right)<80,rail:document.querySelector('[data-testid=rail-templates] span').textContent,file:document.querySelector('[data-testid=file-menu] span').textContent})")
+    chk("Arabic: mirrored, the agents beside their column on the right, Arabic labels", ar == {"dir": "rtl", "left": True, "rail": "القوالب", "file": "ملف"}, ar)
+    await pg.evaluate("()=>window.__studio.ui.set({lang:window.__studio.ui.get().lang==='ar'?'en':'ar'})")
     await pg.screenshot(path=D + "/desk.png")
     chk("desktop: no page errors", not errs, errs); await b.close()
 
@@ -159,7 +159,7 @@ async def phone(p):
     chk("phone: the header fits (nothing off the screen), the 9 dock tools + Auto + Avatars at the foot (v233, v329, Light v356)", r["off"] == [] and r["over"] <= 1 and r["rail"] == 11 and r["exp"], r)
     await pg.click('[data-testid="file-menu"]'); fm = await E("()=>{const r=document.querySelector('.pop').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}")
     chk("phone: the File menu opens inside the screen", fm)
-    await pg.keyboard.press("Escape"); await pg.click('[data-testid="mate-open"]'); mw = await E("()=>Math.round(document.querySelector('[data-testid=mate]').getBoundingClientRect().width)")
+    await pg.keyboard.press("Escape"); await pg.click('[data-testid="mate-fab"]'); mw = await E("()=>Math.round(document.querySelector('[data-testid=mate]').getBoundingClientRect().width)")
     chk("phone: Nooi Mate takes the whole width", mw == 390, mw)
     await pg.screenshot(path=D + "/phone.png")
     chk("phone: no page errors", not errs, errs); await b.close()

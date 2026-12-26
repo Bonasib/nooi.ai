@@ -89,7 +89,7 @@ async def studio(p):
 async def arabic(p):
     b = await p.chromium.launch(); ctx = await b.new_context(viewport={"width": 1280, "height": 800}); pg = await ctx.new_page(); errs = []; E = pg.evaluate; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     await pg.goto(B + "/studio/?new=1"); await pg.wait_for_function("window.__studio&&document.querySelector('[data-testid=preview]')", timeout=20000); await pg.wait_for_timeout(600)
-    await pg.click('[data-testid="lang"]'); await pg.wait_for_timeout(300)
+    await pg.evaluate("()=>window.__studio.ui.set({lang:window.__studio.ui.get().lang==='ar'?'en':'ar'})"); await pg.wait_for_timeout(300)
     await pg.click('[data-testid="rail-titles"]'); await pg.click('.panel .subtabs button >> nth=1'); await pg.wait_for_selector('[data-testid="motion-gallery"]')
     chips = await E("()=>[document.querySelector('[data-testid=mgg-3d]').textContent,document.querySelector('[data-testid=mgg-drawn]').textContent]")
     await E("()=>{const s=window.__studio;s.actions.addMotion('dr-sketch',0);s.player.seek(3)}"); await pg.wait_for_timeout(500)

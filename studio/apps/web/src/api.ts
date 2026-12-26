@@ -19,11 +19,15 @@ class Api {
   on(f: Listener) { this.ls.add(f); return () => { this.ls.delete(f); }; }
   private emit() { this.ls.forEach((f) => f()); }
 
+  private again = 0;
+  /** (v377) a connection that dropped while the editor opened is tried again by itself — it stayed "offline" until a reload */
+  private retry() { const f = () => { this.ready = null; void this.init(); };
+    setTimeout(f, [2000, 5000, 15000, 60000][Math.min(this.again++, 3)]); }
   init(): Promise<void> {
     if (this.ready) return this.ready;
     this.ready = (async () => {
       try {
-        const h = await fetch(at("/v1/health")); if (!h.ok) return; this.online = true;
+        const h = await fetch(at("/v1/health")); if (!h.ok) { this.retry(); return; } this.online = true;
         this.cfg = await (await fetch(at("/v1/config"))).json();
         const fb = this.cfg.firebase as Record<string, unknown> | undefined;
         if (fb) {
@@ -32,7 +36,7 @@ class Api {
           await new Promise<void>((res) => { let done = false; F.auth().onAuthStateChanged(() => { if (!done) { done = true; res(); } this.refresh(); }); setTimeout(() => { if (!done) { done = true; res(); } }, 4000); });
         }
         await this.refresh();
-      } catch { this.online = false; }
+      } catch { this.online = false; this.emit(); this.retry(); }
     })();
     return this.ready;
   }

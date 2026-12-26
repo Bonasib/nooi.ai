@@ -26,7 +26,7 @@ async def ask(pg, text):
     return cards, missed
 TX = "()=>{const p=" + P + ";return p.tracks.flatMap((t,ti)=>t.kind==='text'?t.clips.map(c=>({ti,n:c.text,s:+c.start.toFixed(2),d:+c.dur.toFixed(2),y:c.transform.y})):[])}"
 async def apply(pg):
-    await pg.evaluate("()=>{const b=document.querySelector('[data-testid=mate-all]')||document.querySelector('[data-testid=mate-apply-0]');b&&b.click()}"); await pg.wait_for_timeout(1200)
+    await pg.evaluate("()=>{const b=document.querySelector('[data-testid=mate-all]')||document.querySelector('[data-testid=mate-apply-0]');b&&b.click()}"); await pg.wait_for_function("(()=>{const c=[...document.querySelectorAll('.mate .mcard')];return !c.length||c.every(x=>x.classList.contains('done'))})()", timeout=60000); await pg.wait_for_timeout(1200)
 MC = "()=>{const p=" + P + ";const v=p.tracks.filter(t=>t.kind==='video').slice(-1)[0];return v.clips.map(c=>({s:+c.start.toFixed(3),d:+c.dur.toFixed(3),sp:c.speed,x:(c.keyframes.x||[]).length,sc:(c.keyframes.scale||[]).length}))}"
 async def run(b, w, lang):
     ctx = await b.new_context(viewport={"width": w, "height": 900 if w > 500 else 844}); pg = await ctx.new_page(); errs = []; E = pg.evaluate
