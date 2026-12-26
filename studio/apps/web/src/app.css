@@ -1006,6 +1006,7 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .logo377 svg:first-child { width: 42px; height: 21px; } .logo377:hover, .logo377[aria-expanded="true"] { background: var(--panel2); color: var(--text); }
 :root[data-theme="light"] .logo377 svg:first-child path { stroke: #3E7B22; }
 .smenu-list { min-width: 232px; top: 50px; } .smenu-list a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; font-size: 13px; }
+.smenu-list a.credits { min-height: 32px; }
 .smenu-list hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 4px 0; } .smi { display: inline-flex; width: 16px; height: 16px; color: var(--mute); } .smi svg { width: 16px; height: 16px; }
 .smrow { display: flex; gap: 6px; align-items: center; padding: 6px; }
 .topbar .pname { width: clamp(110px, 13vw, 210px); font-weight: 600; } .topbar .ns-btn.ghost, .topbar .tright .popwrap > .ns-btn { color: var(--mute); background: none; border-color: transparent; } .topbar .ns-btn.ghost:hover:not(:disabled) { color: var(--text); background: var(--panel2); border-color: transparent; }

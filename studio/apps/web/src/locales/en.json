@@ -2345,6 +2345,7 @@
   "stopped": "I stopped at this step — the ones before it are done.",
   "looking": "Looking through your footage…",
   "found": "Found {{count}} in {{n}} frames.",
+  "found_other": "Found {{count}} in {{n}} frames.",
   "found_one": "Found one in {{n}} frames.",
   "notFound": "I looked at {{n}} frames and none shows “{{q}}”.",
   "empty": "Add a video or a picture first, then I can look for a shot in it.",
