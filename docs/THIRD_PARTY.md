@@ -93,3 +93,15 @@ The editor's design, icons, words and code are nooi's own. Other editors were lo
 
 ## v372 3D product shots (nooi Studio)
 - three.js 0.186.1 (MIT) — bundled in the editor (`studio/apps/web/src/scene3d`). The watch, the stones, the bottle and every shot are our own geometry and code; no outside 3D models or pictures.
+
+## The nooi voice engine — speech to text on our own server (v368, named on the site since v374)
+
+Not shipped in the package: `deploy/whisper.sh` downloads them onto the server. nooi's own part is `deploy/whisper-server.py` (the words of one
+model laid over the times of the other, letter by letter), the check of a reading (`public/voice373/`, `lib/voice373.js`) and the site around it.
+
+| What | From | Licence |
+|---|---|---|
+| Whisper large-v3-turbo / small — writes the words | [OpenAI Whisper](https://github.com/openai/whisper) | MIT |
+| omnilingual-asr 300M CTC — hears when each word is said | [Meta omnilingual-asr](https://github.com/facebookresearch/omnilingual-asr) | Apache-2.0 |
+| Silero VAD — finds the speech | [silero-vad](https://github.com/snakers4/silero-vad) | MIT |
+| sherpa-onnx — runs them on the processor | [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Apache-2.0 |

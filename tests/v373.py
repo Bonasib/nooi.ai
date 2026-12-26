@@ -5,6 +5,7 @@
 #  · server: the take heard on our own server, a clone made from a clean recording (no noise reduction, its own line as the prompt, its
 #    language), the hardest-line test with a second try for words that failed, Arabic written with its vowels, the dictionary in
 #    voice-overs, the Voice page's jobs and talking avatars with the cloned voice, an engine voice id from outside refused.
+#  · v374: the engine on our own server is named (Voice page, New drops, cloning studio) — only while it runs.
 #  · the page: English computer (a fake microphone reads the lines) and Arabic phone.
 import asyncio, io, json, math, os, random, struct, subprocess, tempfile, threading, time, urllib.parse, urllib.request, wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -118,8 +119,13 @@ def server():
 async def page(b, lang, w, h, phone):
     n = f"[{lang} {w}] "; ctx = await b.new_context(viewport={"width": w, "height": h}, has_touch=phone, is_mobile=phone, permissions=["microphone"]); pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
     await pg.goto(B); await pg.wait_for_function("typeof S!=='undefined'&&API.mode==='server'", timeout=30000); await pg.evaluate("l=>{S.lang=l;S.user=S.user||{name:'T'};S.view='voice';persist();applyLang&&applyLang();renderAll()}", lang) if await pg.evaluate("typeof applyLang==='function'") else await pg.evaluate("l=>{S.lang=l;S.user=S.user||{name:'T'};S.view='voice';persist();renderAll()}", lang)
+    await pg.wait_for_timeout(600); c374 = await pg.evaluate("""()=>{const c=document.querySelector('.eng374'),r=c&&c.getBoundingClientRect(),n=document.querySelector('#ndlg');return c?{t:c.innerText,fit:r.left>=0&&r.right<=innerWidth+1,first:!!n&&!!(c.compareDocumentPosition(n)&4),li:[...c.querySelectorAll('li')].every(x=>x.scrollWidth<=x.clientWidth+1),n:document.querySelectorAll('.eng374').length,drop:DROPS336[0]===DROP374}:null}""")
+    chk(n + "v374: the site's own voice engine is named on the Voice page and in New drops", c374 and c374["n"] == 1 and c374["fit"] and c374["first"] and c374["li"] and c374["drop"] and ("خادمنا" if lang == "ar" else "our own server") in c374["t"], c374)
+    if os.environ.get("SHOTS"): await pg.screenshot(path=f"{os.environ['SHOTS']}/engine-{lang}.png")
     await pg.wait_for_function("S.voices.some(v=>v.srv)&&document.querySelector('[data-act=lab373]')", timeout=15000); chk(n + "My voices lists the account's cloned voice", True)
+    chk(n + "the cloned voices sit under the My voices heading", await pg.evaluate("(()=>{const a=document.querySelector('[data-act=vc-open]').getBoundingClientRect(),b=document.querySelector('[data-act=vc-del]').getBoundingClientRect();return b.top>a.top})()"))
     await pg.evaluate("openVoiceClone({})"); await pg.wait_for_selector(".vl .vlb"); await pg.wait_for_timeout(500)
+    chk(n + "v374: and in the first step of the cloning studio", await pg.locator(".vl .own").count() == 1)
     if os.environ.get("SHOTS"): await pg.screenshot(path=f"{os.environ['SHOTS']}/set-{lang}.png")
     chk(n + "the studio opens in the page's language, its main language picked", await pg.evaluate("[document.querySelector('.vl').dir,document.querySelector('.vl [data-lang][aria-pressed=true]').dataset.lang]") == (["rtl", "ar"] if lang == "ar" else ["ltr", "en"]))
     await pg.click('.vl [data-full="0"]'); await pg.click('.vl [data-a="read"]'); await pg.wait_for_selector(".vl .rec"); lines = await pg.evaluate("((o)=>o.state.lines.length)(VC373.open)"); chk(n + "the quick reading", 3 <= lines <= 6, lines)

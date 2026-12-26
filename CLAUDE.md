@@ -2561,3 +2561,7 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Before v373 the Voice page's clone never reached the voice engine. Now "My voices" = `u.voices327`; a job carries `meta.cloneVoice {id:"cv_…"}`; `meta.mmVoice` from outside is dropped.
 - Studio panels are drawn again when the server answers or someone signs in (`useSite373` in Panels.tsx): one opened earlier kept saying "needs the nooi server".
 - Test: `tests/v373.py` (ports 8875/8876).
+
+## v374 The nooi voice engine named on the site
+- What runs on our server is the engine that HEARS (Whisper + the word timing, v368) and the check of a reading (v373). It is named on the Voice page (`.eng374`), in New drops (`DROP374`) and in the cloning studio only while it runs (`/v1/config.ownVoice` = `localStt()`). The voice that speaks is another engine — never write that it is ours.
+- Licences of its models: docs/THIRD_PARTY.md. Voice page: with cloned voices, `PARTS122.voice` took "My voices" for the library (its cards stood above the heading, the library had no tab).
