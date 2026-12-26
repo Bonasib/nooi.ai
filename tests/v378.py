@@ -89,6 +89,16 @@ async def studio(b, lang, w, h):
     await E("()=>{const S=window.__studio;S.actions.addText('title','Three quiet hours');S.actions.run&&0;S.ui.set({verOpen:true})}"); await pg.wait_for_selector('[data-testid="versions"]'); await pg.click('[data-testid="ver-9:16"]'); await pg.click('[data-testid="ver-l-ar"]'); await pg.wait_for_timeout(200); await shot("versions"); chk(f"{tag}: the versions window fits", not await E(SIDE), await E(SIDE)); await pg.click('[data-testid="ver-proj"]'); await pg.wait_for_function("document.querySelectorAll('[data-testid=ver-done]').length===2", timeout=40000)
     l = [x for x in call("/v1/projects")[1]["projects"] if "9:16" in x["name"] and "Untitled" in x["name"] or "9:16" in x["name"]]; d = call("/v1/projects/" + l[0]["id"])[1]["doc"]["studio"]; tx = [c for t in d["tracks"] for c in t["clips"] if c["type"] == "text"]; md = [c for t in d["tracks"] for c in t["clips"] if c["type"] == "media"]
     chk(f"{tag}: a tall Arabic copy on the account: words translated, no black bars", d["height"] > d["width"] and tx[0]["text"].startswith("عربي") and all(c.get("fillBg") == "blur" or c["transform"]["scale"] > 1.2 for c in md), [d["width"], d["height"], tx[0]["text"], [(c.get("fillBg"), c["transform"]["scale"]) for c in md]]); chk(f"{tag}: the open edit didn't change", await E(f"()=>{P}.width>{P}.height&&{P}.tracks.some(t=>t.clips.some(c=>c.text==='Three quiet hours'))"))
+    await E("()=>window.__studio.ui.set({verOpen:false})")
+    r = await pg.evaluate("""async()=>{const S=window.__studio,P=()=>JSON.parse(JSON.stringify(S.editor.project)),out={cores:navigator.hardwareConcurrency};
+      const len=Math.max(...P().tracks.flatMap(t=>t.clips.map(c=>c.start+c.dur)));out.len=len;out.clips=P().tracks.map(t=>t.kind+':'+t.clips.map(c=>c.dur.toFixed(2)+(c.type==='text'?'T':'')).join(','));
+      const one=async(n,p,o={},rg)=>{const t=performance.now();try{const r=await S.engine.exportProject(p,{...p.export,preset:'youtube',format:'mp4',res:'1080p',fps:30,quality:'high',codec:null,size:null,range:rg||[0,1],...o});out[n]=Math.round(performance.now()-t)+'ms '+r.width+'x'+r.height+' '+r.seconds.toFixed(1)+'s '+r.blob.size}catch(e){out[n]='ERR '+e.message}};
+      await one('a_first1s',P());await one('b_again',P());await one('c_webm',P(),{format:'webm'});await one('d_720',P(),{res:'720p'});
+      let q=P();q.tracks.forEach(t=>{if(t.kind==='text')t.clips=[]});await one('e_notext',q);await one('f_mid',P(),{},[5,6]);
+      q=P();q.tracks.forEach(t=>t.clips=[]);q.tracks.find(t=>t.kind==='text')&&0;await one('g_empty',{...P(),tracks:P().tracks.map(t=>t.kind==='text'?t:{...t,clips:[]})});
+      return out}""")
+    chk("DIAG " + json.dumps(r), False)
+    raise SystemExit("v378: FAILED " + json.dumps(r))
     await E("()=>window.__studio.ui.set({verOpen:false,revOpen:true})"); await pg.wait_for_selector('[data-testid="rev-send"]', timeout=20000); await pg.click('[data-testid="rev-send"]'); t0 = time.time(); seen = ""; w = []
     while time.time() - t0 < 200 and not await pg.query_selector('[data-testid="rev-link"]'):
         w = await E("()=>{const r=document.querySelector('[data-testid=\"review\"]');return r?[r.querySelector('.err')?.textContent||'',r.querySelector('.aibusy span')?.textContent||'']:['closed','']}")
