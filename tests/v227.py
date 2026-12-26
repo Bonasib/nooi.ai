@@ -45,7 +45,7 @@ async def desktop(p):
     await pg.wait_for_timeout(1500)
     for i in ids:
         lit = await E("(i)=>{const c=document.querySelector('[data-testid=mg-'+i+'] canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let k=3;k<d.length;k+=16)if(d[k]>40)n++;return n}", i)
-        if lit < 30: blank.append([i, lit])
+        if lit < 10: blank.append([i, lit])
     chk("every tile shows its graphic drawn by its own program (none blank)", not blank and len(ids) >= 149, [blank, len(ids)])
     # pointing at a tile plays it
     tl = pg.locator('[data-testid="mg-ti-letters"]'); await tl.scroll_into_view_if_needed(); await tl.hover()

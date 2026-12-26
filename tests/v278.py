@@ -52,7 +52,7 @@ async def run(p, lang, vw, vh):
     pg.on("console", lambda m: errs.append("console: " + m.text[:300]) if m.type == "warning" and m.text.startswith("draw") else None)
     await pg.add_init_script("window.__toasts=[];new MutationObserver(()=>{for(const t of document.querySelectorAll('.toast'))if(!window.__toasts.includes(t.textContent))window.__toasts.push(t.textContent)}).observe(document,{subtree:true,childList:true})")
     await pg.add_init_script("try{localStorage.setItem('nooi-studio-ui',JSON.stringify({lang:'" + lang + "'}))}catch(e){}")
-    await pg.goto(B + "/studio/"); await pg.wait_for_function("window.__studio&&window.__studio.player", timeout=30000)
+    await pg.goto(B + "/studio/?new=1"); await pg.wait_for_function("window.__studio&&window.__studio.player", timeout=30000)
     if lang == "ar":
         A = await fresh(pg, ["scene.png"]); await E("(id)=>{const c=window.__studio.actions.addAsset(" + P + ".assets[id],0);window.__studio.editor.select([c.id]);window.__studio.ui.set({inspector:'color'})}", A["scene"])
         await pg.wait_for_timeout(600)

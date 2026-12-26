@@ -55,7 +55,7 @@ def security():
     chk("…while the person's own upload works", st9 == 200 and s10 != 400, [st9, s10, r10])
     s11, r11 = http("/v1/uploads", raw=b"--x--\r\n", who="mallory", ctype="multipart/form-data; boundary=x")
     chk("an upload with no file is a clear 400 (not a server error)", s11 == 400, [s11, r11])
-    codes = [upload(f"f{i}.txt", b"hello", who="flooder")[0] for i in range(13)]
+    codes = [upload(f"f{i}.txt", b"hello %d" % i, who="flooder")[0] for i in range(13)]
     chk("uploads are limited per account (12 an hour here): the 13th is refused with 429", codes[:12] == [200] * 12 and codes[12] == 429, codes)
 
 CHARS = {"chars": [{"id": "k1", "name": "Layla", "photo": "data:image/png;base64," + base64.b64encode(open(D + "/girl.png", "rb").read()).decode(), "look": "long black hair", "outfit": "green dress", "voice": {"dialect": "najdi", "gender": "female", "age": "young", "tone": "warm"}}]}

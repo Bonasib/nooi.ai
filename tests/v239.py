@@ -56,7 +56,7 @@ async def mock(route):
 async def site(p, w, lang):
     b = await p.chromium.launch(); pg = await (await b.new_context(viewport={"width": w, "height": 860})).new_page(); errs = []; E = pg.evaluate; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     await pg.route(re.compile(r".*/v1/(scan136|replace136/quote)$"), mock); SEEN["scan"].clear(); SEEN["rq"].clear()
-    await pg.goto(B + "/?view=home"); await pg.wait_for_function("typeof rpSheet136==='function'&&typeof ME!=='undefined'&&ME._srv===true&&API.mode==='server'", timeout=20000)
+    await pg.goto(B + "/?view=home"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'&&typeof loadMe==='function'", timeout=20000); await pg.evaluate("()=>{S.user=S.user||{name:'T',method:'email'};S.langAsked=1;return loadMe().then(()=>renderView())}"); await pg.wait_for_function("typeof rpSheet136==='function'&&typeof ME!=='undefined'&&ME._srv===true&&API.mode==='server'", timeout=20000)
     await E("l=>{S.lang=l;S.chars=[{id:'c1',name:'Sara',face:'/media/fc.png'}];window.__made=[];addJob=function(o){window.__made.push(o);return{id:'n1'}};renderAll()}", lang)
     await E("()=>rpSheet136({remote:'r1',id:'L1',kind:'video',title:'Clip',dur:4})")
     await pg.wait_for_selector('[data-testid="fc239-grid"] .fc239', timeout=15000)

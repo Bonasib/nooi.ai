@@ -13,6 +13,7 @@
 # are cleared, and the result is one line per step + a summary (also written to $GITHUB_STEP_SUMMARY when it is set).
 set -u
 cd "$(dirname "$0")/.."
+export TZ=UTC   # (an Arab time zone opens the site in Arabic — 5 tests that read English words failed only on such machines)
 export FREE_PERIOD="${FREE_PERIOD:-false}"
 mapfile -t ALL < <(grep '^echo "▶' tests/run_all.sh)
 N=${#ALL[@]}

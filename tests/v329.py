@@ -17,7 +17,7 @@ async def run(b, w, lang):
     await E("(l)=>window.__studio.ui.set(s=>({lang:l,sub:{...s.sub,audio:'avatars',stock:'recast'}}))", lang); await pg.wait_for_timeout(300)
     T = f"[{lang} {w}]"
     rails = await E("()=>[...document.querySelectorAll('[data-testid^=rail-]')].map(b=>b.dataset.testid.slice(5))")
-    chk(T + " the rail has its own Avatars section, after Stock & AI", "people" in rails and rails.index("people") == rails.index("stock") + 1, rails)
+    chk(T + " the rail has its own Avatars section, before Auto", "people" in rails and rails.index("people") == rails.index("auto") - 1, rails)
     lbl = await E("()=>document.querySelector('[data-testid=rail-people] span')?.textContent")
     chk(T + " the section is named", lbl == ("Avatars" if lang == "en" else "الأفاتار"), lbl)
     await E("()=>window.__studio.ui.set({rail:'audio',panelOpen:true})"); await pg.wait_for_timeout(300)
@@ -26,7 +26,7 @@ async def run(b, w, lang):
     chk(T + " an old saved 'avatars' tab under Audio falls back to the first tab", await E("()=>!document.querySelector('[data-testid=avatars-panel]')"), "")
     await E("()=>window.__studio.ui.set({rail:'stock',panelOpen:true})"); await pg.wait_for_timeout(300)
     st = await E("()=>[...document.querySelectorAll('.panel .subtabs button')].map(b=>[b.textContent,b.getAttribute('aria-selected')])")
-    chk(T + " Stock & AI keeps the making tools only (6 tabs, first selected)", len(st) == 6 and st[0][1] == "true" and not await E("()=>!!document.querySelector('[data-testid=recast-panel]')"), st)
+    chk(T + " Stock & AI keeps the making tools only (11 tabs, first selected)", len(st) == 11 and st[0][1] == "true" and not await E("()=>!!document.querySelector('[data-testid=recast-panel]')"), st)
     # the section itself, by a real tap on the rail
     btn = pg.locator('[data-testid="rail-people"]'); await btn.scroll_into_view_if_needed()
     await (btn.tap() if w < 500 else btn.click()); await pg.wait_for_timeout(300)
