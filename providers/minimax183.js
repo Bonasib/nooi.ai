@@ -308,3 +308,24 @@ export async function mmDesign328(prompt, preview) {
   if (!d.voice_id) throw new Error("MiniMax designed no voice");
   return { id: String(d.voice_id), sample: d.trial_audio ? await keep(d.trial_audio, ".mp3") : null };
 }
+
+// v379: MiniMax watches a whole video (MiniMax-M3, POST /v1/chat/completions, a video part at a few frames a second — it sees, it doesn't
+// hear) and hears who says what (asr-1.0, POST /v1/speech_to_text: sentences with their times and speakers, up to 500 s and 20 languages).
+// Both on the owner's own key; both off with Admin → MiniMax → Watch & hear.
+export const mmWatchOn379 = () => mmOn183("watch");
+export const HEAR_LANGS379 = new Set("zh yue en ja ko th vi id ms fil ar tr fr de es it pt pl ru uk".split(" "));
+export async function mmWatch379(file, prompt, o = {}) {
+  const b64 = fs.readFileSync(file).toString("base64"); if (b64.length > 48e6) throw new Error("The copy for watching is too big");
+  const body = { model: cfg("minimax").watchModel || "MiniMax-M3", messages: [{ role: "user", content: [{ type: "video_url", video_url: { url: "data:video/mp4;base64," + b64, detail: o.detail || "default", fps: o.fps || 1 } }, { type: "text", text: prompt }] }],
+    max_completion_tokens: o.maxTokens || 8000, thinking: { type: "disabled" } };
+  const d = await call("/v1/chat/completions", body, o.timeoutMs || 240000), c = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
+  const t = String(Array.isArray(c) ? c.map((x) => x.text || "").join("") : c || "").replace(/<think>[\s\S]*?<\/think>/g, ""), a = t.indexOf("{"), z = t.lastIndexOf("}");
+  if (a < 0 || z < a) throw new Error("MiniMax gave no answer about the video"); return JSON.parse(t.slice(a, z + 1));
+}
+export async function mmHear379(mp3, lang) {
+  const fd = new FormData(); fd.append("model", "asr-1.0"); fd.append("response_format", "verbose_json"); fd.append("timestamp_level", "sentence"); fd.append("file", new Blob([fs.readFileSync(mp3)], { type: "audio/mpeg" }), "audio.mp3");
+  const r = await fetch(base() + "/v1/speech_to_text", { method: "POST", headers: { Authorization: "Bearer " + cfg("minimax").apiKey, ...(lang ? { language: lang } : {}) }, body: fd, signal: AbortSignal.timeout(240000) });
+  const t = await r.text(); let d = {}; try { d = JSON.parse(t); } catch {}
+  const code = d.base_resp ? +d.base_resp.status_code || 0 : r.ok ? 0 : r.status; if (!r.ok || code) throw mmErr(r.status === 402 ? 1008 : r.status === 401 ? 1004 : r.status === 429 ? 1002 : code || r.status, (d.error && d.error.message) || (d.base_resp && d.base_resp.status_msg) || t.slice(0, 200));
+  return (d.segments || []).map((x) => ({ s: +x.start || 0, e: +x.end || 0, text: String(x.text || "").trim(), who: String(x.speaker || "S1") })).filter((x) => x.text && x.e > x.s);
+}

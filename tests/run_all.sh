@@ -366,3 +366,4 @@ echo "▶ v375: what is inside a clip: seen, heard, replaced, changed, removed, 
 echo "▶ v376: an edited clip has a green strip under it on the timeline, an untouched one hasn't"; python3 tests/v376.py 2>&1 | tail -40
 echo "▶ v377: the editor in one calm arrangement: nothing overlaps, every tool in its place, the nine agents working on the timeline"; python3 tests/v377.py 2>&1 | tail -40
 echo "▶ v378: camera angles from one take, stock library, sizes and languages, the client link, the nooi command, examples out of the library"; python3 tests/v378.py 2>&1 | tail -40
+echo "▶ v379: a whole video understood, translated with its scene and dialect, dubbed in the speakers own voices, and by itself for every upload"; python3 tests/v379.py 2>&1 | tail -40

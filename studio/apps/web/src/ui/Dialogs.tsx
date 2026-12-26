@@ -135,7 +135,8 @@ export function ExportDialog() {
           {res && <div className="expdone"><Icon name="check" size={20} /><span>{res.name} · {(res.size / 1e6).toFixed(1)} MB</span>
             {NATIVE ? <Btn icon="export" primary onClick={() => void saveFile(res.blob, res.name)} testid="download">{t("exp.save")}</Btn> : <a className="ns-btn primary" href={res.url} download={res.name} data-testid="download">{t("exp.download")}</a>}
             {api.me.signedIn && !kept?.url && <Btn icon="cloud" onClick={save} disabled={!!kept} testid="exp-keep">{kept ? t("exp.keeping", { n: Math.round(kept.k * 100) }) : t("exp.toAccount")}</Btn>}
-            {kept?.url && <a className="ns-btn" href={kept.url} target="_blank" rel="noopener" data-testid="exp-kept">{t("exp.keptLink")}</a>}</div>}
+            {kept?.url && <a className="ns-btn" href={kept.url} target="_blank" rel="noopener" data-testid="exp-kept">{t("exp.keptLink")}</a>}
+            {kept?.url && !["mp3", "wav", "gif"].includes(o.format) && <a className="ns-btn" href={at("/?view=subs&dub=" + encodeURIComponent(new URL(kept.url, location.href).pathname) + "&t=" + encodeURIComponent(p.name || "") + "&d=" + Math.round(d))} data-testid="exp-dub"><Icon name="mic" size={16} />{t("exp.dub")}</a>}</div>}
           {srv && <div className="expdone"><Icon name="check" size={20} /><span>{srv.name} · {t("exp.kept")}</span>
             {NATIVE ? <Btn icon="export" primary onClick={() => void fetch(at(srv.url)).then((r) => r.blob()).then((b) => saveFile(b, srv.name))} testid="download">{t("exp.save")}</Btn> : <a className="ns-btn primary" href={at(srv.url) + "?download=1"} download={srv.name} data-testid="download">{t("exp.download")}</a>}</div>}
           {!prog && duration(p) <= 0 && <p className="hint" role="status" data-testid="exp-empty">{t("x360.expEmpty")}</p>}
