@@ -2607,4 +2607,5 @@ The owner sent the target card (two columns; media with play · sound · length;
 - By itself: `u.autodub379` {on, langs, cap, opts}, `/v1/localize/auto379(/run)`; over `cap` it asks. Two at a time, the rest `queued`; after a restart running ones fail with their credits back.
 - `/v1/localize/:id/pack379` = a zip for YouTube Studio (sound, subtitles, title per language). YouTube has no public API for extra sound tracks: the customer adds them there.
 - "What's inside" lists what happens (`story`, `moments`).
+- The Dubbing tab (`form379`, `run379`): the switch, chips of the chosen languages (+ a sheet with search), three closed lines (`row379`: dialect, voices, more options), the button pinned (`.go118`), one player with a tab per language. A new option goes in `more`. Credits everywhere use `ICONS.coin` as it is when drawn (`coinSVG`).
 - Test: `tests/v379.py` (ports 8886/8887).
