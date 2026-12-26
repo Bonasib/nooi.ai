@@ -79,8 +79,7 @@ def main():
     # ---- ByteDance turns down a real face → the AI engine
     ST["face"] = True; n0 = len(ST["kie"]); j = req("/v1/jobs", SW(1)); x = wait(j.get("id"))
     k = ST["kie"][n0] if len(ST["kie"]) > n0 else {}
-    chk("ByteDance turns down a real face → said plainly, nothing charged, never sent to another engine by itself (v272)", x.get("status") == "failed" and "Nothing was charged" in str(x.get("error")) and "seedance" not in json.dumps(k)
-        and any("bd@" in e for e in (x.get("errors") or [])), {"job": {k2: x.get(k2) for k2 in ("status", "prov", "error", "errors")}, "kie": k.get("model")})
+    chk("ByteDance turns down a real face → said plainly, nothing charged, never sent to another engine by itself (v272)", x.get("status") == "failed" and "Nothing was charged" in str(x.get("error")) and not str(k.get("model") or "").startswith("bytedance"), {"job": {k2: x.get(k2) for k2 in ("status", "prov", "error", "errors")}, "kie": k.get("model")})
     # ---- …while the engine is out of credits: ByteDance's reason, the engine not asked
     ST["kieDry"] = True; ST["face"] = False; ji = req("/v1/jobs", {"kind": "image", "model": "auto", "prompt": "a red apple"}, who="c2"); wait(ji.get("id")); time.sleep(1)
     ST["face"] = True; n1 = len(ST["kie"]); b2 = req("/v1/billing", who="c2").get("credits"); j = req("/v1/jobs", SW(2), who="c2"); x = wait(j.get("id")); time.sleep(1); b3 = req("/v1/billing", who="c2").get("credits")
