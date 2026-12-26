@@ -123,6 +123,7 @@ export function ExportDialog() {
           {moving && placeOf !== "device" && <p className="hint motionnote" data-testid="exp-motion">{t("exp.motionFirst")}</p>}
           {proUsed && placeOf !== "device" && <p className="hint motionnote" data-testid="exp-pro">{t("pro.expDevice")}</p>}
           {placeOf === "device" && o.format !== "gif" && <label className="row" data-testid="exp-loud"><input type="checkbox" checked={loud} onChange={(e) => setLoud(e.target.checked)} /> {t("exp.loud", { n: loudFor(o.preset) })}</label>}
+          <div className="row wrap378 more378"><Btn icon="layers" onClick={() => ui.set({ exportOpen: false, verOpen: true })} disabled={!!prog} testid="exp-versions">{t("ver378.title")}</Btn><Btn icon="link" onClick={() => ui.set({ exportOpen: false, revOpen: true })} disabled={!!prog} testid="exp-review">{t("rev378.title")}</Btn></div>
           <BatchExport o={o} busy={!!prog} />
           {(() => { const pl = PLATFORMS.find((x) => x.id === o.preset); if (!pl) return null; const iss = checkProject(p, pl, { fps: o.fps }).filter((x) => x.level !== "ok");
             return <div className="expcheck" data-testid="exp-check">{iss.length ? <ul className="chk-list">{iss.map((i, k) => <li key={k} className={"chk-" + i.level} data-testid={"exp-i-" + i.code}><span dir="auto">{t("chk.i." + i.code, { n: i.n, p: lang === "ar" ? pl.nameAr : pl.name, l: pl.lufs })}</span></li>)}</ul>

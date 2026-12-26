@@ -18,6 +18,7 @@ const P: Record<string, string> = {
   download: "M12 4v11 M7 10l5 5 5-5 M5 20h14",
   phone: "M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M11 18h2",
   cut: "M6 6a2.5 2.5 0 1 0 0 .01 M6 18a2.5 2.5 0 1 0 0 .01 M8 7.5L20 18 M8 16.5L20 6",
+  angles: "M3 8h8v8H3z M11 11l3-2v6l-3-2 M17 5a9 9 0 0 1 0 14 M20 3a13 13 0 0 1 0 18",
   sticker: "M5 4h10l4 4v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M15 4v4h4 M8 13.5c1 1.4 2.3 2 4 2s3-.6 4-2 M9 10h.01 M15 10h.01",
   template: "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z",
   chat: "M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z M8 10h8 M8 13h5",

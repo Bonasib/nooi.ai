@@ -1,4 +1,6 @@
 // The rail and its panels: Media (the library), Audio, Text, Captions, Effects (+ transitions), Color, AI.
+import { AnglesPanel } from "./Angles378";
+import { StockPanel } from "./Stock378";
 import { BehindPanel } from "./Behind360";
 import { SplitPanel } from "./Split370";
 import { LayersPanel } from "./Layers369";
@@ -95,7 +97,7 @@ export function MediaPanel() {
   const { t } = useTranslation(); const p = useProject(); const folder = useUI((s) => s.folder); const sub = useUI((s) => s.sub.media) || "files";
   const [busy, setBusy] = useState(0); const [note, setNote] = useState(""); const [prog, setProg] = useState<Record<string, number>>({}); const [jobs, setJobs] = useState<Asset[] | null>(null); const [over, setOver] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (sub === "nooi" && jobs == null) api.init().then(() => api.jobs()).then((js) => setJobs(js.filter((j) => j.status === "complete").map(assetFromJob).filter(Boolean) as Asset[])); }, [sub, jobs]);
+  useEffect(() => { if (sub === "nooi" && jobs == null) api.init().then(() => api.jobs()).then((js) => setJobs(js.filter((j) => ["complete", "done"].includes(j.status)).map((j) => assetFromJob({ ...j, resultUrl: j.resultUrl || (j as { url?: string }).url })).filter(Boolean) as Asset[])); }, [sub, jobs]);
   const add = async (files: FileList | File[]) => {
     setBusy((b) => b + 1);
     const r = await importFiles(files, folder, (a) => { A.addAssets([a]); }, (name, k, step) => setNote(t(step === "up" ? "cine355.up" : "cine355.convert", { name, n: Math.round(k * 100) })));
@@ -252,7 +254,7 @@ function AudioTabs() { const tabs = ["audio", "sfx"]; const sub = subOf(useUI((s
 function PeopleTabs() { const tabs = ["avatars", "recast"]; const sub = subOf(useUI((s) => s.sub.people), tabs); return (<><Sub rail="people" tabs={tabs} />{sub === "recast" ? <RecastPanel /> : <AvatarsPanel />}</>); }
 function TitleTabs() { const sub = useUI((s) => s.sub.titles) || "text"; return (<><Sub rail="titles" tabs={["text", "mgfx", "captions", "behind"]} />{sub === "captions" ? <CaptionsPanel /> : sub === "mgfx" ? <MotionGallery /> : sub === "behind" ? <BehindPanel /> : <TextPanel />}</>); }   // (v360) Behind subject
 function StickerTabs() { const sub = useUI((s) => s.sub.stickers) || "stickers"; return (<><Sub rail="stickers" tabs={["stickers", "logo"]} />{sub === "logo" ? <LogoPanel /> : <StickersPanel />}</>); }
-function StockTabs() { const tabs = ["aigen", "split", "layers", "aiedit", "extend", "restyle", "replace", "background", "aitools"]; const sub = subOf(useUI((s) => s.sub.stock), tabs); return (<><Sub rail="stock" tabs={tabs} />{sub === "aitools" ? <AIPanel /> : sub === "extend" ? <ExtendPanel /> : sub === "restyle" ? <RestylePanel /> : sub === "replace" ? <ReplacePanel /> : sub === "background" ? <BackdropPanel /> : sub === "layers" ? <LayersPanel /> : sub === "split" ? <SplitPanel /> : sub === "aiedit" ? <AiEditPanel /> : <AiGenPanel />}</>); }
+function StockTabs() { const tabs = ["aigen", "library378", "angles378", "split", "layers", "aiedit", "extend", "restyle", "replace", "background", "aitools"]; const sub = subOf(useUI((s) => s.sub.stock), tabs); return (<><Sub rail="stock" tabs={tabs} />{sub === "aitools" ? <AIPanel /> : sub === "extend" ? <ExtendPanel /> : sub === "restyle" ? <RestylePanel /> : sub === "replace" ? <ReplacePanel /> : sub === "background" ? <BackdropPanel /> : sub === "layers" ? <LayersPanel /> : sub === "split" ? <SplitPanel /> : sub === "library378" ? <StockPanel /> : sub === "angles378" ? <AnglesPanel /> : sub === "aiedit" ? <AiEditPanel /> : <AiGenPanel />}</>); }
 function EffectsPanel() {
   const { t } = useTranslation(); const sub = useUI((s) => s.sub.effects) || "effects"; const lang = useUI((s) => s.lang);
   const hover = (id: string | null) => ui.set({ preview: id });

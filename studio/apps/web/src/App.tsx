@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ReviewDialog, VersionsDialog } from "./ui/Send378";   // (v378)
 import type React from "react";
 import { useTranslation } from "react-i18next";
 import { TopBar } from "./ui/TopBar";
@@ -32,7 +33,7 @@ const TLH = "nooi.tlh360";
 const tlh0 = () => { try { const v = +(localStorage.getItem(TLH) || 0); return v >= 120 ? v : 0; } catch { return 0; } };
 
 export function App() {
-  const { t } = useTranslation(); const exp = useUI((s) => s.exportOpen); const ix = useUI((s) => !!s.ixOpen); const pal = useUI((s) => s.paletteOpen); const prj = useUI((s) => s.projectsOpen); const open = useUI((s) => s.panelOpen); const ws = useUI((s) => s.workspace); const setOpen = useUI((s) => s.settingsOpen); const rf = useUI((s) => s.reframeOpen); const mate = useUI((s) => s.mate); const big = useUI((s) => s.libBig);
+  const { t } = useTranslation(); const exp = useUI((s) => s.exportOpen); const ix = useUI((s) => !!s.ixOpen); const ver = useUI((s) => s.verOpen); const rev = useUI((s) => s.revOpen); const pal = useUI((s) => s.paletteOpen); const prj = useUI((s) => s.projectsOpen); const open = useUI((s) => s.panelOpen); const ws = useUI((s) => s.workspace); const setOpen = useUI((s) => s.settingsOpen); const rf = useUI((s) => s.reframeOpen); const mate = useUI((s) => s.mate); const big = useUI((s) => s.libBig);
   const [mode, setMode] = useState<Mode>(modeNow); const binApp = useBin((s) => s.append); const binCuts = useBin((s) => s.cuts);
   const [insp, setInsp] = useState(false);
   useLayoutEffect(() => { (window as unknown as { __boot360?: boolean }).__boot360 = true; document.getElementById("boot360")?.remove(); }, []);   // (v360) the frame is drawn: the boot screen goes
@@ -81,7 +82,7 @@ export function App() {
           <Timeline lean />
         </main>
       )}
-      {exp && <ExportDialog />}{pal && <Palette />}{prj && <Projects />}{setOpen && <SettingsDialog />}{rf && <ReframeDialog />}{ix && <ImportDialog />}{binApp && <AppendDialog />}{binCuts && <CutListDialog />}
+      {exp && <ExportDialog />}{pal && <Palette />}{prj && <Projects />}{setOpen && <SettingsDialog />}{rf && <ReframeDialog />}{ix && <ImportDialog />}{ver && <VersionsDialog />}{rev && <ReviewDialog />}{binApp && <AppendDialog />}{binCuts && <CutListDialog />}
       <InsideDialog />
       {mode !== "full" && <AgentChat />}<AgentCursor /><RecOverlay />
       <Toasts />

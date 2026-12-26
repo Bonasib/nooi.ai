@@ -48,16 +48,16 @@ export function AiEditPanel() {
   useEffect(() => { if (ui.get().ae359) ui.set({ ae359: null }); }, []); const [part, setPart] = useState<"all" | "range">("all");
   const [rng, setRng] = useState<[number, number]>([0, 4]); const [show, setShow] = useState<"smooth" | "flash">("flash");
   const [q, setQ] = useState<{ total: number; secs: number; ready?: boolean } | null>(null); const [why, setWhy] = useState(""); const [busy, setBusy] = useState<{ k: number; step: string } | null>(null); const [fail, setFail] = useState("");
-  const c = picked?.clip; const span = c ? c.dur * c.speed : 0;
+  const [real, setReal] = useState(false); const c = picked?.clip; const span = c ? c.dur * c.speed : 0;
   useEffect(() => { if (c) setRng([0, r1(Math.min(span, Math.max(4, Math.min(8, span))))]); }, [c?.id]);
   // source seconds the change covers (what the server cuts from the clip's own file)
   const src = useMemo(() => { if (!c) return null; const a = part === "all" ? 0 : Math.min(rng[0], rng[1]), b = part === "all" ? span : Math.max(rng[0], rng[1]); return { from: r1(c.in + a), to: r1(c.in + b) }; }, [c?.id, c?.in, span, part, rng[0], rng[1]]);
   const where = picked?.asset.job ? { job: picked.asset.job } : null;
   useEffect(() => { setQ(null); setWhy(""); if (!picked || !src || !api.online || !me.signedIn) return; let live = true;
     const tm = setTimeout(async () => { try { const w = where || (await ensureOnServer(picked.asset)); if (!w || !live) return;
-      const r = await api.req<{ total: number; secs: number; ready?: boolean; short?: boolean }>("/v1/edit135/quote", { json: { ...w, ...src } }); if (!live) return; setQ(r);
+      const r = await api.req<{ total: number; secs: number; ready?: boolean; short?: boolean }>("/v1/edit135/quote", { json: { ...w, ...src, ...(real ? { eng: "real" } : {}) } }); if (!live) return; setQ(r);
       if (r.short) setWhy(t("ae.short")); else if (r.ready === false) setWhy(t("ae.notReady")); } catch (e) { const er = e as { message?: string; errorAr?: string }; if (live) setWhy((ar && er.errorAr) || er.message || ""); } }, 400);
-    return () => { live = false; clearTimeout(tm); }; }, [picked?.clip.id, picked?.asset.id, src?.from, src?.to, me.signedIn]);
+    return () => { live = false; clearTimeout(tm); }; }, [picked?.clip.id, picked?.asset.id, src?.from, src?.to, me.signedIn, real]);
   if (!api.online) return <p className="hint">{t("ai.offline")}</p>;
   if (!me.signedIn) return <div className="empty"><Icon name="ai" size={20} /><p>{t("ai.signIn")}</p><a className="ns-btn primary" href={at("/?signin=1")}>{t("ai.signInBtn")}</a></div>;
   if (!picked || !c) return <div className="empty" data-testid="ae-empty"><Icon name="wand" size={20} /><p>{t("ae.pick")}</p></div>;
@@ -65,7 +65,7 @@ export function AiEditPanel() {
   const go = async () => {
     if (!w || !src) return; const clipId = c.id, a0 = picked.asset;
     try { setFail(""); setBusy({ k: 0.03, step: t("ae.sending") }); const where2 = where || (await ensureOnServer(a0)); if (!where2) throw new Error(t("ai.failed"));
-      const j = await api.startJob({ kind: "video", prompt: w, title: `${a0.name} · ${ar ? k.ar : k.en}`, meta: { edit135: { ...where2, ...src }, ae359: kind } });
+      const j = await api.startJob({ kind: "video", prompt: w, title: `${a0.name} · ${ar ? k.ar : k.en}`, meta: { edit135: { ...where2, ...src, ...(real ? { eng: "real" } : {}) }, ae359: kind } });
       const r = await waitJob(j.id, (x) => setBusy({ k: 0.05 + 0.9 * (x.progress || 0.05), step: t("ae.making") }));
       if (r.status !== "done") throw Object.assign(new Error(r.error || t("ai.failed")), { errorAr: (r as unknown as { errorAr?: string }).errorAr });
       const na = assetFromJob({ ...(r as unknown as { id: string; kind: string; dur?: number }), resultUrl: (r as unknown as { url?: string }).url || r.resultUrl, title: `${a0.name} · ${ar ? k.ar : k.en}` }); if (!na) throw new Error(t("ai.failed"));
@@ -91,11 +91,14 @@ export function AiEditPanel() {
     <span className="ns-lbl">{t("ae.show")}</span>
     <div className="seg" role="radiogroup"><button type="button" role="radio" aria-checked={show === "flash"} className={show === "flash" ? "on" : ""} onClick={() => setShow("flash")} data-testid="ae-flash">{t("ae.flash")}</button>
       <button type="button" role="radio" aria-checked={show === "smooth"} className={show === "smooth" ? "on" : ""} onClick={() => setShow("smooth")} data-testid="ae-smooth">{t("ae.smooth")}</button></div>
+    <span className="ns-lbl">{t("ag378.who")}</span>
+    <div className="seg" role="radiogroup"><button type="button" role="radio" aria-checked={!real} className={!real ? "on" : ""} onClick={() => setReal(false)} data-testid="ae-made">{t("ag378.made")}</button><button type="button" role="radio" aria-checked={real} className={real ? "on" : ""} onClick={() => setReal(true)} data-testid="ae-real">{t("ag378.real")}</button></div>
+    <p className="hint">{t(real ? "ag378.realD" : "ag378.madeD")}</p>
     {why && <p className="hint warnline" data-testid="ae-why">{why}</p>}
     {fail && !busy && <p className="hint warnline" data-testid="ae-fail">{fail}</p>}
     {busy ? <div className="ae359b" data-testid="ae-busy"><div className="bar"><i style={{ width: Math.round(busy.k * 100) + "%" }} /></div><small>{busy.step}</small></div>
       : <Btn primary icon="ai" disabled={!w || !q || q.ready === false} onClick={go} testid="ae-go">{q ? (q.total ? t("ae.goCost", { n: q.total }) : t("ae.goFree")) : t("ae.go")}</Btn>}
     {orig && <Btn icon="undo" onClick={back} testid="ae-back">{t("ae.back")}</Btn>}
-    <p className="hint">{t("ae.keeps")}</p><p className="hint">{t("ae.faces")}</p>
+    <p className="hint">{t("ae.keeps")}</p>
   </div>);
 }

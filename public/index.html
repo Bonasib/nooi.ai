@@ -2405,15 +2405,20 @@ VIEWS.finish=()=>{
   (done.length?'<h2 class="sec">'+L("Finished","المنتهية")+'</h2><div class="cards">'+done.map(jobCard).join("")+"</div>":"")+"</div>";
 };
 
+/* (v378) the clips the site shows as examples were made in the owner's account: they are kept out of his library and galleries (their own
+   chip shows them). /v1/jobs names them; the list is remembered so they stay out before the server answers */
+function exIds378(){return Array.isArray(S.ex378)?S.ex378:[]}
+function isEx378(j){return!!j.remote&&exIds378().includes(j.remote)}
+function exJobs378(){const L0=typeof EXL378!=="undefined"?EXL378:[];return L0.length?L0.map(j=>({id:"ex_"+j.id,remote:j.id,kind:j.kind||"video",status:"complete",progress:1,resultUrl:j.url,title:j.title||"",prompt:j.title||"",created:j.created||0,seed:hashStr(j.id),pal:PALS[hashStr(j.id)%PALS.length],dur:5,aspect:"16:9",art:"scene",meta:{synced:true}})):S.jobs.filter(isEx378).reverse()}
 const LIB283_STEP=48,LIB283={f:null,n:48};
 VIEWS.library=()=>{
   const f=S.libFilter;const groups={video:["video"],image:["image"],chars:["look","sheet"],audio:["voice","music","sfx","lipsync"],post:["edit","bg","mocap","finish","export"]};
-  const jobs=S.jobs.slice().reverse().filter(j=>f==="all"||(groups[f]||[]).includes(j.kind));
+  const jobs=f==="ex378"?exJobs378():S.jobs.slice().reverse().filter(j=>!isEx378(j)&&(f==="all"||(groups[f]||[]).includes(j.kind)));
   const chs=(f==="all"||f==="chapters")?S.story.chapters.filter(c=>c.status==="complete"):[];
   // (v283: draw a page of results, not all of them — 3,000 results were 49,000 elements and 1,500 videos, and the page froze)
   if(LIB283.f!==f){LIB283.f=f;LIB283.n=LIB283_STEP}const more=Math.max(0,jobs.length-LIB283.n),shown=jobs.slice(0,LIB283.n);
   return'<div class="view"><div class="spread"><h1>'+L("My library","مكتبتي")+'</h1><button class="btn sm" data-act="export-json">'+ic("download")+L("Export project (JSON)","تصدير المشروع JSON")+'</button></div><p class="lede">'+(jobs.length+chs.length)+" "+L("items","عنصر")+"</p>"+
-  chips("libFilter",[["all","All","الكل"],["video","Videos","فيديو"],["image","Images","صور"],["chapters","Chapters","فصول"],["chars","Characters","شخصيات"],["audio","Audio","صوت"],["post","Edits & post","تعديلات"]],f)+
+  chips("libFilter",[["all","All","الكل"],["video","Videos","فيديو"],["image","Images","صور"],["chapters","Chapters","فصول"],["chars","Characters","شخصيات"],["audio","Audio","صوت"],["post","Edits & post","تعديلات"]].concat(exIds378().length?[["ex378","Site examples · "+exIds378().length,"أمثلة الموقع · "+exIds378().length]]:[]),f)+(f==="ex378"?'<p class="small mute" style="margin:10px 0 0">'+L("The site shows these as the moving example of each option (camera moves, styles, light, eras). They were made once from your account — deleting one leaves its option without an example.","يعرضها الموقع مثالاً متحركاً لكل خيار (حركات الكاميرا والأنماط والإضاءة والعصور). صُنعت مرة واحدة من حسابك، وحذف أي منها يترك خياره بلا مثال.")+"</p>":"")+
   '<div class="cards" style="margin-top:16px">'+chs.map(c=>{const i=S.story.chapters.indexOf(c);return'<button class="panel card" data-open-ch="'+i+'">'+thumb("c:"+c.id,{dur:c.dur})+'<div class="ptxt">'+L("Chapter ","الفصل ")+(i+1)+" · "+esc(c.title)+"</div></button>"}).join("")+shown.map(jobCard).join("")+"</div>"+
   (more?'<div class="row lib283" style="justify-content:center;margin-top:16px"><button class="btn" data-act="lib283-more">'+ic("plus")+L("Show more","عرض المزيد")+' <span class="mute small">'+more+"</span></button></div>":"")+
   (!jobs.length&&!chs.length?'<p class="mute">'+L("Nothing here yet.","لا شيء هنا بعد.")+"</p>":"")+"</div>";
@@ -4469,6 +4474,8 @@ const AI_PROVIDERS=[
  ["kling","Kling AI","كلينغ","video",[["accessKey","Access key"],["secretKey","Secret key"],["baseUrl","Base URL"]],"https://api.klingai.com"],
  ["qwen","Qwen · DashScope (Alibaba)","كوين · علي بابا","video · image · text · 3D",[["apiKey","DashScope API key"],["videoModel","Video model"],["imageModel","Image model"],["baseUrl","Base URL"],["model3d","3D model (Model Studio · empty = Tripo/Tripo-P1.0 · off = not used)"],["url3d","3D API URL (empty = Base URL; another region)"]],"https://dashscope-intl.aliyuncs.com/api/v1"],
  ["qwentext","Qwen text (Anthropic-compatible)","كوين للنصوص","text",[["apiKey","API key"],["model","Model"],["baseUrl","Base URL"]],"https://token-plan.maas.qwencloudapi.com/apps/anthropic"],
+ ["pexels","Pexels","Pexels","stock",[["apiKey","API key (free — pexels.com/api)"]],""],
+ ["pixabay","Pixabay","Pixabay","stock",[["apiKey","API key (free — pixabay.com/api/docs)"]],""],
  ["wan","WAN 3.0","WAN 3.0","video",[["apiKey","API key"],["baseUrl","API URL"]],""],
  ["claude","Claude (Anthropic)","Claude","text",[["apiKey","API key"],["model","Model"]],"https://api.anthropic.com"],
  ["tts","Voice / TTS","الأصوات","voice",[["apiKey","API key"],["baseUrl","API URL"]],""],
@@ -13799,7 +13806,7 @@ function card98(j,i){const w=typeof shown88==="function"?shown88(j):(j.title||j.
 // a finished card that looks the same after the page is drawn again is the same card: its picture or first frame isn't
 // fetched again every time a job's state changes (the page is redrawn every few seconds while something is being made)
 function hash98(s){let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)+s.length.toString(36)}
-function gal98(page){const ks=GAL98[page],all=S.jobs.filter(j=>ks.includes(j.kind)).reverse(),n=Math.max(24,+ST98().n||24),list=all.slice(0,n);
+function gal98(page){const ks=GAL98[page],all=S.jobs.filter(j=>ks.includes(j.kind)&&!isEx378(j)).reverse(),n=Math.max(24,+ST98().n||24),list=all.slice(0,n);
   if(!list.length)return'<section class="gal98 empty98"><div class="e98"><span class="e98i">'+ic(page==="video"?"video":"image")+"</span><h2>"+esc(page==="video"?L("Your videos appear here","تظهر فيديوهاتك هنا"):L("Your pictures appear here","تظهر صورك هنا"))+
     '</h2><p class="mute">'+esc(L("Write what you want in the bar below, or start from one of these:","اكتب ما تريد في الشريط بالأسفل، أو ابدأ من إحدى هذه الأفكار:"))+'</p><div class="ex98">'+
     EX98[page].map((x,i)=>'<button type="button" class="ex98b" data-ex98="'+page+'" data-i="'+i+'" dir="auto">'+esc(L(x[0],x[1]))+"</button>").join("")+"</div></div></section>";
@@ -21442,7 +21449,8 @@ const AIP_META184={engine:["all",null,"bolt",null,null,["video · image · music
   tts:["voice",null,"voice"],piper:["voice",null,"voice"],
   claude:["text","claude","pen"],gemma:["text","google","pen",null,null,["text — Google runs it, nothing on your server · runs nooi's text tasks first","نص — تشغّله جوجل دون شيء على خادمك · يقوم بمهام nooi النصية أولاً"]],qwentext:["text","qwen","pen"],localtext:["text",null,"pen"],
   worldlabs:["3d",null,"cam3d"],world:["3d",null,"cam3d"],tripo:["3d",null,"cam3d"],meshy:["3d",null,"cam3d"],blockade:["3d",null,"cam3d"],sam3d:["3d",null,"cam3d"],
-  camb:["dub",null,"dub"],nvloc:["dub","nvidia","dub"],vss:["dub","nvidia","video"],email:["other",null,"mail"]};
+  camb:["dub",null,"dub"],nvloc:["dub","nvidia","dub"],vss:["dub","nvidia","video"],email:["other",null,"mail"],
+  pexels:["other",null,"video",null,null,["Stock library in nooi Studio — free videos and pictures. The key is free","المكتبة الجاهزة في nooi Studio — فيديو وصور مجانية. المفتاح مجاني"]],pixabay:["other",null,"video",null,null,["Stock library in nooi Studio — free videos and pictures. The key is free","المكتبة الجاهزة في nooi Studio — فيديو وصور مجانية. المفتاح مجاني"]]};
 function aipItems184(){const seen=new Set(),out=[];
   const add=(k,p)=>{if(seen.has(k))return;seen.add(k);const m=AIP_META184[k]||["other",null,"key"];out.push({k,g:m[0],logo:m[1],icon:m[2],name:p?L(p[1],p[2]):L(m[3][0],m[3][1]),what:m[5]?L(m[5][0],m[5][1]):aipWhat184(p?p[3]:""),fields:p?p[4]:(m[4]||[]),def:p?p[5]:""})};
   AI_PROVIDERS.forEach(p=>{if(p[0]!=="sam3d")add(p[0],p)});Object.keys(AIP_META184).forEach(k=>{if(!seen.has(k)&&AIP_META184[k][3])add(k,null)});
@@ -30620,6 +30628,25 @@ VIEWS.voice=(o=>function(){const h=o();if(!own374())return h;const t=document.cr
   const c='<section class="panel eng374" aria-label="'+L("The nooi voice engine","محرك صوت nooi")+'"><span class="ic374">'+ic("mic")+'</span><div><h2>'+L("The nooi voice engine","محرك صوت nooi")+'</h2><p>'+L("Installed on our own server, rebuilt for nooi and built into the whole site.","مثبّت على خادمنا، أعدنا تطويره لـ nooi وضمّنّاه في الموقع كله.")+'</p><ul>'+f("check","Writes what is said, in Arabic and other languages","يكتب ما يُقال، بالعربية ولغات أخرى")+f("check","Finds the moment of each word, for captions that follow the voice","يحدد لحظة كل كلمة لترجمة تتبع الصوت")+f("check","Checks how you say each line before your voice is cloned","يفحص نطقك لكل جملة قبل نسخ صوتك")+'</ul></div></section>';
   const root=t.content.querySelector(".view")||t.content;if(n)n.insertAdjacentHTML("beforebegin",c);else{const p=root.querySelector(".lede,h1");if(p)p.insertAdjacentHTML("afterend",c)}return t.innerHTML})(VIEWS.voice);
 renderShell=(o=>function(){if(own374()&&!DROPS336.includes(DROP374))DROPS336.unshift(DROP374);return o.apply(this,arguments)})(renderShell);
+
+/* ================= v378: THE SITE'S EXAMPLES OUT OF THE LIBRARY · THE nooi COMMAND AND ITS SKILLS · NEW DROPS ================= */
+let EXL378=[];
+API.req=(o=>async function(p,x){const r=await o.apply(this,arguments);if(p==="/v1/jobs"&&!(x&&(x.json||x.method))&&r&&Array.isArray(r.jobs)){EXL378=r.examples||[];const ids=EXL378.map(j=>j.id);if(ids.join()!==exIds378().join()){S.ex378=ids;persist();if(["library","video","image"].includes(S.view))setTimeout(renderView,0)}}return r})(API.req);
+DROPS336.unshift(["edit",0,"New camera angles from one take","زوايا كاميرا جديدة من لقطة واحدة","One recording becomes several cameras: close, from the side, over the shoulder, from above.","تسجيل واحد يصبح عدة كاميرات: قريبة ومن الجانب ومن فوق الكتف ومن الأعلى."],
+ ["edit",0,"Send to your client","إرسال للعميل","A link to watch, write notes on the exact moment and approve.","رابط للمشاهدة وكتابة الملاحظات على اللحظة نفسها ثم الاعتماد."],
+ ["integrations",0,"nooi in the terminal","nooi في الطرفية","A command and ready skills for Claude Code and other agents.","أمر ومهارات جاهزة لـ Claude Code وغيره من الوكلاء."]);
+const CLI378='mkdir -p ~/.local/bin && curl -fsSL '+(location.protocol.startsWith("http")?location.origin:"https://nooi.ai")+'/cli/nooi.mjs -o ~/.local/bin/nooi && chmod +x ~/.local/bin/nooi',SK378={list:null,busy:false};
+function skills378(){if(SK378.list||SK378.busy||API.mode!=="server")return;SK378.busy=true;API.req("/v1/skills378").then(r=>{SK378.list=r.skills||[];if(S.view==="integrations")renderView()}).catch(()=>{}).finally(()=>{SK378.busy=false})}
+VIEWS.integrations=(o=>function(){const h=o.apply(this,arguments);if(typeof h!=="string")return h;skills378();const t=document.createElement("template");t.innerHTML=h;const v=t.content.querySelector(".view")||t.content;
+  const code=s=>'<div class="codebox"><code dir="ltr">'+esc(s)+'</code><button class="btn sm" data-act="copy378" data-v="'+esc(s)+'">'+ic("copy")+L("Copy","نسخ")+"</button></div>";
+  const d=document.createElement("section");d.className="panel pad cli378";d.innerHTML='<h2>'+L("From the terminal","من الطرفية")+'</h2><p class="small mute">'+L("For Claude Code, Codex and your own scripts. It asks before anything that costs credits.","لـ Claude Code وCodex وسكربتاتك. يسألك قبل أي شيء يكلّف رصيداً.")+'</p><ol class="cl378"><li><span>'+L("Install it (needs Node 18 or newer)","ثبّته (يحتاج Node 18 أو أحدث)")+"</span>"+code(CLI378)+"</li><li><span>"+L("Connect it with a connection key from this page","اربطه بمفتاح اتصال من هذه الصفحة")+"</span>"+code("nooi login")+"</li><li><span>"+L("Give Claude Code the skills","أعطِ Claude Code المهارات")+"</span>"+code("nooi skills install")+"</li></ol>"+
+    (SK378.list&&SK378.list.length?'<h3>'+L("Ready skills","مهارات جاهزة")+'</h3><div class="sk378">'+SK378.list.map(s=>'<div><b>'+esc(L(s.title||s.name,s.title_ar||s.title||s.name))+'</b><small>'+esc(L(s.description||"",s.description_ar||s.description||""))+"</small></div>").join("")+"</div>":"");
+  v.appendChild(d);return t.innerHTML})(VIEWS.integrations);
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest('[data-act="copy378"]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.v);toast(L("Copied","نُسخ"))}catch(x){const r=document.createRange();r.selectNodeContents(b.previousElementSibling);const s=getSelection();s.removeAllRanges();s.addRange(r);toast(L("Selected — copy it now","محدد — انسخه الآن"))}});
+(()=>{const st=document.createElement("style");st.textContent=`
+.cli378{margin-top:18px}.cl378{margin:12px 0;padding:0;list-style:none;display:grid;gap:12px}.cl378 li{display:grid;gap:6px;min-width:0}.cl378 li>span{font-size:13px;color:var(--mute)}.cl378 .codebox{min-width:0}.cl378 code{min-width:0;overflow-wrap:anywhere}
+.sk378{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:8px}.sk378>div{padding:12px;border:1px solid var(--line);border-radius:12px;display:grid;gap:4px;align-content:start}.sk378 b{font-size:14px;font-weight:600}.sk378 small{font-size:12.5px;color:var(--mute);line-height:1.5}
+`;document.head.appendChild(st)})();
 
 /* ================= LOOP + BOOT ================= */
 let playing=true;

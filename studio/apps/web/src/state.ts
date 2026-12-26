@@ -26,6 +26,7 @@ export interface UI {
   who: string;   // (v377) which agent the conversation is with ("team" = all nine)
   level: "simple" | "pro";   // (v377) Simple shows the tools most edits need; Professional shows everything
   libBig: boolean;   // (v377) the library over the full height of the editor instead of its lower half
+  verOpen?: boolean; revOpen?: boolean;   // (v378) versions in other shapes and languages; the client's review links
   ixOpen?: boolean;   // (v355) open an edit from another editor
   ls369?: string | null;   // (v369) the agents open Layered scene with its words filled in
   ae359?: { kind: string; text: string } | null;   // (v359) the agents open Edit with AI filled in

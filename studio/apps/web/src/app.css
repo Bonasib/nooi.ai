@@ -1113,3 +1113,31 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 @media (max-width: 899px), (pointer: coarse) { .app.full .rail.tabs377 { flex-wrap: wrap; } .app.full .rail.tabs377 button { flex: 0 0 calc(100% / 7 - 1px); } }
 @media (min-width: 1101px) { .smrow.wide { display: none; } }
 .smrow .credits, .app.phone .smrow .credits { display: inline-flex !important; align-items: center; gap: 4px; padding: 6px 8px; }
+
+/* ---- (v378) camera angles · stock library · versions · client review ---- */
+.ag378, .st378, .v378b { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ag378 .hint, .st378 .hint, .v378b .hint { margin: 0; }
+.box378 { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.box378 h3 { margin: 0; }
+.agt378 { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.agt378 button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); color: var(--mute); font: 500 12px/1.3 var(--f); cursor: pointer; }
+.agt378 button:hover { color: var(--text); } .agt378 button[aria-pressed="true"] { border-color: var(--lime); color: var(--text); } .agt378 button:disabled { opacity: 0.45; cursor: default; }
+.agt378 i { position: absolute; top: 5px; inset-inline-end: 5px; display: grid; place-items: center; min-width: 18px; height: 18px; border-radius: 9px; background: var(--lime); color: var(--on-lime); font: 700 11px var(--f); }
+.agl378 { position: relative; height: 22px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line); overflow: hidden; }
+.agl378 i { position: absolute; top: 0; bottom: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--lime) 28%, transparent); border-inline: 1px solid var(--lime); color: var(--text); font: 600 11px var(--f); }
+.agr378 { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.agr378 li { display: grid; gap: 6px; padding: 8px 10px; border-radius: 8px; background: var(--panel2); font: 500 12px/1.4 var(--f); }
+.agr378 .bar { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; } .agr378 .bar i { display: block; height: 100%; background: var(--lime); transition: width 0.4s; } .agr378 small { color: var(--mute); }
+.st378 form.row { display: flex; gap: 6px; } .st378 form .ns-input { flex: 1; min-width: 0; }
+.stg378 { columns: 2 130px; column-gap: 8px; } .sti378 { break-inside: avoid; margin-bottom: 10px; }
+.sti378 .libp { cursor: pointer; } .sti378 .libp video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; } .sti378 .libp:hover video { opacity: 1; } .sti378 .libp .plus { opacity: 1; }
+.sti378 small { display: flex; justify-content: space-between; gap: 6px; padding: 4px 2px 0; color: var(--mute); font: 500 11px/1.3 var(--f); } .sti378 small span { overflow-wrap: anywhere; } .sti378 small a { color: inherit; }
+.shp378 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.shp378 button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; min-height: 84px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); color: var(--mute); font: 600 12px/1.2 var(--f); cursor: pointer; }
+.shp378 i { border: 1.5px solid currentColor; border-radius: 3px; } .shp378 button[aria-pressed="true"] { border-color: var(--lime); color: var(--text); } .shp378 small { font: 500 11px/1 var(--f); }
+.wrap378 { flex-wrap: wrap; gap: 6px; } .more378 { margin-top: 12px; display: flex; }
+.lnk378 { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; } .lnk378 .row { display: flex; align-items: center; gap: 8px; } .lnk378 .row b { min-width: 0; overflow-wrap: anywhere; } .lnk378 small { color: var(--mute); } .lnk378 small.new { color: var(--lime-ink); }
+.nts378 { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .nts378 li { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 10px; border-radius: 8px; background: var(--panel2); } .nts378 p { margin: 0 0 2px; overflow-wrap: anywhere; } .nts378 .done p { text-decoration: line-through; color: var(--mute); } .nts378 .row { margin-top: 6px; }
+.nts378 .chip { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; } .at378 { min-width: 48px; min-height: 30px; border: 0; border-radius: 8px; background: var(--panel); color: var(--lime-ink); font: 600 12px var(--mono); cursor: pointer; }
+.rvb378 { position: relative; } .rvb378 i { position: absolute; top: 1px; inset-inline-end: 1px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--lime); color: var(--on-lime); font: 700 10px/16px var(--f); }
+@media (pointer: coarse) { .nts378 .chip, .at378 { min-height: 40px; } }

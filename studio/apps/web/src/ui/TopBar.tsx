@@ -1,3 +1,4 @@
+import { ReviewBtn } from "./Send378";   // (v378)
 import { useTranslation } from "react-i18next";
 import { Btn, Icon } from "@nooi/ui";
 import { ASPECTS, aspectOf, duration } from "@nooi/editor-core";
@@ -44,6 +45,7 @@ export function TopBar({ phone }: { phone?: boolean } = {}) {
           <small dir="ltr">{p.width}×{p.height} · {tc360(duration(p), p.fps)}</small>
         </label>
         <Btn icon="folder" ghost label={t("top.projects")} onClick={() => ui.set({ projectsOpen: true })} testid="projects" />
+        <ReviewBtn />
         <Btn icon="export" primary onClick={() => ui.set({ exportOpen: true })} testid="export">{t("top.export")}</Btn>
       </div>
     </header>
