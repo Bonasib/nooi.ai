@@ -1,6 +1,6 @@
 # v289: is nooi.ai up, right now? Every 15 minutes from outside the server: the health check, the page, the editor, the settings
 # the page reads, robots.txt, how long the answers take, and how many days the HTTPS certificate has left. A check that fails
-# three times in a row opens an issue on this repository (GitHub then emails the owner); when everything passes again the issue
+# three times in a row, on two different machines, opens an issue on this repository (GitHub then emails the owner); when everything passes again the issue
 # is closed with the time it came back. Run by hand: Actions → Live site → Run workflow.
 name: Live site
 on:
@@ -14,8 +14,42 @@ concurrency:
   group: live-site
   cancel-in-progress: false
 jobs:
-  check:
+  # v378: a first look from one machine; only when it fails, a second machine (another address, a few minutes later) looks again. An
+  # issue is opened when both failed — on 26 Dec 2026 the server had been up all along and only the way to it was broken for one of them
+  first:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      ok: ${{ steps.c.outputs.ok }}
+    env:
+      SITE: https://nooi.ai
+    steps:
+      - name: Check the live site
+        id: c
+        run: |
+          probs=""; note() { probs="$probs- $1"$'\n'; echo "::error::$1"; }
+          # one URL, up to 3 tries 10 s apart: HTTP code, seconds, size, body (only the last try is judged)
+          get() { for i in 1 2 3; do out="$(curl -sS -o /tmp/body -w '%{http_code} %{time_total} %{size_download}' --max-time 20 "$SITE$1" 2>&1)" && [ "${out%% *}" = 200 ] && break; sleep 10; done; echo "$out"; }
+          r=$(get /v1/health); c=${r%% *}; t=$(echo "$r" | awk '{print $2}')
+          { [ "$c" = 200 ] && grep -q '"ok":true' /tmp/body; } || note "/v1/health → $r · $(head -c 160 /tmp/body)"
+          awk -v t="$t" 'BEGIN{exit !(t>3)}' && note "/v1/health took ${t}s (over 3 s)"
+          r=$(get /); c=${r%% *}; sz=$(echo "$r" | awk '{print $3}')
+          # since v352 the page is ~12 KB and its script comes in parts (/p/<hash>.js): check the page, then its first part
+          grep -q '<script' /tmp/body && hasjs=1 || hasjs=0
+          part=$(grep -o '/p/[0-9a-f]*\.js' /tmp/body | head -1)
+          if [ -n "$part" ]; then pr=$(get "$part"); pc=${pr%% *}; psz=$(echo "$pr" | awk '{print $3}'); else pc=none; psz=0; fi
+          { [ "$c" = 200 ] && [ "${sz:-0}" -gt 5000 ] && [ "$hasjs" = 1 ] && { { [ -z "$part" ] && [ "${sz:-0}" -gt 200000 ]; } || { [ "$pc" = 200 ] && [ "${psz:-0}" -gt 20000 ]; }; }; } || note "the page → $r · first part ${part:-none} → ${pc} ${psz} (expected 200, the page and its script)"
+          r=$(get /studio/); [ "${r%% *}" = 200 ] || note "/studio/ → $r"
+          r=$(get /v1/config); { [ "${r%% *}" = 200 ] && python3 -c 'import json;json.load(open("/tmp/body"))' 2>/dev/null; } || note "/v1/config → $r (not JSON)"
+          r=$(get /robots.txt); [ "${r%% *}" = 200 ] || note "/robots.txt → $r"
+          end=$(echo | timeout 15 openssl s_client -servername nooi.ai -connect nooi.ai:443 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+          if [ -n "$end" ]; then days=$(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 )); echo "certificate: $days days left"; [ "$days" -lt 14 ] && note "the HTTPS certificate ends in $days days ($end) — renew: certbot renew"
+          else note "couldn't read the HTTPS certificate"; fi
+          printf '%s' "$probs" > /tmp/probs; [ -z "$probs" ] && echo "✓ everything answered" || true
+          [ -z "$probs" ] && echo "ok=1" >> "$GITHUB_OUTPUT" || { echo "ok=0" >> "$GITHUB_OUTPUT"; sleep 120; }
+  check:
+    needs: first
+    runs-on: ${{ needs.first.outputs.ok == '1' && 'ubuntu-latest' || 'ubuntu-24.04-arm' }}
     timeout-minutes: 10
     env:
       SITE: https://nooi.ai

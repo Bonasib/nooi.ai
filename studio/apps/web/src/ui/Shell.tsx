@@ -90,6 +90,8 @@ export function FileMenu() {
           <MenuItem icon="interchange" label={t("ix355.menu")} onClick={go(() => ui.set({ ixOpen: true }))} testid="file-import-nle" />
           <MenuItem icon="checklist" label={t("x360.cutList")} onClick={go(() => bin360.set({ cuts: true }))} testid="file-import-cuts" />
           <MenuItem icon="nle" label={t("ix355.sendMenu")} onClick={go(() => ui.set({ exportOpen: true }))} testid="file-send-nle" />
+          <MenuItem icon="layers" label={t("ver378.title")} onClick={go(() => ui.set({ verOpen: true }))} testid="file-versions" />
+          <MenuItem icon="link" label={t("rev378.title")} onClick={go(() => ui.set({ revOpen: true }))} testid="file-review" />
           <hr />
           <MenuItem icon="search" label={t("palette.open")} kbd="⌘K" onClick={go(() => ui.set({ paletteOpen: true }))} />
           <MenuItem icon="export" label={t("top.export")} kbd="Ctrl+E" onClick={go(() => ui.set({ exportOpen: true }))} />

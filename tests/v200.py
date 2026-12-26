@@ -112,11 +112,11 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
         for (w, h, phone, lang) in [(1280, 900, False, "en"), (390, 844, True, "ar"), (390, 844, True, "en")]:
-            ctx = await b.new_context(viewport={"width": w, "height": h}, is_mobile=phone, has_touch=phone, permissions=["clipboard-read", "clipboard-write"]); pg = await ctx.new_page(); errs = []
+            ctx = await b.new_context(viewport={"width": w, "height": h}, is_mobile=phone, has_touch=phone, permissions=["clipboard-read", "clipboard-write"]); await ctx.add_init_script("window.__tn279=1;window.__tn282=1"); pg = await ctx.new_page(); errs = []
             pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
             await pg.goto(B + "/"); await pg.wait_for_function("()=>typeof S!=='undefined'&&typeof renderAll==='function'", timeout=25000); await pg.wait_for_timeout(500)
             try: await page_checks(pg, f"{lang}:{w}", lang, phone)
-            except Exception as e: fails.append(f"{lang}:{w} browser checks stopped: {str(e)[:300]}")
+            except Exception as e: fails.append(f"{lang}:{w} browser checks stopped: {str(e)[:1500]}")
             chk(f"{lang}:{w}: no page errors", not errs, errs[:3]); await ctx.close()
         await b.close()
 try: asyncio.run(main())

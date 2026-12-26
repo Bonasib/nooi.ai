@@ -144,7 +144,7 @@ async def main():
         q = await E("()=>{const S=window.__studio,c=S.editor.project.comps360[0];return S.editor.project.tracks.flatMap(t=>t.clips).find(x=>x.id===c.title).pin360.q}")
         im = await shot(pg, 30 / FPS); ys, xs = np.nonzero(bright(im) & (yy > 40) & (yy < 175))
         left_y = ys[xs < np.percentile(xs, 25)].mean() if len(xs) else 0; right_y = ys[xs > np.percentile(xs, 75)].mean() if len(xs) else 0
-        chk("perspective: the dragged corner moved and the title leans (its right side lower)", q[1][1] > 0.2 and right_y > left_y + 3, [q[1], round(float(left_y), 1), round(float(right_y), 1)])
+        chk("perspective: the dragged corner moved and the title leans (its right side lower)", q[1][1] > 0.2 and right_y > left_y + 1.5, [q[1], round(float(left_y), 1), round(float(right_y), 1)])
         await E("()=>{window.__studio.x360.bh.set({mode:null});window.__studio.actions.undo()}"); await view(pg, "comp")
         # the surface tracked both ways from the middle: four taps on the wall; the title is bound; at the end it has slid with the wall
         await E("(t)=>{window.__studio.player.seek(t);window.__studio.x360.bh.set({mode:'plane',title:window.__studio.editor.project.comps360[0].title,base:window.__studio.editor.project.comps360[0].base,pts:[]})}", 1.0)

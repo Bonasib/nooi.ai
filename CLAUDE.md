@@ -2587,3 +2587,16 @@ The owner sent the target card (two columns; media with play · sound · length;
 - A new kind of step in `mate.ts` needs no change here; add its words to `agentOf377` if it should go to another agent.
 - `api.ts` tries again by itself when the connection drops while the editor opens.
 - Tests: `tests/v377.py` (port 8880; `ONLY=computer|tablet|phone`, `SHOTS=dir`).
+
+## v378 Camera angles · stock library · sizes and languages · client link · the `nooi` command
+- `lib/angles378.js`: an angle is Edit with words (v135) with its own words (`meta.edit135.angle`) — the job returns the WHOLE video with those seconds changed, so the studio swaps only that piece's asset (`place378` in `angles378.ts`; `meta.ag378` → `publicJob.ag378` survives a reload). `eng:"real"` = the engine that accepts filmed people (v375), offered in Edit with AI too. Free close-ups: `closeUps378` cuts at the speaker's pauses.
+- `subjectBox` (media/track.ts) boxes the biggest connected shape only (a stray patch used to stretch it).
+- `lib/stock378.js`: Pexels / Pixabay need the owner's free key (Admin → AI providers); Openverse pictures (CC0 / public domain) need none. The page sends a source + id, never an address.
+- `versions378.ts`: copies in other shapes and languages (`/v1/translate149`); a new kind of words on screen goes in `words378`.
+- `lib/review378.js` + `public/review.html`: client links. A note is never carried out by itself: the owner taps "Let the agents do it".
+- `lib/recipes378/*.md` = skills (front matter `title`, `title_ar`, `description`, `description_ar`), read by `nooi_skills`, `/v1/skills378` and `public/cli/nooi.mjs`.
+- `isExample378` (lib/jobs.js): clips named in `lib/ex365.json` are listed apart in `/v1/jobs` (`examples`) and kept out of the library (`isEx378`).
+- `live.yml`: an issue is opened only when a second machine also can't reach the site.
+- Tests: `tests/v378.py` (ports 8882/8883; `ONLY=server,en,ar`).
+- The page's parts are made once per version and kept in `data/pcache/page-*.json` (`prepare378`, run by `deploy/update.sh` before the restart); files are compressed one at a time — a start used to hold every request for 4–5 s.
+- A test step must start with `echo "▶ …"` in `tests/run_all.sh`, or the nightly suite never runs it (v365–v377 didn't). Tests run with `TZ=UTC`.

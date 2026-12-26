@@ -55,7 +55,7 @@ def security():
     chk("…while the person's own upload works", st9 == 200 and s10 != 400, [st9, s10, r10])
     s11, r11 = http("/v1/uploads", raw=b"--x--\r\n", who="mallory", ctype="multipart/form-data; boundary=x")
     chk("an upload with no file is a clear 400 (not a server error)", s11 == 400, [s11, r11])
-    codes = [upload(f"f{i}.txt", b"hello", who="flooder")[0] for i in range(13)]
+    codes = [upload(f"f{i}.txt", b"hello %d" % i, who="flooder")[0] for i in range(13)]
     chk("uploads are limited per account (12 an hour here): the 13th is refused with 429", codes[:12] == [200] * 12 and codes[12] == 429, codes)
 
 CHARS = {"chars": [{"id": "k1", "name": "Layla", "photo": "data:image/png;base64," + base64.b64encode(open(D + "/girl.png", "rb").read()).decode(), "look": "long black hair", "outfit": "green dress", "voice": {"dialect": "najdi", "gender": "female", "age": "young", "tone": "warm"}}]}
@@ -145,7 +145,7 @@ async def desktop(p):
     await pg.wait_for_function("()=>Object.values(" + P + ".assets).some(a=>/styled/.test(a.src))&&" + P + ".tracks.flatMap(t=>t.clips).some(c=>c.type==='media'&&/styled/.test(" + P + ".assets[c.asset].src))", timeout=20000)
     jb = SENT["jobs"][0]; rq = (jb.get("meta") or {}).get("replace136") or {}
     chk("Replace a person: the clip is looked at, the person picked, @Layla chosen, the price shown, then the clip replaced", "Man in a blue shirt" in lst["people"] and "“hello there” · 0.5–2.5s" in lst["people"] and q["changes"][0]["char"]["name"] == "Layla"
-        and re.match(r"^/media/\w+\.jpe?g$", q["changes"][0].get("pic", "")) and rq.get("changes", [{}])[0].get("id") == "p1" and SENT["scan"].get("src", "").startswith("/media/"), [lst, q, rq])
+        and re.match(r"^/media/\w+\.(?:jpe?g|png)$", q["changes"][0].get("pic", "")) and rq.get("changes", [{}])[0].get("id") == "p1" and SENT["scan"].get("src", "").startswith("/media/"), [lst, q, rq])
     # a voice
     await pg.click('[data-testid="rp-s1"]'); await pg.select_option('[data-testid="rp-voice"]', "old_man"); await pg.wait_for_timeout(600)
     qv = SENT["quote"][-1]["changes"][0]

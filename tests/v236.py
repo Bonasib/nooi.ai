@@ -33,7 +33,7 @@ def mocker(role, credits):
 async def site(p, role):
     b = await p.chromium.launch(); pg = await (await b.new_context(viewport={"width": 1280, "height": 800})).new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     await pg.route(re.compile(r".*/v1/(me|billing)$"), mocker(role, 0))
-    await pg.goto(B + "/?view=home"); await pg.wait_for_function("typeof crFree==='function'&&typeof ME!=='undefined'&&ME._srv===true", timeout=20000)
+    await pg.goto(B + "/?view=home"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'&&typeof loadMe==='function'", timeout=20000); await pg.evaluate("()=>{S.user=S.user||{name:'T',method:'email'};S.langAsked=1;return loadMe().then(()=>renderView())}"); await pg.wait_for_function("typeof crFree==='function'&&typeof ME!=='undefined'&&ME._srv===true", timeout=20000)
     r = await pg.evaluate("()=>({free:crFree(),role:ME.role})"); await b.close(); return r, errs
 
 async def studio(p, role):

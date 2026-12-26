@@ -353,15 +353,16 @@ echo "▶ v361: Home with one line to write — Video / Image / Character go to 
 echo "▶ v362: every template shows what it makes, the page opens on All, the editor draws its split-screen layouts"; python3 tests/v362.py
 echo "▶ v363: every prompt box — pictures with readable names, engine logos seen, one chip look, panels below the top bar, icons for occasions and genres"; python3 tests/v363.py
 echo "▶ v364: menus without repeated words, icons that move like what they are, characters picked inside the prompt box, the Characters page as a gallery"; python3 tests/v364.py
-python3 tests/v365.py   # every option moves, Quality, Effects, films on Home
-python3 tests/v366.py   # the box on a phone, Create image options, characters as moving galleries
-python3 tests/v367.py   # characters on a film set, the choices as wheels
-python3 tests/v368.py   # real sounds in the editor, speech to text on our own server
-python3 tests/v371.py   # an AI agent builds a video in nooi Studio, live in the open editor
-python3 tests/v370.py   # split into layers: each thing of a picture or a clip on its own layer, erased, replaced, changed
-python3 tests/v369.py   # layered scene: paper pieces at depths, one camera, from words or your pictures
-python3 tests/v372.py   # 3D product shots, the watch, luxury music, fonts that arrive late
-python3 tests/v373.py   # clone a voice: every sound of a language read, checked, and the finished voice tested
-python3 tests/v375.py   # what is inside a clip: seen, heard, replaced, changed, removed, with versions
-python3 tests/v376.py   # an edited clip has a green strip under it on the timeline, an untouched one hasn't
-python3 tests/v377.py   # the editor in one calm arrangement: nothing overlaps, every tool in its place, the nine agents working on the timeline
+echo "▶ v365: every option moves, Quality, Effects, films on Home"; python3 tests/v365.py 2>&1 | tail -40
+echo "▶ v366: the box on a phone, Create image options, characters as moving galleries"; python3 tests/v366.py 2>&1 | tail -40
+echo "▶ v367: characters on a film set, the choices as wheels"; python3 tests/v367.py 2>&1 | tail -40
+echo "▶ v368: real sounds in the editor, speech to text on our own server"; python3 tests/v368.py 2>&1 | tail -40
+echo "▶ v371: an AI agent builds a video in nooi Studio, live in the open editor"; python3 tests/v371.py 2>&1 | tail -40
+echo "▶ v370: split into layers: each thing of a picture or a clip on its own layer, erased, replaced, changed"; python3 tests/v370.py 2>&1 | tail -40
+echo "▶ v369: layered scene: paper pieces at depths, one camera, from words or your pictures"; python3 tests/v369.py 2>&1 | tail -40
+echo "▶ v372: 3D product shots, the watch, luxury music, fonts that arrive late"; python3 tests/v372.py 2>&1 | tail -40
+echo "▶ v373: clone a voice: every sound of a language read, checked, and the finished voice tested"; python3 tests/v373.py 2>&1 | tail -40
+echo "▶ v375: what is inside a clip: seen, heard, replaced, changed, removed, with versions"; python3 tests/v375.py 2>&1 | tail -40
+echo "▶ v376: an edited clip has a green strip under it on the timeline, an untouched one hasn't"; python3 tests/v376.py 2>&1 | tail -40
+echo "▶ v377: the editor in one calm arrangement: nothing overlaps, every tool in its place, the nine agents working on the timeline"; python3 tests/v377.py 2>&1 | tail -40
+echo "▶ v378: camera angles from one take, stock library, sizes and languages, the client link, the nooi command, examples out of the library"; python3 tests/v378.py 2>&1 | tail -40

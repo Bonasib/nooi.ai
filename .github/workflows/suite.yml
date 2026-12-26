@@ -40,13 +40,13 @@ jobs:
       - run: pip install -q -r tests/requirements.txt && python -m playwright install --with-deps chromium >/dev/null
       - name: Part ${{ matrix.part }} of 10
         env:
-          ONLY: ${{ inputs.steps }}
+          PICK_STEPS: ${{ inputs.steps }}
           PART: ${{ matrix.part }}
           SUITE_JSON: /tmp/suite291.json
         run: |
-          ONLY="$(printf '%s' "$ONLY" | tr -cd '0-9 ')"
-          if [ -n "${ONLY// /}" ]; then
-            mine=""; for s in $ONLY; do [ $(( (s - 1) % 10 + 1 )) -eq "$PART" ] && mine="$mine $s"; done
+          PICK="$(printf '%s' "$PICK_STEPS" | tr -cd '0-9 ')"
+          if [ -n "${PICK// /}" ]; then
+            mine=""; for s in $PICK; do [ $(( (s - 1) % 10 + 1 )) -eq "$PART" ] && mine="$mine $s"; done
             [ -z "$mine" ] && { echo "nothing in this part"; exit 0; }
             STEPS="$mine" STEP_TIMEOUT=1200 bash scripts/suite.sh
           else

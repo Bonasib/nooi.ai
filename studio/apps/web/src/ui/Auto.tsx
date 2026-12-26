@@ -162,7 +162,7 @@ const ICON: Record<Tool, string> = { smart: "words", shorts: "shorts", check: "c
 export function AutoPanel() {
   const { t } = useTranslation(); const p = useProject(); const lang = useUI((s) => s.lang); const [busy, setBusy] = useState<string>(""); const [done, setDone] = useState<Record<string, string>>({});
   const [aspect, setAspect] = useState<Aspect>("9:16"); const [follow, setFollow] = useState<"middle" | "follow">("follow"); const [grid, setGrid] = useState<C.Grid>("beats"); const [each, setEach] = useState<"step" | "fit">("step"); const [prog, setProg] = useState(0); const [capCost, setCapCost] = useState<number | null | undefined>(undefined); const d = C.duration(p); const scripted = scriptClips(p).length > 0;
-  useEffect(() => { let live = true; if (!api.online || !api.me.signedIn || !d) { setCapCost(null); return; } void captionsPrice(d).then((c) => live && setCapCost(c)); return () => { live = false; }; }, [Math.ceil(d)]);
+  useEffect(() => { let live = true; if (!api.online || !api.me.signedIn || !d) { setCapCost(null); return; } void captionsPrice(d).then((c) => live && setCapCost(c)); return () => { live = false; }; }, [Math.ceil(d), api.online, api.me.signedIn]);   // (v378) also when the site answers after the panel opened: it kept saying "Sign in" to someone signed in
   const run = async (k: Tool | "all") => {
     setBusy(k); setProg(0);
     try {

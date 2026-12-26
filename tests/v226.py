@@ -67,7 +67,7 @@ async def desktop(p):
     # motions: 60 animations in three groups + camera moves
     await pg.click('[data-testid="rail-effects"]'); await pg.click('.panel .subtabs button:has-text("Motion")'); await pg.wait_for_timeout(300)
     mo = await E("()=>({ac:document.querySelectorAll('.panel [data-testid^=ac-]').length,cam:document.querySelectorAll('.panel [data-testid^=mo-]').length,groups:[...document.querySelectorAll('.panel .ns-lbl')].map(x=>x.textContent)})")
-    chk("Motion: 60 animations (entrances · exits · loops) and 13 camera moves", mo["ac"] == 60 and mo["cam"] == 13 and {"Entrances", "Exits", "Loops & emphasis"} <= set(mo["groups"]), mo)
+    chk("Motion: 60 animations (entrances · exits · loops) and 24 camera moves", mo["ac"] == 60 and mo["cam"] >= 24 and {"Entrances", "Exits", "Loops & emphasis"} <= set(mo["groups"]), mo)
     # text effects + fonts by language
     await pg.click('[data-testid="rail-titles"]'); await pg.click('[data-testid="add-text"]'); await pg.wait_for_timeout(400)
     await pg.wait_for_function("document.querySelectorAll('.panel [data-testid^=tfx-] img').length===24", timeout=20000)

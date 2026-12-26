@@ -23,7 +23,7 @@ export const footage377 = () => Object.values(editor.project.assets).filter((a) 
 /** the asked words, when a line asks to find a shot ("find the shot with a car", «ابحث عن لقطة فيها سيارة») */
 export function asksShot377(s: string): string | null {
   const m = /^\s*(?:please\s+)?(?:find|search for|look for|show me|where(?:'s| is| are))\s+(?:me\s+)?(.{2,})$/i.exec(s) || /^\s*(?:ابحث(?:ي)?(?: لي)? عن|ابحث|دوّر(?: لي)? (?:على|عن)|دور (?:على|عن)|جد(?: لي)?|أوجد|اوجد|اعثر على|وين|أين|اين|طلّع لي|أرني|ارني)\s+(.{2,})$/.exec(s);
-  return m && !/["«“]/.test(s) ? m[1].trim() : null;
+  return m && !/["«“]/.test(s) && !/\b(?:stock|free) (?:video|footage|clip|photo|picture|image)|(?:مقاطع|فيديوهات|لقطات|صور) (?:جاهزة|مجانية|من المكتبة)/i.test(s) ? m[1].trim() : null;
 }
 export async function findShots377(q: string, onStep?: (k: number) => void): Promise<{ shots: Shot377[]; looked: number; why?: "empty" | "signin" | "failed" }> {
   const all = footage377(); if (!all.length) return { shots: [], looked: 0, why: "empty" }; if (!api.online || !api.me.signedIn) return { shots: [], looked: 0, why: "signin" };

@@ -7,7 +7,9 @@ import path from "path";
 import fs from "fs";
 import { requireUser, firebaseWebConfig } from "./lib/auth.js";
 import { user, save, uid } from "./lib/store.js";
-import { createJob, publicJob, againParts136, ownMedia136, replaceQuote136, autoTiers272 } from "./lib/jobs.js";
+import { registerStock378 } from "./lib/stock378.js"; import { registerReview378 } from "./lib/review378.js"; import { registerSkills378 } from "./lib/skills378.js";   // v378: stock library · client review links · ready skills and the nooi command
+import { editEngine378 } from "./lib/jobs.js";
+import { createJob, publicJob, isExample378, againParts136, ownMedia136, replaceQuote136, autoTiers272 } from "./lib/jobs.js";
 import { STRONG272, LIGHT272 } from "./lib/auto272.js";
 import { scan136, withWords136, scanCache136 } from "./lib/scan136.js";
 import { transcribeFile, sttReady, sttFree, locPrice } from "./lib/localize.js";
@@ -206,8 +208,8 @@ app.post("/v1/edit135/quote", requireUser, wrap(async (req, res) => {
   const src = base ? base.url : String(b.src || "").replace(pub0, "");
   if (!src || (!base && !/^\/media\/[A-Za-z0-9._-]+$/.test(src))) return res.status(400).json({ error: "Pick a finished video first", errorAr: "اختر فيديو مكتملاً أولاً" });
   const info = await probe132(await fileOf132(src)).catch(() => null); if (!info || !info.dur) return res.status(400).json({ error: "The video can't be read", errorAr: "تعذّرت قراءة الفيديو" });
-  const plan = editPlan135(info.dur, b.from, b.to), ek = engineFor134("video", { model: "seedance20", meta: { edit135: 1 } });
-  res.json({ total: isStaff(req.user) ? 0 : editPrice135(plan, basePrice("video", "mcswap") ?? 30), secs: plan.secs, parts: plan.parts.length, from: plan.from, to: plan.to, dur: Math.round(info.dur * 10) / 10,
+  const eng = editEngine378(b, info), plan = editPlan135(info.dur, b.from, b.to, eng.max), ek = engineFor134("video", { model: eng.model, meta: eng.meta });
+  res.json({ total: isStaff(req.user) ? 0 : editPrice135(plan, basePrice("video", eng.cost) ?? 30), secs: plan.secs, parts: plan.parts.length, from: plan.from, to: plan.to, dur: Math.round(info.dur * 10) / 10,
     short: info.dur < 4, long: plan.secs > EDIT_MAX135 + 0.01, ready: !!(ek && /^(kie|bd)@/.test(String(ek))) });
 }));
 // v136: Replace things — what is in a video or a picture (the analysis agents, made once and kept), and, when asked, the words said in it
@@ -434,7 +436,7 @@ registerSketch(app);
 registerWorld(app); registerWorld287(app, requireUser);
 registerV88(app, requireUser); startKeepMedia(); registerScrub131(app, requireUser); registerEdit145(app, requireUser); registerProxy196(app, requireUser); registerExport202(app);
 registerEdit147(app, requireUser);
-registerEdit148(app, requireUser); registerStudio371(app, requireUser); registerEdit149(app, requireUser, isStaff); registerCaptions169(app, requireUser, isStaff); registerMotion150(app, requireUser);
+registerEdit148(app, requireUser); registerStudio371(app, requireUser); registerStock378(app, requireUser); registerReview378(app, requireUser); registerSkills378(app); registerEdit149(app, requireUser, isStaff); registerCaptions169(app, requireUser, isStaff); registerMotion150(app, requireUser);
 registerIngest(app);
 registerExplore(app); registerExplore200(app); registerSocial204(app); registerShowcase(app); registerCast273(app); registerCastViews366(app); registerGifts(app); registerInvoices(app); registerRefer173(app); registerLaunch182(app, requireUser);
 registerExamples365(app);   // (v365) the moving examples of the options
@@ -495,7 +497,8 @@ app.put("/v1/tokens/:id", requireUser, (req, res) => { if (req.user.viaToken) re
 app.delete("/v1/tokens/:id", requireUser, (req, res) => { revokeToken(req.user.uid, req.params.id); res.json({ ok: true }); });
 
 // ---- Assets & jobs list (library sync, Blender/Unity)
-app.get("/v1/jobs", requireUser, (req, res) => res.json({ jobs: Object.values(user(req.user.uid).jobs).sort((a, b) => b.created - a.created).slice(0, 100).map((j) => publicJob(j, isStaff(req.user))) }));   // (v175: map(publicJob) passed the index as "staff" — every job after the first showed the engine's details to customers)
+app.get("/v1/jobs", requireUser, (req, res) => { const L = Object.values(user(req.user.uid).jobs).sort((a, b) => b.created - a.created), ex = L.filter(isExample378);   // (v378: the clips the site shows as examples were made in the owner's account — they no longer push his own work out of the last 100)
+  res.json({ jobs: L.filter((j) => !isExample378(j)).slice(0, 100).map((j) => publicJob(j, isStaff(req.user))), ...(ex.length ? { examples: ex.map((j) => ({ id: j.id, kind: j.kind, title: j.title, url: j.url, created: j.created })) } : {}) }); });   // (v175: map(publicJob) passed the index as "staff" — every job after the first showed the engine's details to customers)
 app.get("/v1/assets", requireUser, (req, res) => { const k = req.query.kind; res.json({ assets: Object.values(user(req.user.uid).jobs).filter((j) => j.status === "done" && j.url && (!k || j.kind === k)).sort((a, b) => b.created - a.created).slice(0, 100).map((j) => ({ id: j.id, kind: j.kind, title: j.title, url: j.url })) }); });
 // v231: only a 3D model the person uploaded themselves becomes a library item here (it was any address and any kind — a way to
 // pass another person's file, or an outside address, to the AI tools as one's own finished video)
