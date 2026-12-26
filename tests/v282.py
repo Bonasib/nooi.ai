@@ -13,7 +13,7 @@ env = dict(os.environ, PORT=str(PORT), SECRET_KEY="v" * 40, FIREBASE_PROJECT_ID=
 srv = subprocess.Popen(["node", ROOT + "/server.js"], cwd=D, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 SETUP = "(a)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(a[0]);document.getElementById('modalRoot').innerHTML='';go(a[1])}"
 MAIN = "()=>{const sb=document.getElementById('sb253');return{side:sb&&sb.offsetParent?sb.offsetWidth:0,pad:parseFloat(getComputedStyle(document.querySelector('.app')).paddingInlineStart),logo:document.querySelector('.tnlogo279').offsetWidth,secs:[...document.querySelectorAll('.tni279[data-tn279sec]')].map(x=>x.dataset.tn279sec),shown:[...document.querySelectorAll('#main>.topm .tni279')].filter(x=>!x.hidden).map(x=>x.dataset.tn279sec||'more'),saved:JSON.parse(localStorage.getItem('nooi.nav282')||'null')}}"
-STUDIO = "()=>({secs:[...document.querySelectorAll('.tni282[data-sec]')].map(x=>x.dataset.sec),shown:[...document.querySelectorAll('.tni282')].filter(x=>!x.hidden).map(x=>x.dataset.sec||'more'),cur:document.querySelector('.tnb282[aria-current=page]')?.dataset.testid,icons:document.querySelectorAll('.tnb282 svg').length})"
+STUDIO = "()=>({secs:[...document.querySelectorAll('.smenu-list a[data-testid^=site-]')].map(x=>x.dataset.testid.slice(5)).filter(x=>x!=='library'&&x!=='account'),cur:document.querySelector('.smenu-list [aria-current=page]')?.dataset.testid,icons:document.querySelectorAll('.smenu-list .smi svg').length})"
 try:
     for _ in range(80):
         try: urllib.request.urlopen(B + "/v1/health", timeout=1); break
@@ -33,27 +33,20 @@ try:
             for v in ("home", "edit"):
                 pg.evaluate(SETUP, [lang, v]); pg.wait_for_timeout(500)
                 ok(pg.evaluate(MAIN)["secs"] == m["secs"], f"{w} {lang}: the same sections on {v}")
-            pg.goto(B + "/studio/"); pg.wait_for_function("document.querySelector('.tn282')", timeout=20000); pg.wait_for_timeout(1500)
-            s = pg.evaluate(STUDIO)
-            ok(s["secs"] == m["secs"] and s["cur"] == "site-edit" and s["icons"] >= len(s["secs"]), f"{w} {lang}: the editor shows the site's own sections, Edit is this page {s}")
-            # (v336: the site's bar also carries the New drops icon, so the editor — which has no such icon — may fit one section more)
-            if w == 1440: a, c = [x for x in s["shown"] if x != "more"], [x for x in m["shown"] if x != "more"]; ok(a[:len(c)] == c and len(a) - len(c) <= 1, f"1440: the editor's bar fits the same sections as the site's {s['shown']} / {m['shown']}")
-            pg.hover('.tni282[data-sec="video"] .tnb282'); pg.wait_for_timeout(400)
-            t = pg.evaluate("[...document.querySelectorAll('.tnp282 .tnt282')].map(a=>[a.getAttribute('href'),a.getBoundingClientRect().height])")
-            ok(len(t) >= 3 and all(h >= 40 for _, h in t) and t[0][0].startswith("/?view="), f"{w} {lang}: pointing at Video opens its tools, each a full-size row that opens the site's page {t}")
+            # (v377: the editor has one header row; the site's sections are behind its logo)
+            pg.goto(B + "/studio/"); pg.wait_for_function("document.querySelector('[data-testid=site-menu]')", timeout=20000); pg.wait_for_timeout(1000)
+            pg.click('[data-testid="site-menu"]'); pg.wait_for_timeout(200); s = pg.evaluate(STUDIO)
+            ok(s["secs"] == m["secs"] and s["cur"] == "site-edit" and s["icons"] >= len(s["secs"]), f"{w} {lang}: the editor's logo opens the site's own sections, Edit is this page {s}")
+            ok(pg.evaluate("[...document.querySelectorAll('.smenu-list a')].filter(a=>a.offsetParent).every(a=>{const r=a.getBoundingClientRect();return r.height>=28&&r.left>=0&&r.right<=innerWidth})"), f"{w} {lang}: each a full-size row inside the screen")
             pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
-            ok(pg.evaluate("!document.querySelector('.tnp282')"), f"{w} {lang}: Escape closes the panel")
-            if pg.evaluate("!document.querySelector('.more282').hidden"):
-                pg.click(".tnm282"); pg.wait_for_timeout(250)
-                mo = pg.evaluate("[...document.querySelectorAll('.tnp282 .tnt282')].length"); hid = pg.evaluate("document.querySelectorAll('.tni282[hidden][data-sec]').length")
-                ok(mo == hid and mo > 0, f"{w} {lang}: More lists exactly the sections that didn't fit ({mo}/{hid})")
+            ok(pg.evaluate("!document.querySelector('.smenu-list')"), f"{w} {lang}: Escape closes the menu")
             ok(not errs, f"{w} {lang}: no page errors {errs}"); ctx.close()
         # a phone keeps its drawer and the studio its menu button
         ctx = b.new_context(**p.devices["iPhone 13"]); ctx.add_init_script("window.__tn282=1"); pg = ctx.new_page()
         pg.goto(B + "/"); pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=30000); pg.evaluate(SETUP, ["en", "home"]); pg.wait_for_timeout(700)
         ok(pg.evaluate("!document.querySelector('.tn279')?.offsetParent"), "phone: no top bar sections (the Menu drawer and the bottom bar as before)")
         pg.goto(B + "/studio/"); pg.wait_for_function("document.querySelector('[data-testid=site-menu]')", timeout=20000); pg.click('[data-testid="site-menu"]'); pg.wait_for_timeout(200)
-        ok(pg.evaluate("document.querySelectorAll('.smenu-list a').length") == 14, "phone studio: the menu button lists the same 13 sections, Studios included (+ the free-editor line)")
+        ok(pg.evaluate("document.querySelectorAll('.smenu-list a').length") == 17, "phone studio: the logo lists the same 13 sections, Studios included (+ library, account and the free-editor line)")
         ctx.close(); b.close()
 finally:
     srv.kill()

@@ -11,6 +11,7 @@ import { PickOverlay } from "./Pro";
 import { Behind360Overlay } from "./Behind360";
 import { Empty360 } from "./Empty360";
 import * as A from "../actions";
+import { QualitySelect } from "./Grade278";
 import { onCode } from "../motion/code";
 
 export const tc = (s: number, fps = 30) => tc360(s, fps);   // (v360) whole frames, exclusive end
@@ -27,7 +28,7 @@ function previewOf(id: string): ((p: Project) => Project) | null {
     return q;
   };
 }
-export function Preview() {
+export function Preview({ full }: { full?: boolean } = {}) {
   const { t } = useTranslation(); const p = useProject(); const ref = useRef<HTMLCanvasElement>(null); const box = useRef<HTMLDivElement>(null);
   const [, force] = useState(0); const pv = useUI((s) => s.preview); const safe = useUI((s) => s.safe); const loop = useUI((s) => s.loop);
   const [size, setSize] = useState({ w: 320, h: 180 }); const [held, setHeld] = useState(false); const [barsOff, setBarsOff] = useState(false);
@@ -104,9 +105,10 @@ export function Preview() {
         <Btn icon="next" label={t("preview.fwd")} kbd="→" onClick={() => playerRef.current?.step(1)} />
         <Timecode fps={p.fps} d={d} />
         <span className="sp" />
-        <Btn icon="reverse" label={t("preview.loop")} pressed={loop} onClick={() => ui.set({ loop: !loop })} />
-        <Btn icon="fit" label={t("preview.safe")} pressed={safe} onClick={() => ui.set({ safe: !safe })} />
-        <Btn icon="fit" label={t("preview.full")} onClick={() => box.current?.requestFullscreen?.()?.catch(() => undefined)} />
+        {full && <QualitySelect />}
+        <Btn icon="loop" label={t("preview.loop")} pressed={loop} onClick={() => ui.set({ loop: !loop })} />
+        <Btn icon="safe" label={t("preview.safe")} pressed={safe} onClick={() => ui.set({ safe: !safe })} />
+        <Btn icon="full" label={t("preview.full")} onClick={() => box.current?.requestFullscreen?.()?.catch(() => undefined)} />
       </div>
     </section>
   );

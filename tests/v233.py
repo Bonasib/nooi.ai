@@ -102,7 +102,7 @@ async def desktop(p):
 async def phone(p):
     b = await p.chromium.launch(); ctx = await b.new_context(**p.devices["iPhone 13"]); pg = await ctx.new_page(); errs = []; E = pg.evaluate; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     await pg.goto(B + "/studio/?new=1"); await pg.wait_for_function("window.__studio&&document.querySelector('[data-testid=preview]')", timeout=20000); await pg.wait_for_timeout(600)
-    await pg.click('[data-testid="lang"]'); await pg.wait_for_timeout(300)
+    await pg.evaluate("()=>window.__studio.ui.set({lang:window.__studio.ui.get().lang==='ar'?'en':'ar'})"); await pg.wait_for_timeout(300)
     m = await E("()=>{const r=document.querySelector('.mrail');return{n:r.querySelectorAll('button').length,scroll:r.scrollWidth>r.clientWidth,page:document.documentElement.scrollWidth-innerWidth,minw:Math.min(...[...r.querySelectorAll('button')].map(b=>b.getBoundingClientRect().width))}}")
     await pg.locator('[data-testid="rail-auto"]').scroll_into_view_if_needed(); await pg.click('[data-testid="rail-auto"]'); await pg.wait_for_selector('[data-testid="auto-panel"]')
     a = await E("()=>({title:document.querySelector('[data-testid=auto-pauses] .autot b').textContent,all:document.querySelector('[data-testid=auto-all]').textContent,page:document.documentElement.scrollWidth-innerWidth})")

@@ -102,7 +102,7 @@ async def phone(p):
     b = await p.chromium.launch(); ctx = await b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True); pg = await ctx.new_page(); errs = []; E = pg.evaluate
     pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     await pg.goto(B + "/studio/?new=1"); await pg.wait_for_function("window.__studio", timeout=30000); await pg.wait_for_timeout(600)
-    await pg.click('[data-testid="lang"]'); await pg.wait_for_timeout(300)
+    await pg.evaluate("()=>window.__studio.ui.set({lang:window.__studio.ui.get().lang==='ar'?'en':'ar'})"); await pg.wait_for_timeout(300)
     await pg.click('[data-testid="rail-media"]'); await pg.set_input_files('[data-testid="file-input"]', D + "/a.webm"); await pg.wait_for_function("Object.keys(" + P + ".assets).length===1", timeout=20000)
     await pg.locator('[data-testid="asset"] .libp').first.click(); await pg.wait_for_timeout(400)
     await pg.locator('[data-testid="sheet-close"]').click(); await pg.wait_for_timeout(300)

@@ -117,7 +117,7 @@ async def desktop(p):
 async def phone(p):
     b = await p.chromium.launch(); ctx = await b.new_context(**p.devices["iPhone 13"]); pg = await ctx.new_page(); errs = []; E = pg.evaluate; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     await pg.goto(B + "/studio/?new=1"); await pg.wait_for_function("window.__studio&&document.querySelector('[data-testid=preview]')", timeout=20000); await pg.wait_for_timeout(600)
-    await pg.click('[data-testid="lang"]'); await pg.wait_for_timeout(300)
+    await pg.evaluate("()=>window.__studio.ui.set({lang:window.__studio.ui.get().lang==='ar'?'en':'ar'})"); await pg.wait_for_timeout(300)
     await pg.click('[data-testid="rail-titles"]'); await pg.click('.panel .subtabs button:has-text("رسوم متحركة")'); await pg.wait_for_selector('[data-testid="motion-gallery"]')
     v = await E("()=>({tiles:document.querySelectorAll('.mgal .mgt').length,first:document.querySelector('.mgal .mgt span:last-child').textContent,over:document.documentElement.scrollWidth-innerWidth,cols:new Set([...document.querySelectorAll('.mgal .mgt')].slice(0,6).map(b=>Math.round(b.getBoundingClientRect().left))).size})")
     chk("phone (Arabic): the gallery in Arabic, at least two tiles a row, nothing wider than the screen", v["tiles"] >= 149 and v["first"] in ("شريط ملوّن", "شكل واحد يتحول بين الواجهات") and v["over"] <= 0 and v["cols"] >= 2, v)

@@ -58,7 +58,7 @@ async def size(b, name, w, h, touch, mode):
 async def flow(b, name, w, h, lang):
     ctx = await b.new_context(viewport={"width": w, "height": h}, has_touch=True, is_mobile=w < 900); pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
     await pg.goto(B + "/studio/"); await pg.wait_for_function("window.__studio", timeout=30000); await pg.wait_for_timeout(600)
-    if lang == "ar": await pg.click('[data-testid="lang"]'); await pg.wait_for_timeout(300)
+    if lang == "ar": await pg.evaluate("()=>window.__studio.ui.set({lang:window.__studio.ui.get().lang==='ar'?'en':'ar'})"); await pg.wait_for_timeout(300)
     await pg.click('[data-testid="rail-media"]'); await pg.wait_for_timeout(300)
     await pg.set_input_files('[data-testid="file-input"]', [D + "/a.webm"]); await pg.wait_for_function("Object.keys(window.__studio.editor.project.assets).length===1", timeout=20000); await pg.wait_for_timeout(400)
     await pg.locator('[data-testid="asset"] .libp').first.click(); await pg.wait_for_timeout(400)
@@ -66,7 +66,7 @@ async def flow(b, name, w, h, lang):
     if full:
         await pg.evaluate("()=>window.__studio.editor.select([])"); await pg.wait_for_timeout(200)
         await pg.locator('.clip').first.tap(); await pg.wait_for_timeout(500)
-        r = await pg.evaluate("()=>({lib:!!document.querySelector('.workspace > .panel .lib'),clip:(document.querySelector('.workspace > .inspector .ihead h2')||{}).textContent,tl:document.querySelector('.timeline').getBoundingClientRect().height>150,drawer:!!document.querySelector('.drawer,.msheet')})")
+        r = await pg.evaluate("()=>({lib:!!document.querySelector('.workspace .panel .lib'),clip:(document.querySelector('.workspace > .inspector .ihead h2')||{}).textContent,tl:document.querySelector('.timeline').getBoundingClientRect().height>150,drawer:!!document.querySelector('.drawer,.msheet')})")
         chk(f"{name}: a clip tap fills the Clip panel, the library stays beside it, no drawers (the computer look)", r["lib"] and r["clip"] in ("Clip", "المقطع") and r["tl"] and not r["drawer"], r)
         chk(f"{name}: no page errors", not errs, errs); await ctx.close(); return
     s1 = await pg.evaluate("()=>({lib:!!document.querySelector('.drawer.start,.msheet:not(.insp)'),insp:!!document.querySelector('.drawer.end,.msheet.insp')})")

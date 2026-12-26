@@ -37,7 +37,7 @@ async def run(b, w, lang):
     cards, missed = await ask(pg, q)
     j = " | ".join(cards)
     chk(f"[{lang} {w}] read: tags, look, shutter, music, subscribe — nothing unread, no whoosh", not missed and len(cards) == 7 and ("Subscribe" in j or "الاشتراك" in j) and ("shutter" in j.lower() or "غالق" in j) and "ووش" not in j and "whoosh" not in j.lower(), {"cards": cards, "missed": missed})
-    await E("()=>document.querySelector('[data-testid=mate-all]').click()"); await pg.wait_for_timeout(4000)
+    await E("()=>document.querySelector('[data-testid=mate-all]').click()"); await pg.wait_for_function("(()=>{const c=[...document.querySelectorAll('.mate .mcard')];return !c.length||c.every(x=>x.classList.contains('done'))})()", timeout=60000); await pg.wait_for_timeout(4000)
     v = await E("()=>{const p=" + P + ";const t=p.tracks.filter(t=>t.kind==='video').slice(-1)[0];return t.clips.map(c=>({s:+c.start.toFixed(2),d:+c.dur.toFixed(2),look:!!(c.color&&(c.color.saturation!==undefined)&&JSON.stringify(c.color)!==JSON.stringify(window.__studio.core?.color0?.()||{}))}))}")
     end = max(c["s"] + c["d"] for c in v)
     fm = await E("()=>[" + P + ".width," + P + ".height]")
@@ -57,7 +57,7 @@ async def run(b, w, lang):
     # a handle by name at the start, and «اكتب ... على كل مقطع» stays big titles
     await E("()=>window.__studio.editor.select([])")
     cards2, missed2 = await ask(pg, 'my handle "@nooi.ai" at the start' if lang == "en" else 'اسم الحساب "@nooi.ai" في البداية')
-    await E("()=>(document.querySelector('[data-testid=mate-all]')||document.querySelector('[data-testid=mate-apply-0]')).click()"); await pg.wait_for_timeout(1500)
+    await E("()=>(document.querySelector('[data-testid=mate-all]')||document.querySelector('[data-testid=mate-apply-0]')).click()"); await pg.wait_for_function("(()=>{const c=[...document.querySelectorAll('.mate .mcard')];return !c.length||c.every(x=>x.classList.contains('done'))})()", timeout=60000); await pg.wait_for_timeout(1500)
     hd = await E("()=>{const p=" + P + ";return p.tracks.flatMap(t=>t.clips).filter(c=>c.motion&&c.motion.tpl==='so-handle').map(c=>({s:c.start,h:c.motion.props.handle}))}")
     chk(f"[{lang} {w}] a handle by name, at the start, with its words", not missed2 and len(hd) == 1 and hd[0]["s"] == 0 and hd[0]["h"] == "@nooi.ai", {"cards": cards2, "missed": missed2, "hd": hd})
     ov = await E("()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth})")

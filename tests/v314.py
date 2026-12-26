@@ -32,7 +32,7 @@ async def run(b, w, lang):
     await pg.wait_for_function("Object.values(" + P + ".assets).length>=3", timeout=60000)
     await E("()=>window.__studio.ui.set({panelOpen:false})")
     cards, missed = await ask(pg, "اجعله عمودي وأضف كل المقاطع إلى الخط الزمني" if lang == "ar" else "vertical, add all the clips to the timeline")
-    await E("()=>{const b=document.querySelector('[data-testid=mate-all]')||document.querySelector('[data-testid=mate-apply-0]');b&&b.click()}"); await pg.wait_for_timeout(1500)
+    await E("()=>{const b=document.querySelector('[data-testid=mate-all]')||document.querySelector('[data-testid=mate-apply-0]');b&&b.click()}"); await pg.wait_for_function("(()=>{const c=[...document.querySelectorAll('.mate .mcard')];return !c.length||c.every(x=>x.classList.contains('done'))})()", timeout=60000); await pg.wait_for_timeout(1500)
     await E("()=>window.__studio.player.seek(0.5)")
     if lang == "ar": q = 'شرح بالخطوات: رقّم كل خطوة على مقطعها "الخطوة 1"، "الخطوة 2"، "الخطوة 3"، أسرع كل المقاطع 2x، أضف صوت رنين عند كل قطع، شريط تقدم في الأسفل، واختم بـ "تابعني للمزيد"'
     else: q = 'tutorial format: number each step on its clip "Step 1", "Step 2", "Step 3", speed up every clip 2x, add a ding sound on every cut, progress bar at the bottom, end with "Follow for more"'
@@ -41,7 +41,7 @@ async def run(b, w, lang):
     chk(f"[{lang} {w}] read: steps on their clips, 2x, a ding on every cut, a progress bar, a closing card — no 'sound on', no whoosh, nothing unread",
         not missed and len(cards) == 5 and ("رنين" in j or "Ding" in j) and ("تابعني" in j or "Follow for more" in j) and ("شريط تقدّم" in j or "Progress bar" in j)
         and not any(("ووش" in c) or ("Whoosh" in c) or ("صوت المقطع" in c) or ("Unmute" in c) or ("Sound on" in c) for c in cards), {"cards": cards, "missed": missed})
-    await E("()=>document.querySelector('[data-testid=mate-all]').click()"); await pg.wait_for_timeout(3000)
+    await E("()=>document.querySelector('[data-testid=mate-all]').click()"); await pg.wait_for_function("(()=>{const c=[...document.querySelectorAll('.mate .mcard')];return !c.length||c.every(x=>x.classList.contains('done'))})()", timeout=60000); await pg.wait_for_timeout(3000)
     v = await E("()=>{const p=" + P + ";const t=p.tracks.filter(t=>t.kind==='video').slice(-1)[0];return t.clips.map(c=>({s:+c.start.toFixed(2),d:+c.dur.toFixed(2)}))}")
     end = max(c["s"] + c["d"] for c in v); cuts = sorted(c["s"] for c in v if c["s"] > 0.05)
     chk(f"[{lang} {w}] every clip 2x: three clips of 1 s", len(v) == 3 and abs(end - 3) < 0.06, v)

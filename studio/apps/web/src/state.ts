@@ -11,7 +11,7 @@ export function useProject(): Project { useSyncExternalStore((f) => editor.subsc
 export function useEditorVersion() { return useSyncExternalStore((f) => editor.subscribe(f), () => editor.version); }
 
 export type Rail = "media" | "stock" | "people" | "auto" | "audio" | "titles" | "transitions" | "effects" | "light" | "stickers" | "templates";   // the spec's 8-category dock (§4.2)
-export type Workspace = "classic" | "vertical" | "color" | "audio";
+export type Workspace = "classic" | "vertical" | "color" | "audio" | "preview";   // (v377) preview: only the picture, large
 export type Tool = "select" | "ripple" | "roll" | "slip" | "slide";
 export interface UI {
   rail: Rail; sub: Partial<Record<Rail, string>>; tool: Tool; zoom: number; snap: boolean; scrollX: number;
@@ -23,6 +23,9 @@ export interface UI {
   pick?: { kind: "track" | "color"; clip: string; hand?: "palm" | "index" | "thumb" | "wrist" } | null;   // (v325) hand: the box only says which hand   // (v277) the preview waits for a box to follow / a colour to mask
   tracking?: { clip: string; k: number } | null;
   mateQ?: string | null;   // (v325) words to hand to the agents when they open (an example tapped in the motion gallery)
+  who: string;   // (v377) which agent the conversation is with ("team" = all nine)
+  level: "simple" | "pro";   // (v377) Simple shows the tools most edits need; Professional shows everything
+  libBig: boolean;   // (v377) the library over the full height of the editor instead of its lower half
   ixOpen?: boolean;   // (v355) open an edit from another editor
   ls369?: string | null;   // (v369) the agents open Layered scene with its words filled in
   ae359?: { kind: string; text: string } | null;   // (v359) the agents open Edit with AI filled in
@@ -50,10 +53,10 @@ export const ui = createStore<UI>({
   rail: "media", sub: {}, tool: "select", zoom: 60, snap: true, scrollX: 0, inspector: "video", exportOpen: false, paletteOpen: false, projectsOpen: false, panelOpen: false,
   theme: saved.theme === "light" ? "light" : "dark", lang: lang359(),
   saved: "saved", folder: null, loop: false, safe: false, safePl: null, preview: null, trSound: true,
-  workspace: "classic", mate: false, hub: false, cloudOpen: false, fileOpen: false, settingsOpen: false, reframeOpen: false, speedOpen: false, historyOpen: false, rec: "idle", count: 0, saveErr: "", pick: null, tracking: null,
+  workspace: "classic", mate: false, hub: false, cloudOpen: false, fileOpen: false, settingsOpen: false, reframeOpen: false, speedOpen: false, historyOpen: false, rec: "idle", count: 0, who: "team", level: saved.level === "simple" ? "simple" : "pro", libBig: !!saved.libBig, saveErr: "", pick: null, tracking: null,
 });
 let lang0 = ui.get().lang;
-ui.subscribe(() => { const s = ui.get(); try { localStorage.setItem("nooi-studio-ui", JSON.stringify({ theme: s.theme, lang: s.lang }));
+ui.subscribe(() => { const s = ui.get(); try { localStorage.setItem("nooi-studio-ui", JSON.stringify({ theme: s.theme, lang: s.lang, level: s.level, libBig: s.libBig }));
   // (v359) a language picked here is the site's language too (the latest choice wins on both sides)
   if (s.lang !== lang0) { lang0 = s.lang; localStorage.setItem("nooi.lang359", JSON.stringify({ l: s.lang, at: Date.now() })); localStorage.setItem("nooi.lang279", s.lang); } } catch { /* private mode */ } });
 // (v359) the site changed its language in another tab → the editor follows

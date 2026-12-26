@@ -620,7 +620,17 @@
   "classicHint": "Library, preview, settings and timeline",
   "verticalHint": "9:16 for Reels, Shorts and TikTok",
   "colorHint": "Wider color settings for grading",
-  "audioHint": "A taller timeline with sound tools"
+  "audioHint": "A taller timeline with sound tools",
+  "preview": "Preview",
+  "previewHint": "Only the picture, large",
+  "classicTab": "Edit",
+  "audioTab": "Audio",
+  "colorTab": "Color",
+  "previewTab": "Preview",
+  "simple": "Simple",
+  "simpleHint": "Only the tools most edits need",
+  "pro": "Professional",
+  "proHint": "Every tool on screen"
  },
  "cloud": {
   "title": "Saving",
@@ -2315,5 +2325,48 @@
    "cut": "This clip is already cut out. Open the original clip instead.",
    "nested": "These are several clips in one. Un-nest them first."
   }
+ },
+ "ag377": {
+  "label": "The agents",
+  "team": "All",
+  "talk": "Talk to {{name}}, {{role}}",
+  "clear": "Start over",
+  "do": "Do it at once",
+  "ask": "Ask me first",
+  "doTip": "Each request is done at once — one tap takes it back",
+  "askTip": "The steps wait until you tap",
+  "ph": "Tell {{name}} what you want…",
+  "phTeam": "e.g. cut the pauses, make it vertical, title “Hello”",
+  "send": "Send",
+  "did": "Done.",
+  "plan": "Here is what I will do:",
+  "undo": "Take it back",
+  "undone": "Taken back.",
+  "stopped": "I stopped at this step — the ones before it are done.",
+  "looking": "Looking through your footage…",
+  "found": "Found {{count}} in {{n}} frames.",
+  "found_one": "Found one in {{n}} frames.",
+  "notFound": "I looked at {{n}} frames and none shows “{{q}}”.",
+  "empty": "Add a video or a picture first, then I can look for a shot in it.",
+  "signin": "Sign in, and I can look through your footage.",
+  "failed": "I could not look through the footage right now. Nothing was charged. Try again in a minute.",
+  "go": "Go there",
+  "add": "Add this moment",
+  "small": "Your clips stay as they are until you ask. No credits are used here.",
+  "expand": "Library over the full height",
+  "shrink": "Library in the lower half",
+  "find": "Find a shot: describe it",
+  "findGo": "Search",
+  "clearFind": "Close the results",
+  "addTrack": "Add a track",
+  "tracks": {
+   "video": "Video track",
+   "audio": "Sound track",
+   "text": "Title track"
+  },
+  "site": "nooi.ai",
+  "library": "My library",
+  "theme": "Light or dark",
+  "guest": "Your AI agent"
  }
 }

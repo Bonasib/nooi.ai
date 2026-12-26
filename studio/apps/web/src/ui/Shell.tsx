@@ -17,8 +17,6 @@ import { isZip, makePack, openPack } from "../media/pack";
 import { saveFile } from "../engine/native";
 import { NATIVE, at } from "../site";
 import { Modal } from "./Dialogs";
-import { understandAll, askAI285 } from "../mate";
-import type { Card } from "../mate";
 
 const tr = (k: string, o?: Record<string, unknown>) => i18n.t(k, o) as string;
 
@@ -126,8 +124,9 @@ export function SettingsDialog() {
   );
 }
 
-// ---------------- workspaces: the same parts, set out for the job
-const WS: [Workspace, string][] = [["classic", "layout"], ["vertical", "phone"], ["color", "color"], ["audio", "audio"]];
+// ---------------- workspaces: the same parts, set out for the job. (v377) The four a person moves between stand in the middle of the
+// header, like the pages of an editing room; the layout button keeps the list, with Vertical and Simple / Professional.
+const WS: [Workspace, string][] = [["classic", "layout"], ["audio", "audio"], ["color", "color"], ["preview", "eye"], ["vertical", "phone"]];
 export function setWorkspace(w: Workspace) {
   const s: Partial<UI> = { workspace: w };
   if (w === "vertical") { const p = editor.project; if (p.height <= p.width) A.format("9:16"); }
@@ -135,14 +134,22 @@ export function setWorkspace(w: Workspace) {
   if (w === "audio") { s.inspector = "audio"; s.rail = "audio"; }
   ui.set(s);
 }
+export function WorkspaceTabs() {
+  const { t } = useTranslation(); const w = useUI((s) => s.workspace); const cur = w === "vertical" ? "classic" : w;
+  return <nav className="wst377" aria-label={t("ws.label")}>{WS.slice(0, 4).map(([k]) => <button key={k} type="button" aria-current={cur === k ? "page" : undefined} title={t("ws." + k + "Hint")} onClick={() => setWorkspace(k)} data-testid={"wst-" + k}>{t("ws." + k + "Tab")}</button>)}</nav>;
+}
 export function WorkspaceSwitch() {
-  const { t } = useTranslation(); const w = useUI((s) => s.workspace); const [open, setOpen] = useState(false); const ic = WS.find((x) => x[0] === w)?.[1] || "layout";
+  const { t } = useTranslation(); const w = useUI((s) => s.workspace); const lv = useUI((s) => s.level); const [open, setOpen] = useState(false);
   return (
     <span className="popwrap wswrap">
-      <button type="button" className="wsbtn" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)} data-testid="ws" title={t("ws.label")}><Icon name={ic} size={16} /><span>{t("ws." + w)}</span><Icon name="chevron" size={14} /></button>
+      <button type="button" className="ns-btn icon ghost" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)} data-testid="ws" aria-label={t("ws.label")} title={t("ws.label")}><Icon name="layout" size={16} /></button>
       <Pop open={open} onClose={() => setOpen(false)} label={t("ws.label")} className="menu" w={270}>
-        <div role="menu">{WS.map(([k, i]) => <button key={k} type="button" role="menuitemradio" aria-checked={w === k} className="mitem two" onClick={() => { setWorkspace(k); setOpen(false); }} data-testid={"ws-" + k}>
-          <Icon name={i} size={16} /><span><b>{t("ws." + k)}</b><small>{t("ws." + k + "Hint")}</small></span></button>)}</div>
+        <div role="menu">
+          {(["simple", "pro"] as const).map((k) => <button key={k} type="button" role="menuitemradio" aria-checked={lv === k} className="mitem two" onClick={() => { ui.set({ level: k, ...(k === "simple" ? { tool: "select" as const } : {}) }); setOpen(false); }} data-testid={"level-" + k}>
+            <Icon name={lv === k ? "check" : k === "simple" ? "sparkle" : "settings"} size={16} /><span><b>{t("ws." + k)}</b><small>{t("ws." + k + "Hint")}</small></span></button>)}
+          <hr />
+          {WS.map(([k, i]) => <button key={k} type="button" role="menuitemradio" aria-checked={w === k} className="mitem two" onClick={() => { setWorkspace(k); setOpen(false); }} data-testid={"ws-" + k}>
+            <Icon name={i} size={16} /><span><b>{t("ws." + k)}</b><small>{t("ws." + k + "Hint")}</small></span></button>)}</div>
       </Pop>
     </span>
   );
@@ -166,55 +173,6 @@ export function CloudButton() {
         <p className="hint">{t("cloud.reviewHint")}</p>
       </Pop>
     </span>
-  );
-}
-
-// ---------------- Nooi Mate: say what you want, then tap to do it
-const EXAMPLES = ["mate.ex1", "mate.ex2", "mate.ex3", "mate.ex4", "mate.ex5"];
-export function MateDrawer() {
-  const { t } = useTranslation(); const open = useUI((s) => s.mate); const [q, setQ] = useState(""); const [cards, setCards] = useState<Card[] | null>(null); const [done, setDone] = useState<Record<number, boolean>>({}); const [busy, setBusy] = useState(-1);
-  const [thinking, setThinking] = useState(false); const [byAI, setByAI] = useState(false); const [missed, setMissed] = useState<string[]>([]);
-  // (v325) an idea tapped elsewhere (the motion gallery's examples) opens the agents with its words, read at once
-  const mq = useUI((s) => s.mateQ); const askRef = useRef<((s: string) => Promise<void>) | null>(null);
-  useEffect(() => { if (open && mq && askRef.current) { ui.set({ mateQ: null }); void askRef.current(mq); } }, [open, mq]);
-  // v285: a floating agents button on every layout (phone, tablet, computer) — the client types what they want and the agents do it
-  if (!open) return <button type="button" className="agfab285" onClick={() => ui.set({ mate: true })} aria-label={t("mate.title")} title={t("mate.title")} data-testid="mate-fab"><Icon name="sparkle" size={20} /></button>;
-  const ask = async (s = q) => {
-    setQ(s); setDone({}); setByAI(false); const { cards: local, missed: miss } = understandAll(s, t); setCards(local); setMissed(miss);
-    if (!s.trim() || !miss.length) return;
-    // (v305) the parts the device couldn't read go to the text AI; its steps join the plan, and what stays unread is said
-    setThinking(true);
-    try { const ai = await askAI285(local.length ? miss.join("، ") : s, t, (path, o) => api.req(path, o));
-      if (ai.length) { const have = new Set(local.map((c) => c.title)); setCards([...local, ...ai.filter((c) => !have.has(c.title))]); setByAI(true); setMissed([]); } } catch { /* no text AI or signed out: the local answer stands */ }
-    setThinking(false);
-  };
-  askRef.current = ask;
-  const apply = async (c: Card, i: number) => { setBusy(i); try { await c.run(); setDone((d) => ({ ...d, [i]: true })); toast(t("mate.applied"), "ok"); } catch { toast(t("mate.failed"), "warn"); } setBusy(-1); };
-  const applyAll = async () => { if (!cards) return; const order = cards.map((_c, i) => i).sort((a, b) => Number(cards[a].late === true ? 1 : cards[a].late || 0) - Number(cards[b].late === true ? 1 : cards[b].late || 0)); for (const i of order) if (!done[i]) { setBusy(i); try { await cards[i].run(); setDone((d) => ({ ...d, [i]: true })); } catch (e) { console.warn("agents: a step failed", cards[i].title, e); toast(t("mate.failed"), "warn"); break; } } setBusy(-1); toast(t("mate.applied"), "ok"); };
-  return (
-    <aside className="mate" role="complementary" aria-label={t("mate.title")} data-testid="mate">
-      <div className="mhead"><span className="aibadge" aria-hidden="true"><Icon name="sparkle" size={14} /></span><h2 className="ns-h2">{t("mate.title")}</h2><span className="sp" /><Btn icon="close" ghost label={t("insp.close")} onClick={() => ui.set({ mate: false })} testid="mate-close" /></div>
-      <div className="mbody">
-        <p className="hint">{t("mate.hint")}</p>
-        <form className="mateask" onSubmit={(e) => { e.preventDefault(); ask(); }}>
-          <textarea className="ns-input" rows={2} dir="auto" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("mate.placeholder")} aria-label={t("mate.placeholder")} data-testid="mate-q"
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } }} />
-          <Btn icon="sparkle" primary onClick={() => ask()} disabled={!q.trim()} testid="mate-go">{t("mate.go")}</Btn>
-        </form>
-        {cards == null && <div className="chips">{EXAMPLES.map((k) => <button key={k} type="button" className="chip" onClick={() => ask(t(k))}>{t(k)}</button>)}</div>}
-        {thinking && <p className="hint busy" data-testid="mate-thinking">{t("mate.asking")}</p>}
-        {cards != null && !cards.length && !thinking && <p className="hint" data-testid="mate-none">{t("mate.none")}</p>}
-        {cards != null && cards.length > 0 && missed.length > 0 && !thinking && <p className="hint warn" dir="auto" data-testid="mate-missed">{t("mate.missed", { list: missed.map((m) => "«" + m.slice(0, 60) + "»").join(" · ") })}</p>}
-        {cards != null && cards.length > 1 && <Btn icon="play" primary disabled={busy >= 0 || cards.every((_c, i) => done[i])} onClick={applyAll} testid="mate-all">{t("mate.doAll")}</Btn>}
-        {cards?.map((c, i) => <div key={i} className={"mcard" + (done[i] ? " done" : "")} data-testid={"mate-card-" + i}>
-          <span>{c.title}</span>
-          <Btn icon={done[i] ? "check" : "play"} primary={!done[i]} disabled={done[i] || busy >= 0} onClick={() => apply(c, i)} testid={"mate-apply-" + i}>{done[i] ? t("mate.done") : busy === i ? t("mate.working") : t("mate.apply")}</Btn>
-        </div>)}
-        <p className="hint small">{byAI ? t("mate.ai") : t("mate.local")}</p>
-        <Btn icon="ai" onClick={() => ui.set({ mate: false, hub: true })}>{t("hub.title")}</Btn>
-        <p className="hint small" data-testid="mate-connect">{t("ag371.connect")} <a href={at("/?view=integrations")} target="_blank" rel="noreferrer">{t("ag371.how")}</a></p>
-      </div>
-    </aside>
   );
 }
 

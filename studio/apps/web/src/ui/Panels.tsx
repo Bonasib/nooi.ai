@@ -33,6 +33,9 @@ import { TextFxGrid } from "./TextFx";
 import { MotionGallery } from "../motion/Gallery";
 import { ReplacePanel } from "./Replace";
 import { BackdropPanel } from "./Backdrop";
+import { findShots377, footage377 } from "../shots377";
+import type { Shot377 } from "../crew377";
+import { Shots377, shotSay377 } from "./Agents377";
 import { RecastPanel } from "./Recast";
 import { ExtendPanel } from "./Extend";   // v242: Extend with AI
 import { AutoPanel } from "./Auto";
@@ -43,17 +46,27 @@ import { EffectLibrary, TransitionLibrary, LookTiles } from "./Lib278";
 // (v355) in the order of the work: bring media in · build the edit · the look (transitions, effects, light) · sound · extras · AI
 export const RAILS: [Rail, string][] = [["media", "media"], ["stock", "stock"], ["templates", "template"], ["titles", "text"], ["transitions", "transitions"], ["effects", "effects"], ["light", "lamp"], ["audio", "audio"], ["stickers", "sticker"], ["people", "users"], ["auto", "wand"]];
 const RAIL_GAP = new Set<Rail>(["templates", "audio", "people"]);   // a thin line before each group
-export function RailBar({ mobile, toggle }: { mobile?: boolean; toggle?: boolean }) {
-  const { t } = useTranslation(); const rail = useUI((s) => s.rail); const open = useUI((s) => s.panelOpen);
+// (v377) Simple leaves out the sections most edits never open
+const PRO_ONLY = new Set<Rail>(["light", "people"]);
+/** `tabs`: the row of icons over the library (computers and tablets) — the open one shows its name; `mobile`: the phone's foot;
+ *  `toggle`: a phone held sideways, where a second tap closes the section */
+export function RailBar({ mobile, toggle, tabs }: { mobile?: boolean; toggle?: boolean; tabs?: boolean }) {
+  const { t } = useTranslation(); const rail = useUI((s) => s.rail); const open = useUI((s) => s.panelOpen); const pro = useUI((s) => s.level) === "pro"; const ref = useRef<HTMLElement>(null);
+  useEffect(() => { if (tabs) ref.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [rail, tabs]);
   return (
-    <nav className={mobile ? "mrail" : "rail"} aria-label={t("rail.label")}>
-      {RAILS.map(([k, ic]) => (
-        <button key={k} type="button" className={RAIL_GAP.has(k) ? "rgap" : undefined} aria-pressed={rail === k && (!(mobile || toggle) || open)} onClick={() => ui.set({ rail: k, panelOpen: mobile || toggle ? !(rail === k && open) : true })} data-testid={"rail-" + k}>
-          <Icon name={ic} size={20} /><span>{t("rail." + k)}</span>
+    <nav className={mobile ? "mrail" : "rail" + (tabs ? " tabs377" : "")} aria-label={t("rail.label")} ref={ref}>
+      {RAILS.filter(([k]) => pro || mobile || !PRO_ONLY.has(k) || rail === k).map(([k, ic]) => (
+        <button key={k} type="button" className={!tabs && RAIL_GAP.has(k) ? "rgap" : undefined} aria-pressed={rail === k && (!(mobile || toggle) || open)} aria-label={t("rail." + k)} title={tabs ? t("rail." + k) : undefined} onClick={() => ui.set({ rail: k, panelOpen: mobile || toggle ? !(rail === k && open) : true })} data-testid={"rail-" + k}>
+          <Icon name={ic} size={tabs ? 18 : 20} /><span>{t("rail." + k)}</span>
         </button>
       ))}
     </nav>
   );
+}
+/** (v377) the library beside the timeline: its sections on top, and a button that gives it the full height of the editor */
+export function Library() {
+  const { t } = useTranslation(); const big = useUI((s) => s.libBig);
+  return <section className="lib377"><RailBar tabs /><Btn icon={big ? "shrink" : "expand"} ghost className="libbig" label={t(big ? "ag377.shrink" : "ag377.expand")} pressed={big} onClick={() => ui.set({ libBig: !big })} testid="lib-big" /><Panel /></section>;
 }
 /** (v373) changes when the server answers or someone signs in / out: a panel opened before that said "needs the nooi server" and stayed so */
 function useSite373() { const k = () => (api.online ? "on:" : "off:") + (api.me.uid || (api.me.signedIn ? "in" : "")); const [s, set] = useState(k); useEffect(() => { const f = () => set(k()); f(); return api.on(f); }, []); return s; }
@@ -113,7 +126,8 @@ export function MediaPanel() {
           <Btn icon="folder" onClick={newFolder}>{t("media.newFolder")}</Btn>
           <input ref={fileRef} type="file" multiple hidden accept="video/*,image/*,audio/*,.cube,.ttf,.otf,.woff,.woff2,.mxf,.mov,.r3d,.braw,.ari,.dng,.exr,.dpx,.tif,.tiff,.cr2,.cr3,.nef,.arw,.raf,.heic,.psd,.mts,.m2ts,.avi,.aif,.aiff,.caf" onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = ""; }} data-testid="file-input" />
         </div>
-        <p className="hint">{t("media.hint")}</p>
+        {!assets.length && <p className="hint">{t("media.hint")}</p>}
+        {footage377().length > 0 && <FindShot />}
         {(assets.length > 0 || mattes.length > 0) && <BinBar shown={assets} />}
         {busy > 0 && <p className="hint busy">{note || t("media.reading")}</p>}
         {folder && <button type="button" className="crumb" onClick={() => ui.set({ folder: p.folders.find((f) => f.id === folder)?.parent || null })}><Icon name="prev" size={14} />{p.folders.find((f) => f.id === folder)?.name}</button>}
@@ -137,6 +151,14 @@ export function MediaPanel() {
       </>)}
     </div>
   );
+}
+/** (v377) describe a shot and the moments that show it come up, from every video and picture of the project */
+function FindShot() {
+  const { t } = useTranslation(); const [q, setQ] = useState(""); const [busy, setBusy] = useState(false); const [r, setR] = useState<{ say: string; shots: Shot377[] } | null>(null);
+  const go = async () => { const s = q.trim(); if (!s || busy) return; setBusy(true); setR(null); const x = await findShots377(s); setR({ say: shotSay377(t, s, x), shots: x.shots }); setBusy(false); };
+  return <div className="find377"><form onSubmit={(e) => { e.preventDefault(); void go(); }}><Icon name="search" size={14} /><input className="ns-input" dir="auto" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("ag377.find")} aria-label={t("ag377.find")} data-testid="find-shot" />
+    {r ? <Btn icon="close" ghost label={t("ag377.clearFind")} onClick={() => { setR(null); setQ(""); }} /> : <button type="submit" className="ns-btn" disabled={!q.trim() || busy} data-testid="find-go">{t("ag377.findGo")}</button>}</form>
+    {busy && <p className="hint busy"><b className="spin292" />{t("ag377.looking")}</p>}{r && <><p className="hint" dir="auto" data-testid="find-say">{r.say}</p>{r.shots.length > 0 && <Shots377 shots={r.shots} />}</>}</div>;
 }
 function AssetTile({ a, prog, fromJob, shown }: { a: Asset; prog?: number; fromJob?: boolean; shown?: string[] }) {
   const { t } = useTranslation();

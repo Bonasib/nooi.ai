@@ -119,10 +119,10 @@ async def main():
         chk("the agents' button covers no clip", not lay["hit"], lay)
         # one side panel: picking a clip shows its settings instead of the library; a rail button brings the library back
         await pg.click('.lane .clip >> nth=3'); await pg.wait_for_timeout(300)
-        one = await E("()=>({panel:!!document.querySelector('.workspace>.panel'),insp:!!document.querySelector('.workspace>.inspector')})")
+        one = await E("()=>({panel:!!document.querySelector('.workspace .panel'),insp:!!document.querySelector('.workspace>.inspector')})")
         await pg.click('[data-testid="rail-media"]'); await pg.wait_for_timeout(300)
-        two = await E("()=>({panel:!!document.querySelector('.workspace>.panel'),insp:!!document.querySelector('.workspace>.inspector')})")
-        chk("under 1100 px: one side panel (the clip's settings, then the library again)", one == {"panel": False, "insp": True} and two == {"panel": True, "insp": False}, [one, two])
+        two = await E("()=>({panel:!!document.querySelector('.workspace .panel'),insp:!!document.querySelector('.workspace>.inspector')})")
+        chk("under 1100 px: the library and the clip's settings are both there (v377)", one["insp"] and two["panel"], [one, two])
         # one destination preset: only one tile pressed; Custom; HD → 4K keeps the framing
         await E("()=>window.__studio.editor.select([])"); await pg.wait_for_timeout(200)
         await E("()=>window.__studio.ui.set({panelOpen:false})"); await pg.wait_for_timeout(200)
@@ -139,7 +139,7 @@ async def main():
 
         # ---------- the cut list: CSV with BOM, frames decide every place ----------
         ctx, pg, errs2 = await page(b, 1440, 900); E = pg.evaluate
-        chk("1440 × 900: the site's own bar stays above the editor", await E("()=>!!document.querySelector('[data-testid=sitebar]')"))
+        chk("1440 × 900: one header row too (v377), the site behind the logo", await E("()=>!document.querySelector('[data-testid=sitebar]')&&!!document.querySelector('.topbar [data-testid=site-menu]')"))
         await pg.set_input_files('[data-testid="file-input"]', SHOTS); await pg.wait_for_function("Object.values(" + P + ".assets).filter(a=>a.frames).length>=46", timeout=180000)
         await pg.click('[data-testid="cuts-open"]'); await pg.set_input_files('[data-testid="cuts-file"]', IN + "/Cuts.csv"); await pg.wait_for_timeout(400)
         cl = await E("()=>({rows:document.querySelector('[data-testid=cuts-rows]').textContent,issues:document.querySelectorAll('[data-testid^=cut-issue-]').length,missing:!!document.querySelector('[data-testid=cuts-missing]')})")
