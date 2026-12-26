@@ -360,3 +360,5 @@ python3 tests/v368.py   # real sounds in the editor, speech to text on our own s
 python3 tests/v371.py   # an AI agent builds a video in nooi Studio, live in the open editor
 python3 tests/v370.py   # split into layers: each thing of a picture or a clip on its own layer, erased, replaced, changed
 python3 tests/v369.py   # layered scene: paper pieces at depths, one camera, from words or your pictures
+python3 tests/v372.py   # 3D product shots, the watch, luxury music, fonts that arrive late
+python3 tests/v373.py   # clone a voice: every sound of a language read, checked, and the finished voice tested

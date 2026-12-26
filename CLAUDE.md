@@ -2545,3 +2545,23 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Fonts (`engine/text.ts loadFont(name, words)`): a font is asked for with the title's own words. Without them only the Latin piece came, and Arabic was drawn in the device's font in stills and at the start of an export.
 - Motion code runs in the sealed sandbox of `motion/code.ts`; words inside it use plain fonts — titles are `text` edits.
 - Test: `tests/v371.py` (port 8874), editor-core `test/v371.test.ts`.
+
+## v372 3D product shots (nooi Studio)
+- `studio/apps/web/src/scene3d/`: `engine.ts` (three.js; looks real / wire / xray / sketch and wipes between them, averaged samples a frame, contact shade, lens blur, glow, film tone), `kit.ts` (shapes, metals, cut stones), `watch.ts` (a whole watch in parts), `shots.ts` (the ready shots `p3-*`), `sandbox3d.ts` (a sealed worker that runs a scene written as code: `(K, T, M)` builds, returns `(m) => shot`). Drawn on the visitor's device; an export draws each frame finer.
+- Paper colours are far above white inside the engine: no glow on a pencil shot, and the pencil's wobble never changes between the samples of one frame — either one washes the ink to brown.
+- MCP: edit `scene_3d` {code, fonts, models (.glb)}, export `size` 720p | 1080p | 4k; the guide's topic `scene_3d` in `lib/studio371.js`. Music mood `luxury`. Agents: "make luxury music".
+- `loadFont` gives up waiting after 6 s; a font that comes later draws its titles again (`arriving`), an export waits 25 s (`fontReady`).
+- Tiles: `public/p3/<id>.webp`, ten frames side by side, made by the shots themselves.
+- Test: `tests/v372.py`.
+
+## v373 Clone a voice (the cloning studio)
+- `public/voice373/`: `scripts.js` (43 languages and dialects: lines that hold every sound of a language, a hardest line; `soundsOf`, `coverage`, `match373` said / not said, `sayAs373` dictionary — also used by the server), `ear.js` (a take judged on the device: noise, broken peaks, echo, start and end; takes joined), `lab.js` (the dialog, for the Voice page and nooi Studio). A new language is one entry in `LANGS373`; the Arabic sounds come from the letters, the others are listed beside each line.
+- The microphone is recorded raw (no echo / noise / gain processing: it eats ه ح ث f s). A clean recording (> 27 dB) skips noise reduction at the engine and sends one line with its exact words (`clone_prompt`).
+- `lib/voice373.js`: `/check` (heard on our own server only; a paid speech-to-text for staff only), `/test` (the clone says the hardest line, is heard, failed words respelled once, the better way kept in `clone.lex`), `/dict` (`u.lex373`, used in every voice-over), `vowels373` (Arabic with its vowels, letters unchanged or left alone).
+- Before v373 the Voice page's clone never reached the voice engine. Now "My voices" = `u.voices327`; a job carries `meta.cloneVoice {id:"cv_…"}`; `meta.mmVoice` from outside is dropped.
+- Studio panels are drawn again when the server answers or someone signs in (`useSite373` in Panels.tsx): one opened earlier kept saying "needs the nooi server".
+- Test: `tests/v373.py` (ports 8875/8876).
+
+## v374 The nooi voice engine named on the site
+- What runs on our server is the engine that HEARS (Whisper + the word timing, v368) and the check of a reading (v373). It is named on the Voice page (`.eng374`), in New drops (`DROP374`) and in the cloning studio only while it runs (`/v1/config.ownVoice` = `localStt()`). The voice that speaks is another engine — never write that it is ours.
+- Licences of its models: docs/THIRD_PARTY.md. Voice page: with cloned voices, `PARTS122.voice` took "My voices" for the library (its cards stood above the heading, the library had no tab).

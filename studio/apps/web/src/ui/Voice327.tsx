@@ -84,50 +84,31 @@ export function useClones(): [Clones | null, () => void] {
   const load = () => { if (!api.online) return; api.req<Clones>("/v1/voice/clones327").then(setC).catch(() => setC(null)); };
   useEffect(load, []); return [c, load];
 }
+/** (v373) the cloning studio — the same tool as the site's Voice page (public/voice373/lab.js): reading lines that hold every sound of a
+ *  language, each take checked, then the finished voice tested on the hardest line of any language, and the customer's pronunciations */
+export async function openLab(o: { lang: string; voice?: Clone; onMade?: (c: Clone) => void; onClose?: () => void }) {
+  const m = await import(/* @vite-ignore */ at("/voice373/lab.js")) as { open: (x: Record<string, unknown>) => void };
+  type R = { method?: string; json?: unknown; raw?: Blob };
+  m.open({ lang: o.lang, theme: document.documentElement.dataset.theme === "light" ? "light" : "dark", voice: o.voice, at, onMade: o.onMade, onClose: o.onClose,
+    req: (p: string, x: R = {}) => api.req(p, x.json ? { method: x.method || "POST", json: x.json } : x.raw ? { method: "POST", body: x.raw, headers: { "Content-Type": "application/octet-stream" } } : { method: x.method || "GET" }),
+    upload: (b: Blob, n: string) => api.upload(b, n), toast: (x: string, k: "ok" | "warn" | "info") => toast(x, k) });
+}
 export function ClonePanel({ data, reload, onMade }: { data: Clones | null; reload: () => void; onMade: (id: string) => void }) {
-  const { t, i18n } = useTranslation(); const [open, setOpen] = useState(false); const [name, setName] = useState(""); const [gender, setGender] = useState("");
-  const [file, setFile] = useState<Blob | null>(null); const [fname, setFname] = useState(""); const [ok, setOk] = useState(false); const [busy, setBusy] = useState("");
-  const rec = useRef<MediaRecorder | null>(null); const [secs, setSecs] = useState(0); const audio = useRef<HTMLAudioElement | null>(null);
+  const { t, i18n } = useTranslation(); const [busy, setBusy] = useState(""); const audio = useRef<HTMLAudioElement | null>(null);
   if (!data) return null;
-  const record = async () => {
-    if (rec.current) { rec.current.stop(); return; }
-    try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); const m = new MediaRecorder(s); const parts: Blob[] = []; const t0 = Date.now();
-      const tick = setInterval(() => { const k = Math.round((Date.now() - t0) / 1000); setSecs(k); if (k >= 90) m.stop(); }, 250);
-      m.ondataavailable = (e) => parts.push(e.data);
-      m.onstop = () => { clearInterval(tick); s.getTracks().forEach((x) => x.stop()); rec.current = null; const b = new Blob(parts, { type: m.mimeType || "audio/webm" }); setFile(b); setFname(t("cl.recorded", { s: Math.round((Date.now() - t0) / 1000) })); setBusy(""); };
-      rec.current = m; m.start(); setBusy("rec"); setSecs(0); }
-    catch { toast(t("cl.mic"), "warn"); } };
-  const make = async () => {
-    if (!file) return; setBusy("make");
-    try { const url = await api.upload(file, (fname && /\.\w+$/.test(fname) ? fname : "voice.webm"));
-      const r = await api.req<{ clone: Clone; cost: number }>("/v1/voice/clones327", { json: { url, name: name.trim() || t("cl.mine"), gender: gender || undefined, consent: ok } });
-      toast(t("cl.done", { n: r.clone.name }) + (r.cost ? " · " + t("vx.paid", { n: r.cost }) : ""), "ok"); setOpen(false); setFile(null); setFname(""); setName(""); setOk(false); reload(); onMade(r.clone.id); void api.refresh(); }
-    catch (e) { toast(errOf(e, i18n.language), "warn"); } finally { setBusy(""); } };
+  const lab = (voice?: Clone) => { void openLab({ lang: i18n.language, voice, onMade: (c) => { reload(); onMade(c.id); void api.refresh(); }, onClose: reload }).catch(() => toast(t("cl.noload"), "warn")); };
   const hear = async (id: string) => { audio.current?.pause(); setBusy("hear:" + id);
     try { const r = await api.req<{ url: string }>(`/v1/voice/clones327/${id}/sample`, { json: { lang: i18n.language === "ar" ? "ar" : "en" } }); const el = new Audio(at(r.url)); audio.current = el; await el.play(); }
     catch (e) { toast(errOf(e, i18n.language), "warn"); } finally { setBusy(""); } };
   const del = async (id: string) => { try { await api.req(`/v1/voice/clones327/${id}`, { method: "DELETE" }); reload(); } catch (e) { toast(errOf(e, i18n.language), "warn"); } };
   return <div className="cl327" data-testid="clones">
     <div className="row cl327h"><span className="ns-lbl">{t("cl.title")}</span>
-      {data.engine && <Btn icon={open ? "close" : "plus"} ghost onClick={() => setOpen(!open)} testid="cl-open">{open ? t("cl.cancel") : t("cl.new")}</Btn>}</div>
-    {!data.engine && <p className="hint">{t("cl.off")}</p>}
+      {data.engine && <Btn icon="mic" ghost onClick={() => lab()} testid="cl-open">{t("cl.new")}</Btn>}</div>
+    <p className="hint">{t(data.engine ? "cl.how" : "cl.off")}</p>
     {data.clones.map((c) => <div className="row cl327r" key={c.id} data-testid={"cl-" + c.id}>
       <Icon name="mic" size={16} /><span className="cl327n">{c.name}</span>
       <Btn icon={busy === "hear:" + c.id ? "pause" : "play"} ghost label={t("vx.hear")} disabled={!!busy} onClick={() => void hear(c.id)} />
+      <Btn icon="check" ghost label={t("cl.lab")} onClick={() => lab(c)} testid={"cl-lab-" + c.id} />
       <Btn icon="trash" ghost label={t("cl.del")} onClick={() => void del(c.id)} testid={"cl-del-" + c.id} /></div>)}
-    {open && <div className="cl327f">
-      <p className="hint">{t("cl.how")}</p>
-      <input className="ns-input" value={name} placeholder={t("cl.name")} onChange={(e) => setName(e.target.value)} data-testid="cl-name" />
-      <select value={gender} onChange={(e) => setGender(e.target.value)} data-testid="cl-gender"><option value="">{t("cl.g")}</option><option value="male">{t("vx.g.m")}</option><option value="female">{t("vx.g.f")}</option></select>
-      <div className="row cl327b">
-        <label className="ns-btn ghost cl327up"><Icon name="upload" size={16} /><span>{t("cl.file")}</span>
-          <input type="file" accept="audio/*,video/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); setFname(f.name); } }} data-testid="cl-file" /></label>
-        <Btn icon={busy === "rec" ? "pause" : "mic"} ghost onClick={() => void record()} testid="cl-rec">{busy === "rec" ? t("cl.stop", { s: secs }) : t("cl.rec")}</Btn></div>
-      {fname && <p className="hint" data-testid="cl-picked">{fname}</p>}
-      <label className="row vxcap"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} data-testid="cl-ok" /><span>{t("cl.consent")}</span></label>
-      <Btn icon="sparkle" primary disabled={!file || !ok || !!busy || data.left < 1} onClick={() => void make()} testid="cl-make">
-        {busy === "make" ? t("auto.working") : t("cl.make")}{data.price ? <span className="vxc"> · <Icon name="sparkle" size={14} />{data.price}</span> : data.staff ? " · " + t("vx.free") : null}</Btn>
-      {data.left < 1 && <p className="hint">{t("cl.full", { n: data.max })}</p>}
-    </div>}
   </div>;
 }

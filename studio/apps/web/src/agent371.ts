@@ -9,7 +9,7 @@ import { autosave, cloudId, editor, getCloudBase, playerRef, saveCloud, toast, u
 import { openCloudId371 } from "./cloud359";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o) as string;
-interface Want { rid: string; kind: "look" | "say" | "export"; times?: number[]; say?: string; after?: number }
+interface Want { rid: string; kind: "look" | "say" | "export"; res?: "720p" | "1080p" | "4k"; times?: number[]; say?: string; after?: number }
 interface Poll { owned: boolean; seq: number; ops: Op371[]; gap?: boolean; want: Want[]; agent?: { id: string; name: string; at: number } | null; idle?: boolean }
 const KEY = "nooi.ag371";
 const book = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
@@ -30,7 +30,7 @@ const b64 = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileRea
 
 async function look(id: string, w: Want) {
   const { stills } = await import("./engine/export"), { codeErrors } = await import("./motion/code"), p = migrate(JSON.parse(JSON.stringify(editor.project))) as Project;
-  const k = Math.min(1, 640 / Math.max(p.width, p.height)), W = Math.round((p.width * k) / 2) * 2, H = Math.round((p.height * k) / 2) * 2, shots = await stills(p, w.times || [0], W, H);
+  const k = Math.min(1, 640 / Math.max(p.width, p.height)), W = Math.round((p.width * k) / 2) * 2, H = Math.round((p.height * k) / 2) * 2, shots = await stills(p, w.times || [0], W, H, 3);
   const frames = []; for (const s of shots) frames.push({ t: s.t, data: await b64(s.blob) });
   const problems = p.tracks.flatMap((x) => x.clips).filter((c) => codeErrors.has(c.id)).map((c) => `Motion code in "${c.name || c.id}" (${c.id}) failed: ${codeErrors.get(c.id)}`);
   await send(id, w.rid, { frames, problems });
@@ -47,7 +47,7 @@ async function say(id: string, w: Want) {
 async function make(id: string, w: Want) {
   const X = await import("./engine/export"), p = migrate(JSON.parse(JSON.stringify(editor.project))) as Project; let last = 0; toast(t("ag371.export"), "info");
   const on = (k: number) => { if (Date.now() - last > 2500) { last = Date.now(); void send(id, w.rid, { progress: k }).catch(() => undefined); } };
-  const o = { ...p.export, res: "1080p" as const, fps: p.fps, quality: "high" as const, codec: null, size: null, loud: X.loudFor(p.export.preset), onProgress: on };
+  const o = { ...p.export, res: w.res || ("1080p" as const), fps: p.fps, quality: "high" as const, codec: null, size: null, loud: X.loudFor(p.export.preset), onProgress: on };
   const r = await X.exportProject(p, { ...o, format: "mp4" }).catch((e) => { if ((e as { code?: string }).code !== "NO_ENCODER") throw e; return X.exportProject(p, { ...o, format: "webm" }); });
   const url = await api.upload(r.blob, r.name), path = url.replace(/^https?:\/\/[^/]+/, ""), j = await api.req<{ id?: string }>("/v1/clips140", { json: { url: path, title: p.name, dur: r.seconds } }).catch(() => ({}) as { id?: string });
   await send(id, w.rid, { url: path, job: j.id, seconds: Math.round(r.seconds * 100) / 100 }); toast(t("ag371.exported"), "ok");

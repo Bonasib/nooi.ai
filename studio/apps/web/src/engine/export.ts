@@ -9,7 +9,7 @@ import { buildFx, hasFx } from "./audiofx";
 import type { Asset, ExportSettings, MediaClip, Project } from "@nooi/editor-core";
 import { Compositor, parseCube } from "./compositor";
 import { drawMoment, type Frame } from "./render";
-import { prepareCode } from "../motion/code";
+import { isCode, prepareCode } from "../motion/code";
 import { preparePics } from "../motion/pics";
 import { barsAt, levelAt } from "../motion/render";
 import { decodeSound, fileOf } from "../media/library";
@@ -17,9 +17,9 @@ import { at } from "../site";
 import { encodeGif } from "./gif";
 import { encodeWav } from "./wav";
 import { zipBlobs } from "../media/pack";
-import { fontFor292, loadFont } from "./text";
+import { fontFor292, fontReady } from "./text";
 
-export interface ExportOpts extends ExportSettings { stills?: number[]; onStill?: (t: number, b: Blob) => void; range?: [number, number]; loud?: number | null; onProgress?: (k: number, note: string) => void; signal?: AbortSignal; width?: number; height?: number }
+export interface ExportOpts extends ExportSettings { fine?: number; stills?: number[]; onStill?: (t: number, b: Blob) => void; range?: [number, number]; loud?: number | null; onProgress?: (k: number, note: string) => void; signal?: AbortSignal; width?: number; height?: number }
 // (v293) the video's bit rate comes from the platform preset (TikTok 8 Mb/s at 1080p …), scaled by quality, size and frame
 // rate — the size shown before exporting is worked out from the same numbers. Before, the encoder's own "high quality"
 // gave ~30 Mb/s on 1080×1920 (a 24 s reel was 91 MB while the dialog said ~24 MB), far above what the platforms keep.
@@ -86,7 +86,7 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
   const need = new Set<string>(); for (const t of p.tracks) for (const c of t.clips) if (c.type === "media") need.add(c.asset);
   report(0, "media"); await preparePics(p);
   // (v292) every title's font before the first frame (a font still downloading drew the first seconds in the device's font)
-  { const fs: Promise<unknown>[] = []; for (const t of p.tracks) for (const c of t.clips) if (c.type === "text") for (const f of new Set([c.style.font, fontFor292(c.style.font, c.text, c.style.weight), ...(c.style.accentFont ? [fontFor292(c.style.accentFont, c.text, 400)] : [])])) fs.push(loadFont(f, c.text));
+  { const fs: Promise<unknown>[] = []; for (const t of p.tracks) for (const c of t.clips) if (c.type === "text") for (const f of new Set([c.style.font, fontFor292(c.style.font, c.text, c.style.weight), ...(c.style.accentFont ? [fontFor292(c.style.accentFont, c.text, 400)] : [])])) fs.push(fontReady(f, c.text));
     await Promise.all(fs); }
   // (v318) an animated map's shapes before the first frame
   if (p.tracks.some((t) => t.clips.some((c) => c.type === "text" && String((c as { motion?: { tpl?: string } }).motion?.tpl || "").startsWith("mp-")))) await (await import("../motion/maps318")).mapReady318();   // (v247: the pictures in motion scenes, before the first frame)
@@ -99,7 +99,7 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
   }
   for (const t of p.tracks) for (const c of t.clips) if (c.type === "media" && c.lut && !luts.has(c.lut.asset)) { const a = p.assets[c.lut.asset]; const b = a && await fileOf(a); if (b) { try { const { size, data } = parseCube(await b.text()); luts.set(c.lut.asset, { tex: comp.makeLut(data, size), size }); } catch { /* */ } } }
   const frames = Math.max(1, Math.round(secs * fps));
-  const hasCode = p.tracks.some((tr) => !tr.hidden && tr.clips.some((c) => c.type === "text" && c.motion?.tpl === "code"));
+  const hasCode = p.tracks.some((tr) => !tr.hidden && tr.clips.some((c) => c.type === "text" && isCode(c.motion?.tpl)));
   const frameAt = async (t: number) => {
     const ready = new Map<string, Frame>();
     for (const L of layersAt(p, t)) {
@@ -120,7 +120,7 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
       const cv = await cur.at(st);
       if (cv) ready.set(c.id, { src: cv as unknown as TexImageSource, w: cv.width, h: cv.height, key: "v:" + c.id, dynamic: true });
     }
-    if (hasCode) await prepareCode(p, t, comp.W, comp.H, (at) => [levelAt(p, at) ?? 0, barsAt(p, at, 64)]);
+    if (hasCode) await prepareCode(p, t, comp.W, comp.H, (at) => [levelAt(p, at) ?? 0, barsAt(p, at, 64)], o.fine);
     drawMoment(comp, p, t, (c) => ready.get(c.id) || null, (id) => luts.get(id) || null);
   };
   try {
@@ -191,8 +191,8 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
 }
 
 /** (v371) the video at some moments, as JPEG pictures of w × h */
-export async function stills(p: Project, times: number[], w: number, h: number): Promise<{ t: number; blob: Blob }[]> {
-  const out: { t: number; blob: Blob }[] = []; await exportProject(p, { ...p.export, format: "webm", codec: null, size: null, fps: p.fps, width: w, height: h, stills: times, onStill: (t, blob) => out.push({ t, blob }) }); return out;
+export async function stills(p: Project, times: number[], w: number, h: number, fine?: number): Promise<{ t: number; blob: Blob }[]> {
+  const out: { t: number; blob: Blob }[] = []; await exportProject(p, { ...p.export, format: "webm", codec: null, size: null, fps: p.fps, width: w, height: h, fine, stills: times, onStill: (t, blob) => out.push({ t, blob }) }); return out;
 }
 
 // the whole sound of the edit, mixed offline (the same volume, fades, keyframes, mute/solo and ducking as the preview)

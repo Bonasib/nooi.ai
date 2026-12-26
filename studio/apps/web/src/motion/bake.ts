@@ -4,7 +4,7 @@
 import { BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH, WebMOutputFormat, getFirstEncodableVideoCodec } from "mediabunny";
 import type { Project, TextClip } from "@nooi/editor-core";
 import { motionCanvas, barsAt, levelAt } from "./render";
-import { codeReady } from "./code";
+import { codeReady, isCode } from "./code";
 import { preparePics } from "./pics";
 
 const even = (x: number) => Math.max(2, Math.round(x / 2) * 2);
@@ -23,7 +23,7 @@ export async function bakeMotion(p: Project, c: TextClip, W: number, H: number, 
   const n = Math.max(1, Math.round(c.dur * fps)), sound = (t: number): [number, number[]] => [levelAt(p, t) ?? 0, barsAt(p, t, 64)];
   for (let i = 0; i < n; i++) {
     if (o.signal?.aborted) { await out.cancel(); throw new DOMException("Cancelled", "AbortError"); }
-    const local = i / fps; if (c.motion!.tpl === "code") await codeReady(c, p, local, w, h, sound);
+    const local = i / fps; if (isCode(c.motion!.tpl)) await codeReady(c, p, local, w, h, sound);
     const r = motionCanvas(c, local, w, h, p), L = r.look;
     // (v231) its Enter / Exit is drawn in here (the FFmpeg side places the layer as it is)
     const put = (y: number) => { x.save(); x.beginPath(); x.rect(0, y, w, h); x.clip(); x.globalAlpha = Math.max(0, Math.min(1, L.opacity)); x.translate(w / 2 + L.dx * w, y + h / 2 + L.dy * h); x.scale(L.scale, L.scale); x.drawImage(r.cv as CanvasImageSource, -w / 2, -h / 2); x.restore(); };

@@ -157,6 +157,14 @@ export function filmEnd323(p: C.Project): number {
   return Math.max(0, ...p.tracks.filter((tr) => tr.kind === "video").flatMap((tr) => tr.clips).map((c) => c.start + c.dur),
     ...p.tracks.filter((tr) => tr.kind === "text").flatMap((tr) => tr.clips).filter((c) => (c as { scene323?: boolean }).scene323).map((c) => c.start + c.dur));
 }
+/** (v372) music made here for the film, by its mood: as long as the film, under it from 0, its beats on the ruler */
+const MOODW372: [string, RegExp][] = [["luxury", /luxur|premium|elegant|product film|فخم|فاخر|أنيق|انيق|راقي/i], ["pianoviolin", /piano|violin|بيانو|كمان/i], ["epic", /epic|heroic|ملحم/i], ["cinematic", /cinematic|سينمائ/i], ["lofi", /lo-?fi|لو ?-?فاي/i], ["tension", /tension|suspense|تشويق|توتر/i], ["happy", /happy|cheerful|مبهج|سعيد|فرح/i], ["upbeat", /upbeat|energetic|حماس/i], ["corporate", /corporate|business|شركات/i], ["calm", /calm|relax|soft music|هادئ|هادي/i]];
+export const moodOf372 = (s: string) => (MOODW372.find(([, r]) => r.test(s)) || [])[0];
+export async function makeMusic372(mood: string): Promise<boolean> {
+  const p = editor.project, end = filmEnd323(p) || Math.max(0, ...p.tracks.filter((tr) => tr.kind !== "audio").flatMap((tr) => tr.clips).map((c) => c.start + c.dur)), secs = end || 30, m = C.MOODS.find((x) => x.id === mood) || C.MOODS[0], s = C.compose(m.id, secs, 1);
+  const [{ renderScore }, { encodeWav }] = await Promise.all([import("./media/synth"), import("./engine/wav")]), r = await importFiles([new File([encodeWav(await renderScore(s.notes, s.dur))], `${ui.get().lang === "ar" ? m.ar : m.en} ${s.bpm}bpm.wav`, { type: "audio/wav" })], null, (x) => A.addAssets([x])), a = r.assets[0] && (editor.project.assets[r.assets[0].id] || r.assets[0]); if (!a) return false;
+  const c = A.addAsset(a, 0); if (!c) return false; A.run("music", (q) => { const k = C.findClip(q, c.id)?.clip; if (k && k.type === "media") { if (end && k.start + k.dur > end + 0.02) { k.dur = end - k.start; k.fadeOut = Math.min(1.2, k.dur / 6); } } q.beats = s.beats.filter((b) => !end || b <= end); }); return true;
+}
 export function placeMusic(): boolean {
   const used = onTimeline(); const a = Object.values(editor.project.assets).filter((x) => x.kind === "audio" && !used.has(x.id)).sort((x, y) => (y.duration || 0) - (x.duration || 0))[0];
   if (!a) return false;
@@ -1165,7 +1173,9 @@ function understandOne(text: string, t: T): Card[] {
   if (has(s, "caption", "subtitle", "ترجمة", "كابشن", "نص الكلام")) cards.push({ title: t("mate.caps"), run: () => ui.set({ rail: "titles", panelOpen: true }) });
   const bass = has(s, "bass", "باص", "البيس", "بيس", "الجهير");
   if (bass) { const db = has(s, "less bass", "cut the bass", "reduce the bass", "قلل الباص", "اخفض الباص", "خفف الباص") ? -6 : 6; cards.push({ title: t(db > 0 ? "mate.bass" : "mate.bassCut"), run: () => { if (!bass310(db)) toast(t("mate.noMusicClip"), "info"); } }); }
-  if (!bass && has(s, "music", "موسيقى", "اغنية", "أغنية")) { const au = Object.values(editor.project.assets).find((x) => x.kind === "audio" && !onTimeline().has(x.id));
+  const md372 = !bass && has(s, "music", "موسيقى", "اغنية", "أغنية") && !/library|my music|the song|من مكتبتي|مكتبة/i.test(s) ? moodOf372(s) : undefined;
+  if (md372) { const m = C.MOODS.find((x) => x.id === md372)!; cards.push({ title: t("mate.musicMake372", { name: ui.get().lang === "ar" ? m.ar : m.en }), run: async () => { await makeMusic372(md372); }, late: 1.5 }); }
+  else if (!bass && has(s, "music", "موسيقى", "اغنية", "أغنية")) { const au = Object.values(editor.project.assets).find((x) => x.kind === "audio" && !onTimeline().has(x.id));
     cards.push(au ? { title: t("mate.musicAdd", { name: au.name }), run: () => { placeMusic(); }, late: true } : { title: t("mate.music"), run: () => ui.set({ rail: "audio", panelOpen: true }) }); }
   { const fx314 = sfxOf313(s), ec = has(s, "every cut", "each cut", "the cuts", "all cuts", "between clips", "كل قطع", "القطعات", "كل انتقال", "بين المقاطع");
     if (fx314 && ec && !(has(s, "transition", "انتقال") && !SOUNDW313.test(text)) && !has(s, "whoosh", "woosh", "ووش")) { const fx = SFX.find((x) => x.id === fx314)!; cards.push({ title: t("mate.cutSfxNamed", { name: ui.get().lang === "ar" ? fx.ar : fx.en }), run: async () => { if (!(await cutSounds(fx314))) toast(t("mate.noCuts"), "info"); }, late: true }); }

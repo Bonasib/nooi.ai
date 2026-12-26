@@ -55,12 +55,14 @@ export function RailBar({ mobile, toggle }: { mobile?: boolean; toggle?: boolean
     </nav>
   );
 }
+/** (v373) changes when the server answers or someone signs in / out: a panel opened before that said "needs the nooi server" and stayed so */
+function useSite373() { const k = () => (api.online ? "on:" : "off:") + (api.me.uid || (api.me.signedIn ? "in" : "")); const [s, set] = useState(k); useEffect(() => { const f = () => set(k()); f(); return api.on(f); }, []); return s; }
 export function Panel() {
-  const rail = useUI((s) => s.rail); const { t } = useTranslation();
+  const rail = useUI((s) => s.rail); const { t } = useTranslation(); const site = useSite373();
   return (
     <section className="panel" aria-label={t("rail." + rail)}>
       <h2 className="ns-h2 phead">{t("rail." + rail)}</h2>
-      <div className="pbody">
+      <div className="pbody" key={rail === "media" ? "media" : site}>
         {rail === "media" && <MediaPanel />}{rail === "stock" && <StockTabs />}{rail === "people" && <PeopleTabs />}{rail === "auto" && <AutoPanel />}{rail === "audio" && <AudioTabs />}{rail === "titles" && <TitleTabs />}
         {rail === "transitions" && <TransitionsPanel />}{rail === "effects" && <EffectsPanel />}{rail === "light" && <LightPanel />}{rail === "stickers" && <StickerTabs />}{rail === "templates" && <TemplatesPanel />}
       </div>

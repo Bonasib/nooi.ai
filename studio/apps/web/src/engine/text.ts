@@ -194,6 +194,9 @@ export function fontFor292(font: string, text: string, weight = 700): string {
 // Now the stylesheet is waited for (the plain request when the weights request is refused), then the faces that exist.
 // (v371) a font comes in pieces, one per script, and asking for it without the words brought the Latin piece only: Arabic in Cairo was
 // drawn with the device's font first (and kept so in a still or at the start of an export). Now the words themselves are asked for.
+const arriving = new Map<string, Promise<void>>();
+/** (v372) for an export: waits for the font itself, up to 25 s — an export must not start in a stand-in font */
+export async function fontReady(name: string, text?: string) { await loadFont(name, text); await Promise.race([arriving.get(name + "|" + (text ?? "Aa أب")), new Promise((r) => setTimeout(r, 19000))]); }
 const loaded = new Map<string, Promise<boolean>>(), sheets = new Map<string, Promise<unknown>>();
 const sheet333 = (href: string) => new Promise<boolean>((res) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; l.onload = () => res(true); l.onerror = () => res(false); document.head.appendChild(l); });
 /** resolves when the font can draw these words (6 s at most) — true when something was still missing before */
@@ -206,7 +209,9 @@ export function loadFont(name: string, text = "Aa أب"): Promise<boolean> {
     await sheets.get(name); const w = [400, 700, 900], miss = w.some((x) => { try { return !document.fonts.check(`${x} 32px "${name}"`, text); } catch { return true; } });
     if (miss) await Promise.all(w.map((x) => document.fonts.load(`${x} 32px "${name}"`, text).catch(() => []))); return miss || fresh;
   })();
-  const p = Promise.race([ready, new Promise<boolean>((r) => setTimeout(() => r(true), 6000))]).catch(() => true); loaded.set(key, p); return p;
+  // (v372) a font that took longer than the 6 s kept its stand-in for good (the title was cached): when it does arrive, titles are drawn again
+  let gave = false; arriving.set(key, ready.then(() => { if (gave) { fontV292++; if (typeof window !== "undefined") window.dispatchEvent(new Event("nooi-font")); } }, () => undefined));
+  const p = Promise.race([ready, new Promise<boolean>((r) => setTimeout(() => { gave = true; r(true); }, 6000))]).catch(() => true); loaded.set(key, p); return p;
 }
 
 let tmp335: HTMLCanvasElement | OffscreenCanvas | null = null;
