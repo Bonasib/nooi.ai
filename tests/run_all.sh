@@ -363,3 +363,4 @@ python3 tests/v369.py   # layered scene: paper pieces at depths, one camera, fro
 python3 tests/v372.py   # 3D product shots, the watch, luxury music, fonts that arrive late
 python3 tests/v373.py   # clone a voice: every sound of a language read, checked, and the finished voice tested
 python3 tests/v375.py   # what is inside a clip: seen, heard, replaced, changed, removed, with versions
+python3 tests/v376.py   # an edited clip has a green strip under it on the timeline, an untouched one hasn't

@@ -339,7 +339,7 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 /* render status + the cache line over the ruler */
 .rstat { display: inline-flex; align-items: center; gap: 6px; font: 500 11px var(--f); color: var(--mute); white-space: nowrap; margin-inline-end: 4px; }
 .rstat i { width: 8px; height: 8px; border-radius: 50%; } .rstat.green i { background: var(--cache-green); } .rstat.amber i { background: var(--cache-amber); } .rstat.red i { background: var(--cache-red); }
-.ruler .cache { position: absolute; top: 0; height: 3px; background: var(--cache-green); opacity: 0.8; pointer-events: none; } .ruler .cache.r { background: var(--cache-red); z-index: 1; }
+.ruler .cache { position: absolute; top: 0; height: 3px; background: var(--cache-green); opacity: 0.8; pointer-events: none; } .ruler .cache.g { background: transparent; } .ruler .cache.r { background: var(--cache-red); z-index: 1; }
 .tlbar .zoomgrp { display: inline-flex; align-items: center; gap: 2px; } .tlbar .zoomgrp b { font: 600 11px var(--mono); min-width: 38px; text-align: center; color: var(--mute); }
 /* project settings and crop & reframe: 520 × 440 */
 .sheet.settings { width: min(520px, 100%); min-height: min(440px, 86vh); display: flex; flex-direction: column; } .sheet.settings > div:not(.mhead):not(.row) { flex: 1; }
@@ -1109,3 +1109,10 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 @media (prefers-reduced-motion: reduce) { .in375w .scan i, .in375b.run .ns-ic { animation: none; } }
 .in375i { display: flex; align-items: center; gap: 10px; margin: 8px 12px 4px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--lime-ink) 45%, var(--line)); border-radius: 10px; background: color-mix(in srgb, var(--lime) 9%, transparent); color: var(--text); text-align: start; cursor: pointer; } .in375i .ns-ic { color: var(--lime-ink); } .in375i span { display: grid; } .in375i b { font-size: 13px; } .in375i small { color: var(--mute); font-size: 11.5px; } .in375i:hover { background: color-mix(in srgb, var(--lime) 17%, transparent); }
 [dir="rtl"] .in375w :is(header p, .nm b, .picks button) { text-align: right; }
+
+/* ---- (v376) an edited clip has a strip of the logo's green under it (the ruler's own green line is gone: green on the timeline now means one thing) */
+:root { --logo: #C1FF72; }
+.clip.ed { bottom: 9px; }
+.edl { position: absolute; bottom: 2px; height: 4px; border-radius: 2px; background: var(--logo); pointer-events: none; z-index: 1; } .lane.hidden .edl { opacity: 0.35; }
+:root[data-theme="light"] .edl { box-shadow: 0 0 0 1px #4c7a14; }
+@media (prefers-color-scheme: light) { :root:not([data-theme]) .edl { box-shadow: 0 0 0 1px #4c7a14; } }

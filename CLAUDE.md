@@ -2573,3 +2573,8 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Two engines, the customer's choice, never switched by itself: Seedance 2.0 (closest; refuses filmed people) and "Real people" = WAN 2.7 Edit, HappyHorse Edit with more than one picture (`engine375`). Their request shapes and costs are from published lists: check after the first real run.
 - Recovery screen: no WebGL2 → it says the browser's graphics acceleration is off.
 - Test: `tests/v375.py` (ports 8877/8878; `ONLY=server`, `en1440`, `ar390`, `ar1280`).
+
+## v376 The green strip under edited clips (nooi Studio)
+- editor-core `edited376.ts`: `isEdited(c)`; the strip is `.edl` (logo green #C1FF72) in `ui/Timeline.tsx`. The first change notes how the clip was (`clip.was`), so undo or putting it back takes the strip away. Moving, trimming, splitting and transitions don't count. A new clip field that isn't an edit goes in `SKIP`.
+- The ruler shows only the red (heavy) line now: green on the timeline means "edited".
+- Test: `tests/v376.py` (port 8879), editor-core `test/v376.test.ts`.

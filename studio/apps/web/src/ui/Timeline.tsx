@@ -229,9 +229,10 @@ const ClipView = memo(function ClipView({ c, p, zoom, sel, kind, onDown, anchore
   const isAudio = kind === "audio" || a?.kind === "audio";
   const style: React.CSSProperties = { left: c.start * zoom, width: w };
   if (!isAudio && (a?.strip || a?.thumb)) { style.backgroundImage = `url(${a.strip || a.thumb})`; }
+  const { t } = useTranslation(); const ed = C.isEdited(c);
   const kfs = Object.values(c.keyframes).flatMap((l) => (l || []).map((k) => k.t));
-  return (
-    <div className={"clip " + (c.type === "text" ? "text" + (c.motion ? " mg" : "") : isAudio ? "audio" : "video") + (sel ? " sel" : "")} style={style} onPointerDown={(e) => onDown(e, c, "body")} data-clip={c.id} title={c.name} role="button" aria-pressed={sel} aria-label={c.name || (c.type === "text" ? c.text : a?.name)}>
+  return (<>
+    <div className={"clip " + (c.type === "text" ? "text" + (c.motion ? " mg" : "") : isAudio ? "audio" : "video") + (sel ? " sel" : "") + (ed ? " ed" : "")} style={style} onPointerDown={(e) => onDown(e, c, "body")} data-clip={c.id} title={(c.name || "") + (ed ? " · " + t("tl.edited") : "")} role="button" aria-pressed={sel} aria-label={(c.name || (c.type === "text" ? c.text : a?.name)) + (ed ? " · " + t("tl.edited") : "")}>
       {isAudio && a?.waveform && <ClipWave c={c as MediaClip} peaks={a.waveform} dur={a.duration || 1} />}
       <span className="cn" dir="auto">{c.type === "text" ? c.text : c.name || a?.name}</span>
       {anchored && <i className="anc" aria-hidden="true" />}
@@ -245,7 +246,8 @@ const ClipView = memo(function ClipView({ c, p, zoom, sel, kind, onDown, anchore
       <span className="eh l" onPointerDown={(e) => onDown(e, c, "l")} aria-hidden="true" />
       <span className="eh r" onPointerDown={(e) => onDown(e, c, "r")} aria-hidden="true" />
     </div>
-  );
+    {ed && <i className="edl" style={{ left: c.start * zoom, width: w }} aria-hidden="true" />}
+  </>);
 });
 function ClipWave({ c, peaks, dur }: { c: MediaClip; peaks: number[]; dur: number }) {
   const ref = useRef<HTMLCanvasElement>(null);

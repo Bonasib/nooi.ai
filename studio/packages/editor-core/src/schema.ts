@@ -68,6 +68,7 @@ export interface ClipBase { id: Id; start: number; dur: number; name?: string; k
   split?: { g: Id; bg?: boolean } | null;   // (v370) made by "Split into layers": the layers of one picture or clip share g; bg = what was behind them
   follow?: { clip: Id; rot?: boolean; size?: boolean } | null;   // (v325) rot / size: turn and grow with a tracked hand
   lay?: import("./layers369").Lay369 | null;   // (v369) a piece of a layered scene: its depth and how it comes in
+  was?: { a: Id; h: string } | null;   // (v376) how the clip was before its first edit (its file and a mark of its settings): different now = a green strip under it
   twin?: Id | null;   // (v357) a cut-out copy of another clip: drawn with that clip's place, moves, colour and effects, so the two never drift apart
 }        // (v234) a background placed under that clip (a picked new background replaces it)
 export interface MediaClip extends ClipBase {

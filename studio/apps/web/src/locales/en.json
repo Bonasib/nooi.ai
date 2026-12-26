@@ -411,6 +411,7 @@
  },
  "tl": {
   "label": "Timeline",
+  "edited": "Edited",
   "snap": "Snap to edges, markers and beats",
   "zoom": "Timeline zoom",
   "zoomIn": "Zoom in",
