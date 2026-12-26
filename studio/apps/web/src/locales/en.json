@@ -2459,7 +2459,7 @@
   "sure": "Delete the link and its notes?",
   "latest": "Latest",
   "approved": "Approved by {{name}}",
-  "seen": "Opened {{n}} times, not approved yet",
+  "seen": "Opened ({{n}}), not approved yet",
   "notSeen": "Not opened yet",
   "goto": "Go to {{t}}",
   "agents": "Let the agents do it",

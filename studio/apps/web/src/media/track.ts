@@ -44,8 +44,11 @@ export async function subjectBox(p: Project, c: MediaClip, o: { fast?: boolean }
       const sink = new CanvasSink(vt, { width: 256, height: h, fit: "fill", poolSize: 1 }); const w = await sink.getCanvas(Math.max(0, c.in + Math.min(0.5, c.dur * 0.15) * c.speed)); cv = (w?.canvas as HTMLCanvasElement | OffscreenCanvas) || null; }
     if (!cv) return null;
     const { finder, personConf } = await import("./cutout"); const S = await finder(); const r = personConf(S, cv as unknown as TexImageSource); if (!r) return null;
-    let x0 = r.w, y0 = r.h, x1 = -1, y1 = -1, n = 0;
-    for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) if (r.f[y * r.w + x] > 0.5) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    // (v378) the biggest connected shape only: a stray patch elsewhere (a tree trunk, a coat on a chair) stretched the box across the picture
+    const on = new Uint8Array(r.w * r.h), st: number[] = []; for (let i = 0; i < on.length; i++) on[i] = r.f[i] > 0.5 ? 1 : 0; let x0 = r.w, y0 = r.h, x1 = -1, y1 = -1, n = 0;
+    for (let i = 0; i < on.length; i++) { if (on[i] !== 1) continue; let a0 = r.w, b0 = r.h, a1 = -1, b1 = -1, m = 0; st.push(i); on[i] = 2;
+      while (st.length) { const k = st.pop()!, x = k % r.w, y = (k / r.w) | 0; m++; if (x < a0) a0 = x; if (x > a1) a1 = x; if (y < b0) b0 = y; if (y > b1) b1 = y; if (x > 0 && on[k - 1] === 1) { on[k - 1] = 2; st.push(k - 1); } if (x < r.w - 1 && on[k + 1] === 1) { on[k + 1] = 2; st.push(k + 1); } if (y > 0 && on[k - r.w] === 1) { on[k - r.w] = 2; st.push(k - r.w); } if (y < r.h - 1 && on[k + r.w] === 1) { on[k + r.w] = 2; st.push(k + r.w); } }
+      if (m > n) { n = m; x0 = a0; y0 = b0; x1 = a1; y1 = b1; } }
     if (n < r.w * r.h * 0.006 || x1 < 0) return null;
     return [x0 / r.w, y0 / r.h, (x1 - x0 + 1) / r.w, (y1 - y0 + 1) / r.h];
   } catch { return null; } finally { try { inp?.dispose(); } catch { /* */ } }
