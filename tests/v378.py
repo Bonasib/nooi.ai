@@ -11,7 +11,7 @@ for x in ("data", "media", "eng", "fr"): os.makedirs(D + "/" + x)
 os.symlink(ROOT + "/public", D + "/public"); os.symlink(ROOT + "/node_modules", D + "/node_modules"); fails = []
 def chk(name, ok, info=None):
     print(("✓ " if ok else "✗ ") + name + ("" if ok or info is None else " · " + json.dumps(info, ensure_ascii=False, default=str)[:900]), flush=True)
-    if not ok: fails.append(name)
+    if not ok: fails.append(name + ("" if info is None else " [" + json.dumps(info, ensure_ascii=False, default=str)[:260] + "]"))
 ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True)
 # 14 s of one person off to the left; a "voice" that pauses at 3.4–3.9, 7.0–7.6 and 10.6–11.1 s
 bg = Image.open(ROOT + "/public/ex357/" + sorted(os.listdir(ROOT + "/public/ex357"))[3]).convert("RGB").resize((960, 720)).crop((0, 90, 960, 630)); who = Image.open(ROOT + "/public/cast/amina/c-front.webp").convert("RGBA"); who.thumbnail((900, 500)); bg.paste(who, (150, 540 - who.height), who); bg.save(D + "/one.png")
@@ -90,7 +90,7 @@ async def studio(b, lang, w, h):
     l = [x for x in call("/v1/projects")[1]["projects"] if "9:16" in x["name"] and "Untitled" in x["name"] or "9:16" in x["name"]]; d = call("/v1/projects/" + l[0]["id"])[1]["doc"]["studio"]; tx = [c for t in d["tracks"] for c in t["clips"] if c["type"] == "text"]; md = [c for t in d["tracks"] for c in t["clips"] if c["type"] == "media"]
     chk(f"{tag}: a tall Arabic copy on the account: words translated, no black bars", d["height"] > d["width"] and tx[0]["text"].startswith("عربي") and all(c.get("fillBg") == "blur" or c["transform"]["scale"] > 1.2 for c in md), [d["width"], d["height"], tx[0]["text"], [(c.get("fillBg"), c["transform"]["scale"]) for c in md]]); chk(f"{tag}: the open edit didn't change", await E(f"()=>{P}.width>{P}.height&&{P}.tracks.some(t=>t.clips.some(c=>c.text==='Three quiet hours'))"))
     await E("()=>window.__studio.ui.set({verOpen:false,revOpen:true})"); await pg.wait_for_selector('[data-testid="rev-send"]', timeout=20000); await pg.click('[data-testid="rev-send"]'); t0 = time.time(); seen = ""; w = []
-    while time.time() - t0 < 420 and not await pg.query_selector('[data-testid="rev-link"]'):
+    while time.time() - t0 < 200 and not await pg.query_selector('[data-testid="rev-link"]'):
         w = await E("()=>{const r=document.querySelector('[data-testid=\"review\"]');return r?[r.querySelector('.err')?.textContent||'',r.querySelector('.aibusy span')?.textContent||'']:['closed','']}")
         if w[1] and w[1] != seen: seen = w[1]
         if w[0]: break
