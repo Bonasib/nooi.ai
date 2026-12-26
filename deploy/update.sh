@@ -25,6 +25,8 @@ FREE_MB="$(df -Pm "$APP" | awk 'NR==2{print $4}')"; [ "${FREE_MB:-0}" -lt 2048 ]
 PREV="${PREV:-${APP}-prev}"; rm -rf "$PREV"; rsync -a --exclude data --exclude media --exclude node_modules "$APP"/ "$PREV"/
 rsync -a --delete --exclude data --exclude media --exclude .env --exclude node_modules "$NEW"/ "$APP"/
 chown -R nooi:nooi "$APP"; sudo -u nooi -H bash -c "cd $APP && npm install --omit=dev --no-audit --no-fund"
+# v378: the page is cut and packed before the restart, so the new version answers at once (it took 4-5 s of silence after every update)
+sudo -u nooi -H bash -c "cd $APP && node --input-type=module -e \"import('$APP/lib/static124.js').then(m=>m.prepare378('public/index.html'))\"" 2>/dev/null || true
 systemctl restart nooi
 up=""; for i in $(seq 1 45); do sleep 2; curl -fsS --max-time 5 "http://127.0.0.1:$PORT/v1/health" >/dev/null 2>&1 && { up=1; break; }; done   # up to 90 s
 if [ -n "$up" ]; then echo "✅ Updated"; else

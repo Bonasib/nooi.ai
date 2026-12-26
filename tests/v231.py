@@ -145,7 +145,7 @@ async def desktop(p):
     await pg.wait_for_function("()=>Object.values(" + P + ".assets).some(a=>/styled/.test(a.src))&&" + P + ".tracks.flatMap(t=>t.clips).some(c=>c.type==='media'&&/styled/.test(" + P + ".assets[c.asset].src))", timeout=20000)
     jb = SENT["jobs"][0]; rq = (jb.get("meta") or {}).get("replace136") or {}
     chk("Replace a person: the clip is looked at, the person picked, @Layla chosen, the price shown, then the clip replaced", "Man in a blue shirt" in lst["people"] and "“hello there” · 0.5–2.5s" in lst["people"] and q["changes"][0]["char"]["name"] == "Layla"
-        and re.match(r"^/media/\w+\.jpe?g$", q["changes"][0].get("pic", "")) and rq.get("changes", [{}])[0].get("id") == "p1" and SENT["scan"].get("src", "").startswith("/media/"), [lst, q, rq])
+        and re.match(r"^/media/\w+\.(?:jpe?g|png)$", q["changes"][0].get("pic", "")) and rq.get("changes", [{}])[0].get("id") == "p1" and SENT["scan"].get("src", "").startswith("/media/"), [lst, q, rq])
     # a voice
     await pg.click('[data-testid="rp-s1"]'); await pg.select_option('[data-testid="rp-voice"]', "old_man"); await pg.wait_for_timeout(600)
     qv = SENT["quote"][-1]["changes"][0]

@@ -36,7 +36,7 @@ export function ExportDialog() {
   // above a long checklist, out of sight, so a press looked like it did nothing
   const endRef = useRef<HTMLDivElement | null>(null); const shown = !!prog + "|" + !!res + "|" + !!err + "|" + !!srv;
   useEffect(() => { if (shown !== "false|false|false|false") endRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [shown]);
-  useEffect(() => { let live = true; void api.renderOn().then((x) => live && setSrvOn(x && api.me.signedIn)); return () => { live = false; }; }, []);
+  useEffect(() => { let live = true; const ask = () => void api.renderOn().then((x) => live && setSrvOn(x && api.me.signedIn)); ask(); const off = api.on(ask); return () => { live = false; off(); }; }, []);   // (v378: again when the site answers later than the window opened)
   // (v228) nooi Motion graphics are drawn here frame by frame first; the nooi server / this computer's FFmpeg then lays them in
   const moving = p.tracks.some((tr) => !tr.hidden && tr.clips.some((c) => c.type === "text" && !!c.motion)); const placeOf = where;
   // (v277) motion blur, track mattes, colour masks, 360° and tracking are drawn by this device's compositor
