@@ -2598,3 +2598,5 @@ The owner sent the target card (two columns; media with play · sound · length;
 - `isExample378` (lib/jobs.js): clips named in `lib/ex365.json` are listed apart in `/v1/jobs` (`examples`) and kept out of the library (`isEx378`).
 - `live.yml`: an issue is opened only when a second machine also can't reach the site.
 - Tests: `tests/v378.py` (ports 8882/8883; `ONLY=server,en,ar`).
+- The page's parts are made once per version and kept in `data/pcache/page-*.json` (`prepare378`, run by `deploy/update.sh` before the restart); files are compressed one at a time — a start used to hold every request for 4–5 s.
+- A test step must start with `echo "▶ …"` in `tests/run_all.sh`, or the nightly suite never runs it (v365–v377 didn't). Tests run with `TZ=UTC`.

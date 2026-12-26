@@ -20958,7 +20958,7 @@ window.addEventListener("click",async e=>{const b=e.target.closest&&e.target.clo
   if(a==="mb173-share")return mbShare173(b.dataset.how);
   if(a==="mb173-copy"){if(!R)return;try{await navigator.clipboard.writeText(R.code);toast(L("Code copied","نُسخ الرمز"))}catch(_){toast(R.code)}return}
   if(a==="mb173-gift"){if(typeof gfBuild==="function")gfBuild();return}
-  if(a==="mb173-del"){const d=$("#del125");if(d){d.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>{const i=$("#del125i");if(i)i.focus({preventScroll:true})},450)}return}
+  if(a==="mb173-del"){const d=$("#del125");if(d){d.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>{const i=$("#del125i"),k=$("#del125");if(k){const r=k.getBoundingClientRect();if(r.top>innerHeight*.6||r.bottom<80)k.scrollIntoView({block:"center"})}if(i)i.focus({preventScroll:true})},450)}return}
   if(a==="mb173-join"){const c=(($("#mbj173")||{}).value||"").trim();if(!c){toast(L("Type the code first","اكتب الرمز أولاً"));return}b.disabled=true;
     try{MB173.r=await API.req("/v1/refer/claim",{json:{code:c}});toast(L("✓ You joined with your friend's invite","✓ انضممت بدعوة صديقك"));const x=$("#mbj173");if(x)x.blur();mbPaint173()}catch(err){toast(S.lang==="ar"&&err.errorAr?err.errorAr:err.message)}finally{if(b.isConnected)b.disabled=false}return}
   if(a==="mb173-links"){const links={};document.querySelectorAll("#mb173 [data-lk173]").forEach(i=>{if(i.value.trim())links[i.dataset.lk173]=i.value.trim()});b.disabled=true;

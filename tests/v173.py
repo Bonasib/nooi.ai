@@ -133,7 +133,7 @@ def server_part():
     c, j = api("/v1/jobs", {"kind": "video", "model": "nvcosmos", "prompt": "a red car drives along the coast", "dur": 5, "aspect": "16:9", "meta": {"auto": True}}, tok=TOKEN)
     if j.get("id"):
         j = wait_job(j["id"], TOKEN, secs=60); out["cosmos_auto"] = {k: j.get(k) for k in ("status", "error")}
-        ok(len(stats()["kie"]) > k1 and j.get("status") == "done", f"nooi Auto's Cosmos → made on the other engine {out['cosmos_auto']} {stats()['kie'][k1:]}")
+        ok(len(stats()["kie"]) == k1 and j.get("status") == "failed" and "nothing was charged" in str(j.get("error")), f"nooi Auto's Cosmos, refused by NVIDIA → said plainly, never moved to another engine by itself (v272) {out['cosmos_auto']} {stats()['kie'][k1:]}")
     else: fails.append(f"nooi Auto job not made {c} {j}")
     # invites through the API
     c, rv = api("/v1/refer"); ok(c == 200 and rv.get("code", "").startswith("R-") and rv.get("every") == 10, f"GET /v1/refer {rv}")

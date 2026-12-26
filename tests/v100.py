@@ -97,7 +97,7 @@ try:
     out["swap"] = [j.get("_status"), j.get("error"), d.get("status"), d.get("error"), models]
     ok(d.get("status") == "done" and models and models[0] == "minimax-h3/reference-to-video" and "kling-3.0/video" not in models, f"Character Swap goes to its own engine {out['swap']}")
     # 7) a model with its own engine (Wan 3.0) keeps it; nooi Auto uses the Admin default
-    for m, want in (("wan30", "wan/3-0-video"), ("auto", "kling-3.0/video")):
+    for m, want in (("wan30", "wan/3-0-video"), ("auto", "bytedance/seedance-2-fast")):
         n0 = len(stats()["reqs"]); j = api("/v1/jobs", {"kind": "video", "model": m, "prompt": "A boat at sea", "dur": 5, "aspect": "16:9", "meta": {}})
         d = done(j.get("id", "x")) or {}; models = [b.get("model") for b in sent(n0)]; out["route_" + m] = [d.get("status"), models]
         ok(d.get("status") == "done" and models and models[0] == want, f"{m} → {want} {out['route_' + m]}")
