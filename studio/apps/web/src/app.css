@@ -1143,3 +1143,7 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 @media (pointer: coarse) { .nts378 .chip, .at378 { min-height: 40px; } }
 .lnk378 a.ns-btn { text-decoration: none; }
 @media (max-width: 767px) { .toasts > *:nth-last-child(n + 3) { display: none; } }   /* a phone shows the two newest notes: four of them covered the picture and the window under them */
+
+/* v379: what happens in the clip, scene by scene */
+.mom379 { border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; font-size: 13px; } .mom379 summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-weight: 500; } .mom379 p { margin: 0 0 8px; line-height: 1.6; }
+.mom379 ol { list-style: none; margin: 0 0 10px; padding: 0; } .mom379 li button { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px; width: 100%; padding: 8px 4px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; text-align: start; cursor: pointer; line-height: 1.5; } .mom379 li button:hover { background: var(--hover, rgba(128, 128, 128, .12)); } .mom379 li button span:first-child { color: var(--mute); font-variant-numeric: tabular-nums; }

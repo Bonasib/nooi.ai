@@ -471,6 +471,7 @@
   "toAccount": "Save to my account",
   "keeping": "Saving… {{n}}%",
   "keptLink": "Open the saved video",
+  "dub": "Dub it into other languages",
   "saved": "Saved to your account.",
   "saveFail": "Couldn't save it to your account — download it instead.",
   "empty": "The timeline is empty.",
@@ -2281,6 +2282,7 @@
   "hear": "Read what is said",
   "hearing": "Reading what is said",
   "moments": "Moments of the clip",
+  "happens": "What happens",
   "at": "The frame at {{t}}",
   "engine": "Engine",
   "e": {

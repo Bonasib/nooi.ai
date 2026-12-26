@@ -2600,3 +2600,11 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Tests: `tests/v378.py` (ports 8882/8883; `ONLY=server,en,ar`).
 - The page's parts are made once per version and kept in `data/pcache/page-*.json` (`prepare378`, run by `deploy/update.sh` before the restart); files are compressed one at a time — a start used to hold every request for 4–5 s.
 - A test step must start with `echo "▶ …"` in `tests/run_all.sh`, or the nightly suite never runs it (v365–v377 didn't). Tests run with `TZ=UTC`.
+
+## v379 A whole video understood, dubbed by itself
+- `lib/watch379.js`: `hear379` (MiniMax asr-1.0: sentences with speakers, pieces of 460 s joined by their overlap) and `watch379` (MiniMax-M3 sees a small silent copy, ≤ 260 frames; it does NOT hear, so the words are written beside it) → summary, people, scenes, which person each voice belongs to. Off with Admin → MiniMax → Watch & hear (`mmState183().watch`). A failure never stops a dub.
+- `lib/localize.js`: step `watch`; `notes379` in the translator's prompt; dialects by `dia379` (native voices, neighbours' words put right); `voice:"clone"` works on MiniMax (`locclone` per speaker, deleted after), `voice:"mine"` + `cv` = the saved voice (free). A target the video is already in is skipped and not charged.
+- By itself: `u.autodub379` {on, langs, cap, opts}, `/v1/localize/auto379(/run)`; over `cap` it asks. Two at a time, the rest `queued`; after a restart running ones fail with their credits back.
+- `/v1/localize/:id/pack379` = a zip for YouTube Studio (sound, subtitles, title per language). YouTube has no public API for extra sound tracks: the customer adds them there.
+- "What's inside" lists what happens (`story`, `moments`).
+- Test: `tests/v379.py` (ports 8886/8887).
