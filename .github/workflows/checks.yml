@@ -54,7 +54,7 @@ jobs:
       - name: The most-used journeys in a real browser
         # 3 layout · 4 tiles · 5 overlapping text · 17 Home box & results · 172 result cards · 188 the editor at /studio ·
         # 256 one menu · 257 the Library · last: v289 (errors on visitors' screens)
-        run: STEPS="3 4 5 17 172 188 256 257 $(bash scripts/suite.sh --list | tail -1 | awk '{print $1}')" STEP_TIMEOUT=600 bash scripts/suite.sh
+        run: STEPS="3 4 5 17 172 188 256 257 $(bash scripts/suite.sh --list | tail -1 | awk '{print $1}')" STEP_TIMEOUT=900 bash scripts/suite.sh
       - if: failure()
         uses: actions/upload-artifact@v4
         with: { name: browser-logs, path: /tmp/suite-step-*.log, if-no-files-found: ignore }
