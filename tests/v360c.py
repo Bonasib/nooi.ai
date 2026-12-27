@@ -56,9 +56,9 @@ async def main():
         # the editor's menus: Escape closes and gives the focus back
         ctx = await b.new_context(viewport={"width": 1054, "height": 761}); pg = await ctx.new_page(); E = pg.evaluate
         await pg.add_init_script("window.__studio219=true"); await pg.goto(B + "/studio/?new=1"); await pg.wait_for_function("window.__studio", timeout=30000); await pg.wait_for_timeout(600)
-        await pg.click('[data-testid="site-menu"]'); await pg.wait_for_selector(".smenu-list"); await pg.keyboard.press("Escape"); await pg.wait_for_timeout(200)
-        sm = await E("()=>({open:!!document.querySelector('.smenu-list'),focus:document.activeElement?.dataset?.testid})")
-        chk("the editor's site menu: Escape closes it and the focus is back on its button", sm == {"open": False, "focus": "site-menu"}, sm)
+        await pg.click('[data-sn="video"]'); await pg.wait_for_selector("[data-testid=nav-pop]"); await pg.keyboard.press("Escape"); await pg.wait_for_timeout(200)
+        sm = await E("()=>({open:!!document.querySelector('[data-testid=nav-pop]'),focus:document.activeElement?.dataset?.sn})")
+        chk("the editor's site menu: Escape closes it and the focus is back on its button", sm == {"open": False, "focus": "video"}, sm)
         await pg.click('[data-testid="file-menu"]'); await pg.wait_for_timeout(200); await pg.keyboard.press("Escape"); await pg.wait_for_timeout(200)
         fm = await E("()=>({open:!!document.querySelector('.pop.menu'),focus:document.activeElement?.dataset?.testid})")
         chk("the editor's File menu: Escape closes it and the focus is back on File", fm == {"open": False, "focus": "file-menu"}, fm)

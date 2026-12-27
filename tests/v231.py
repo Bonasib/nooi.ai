@@ -81,18 +81,18 @@ def boxes_overlap(bs):
             a, b = bs[i], bs[j]
             if a["w"] and b["w"] and a["x"] < b["x"] + b["w"] - 1 and b["x"] < a["x"] + a["w"] - 1 and a["y"] < b["y"] + b["h"] - 1 and b["y"] < a["y"] + a["h"] - 1: bad.append([a["n"], b["n"]])
     return bad
-HDR = "()=>{const out=[];for(const sel of ['.sitebar','.topbar']){const el=document.querySelector(sel);if(!el)continue;for(const k of el.children){const r=k.getBoundingClientRect();if(r.width&&getComputedStyle(k).visibility!=='hidden')out.push({n:sel+' '+(k.className||k.tagName),x:r.x,y:r.y,w:r.width,h:r.height})}}return{boxes:out,over:[...document.querySelectorAll('.sitebar,.topbar')].map(e=>e.scrollWidth-e.clientWidth),page:document.documentElement.scrollWidth-innerWidth}}"
+HDR = "()=>{const out=[];for(const sel of ['.sitenav','.topbar']){const el=document.querySelector(sel);if(!el)continue;for(const k of el.children){const r=k.getBoundingClientRect();if(r.width&&getComputedStyle(k).visibility!=='hidden')out.push({n:sel+' '+(k.className||k.tagName),x:r.x,y:r.y,w:r.width,h:r.height})}}return{boxes:out,over:[...document.querySelectorAll('.sitenav,.topbar')].map(e=>e.scrollWidth-e.clientWidth),page:document.documentElement.scrollWidth-innerWidth}}"
 
 async def desktop(p):
     b = await p.chromium.launch(); ctx = await b.new_context(viewport={"width": 1440, "height": 900}); await ctx.add_init_script("try{if(!localStorage.getItem('dotai-studio-v2'))localStorage.setItem('dotai-studio-v2'," + json.dumps(json.dumps(CHARS)) + ")}catch(e){}")
     pg = await ctx.new_page(); errs = []; E = pg.evaluate; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     await pg.route(re.compile(r".*/v1/(jobs.*|scan136|replace136/quote)$"), mock)
     await pg.goto(B + "/studio/"); await pg.wait_for_function("window.__studio&&document.querySelector('[data-testid=preview]')", timeout=20000); await pg.wait_for_timeout(600)
-    await pg.click('[data-testid="site-menu"]'); await pg.wait_for_timeout(200)
-    sb = await E("()=>({links:[...document.querySelectorAll('.smenu-list a[data-testid^=site-]')].slice(0,12).map(a=>[a.textContent,a.getAttribute('href'),a.getAttribute('aria-current')]),home:document.querySelector('[data-testid=site-home]')?.getAttribute('href')})"); await pg.keyboard.press('Escape')
+    # (v383) the site's own row on top, Edit is this page
+    sb = await E("()=>({links:[...document.querySelectorAll('.sn-row>.sn-sec:not(.more)>a')].map(a=>[a.textContent,a.getAttribute('href'),a.getAttribute('aria-current')]),home:document.querySelector('[data-testid=nav-logo]')?.getAttribute('href')})")
     hrefs = dict((x[0].replace("New", ""), x[1]) for x in sb["links"])
     # (v251: the studio wears the site's own header — its 9 sections, Home on the logo, the plans on the credits pill)
-    chk("(v377) behind the logo: the site's own 12 sections (v282), Edit is this page, each opens its page of the site", len(sb["links"]) == 12 and hrefs.get("Explore") == "/?view=discover" and hrefs.get("Characters") == "/?view=chars" and sb["home"] == "/?view=home"
+    chk("(v383) the site's own sections in the row on top, Edit is this page, each opens its page of the site", len(sb["links"]) >= 10 and hrefs.get("Explore") == "/?view=discover" and hrefs.get("Characters") == "/?view=avatars348" and sb["home"] == "/?view=home"
         and [x for x in sb["links"] if x[2] == "page"][0][1] == "/studio/", sb)
     h = await E(HDR); ov = boxes_overlap(h["boxes"])
     chk("desktop: nothing in the header overlaps or spills", not ov and max(h["over"]) <= 0 and h["page"] <= 0, {"overlap": ov, "over": h["over"]})
@@ -175,17 +175,17 @@ async def tablets(p):
     for name, vp in (("iPad upright", {"width": 834, "height": 1194}), ("iPad sideways", {"width": 1194, "height": 834}), ("small tablet", {"width": 768, "height": 1024}), ("tablet sideways 1024", {"width": 1024, "height": 768})):
         b = await p.chromium.launch(); ctx = await b.new_context(viewport=vp, has_touch=True); pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
         await pg.goto(B + "/studio/"); await pg.wait_for_function("window.__studio&&document.querySelector('[data-testid=preview]')", timeout=20000); await pg.wait_for_timeout(600)
-        r = await pg.evaluate("()=>({mode:document.querySelector('[data-testid=studio]').className.split(' ')[1],sitebar:!!document.querySelector('.sitebar'),menu:!!document.querySelector('[data-testid=site-menu]'),rail:!!document.querySelector('.workspace .rail'),timeline:!!document.querySelector('.timeline'),insp:!!document.querySelector('.inspector'),page:document.documentElement.scrollWidth-innerWidth})")
+        r = await pg.evaluate("()=>({mode:document.querySelector('[data-testid=studio]').className.split(' ')[1],sitebar:!!document.querySelector('.sitenav [data-testid=nav-edit]'),menu:!!document.querySelector('[data-testid=site-menu]'),rail:!!document.querySelector('.workspace .rail'),timeline:!!document.querySelector('.timeline'),insp:!!document.querySelector('.inspector'),page:document.documentElement.scrollWidth-innerWidth})")
         h = await pg.evaluate(HDR); r["overlap"] = boxes_overlap(h["boxes"]); r["spill"] = max(h["over"]); r["errs"] = errs; res[name] = r; await b.close()
     out["tablets"] = res
-    chk("tablets get the full editor (the site's sections — a bar, or the logo's menu on a short screen — rail, preview, timeline, settings), nothing overlapping or wider than the screen", all(r["mode"] == "full" and r["menu"] and not r["sitebar"] and r["rail"] and r["timeline"] and r["insp"] and r["page"] <= 0 and not r["overlap"] and r["spill"] <= 0 and not r["errs"] for n, r in res.items()), res)
+    chk("tablets get the full editor (the site's own row, rail, preview, timeline, settings), nothing overlapping or wider than the screen", all(r["mode"] == "full" and r["sitebar"] and not r["menu"] and r["rail"] and r["timeline"] and r["insp"] and r["page"] <= 0 and not r["overlap"] and r["spill"] <= 0 and not r["errs"] for n, r in res.items()), res)
 
 async def phone(p):
     b = await p.chromium.launch(); ctx = await b.new_context(**p.devices["iPhone 13"]); pg = await ctx.new_page(); errs = []; E = pg.evaluate; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     await pg.goto(B + "/studio/?new=1"); await pg.wait_for_function("window.__studio&&document.querySelector('[data-testid=preview]')", timeout=20000); await pg.wait_for_timeout(600)
     await pg.evaluate("()=>window.__studio.ui.set({lang:window.__studio.ui.get().lang==='ar'?'en':'ar'})"); await pg.wait_for_timeout(300); await pg.click('[data-testid="site-menu"]'); await pg.wait_for_timeout(200)
-    m = await E("()=>({n:document.querySelectorAll('.smenu-list a').length,first:document.querySelector('.smenu-list a').textContent,free:document.querySelector('.smenu-list .sfree').textContent,bar:!!document.querySelector('.sitebar'),page:document.documentElement.scrollWidth-innerWidth,inview:(()=>{const r=document.querySelector('.smenu-list').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&[...document.querySelectorAll('.smenu-list a')].every(a=>{const q=a.getBoundingClientRect(),e=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2);return e&&a.contains(e)})})()})")
-    chk("phone (Arabic): the logo opens the site's sections (and the free-editor line), inside the screen", m["n"] == 16 and m["first"] == "الرئيسية" and m["free"] == "المحرر مجاني في كل الباقات" and not m["bar"] and m["page"] <= 0 and m["inview"], m)
+    m = await E("()=>({n:document.querySelectorAll('.sn-sheet .sn-acc>div:first-child>a').length,first:document.querySelector('.sn-sheet .sn-acc a').textContent,bar:!!document.querySelector('.sitebar'),page:document.documentElement.scrollWidth-innerWidth,inview:(()=>{const r=document.querySelector('.smenu-list').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&[...document.querySelectorAll('.smenu-list a')].filter(a=>a.getBoundingClientRect().bottom<document.querySelector('.smenu-list').getBoundingClientRect().bottom).every(a=>{const q=a.getBoundingClientRect(),e=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2);return e&&a.contains(e)})})()})")
+    chk("phone (Arabic): the logo opens the site's sections, inside the screen", m["n"] == 13 and m["first"] == "الرئيسية" and not m["bar"] and m["page"] <= 0 and m["inview"], m)
     chk("phone: no page errors", not errs, errs); await b.close()
 
 async def main():

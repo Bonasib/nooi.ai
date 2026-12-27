@@ -13,8 +13,8 @@
   if(!/^https?:$/.test(location.protocol))return;var sent={},n=0;function go(k,m,s,ln,c,st){m=String(m||"").slice(0,300);if(!m||n>=8||sent[m])return;sent[m]=1;n++;fetch("/v1/client-errors",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({k:k,m:m,s:String(s||"").slice(0,300),l:ln|0,c:c|0,st:String(st||"").slice(0,1500),v:"edit-room"}),keepalive:true,credentials:"omit"}).catch(function(){})}
   addEventListener("error",function(e){if(e&&e.message&&!(e.target&&e.target!==window))go("error",e.message,e.filename,e.lineno,e.colno,e.error&&e.error.stack)});
   addEventListener("unhandledrejection",function(e){var r=e&&e.reason;if(r&&(r.status||r.name==="AbortError"||/Failed to fetch|NetworkError|Load failed|network|aborted/i.test(String(r.message||r))))return;go("rejection",(r&&(r.message||r))||"unhandled rejection","",0,0,r&&r.stack)})})();</script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" />
+  <link rel="preload" href="/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin vite-ignore />
+  <link rel="stylesheet" href="/fonts/nooi.css" vite-ignore />
 </head>
 <body class="room380">
   <div id="root"></div>

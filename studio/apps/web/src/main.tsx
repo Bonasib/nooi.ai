@@ -30,6 +30,7 @@ import { assetFromJob, visualsFor, urlOf, knownAssets, uploadAsset } from "./med
 knownAssets(() => editor.project.assets);
 import { initPics } from "./motion/pics";
 
+setTimeout(() => void import("./engine/text").then((m) => m.motionFonts383()), 1500);   // (v383)
 async function boot() {
   const q = new URLSearchParams(location.search);
   // 1) a project named in the address, 2) the last one on this device, 3) the old editor's edit (once), 4) a new one

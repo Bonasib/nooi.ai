@@ -47,7 +47,7 @@ try:
                 ok("the opened menu starts with its tools", r == [0, "Image", "Create image"], r); pg.keyboard.press("Escape")
                 r = E("Object.keys(ICONS).filter(k=>String(ICONS[k]).startsWith('<')&&!MOV364[k])"); ok("every icon has a motion chosen for it", r == [], r)
                 r = E("()=>['home','chev279','calendar','search','mic','bell','eye','undo'].map(k=>{const b=document.createElement('button');b.innerHTML=ic(k);document.body.appendChild(b);motionIcons(b);const m=b.firstChild.dataset.mo;b.remove();return m}).join()"); ok("each motion says what the icon is", r == "nod,down,open,seek,sound,ring,blink,undo", r)
-                r = E("()=>{const s=document.querySelector('#main>.topm .tnb279 svg');s.classList.add('ic-play');const a=s.getAnimations();return a.length===1&&a[0].animationName.startsWith('m364-')&&a[0].effect.getTiming().iterations===1}"); ok("an icon moves once", r)
+                r = E("()=>{const s=document.querySelector('#main>.topm>.row .btn:not(.st224m) svg[data-mo]');s.classList.add('ic-play');const a=s.getAnimations();return a.length===1&&a[0].animationName.startsWith('m364-')&&a[0].effect.getTiming().iterations===1}"); ok("an icon moves once", r)
             else: ok("phone: no icon stands without a motion", E("[...document.querySelectorAll('#main button svg[viewBox=\"0 0 24 24\"][data-i]:not([data-mo])')].filter(s=>!s.closest(art364)).length") == 0)
             ok(t + "no page errors", not errs, errs[:3]); ctx.close()
         b.close()

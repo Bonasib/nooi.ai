@@ -30,14 +30,14 @@ SET = "(a)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?
 PAGES = r"""async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms)),vis=e=>{const r=e.getBoundingClientRect();if(r.width<2||r.height<2)return false;const c=getComputedStyle(e);return c.display!=='none'&&c.visibility!=='hidden'};
   const cl=e=>e.tagName.toLowerCase()+'.'+((e.className&&e.className.baseVal!==undefined?e.className.baseVal:e.className)+'').split(' ').slice(0,2).join('.');
   const res={radii:{},titles:{},icons:{},chip:[],tabs:[],sec:{},errs:[]};
-  const H1=innerWidth<=820?22:27;
-  for(const v of Object.keys(VIEWS)){if(v==='admin')continue;try{document.getElementById('modalRoot').innerHTML='';go(v);renderAll();scrollTo(0,0);await wait(140)}catch(e){res.errs.push(v+': '+e.message);continue}
+  const H1=innerWidth<=820?26:32;   // (v383: page titles in the display type; section titles 26 · 22)
+  for(const v of Object.keys(VIEWS)){if(v==='admin'||v==='editroom')continue;try{document.getElementById('modalRoot').innerHTML='';go(v);renderAll();scrollTo(0,0);await wait(140)}catch(e){res.errs.push(v+': '+e.message);continue}
     for(const a of document.getAnimations()){try{if(a.effect&&a.effect.getTiming().iterations!==Infinity)a.finish()}catch(e){}}
     const m=document.querySelector('#main');
     for(const e of m.querySelectorAll('*')){const r=e.getBoundingClientRect();if(r.width<40||r.height<30||!vis(e))continue;const c=getComputedStyle(e);
       if(!((c.borderTopWidth!=='0px'&&c.borderTopStyle!=='none')||c.backgroundColor!=='rgba(0, 0, 0, 0)'))continue;if(e.matches('.rb'))continue;const rad=parseFloat(c.borderTopLeftRadius);
       if(![0,8,12,16].includes(rad)&&rad<17)(res.radii[rad+' '+cl(e)]=res.radii[rad+' '+cl(e)]||[]).push(v)}
-    for(const h of m.querySelectorAll('h1,h2,h3')){if(!vis(h))continue;const fs=parseFloat(getComputedStyle(h).fontSize),want={H1,H2:16,H3:14}[h.tagName];
+    for(const h of m.querySelectorAll('h1,h2,h3')){if(!vis(h))continue;const fs=parseFloat(getComputedStyle(h).fontSize),want=h.matches('.ln383')?(innerWidth<=820?22:26):{H1,H2:16,H3:14}[h.tagName];
       if(fs!==want&&!(v==='home'&&h.tagName==='H1')&&!(v==='edit'&&h.matches('.e-h')))(res.titles[h.tagName+' '+fs]=res.titles[h.tagName+' '+fs]||[]).push(v)}
     // the icon's own size (an icon that breathes or pops is measured at rest)
     for(const s of m.querySelectorAll('svg')){const r=s.getBoundingClientRect();if(r.width<2||r.width>34||!vis(s))continue;if(s.closest('.thumb,.tplcov,.frame,canvas,svg.bot,.bot,.sfly,.hfmark,.xph200c,.xpt200i'))continue;   /* (v200: Explore's feature cards and tool tiles carry tile art, like covers) */
@@ -72,7 +72,7 @@ CARDS = r"""async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms)),res={};
     [...document.querySelectorAll('#side .nav[aria-current="page"]')].map(b=>b.dataset.go)];
   go('subs');renderAll();await wait(200);res.subs=[document.body.dataset.sec90,[...document.querySelectorAll('#main .hubtabs [aria-selected="true"]')].map(b=>b.dataset.go)];
   go('edit');renderAll();await wait(250);res.edit=[...document.querySelectorAll('#main .hubtabs [data-go]')].map(b=>b.dataset.go);
-  go('apps');renderAll();await wait(250);const cards=[...document.querySelectorAll('#main .apps90s .tool[data-go]')];
+  go('apps');renderAll();await wait(250);const cards=[...document.querySelectorAll('#main .apps90s .tool[data-go]')].filter(b=>b.dataset.go!=='editroom');
   res.apps={n:cards.length,unique:new Set(cards.map(b=>b.dataset.go)).size,secs:[...document.querySelectorAll('#main .apps90s')].map(s=>s.dataset.sec90),
     colours:cards.filter(b=>getComputedStyle(b.querySelector('.ico')).color!==want(sec90(b.dataset.go))).map(b=>b.dataset.go)};
   const opened=[];for(const b of cards){const go2=b.dataset.go,title=b.querySelector('b').textContent.trim();go('apps');renderAll();await wait(60);
@@ -88,7 +88,7 @@ CARDS = r"""async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms)),res={};
 # the AI agents: never called bots, one order everywhere, one name · role · job each
 AGENTS = r"""async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms)),res={},ORD=ORDER90,inOrder=a=>a.every((x,i)=>!i||ORD.indexOf(a[i-1])<ORD.indexOf(x));
   const words=root=>{const t=(root.innerText||'')+' '+[...root.querySelectorAll('[title],[aria-label],[placeholder]')].map(e=>(e.getAttribute('title')||'')+' '+(e.getAttribute('aria-label')||'')+' '+(e.getAttribute('placeholder')||'')).join(' ');return (t.match(/\bbots?\b|(?<!رو)بوت(?!ي)/gi)||[])};
-  res.bots=[];for(const v of Object.keys(VIEWS)){if(v==='admin')continue;go(v);renderAll();await wait(90);const w=words(document.querySelector('#main'));if(w.length)res.bots.push(v+': '+w.join(','))}
+  res.bots=[];for(const v of Object.keys(VIEWS)){if(v==='admin'||v==='editroom')continue;go(v);renderAll();await wait(90);const w=words(document.querySelector('#main'));if(w.length)res.bots.push(v+': '+w.join(','))}
   S.hf.tab='video';go('home');renderAll();await wait(300);const hw=words(document.querySelector('#main'));if(hw.length)res.bots.push('home box: '+hw.join(','));
   res.strip=[...document.querySelectorAll('#main .hfbots .sbot')].map(e=>e.dataset.bot);res.plan=[...document.querySelectorAll('#main .hfstplan li[data-bot]')].map(e=>e.dataset.bot);
   res.planWho=[...document.querySelectorAll('#main .hfstplan li[data-bot]')].map(e=>e.dataset.bot+':'+/prompt|وصف/i.test(e.textContent)).filter(x=>x.endsWith(':true')).map(x=>x.split(':')[0]);
@@ -127,12 +127,12 @@ async def run(b, lang, w, theme):
     if w > 500: ok(k["side"] == ["home", "explore", "apps", "image", "video", "audio", "chars", "world", "edit", "calendar", "library", "account", "admin"], f"{tag}: the menu {k['side']}")
     ok(k["audio"][0] == "voice" and k["audio"][1] == ["voice", "subs"] and k["audio"][2] == "audio" and (w < 500 or k["audio"][3] == ["audio"]), f"{tag}: Audio = Voice & audio + Subtitles & dubbing {k['audio']}")
     ok(k["subs"] == ["audio", ["subs"]], f"{tag}: Subtitles & dubbing is in Audio {k['subs']}")
-    ok(k["edit"] == ["edit", "fx", "finish"], f"{tag}: Edit has three tabs (v122: Video from pictures is in Video; v262: Video intelligence is under More) {k['edit']}")
+    ok(k["edit"] == ["edit", "editroom", "fx", "finish"], f"{tag}: Edit has four tabs, Edit Room beside the editor (v122: Video from pictures is in Video; v262: Video intelligence is under More) {k['edit']}")
     a = k["apps"]; ok(a["n"] >= 23 and a["n"] == a["unique"] and not a["colours"], f"{tag}: All tools lists every tool once, in its colour {a}")
     ok(a["secs"] == ["brand", "image", "video", "audio", "chars", "world", "edit", "publish"], f"{tag}: All tools is grouped by section {a['secs']}")
     ok(not k["opened"], f"{tag}: every card on All tools opens its page {k['opened'][:4]}")
     ok("voice" in k["find"][0] and len(k["find"][0]) <= 4 and not k["find"][1], f"{tag}: the filter finds a tool {k['find']}")
-    ok(k["none"] == [[], True] and k["back"] == a["n"], f"{tag}: the filter says when nothing matches, and clearing it shows every tool {k['none']} {k['back']}")
+    ok(k["none"] == [[], True] and k["back"] == a["n"] + 1, f"{tag}: the filter says when nothing matches, and clearing it shows every tool {k['none']} {k['back']}")
     ok(not k["overflow"], f"{tag}: All tools fits the screen")
     g = await pg.evaluate(AGENTS); out[tag]["agents"] = {x: g[x] for x in ("bots", "strip", "plan", "planWho", "jobs", "info", "note", "inOrder")}
     ok(not g["bots"], f"{tag}: the agents are never called bots {g['bots'][:4]}")

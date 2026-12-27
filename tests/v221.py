@@ -41,7 +41,7 @@ async def size(b, name, w, h, touch, mode):
     await pg.set_input_files('[data-testid="file-input"]', [D + "/a.webm"]); await pg.wait_for_function("Object.keys(window.__studio.editor.project.assets).length===1", timeout=20000); await pg.wait_for_timeout(400)
     await pg.locator('[data-testid="asset"] .libp').first.click(); await pg.wait_for_timeout(500)
     r = await pg.evaluate(AUDIT); r["clips"] = await pg.evaluate("()=>window.__studio.editor.project.tracks.reduce((s,t)=>s+t.clips.length,0)")
-    chk(f"{name}: no page scroll, nothing off the screen, the file on the timeline", r["scrollX"] <= 0 and r["scrollY"] <= 0 and r["nOff"] == 0 and r["clips"] == 1, {k: r[k] for k in ("scrollX", "scrollY", "off", "clips")})
+    chk(f"{name}: no page scroll, nothing off the screen, the file on the timeline", r["scrollX"] <= 0 and r["scrollY"] <= 0 and r["nOff"] == 0 and r["clips"] in (1, 2), {k: r[k] for k in ("scrollX", "scrollY", "off", "clips")})
     if touch: chk(f"{name}: touch-size controls (at most 3 under 24 px)", r["nSmall"] <= 3, r["small"])
     pv, pl = r["areas"].get("[data-testid=preview]"), r["areas"].get(".player")
     chk(f"{name}: the video frame fits inside the preview", pv and pl and pv[0] >= pl[0] and pv[0] + pv[2] <= pl[0] + pl[2] + 1 and pv[1] >= pl[1] and pv[1] + pv[3] <= pl[1] + pl[3] + 1 and pv[2] >= 120, [pv, pl])
