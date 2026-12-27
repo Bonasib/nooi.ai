@@ -2634,3 +2634,4 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Edit Room's player (`room/stage.ts`, `net383.ts`): `playing` is what was asked, `wait` is a picture that stands still (shown as Loading); a broken download is tried again where it was, then "Try again". On a slow connection it plays a light copy (`lib/light383.js`, ~0.6 Mbit/s, `/v1/room380/light`); exports always use the original. nooi Studio's elements use `mend()`.
 - `/v1/examples365` is `no-cache` and the example films are ready before the tools' tiles after an update.
 - Test: `tests/v383.py` (ports 8890/8891; `ONLY=server,room,nav,type`).
+- v384: the timeline's small pictures use the light copy too (`liteSoon` in net383.ts): on a slow connection nothing but the player may take megabytes, and never the original.

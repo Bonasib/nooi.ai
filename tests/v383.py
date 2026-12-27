@@ -77,7 +77,8 @@ async def room(b):
         return c, pg, net
     T = "()=>__stage380.t"; seen = lambda pg, i: pg.locator(f"[data-testid={i}]").count()
     c, pg, net = await opened(SLOW); await pg.wait_for_function("()=>__stage380.main.readyState>=2", timeout=20000)
-    chk("a slow connection starts on the light copy, and says so", "filmone-lt383.mp4" in await pg.evaluate("()=>__stage380.main.src") and await seen(pg, "lite") == 1, await pg.evaluate("()=>__stage380.main.src")); await c.close()
+    chk("a slow connection starts on the light copy, and says so", "filmone-lt383.mp4" in await pg.evaluate("()=>__stage380.main.src") and await seen(pg, "lite") == 1, await pg.evaluate("()=>__stage380.main.src"))
+    await pg.wait_for_timeout(6000); got = await pg.evaluate("()=>performance.getEntriesByType('resource').map(r=>r.name.split('/').pop()).filter(n=>/^filmone/.test(n))"); chk("(v384) and nothing else takes the original's megabytes meanwhile (the timeline's small pictures)", got and all("lt383" in x for x in got), got); await c.close()
     # a fast-looking connection that turns out slow: never "playing" over a still picture
     c, pg, net = await opened(FAST); await pg.reload(); await net(700); await pg.locator("[data-testid=ex-one]").wait_for(timeout=40000); await pg.evaluate("()=>{const s=__stage380;s.bad383=0;let l=s.t,at=performance.now();setInterval(()=>{const n=performance.now();if(s.t!==l||!s.playing){l=s.t;at=n}else if(n-at>900&&!document.querySelector('[data-testid=waiting]'))s.bad383++;if(document.querySelector('[data-testid=waiting]'))s.was383=1},60)}"); await pg.locator("[data-testid=play]").click()
     await pg.wait_for_function("()=>__stage380.t>7", timeout=60000); r = await pg.evaluate("()=>[__stage380.bad383,__stage380.was383,__stage380.main.src]"); chk("a stop is shown as loading, then the light copy carries on", r[0] == 0 and r[1] == 1 and "lt383" in r[2], r)

@@ -9,6 +9,8 @@ export const feltSlow = () => { felt = true; try { sessionStorage.setItem(K, "1"
 const LITE = new Map<string, string>(), ASK = new Map<string, Promise<string | null>>();
 export const setLite = (url: string, lite?: string | null) => { if (lite) LITE.set(url, lite); };
 export const liteOf = (url: string) => LITE.get(url) || null;
+/** (v384) the light copy, waiting a little for one being made now (for the small pictures of the timeline: they never take the original's megabytes from the player) */
+export async function liteSoon(url: string, ms = 30000): Promise<string | null> { await new Promise((r) => setTimeout(r, 0)); const have = LITE.get(url), p = ASK.get(url); return have || !p ? have || null : Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]); }
 /** asks the server for the light copy of one's own video and waits for it (it is made in the background) */
 export function askLite(url: string, ask: () => Promise<{ url?: string; busy?: boolean }>): Promise<string | null> {
   const have = LITE.get(url); if (have) return Promise.resolve(have); let p = ASK.get(url);

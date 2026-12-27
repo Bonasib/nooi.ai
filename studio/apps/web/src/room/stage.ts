@@ -2,7 +2,7 @@
 // the playhead, and are drawn over it in their own seconds. Two canvases: the original and the result.
 import { likeOf, shown, verOf } from "./data";
 import type { Edit, Room } from "./data";
-import { askLite, feltSlow, liteOf, mend, setLite, slow383 } from "../net383";
+import { askLite, feltSlow, liteOf, liteSoon, mend, setLite, slow383 } from "../net383";
 import { api } from "../api";
 import type { Painter, RoomLike } from "./free";
 type L = () => void; const srcPath = (u: string) => { try { return new URL(u, location.href).pathname; } catch { return u; } };
@@ -71,8 +71,8 @@ export const stage = new Stage();
 // ---- small pictures along a video (kept while the page is open), one video at a time
 const strips = new Map<string, Promise<string[]>>(); let line: Promise<unknown> = Promise.resolve();
 export function strip(url0: string, a: number, b: number, n: number): Promise<string[]> {
-  const url = slow383() && liteOf(url0) || url0, k = `${url}|${a}|${b}|${n}`; let p = strips.get(k); if (p) return p;
-  p = line.then(() => new Promise<string[]>((ok) => { const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; const out: string[] = []; const c = document.createElement("canvas"), g = c.getContext("2d")!; let i = 0; const done = () => { clearTimeout(tm); v.removeAttribute("src"); v.load(); ok(out); }, tm = setTimeout(done, 15000), next = () => { if (i >= n) return done(); v.currentTime = Math.min((v.duration || b) - 0.05, a + ((b - a) * (i + 0.5)) / n); };
+  const k = `${url0}|${a}|${b}|${n}`; let p = strips.get(k); if (p) return p;
+  p = line.then(async () => slow383() && await liteSoon(url0) || url0).then((url) => new Promise<string[]>((ok) => { const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; const out: string[] = []; const c = document.createElement("canvas"), g = c.getContext("2d")!; let i = 0; const done = () => { clearTimeout(tm); v.removeAttribute("src"); v.load(); ok(out); }, tm = setTimeout(done, 15000), next = () => { if (i >= n) return done(); v.currentTime = Math.min((v.duration || b) - 0.05, a + ((b - a) * (i + 0.5)) / n); };
     v.onloadeddata = () => { c.height = 72; c.width = Math.max(24, Math.round((72 * v.videoWidth) / v.videoHeight)); next(); }; v.onseeked = () => { try { g.drawImage(v, 0, 0, c.width, c.height); out.push(c.toDataURL("image/jpeg", 0.6)); } catch { /* */ } i++; next(); }; v.onerror = done; v.src = url; }));
   line = p; strips.set(k, p); return p;
 }
