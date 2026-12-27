@@ -2,6 +2,7 @@
 // Every result is the whole video with some seconds changed, so an edit is only "show this file between a and b".
 import { api } from "../api";
 import type { Job } from "../api";
+import { setLite } from "../net383";
 import { createStore, toast, ui } from "../state";
 import { say } from "./words";
 import type { Word } from "./words";
@@ -72,7 +73,7 @@ export function openRoom(r: Room) { if (room() && saveT) { clearTimeout(saveT); 
 
 // ---- examples
 let exTry = 0;   // (v383) in the first seconds after an update the server is still reading its films: asked again
-export async function loadExamples() { try { const j = await api.req<{ examples: Example[] }>("/v1/room380/examples"); rs.set({ examples: j.examples }); if (!j.examples.length && exTry++ < 6) setTimeout(() => void loadExamples().then((l) => { if (l.length && !rs.get().room && !lastId()) openRoom(roomOfExample(l[0])); }), 2500); return j.examples; } catch { rs.set({ examples: [] }); return []; } }
+export async function loadExamples() { try { const j = await api.req<{ examples: Example[] }>("/v1/room380/examples"); for (const x of j.examples) setLite(x.src, x.lite); rs.set({ examples: j.examples }); if (!j.examples.length && exTry++ < 6) setTimeout(() => void loadExamples().then((l) => { if (l.length && !rs.get().room && !lastId()) openRoom(roomOfExample(l[0])); }), 2500); return j.examples; } catch { rs.set({ examples: [] }); return []; } }
 export function roomOfExample(x: Example): Room {
   const ar = ui.get().lang === "ar" ? 1 : 0;
   return { id: "x" + x.id, name: x.name[ar], example: x.id, src: { src: x.src, url: x.src, lite: x.lite }, poster: x.poster || undefined, dur: x.dur, w: x.w, h: x.h, cuts: x.cuts || [], edits: x.edits.map((e) => ({ id: "x" + e.id, tool: e.tool, a: e.a, b: e.b, o: { ...(e.o || {}), note: e.note?.[ar] || e.o?.note, pics: e.pics || [] }, vers: [e.url ? { id: "v1", url: e.url, state: "done" } : freeVer()], cur: e.url ? "v1" : "free" })) };
