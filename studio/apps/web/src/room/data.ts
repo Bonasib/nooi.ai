@@ -13,10 +13,22 @@ export const isWhole = (t: Tool) => t === "upscale" || t === "fps";
 /** tools that also work at once on the device, free (room/free.ts), with the choice a new edit starts on */
 export const FREE: Partial<Record<Tool, string>> = { light: "rembrandt", camera: "in", angle: "near", look: "teal" };
 export const isFree = (e: Edit) => !!FREE[e.tool] && (e.o.mode ? e.o.mode === "free" : !e.o.preset && !e.o.light && !e.vers.some((v) => !v.free));
+/** the settings of a finished example are only shown; those of a free edit, or of a tool just opened on an example, can be tried */
+export const isLocked = (r: Room, e: Edit) => !!r.example && e.vers.some((v) => !!v.url);
+export const LAMP: Lamp = { x: -0.55, y: -0.45, color: "#ffd9a0", power: 65, soft: 60 };
+export const MAX_LAMPS = 3;
+/** how close a free angle is, and how much it leans (also what a tap on the picture is measured with) */
+export const zoomOf = (o: Opts) => o.zoom || ({ near: 1.3, face: 1.65, detail: 2.1 } as Record<string, number>)[o.free || ""] || 1;
+export const tiltOf = (o: Opts) => o.tilt ?? (({ tiltL: -7, tiltR: 7 } as Record<string, number>)[o.free || ""] || 0);
 export const oneShot = (t: Tool) => t === "camera" || t === "angle" || t === "light" || t === "area";
 export const MIN = 2, MAX = 120, LONGEST = 600;
 export interface Light { dir: string; color: string; power: number; soft: number }
-export interface Opts { mode?: "free" | "ai"; free?: string; amount?: number; at?: [number, number]; preset?: string; light?: Light; box?: number[]; who?: string; note?: string; pics?: string[]; consent?: boolean; real?: boolean; soft?: boolean; scale?: "2x" | "4x"; fps?: 60 | 120 }
+/** (v382) a light of one's own: where it stands round the subject (x, y: -1 … 1 from the middle, y down; back: behind), its colour, brightness and softness */
+export interface Lamp { x: number; y: number; back?: boolean; color: string; power: number; soft: number }
+/** (v382) a camera place of one's own: degrees round the person (0 = in front, + = right) and its height */
+export interface Cam { az: number; el: "ground" | "low" | "eye" | "high" | "top" }
+export interface Tone { exposure?: number; contrast?: number; temperature?: number; saturation?: number; highlights?: number; shadows?: number }
+export interface Opts { mode?: "free" | "ai"; free?: string; amount?: number; at?: [number, number]; k?: number; flip?: boolean; zoom?: number; tilt?: number; ease?: "smooth" | "steady" | "quick"; tone?: Tone; own?: boolean; lights?: Lamp[]; dim?: number; cam?: Cam; frame?: "wide" | "close"; pace?: "slow" | "fast"; reach?: "small" | "big"; preset?: string; light?: Light; box?: number[]; who?: string; note?: string; pics?: string[]; consent?: boolean; real?: boolean; soft?: boolean; scale?: "2x" | "4x"; fps?: 60 | 120 }
 export interface Ver { id: string; free?: boolean; job?: string; url?: string; state: "run" | "done" | "bad"; k?: number; why?: string; under?: string; step?: "join" | "make" }
 export interface Edit { id: string; tool: Tool; a: number; b: number; o: Opts; vers: Ver[]; cur?: string; off?: boolean }
 export interface Src { job?: string; src?: string; url: string }
@@ -24,8 +36,8 @@ export interface Room { id: string; name: string; src: Src; dur: number; w: numb
 export interface Example { id: string; name: [string, string]; src: string; poster: string | null; dur: number; w: number; h: number; cuts?: number[]; edits: { id: string; tool: Tool; a: number; b: number; url?: string; o?: Opts; pics?: string[]; note?: [string, string] }[] }
 export type View = "split" | "compare" | "final";
 
-export interface RS { room: Room | null; sel: string | null; tool: Tool | null; examples: Example[] | null; view: View; saved: "saved" | "saving" | "local"; up: { k: number; step: Word } | null; carry: { tool: Tool; o: Opts } | null; list: Room[]; batch: number }
-export const rs = createStore<RS>({ room: null, sel: null, tool: null, examples: null, view: "split", saved: "saved", up: null, carry: null, list: [], batch: 1 });
+export interface RS { room: Room | null; sel: string | null; tool: Tool | null; examples: Example[] | null; view: View; saved: "saved" | "saving" | "local"; up: { k: number; step: Word } | null; carry: { tool: Tool; o: Opts } | null; list: Room[]; batch: number; lamp: number }
+export const rs = createStore<RS>({ room: null, sel: null, tool: null, examples: null, view: "split", saved: "saved", up: null, carry: null, list: [], batch: 1, lamp: 0 });
 export const rid = (p = "r") => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 export const r2 = (x: number) => Math.round(x * 100) / 100;
 export const room = () => rs.get().room;
@@ -95,15 +107,15 @@ export function fitRange(r: Room, a: number, b: number): [number, number] { cons
 export function addEdit(tool: Tool, t: number, o: Opts = {}) {
   const r = room(); if (!r) return; let [s, e] = shotAt(r, t); if (e - s < MIN) { s = Math.max(0, Math.min(t, r.dur - MIN)); e = r.dur; } const from = isWhole(tool) ? 0 : e - t >= MIN ? Math.max(s, t) : Math.max(s, e - 4);
   const [a, b] = isWhole(tool) ? [0, r.dur] : fitRange(r, from, Math.min(e, from + 4)); const base: Opts = tool === "upscale" ? { scale: "2x" } : tool === "fps" ? { fps: 60 } : { real: r.edits.some((x) => x.o.real) };
-  const f = FREE[tool] && o.mode !== "ai" && !o.preset && !o.light && !o.note ? { mode: "free" as const, free: o.free || FREE[tool] } : FREE[tool] ? { mode: "ai" as const } : {};
-  const n: Edit = { id: rid("e"), tool, a, b, o: { ...base, ...o, ...f }, vers: "free" in f ? [freeVer()] : [], ...("free" in f ? { cur: "free" } : {}) }; change((x) => ({ ...x, edits: [...x.edits.filter((y) => y.vers.length), n] })); rs.set({ sel: n.id, tool });
+  const f = FREE[tool] && o.mode !== "ai" && !o.preset && !o.light && !(o.note && !o.free) ? { mode: "free" as const, free: o.free || FREE[tool] } : FREE[tool] ? { mode: "ai" as const } : {};
+  const n: Edit = { id: rid("e"), tool, a, b, o: { ...base, ...o, ...f }, vers: "free" in f ? [freeVer()] : [], ...("free" in f ? { cur: "free" } : {}) }; change((x) => ({ ...x, edits: [...x.edits.filter((y) => y.vers.length), n] })); rs.set({ sel: n.id, tool, lamp: 0 });
 }
 export function removeEdit(id: string) { const r = room(); if (!r) return; const was = r.edits, e = editOf(id); change((x) => ({ ...x, edits: x.edits.filter((y) => y.id !== id) })); rs.set({ sel: null, tool: null }); if (e?.vers.length) toast(say("removed"), "info", { label: say("undo"), run: () => { if (room()?.id === r.id) change((x) => ({ ...x, edits: was })); } }); }
 /** the visible edits under this one that touch its seconds (they are laid in before it is made) */
 export function under(r: Room, e: Edit): Edit[] { const i = r.edits.findIndex((x) => x.id === e.id), low = i < 0 ? r.edits : r.edits.slice(0, i); return low.filter((x) => !x.off && verOf(x) && (isWhole(e.tool) || (x.a < e.b + 0.6 && x.b > e.a - 0.6))); }
 interface Lay { job?: string; src?: string; a: number; b: number; soft?: boolean; at?: number }
 const layer = (e: Edit): Lay => { const v = verOf(e)!; return { ...(v.job ? { job: v.job } : { src: path(v.url!) }), a: e.a, b: e.b, ...(e.o.soft ? { soft: true } : {}) }; };
-export const sig = (l: Edit[]) => l.map((x) => `${x.id}:${x.cur}${x.cur === "free" ? "," + [x.o.free, x.o.amount, x.o.at].join(",") : ""}:${x.a}-${x.b}`).join("|");
+export const sig = (l: Edit[]) => l.map((x) => `${x.id}:${x.cur}${x.cur === "free" ? "," + JSON.stringify([x.o.free, x.o.amount, x.o.at, x.o.k, x.o.flip, x.o.zoom, x.o.tilt, x.o.ease, x.o.tone, x.o.lights, x.o.dim].map((v) => v ?? 0)) : ""}:${x.a}-${x.b}`).join("|");
 /** the edits as the drawing code wants them (bottom first) */
 export async function likeOf(r: Room, l: Edit[] = shown(r)) { const need = l.some((e) => verOf(e)?.free), f = need ? await import("./free") : null; const like: RoomLike = { name: r.name, url: r.src.src || path(r.src.url), job: r.src.job, dur: r.dur, w: r.w, h: r.h, pieces: l.map((e) => { const v = verOf(e)!; return { a: e.a, b: e.b, name: say(("t_" + e.tool) as Word), ...(v.free ? { free: f!.freeOf(e.tool, e.o) } : { url: path(v.url!), job: v.job, soft: !!e.o.soft }) }; }).filter((x: Piece) => x.url || x.free) }; return like; }
 const drawn = (l: Edit[]) => l.some((e) => verOf(e)?.free);
@@ -113,7 +125,7 @@ async function layersOf(r: Room, l: Edit[], a: number, b: number, on: (k: number
   if (!drawn(l)) return l.map(layer); const { film } = await import("./free"), f = await film(await likeOf(r, l), on, [a, b]), u = await api.upload(f, "edit." + (f.type.includes("webm") ? "webm" : "mp4")); return [{ src: path(u), a, b, ...(a > 0 ? { at: a } : {}) }];
 }
 export function missing(e: Edit): Word | null {
-  const o = e.o, n = !!o.note?.trim(), p = !!o.pics?.length; if (e.tool === "angle" || e.tool === "camera") return o.preset || n ? null : "need_preset"; if (e.tool === "light") return o.preset || o.light || n ? null : "need_preset";
+  const o = e.o, n = !!o.note?.trim(), p = !!o.pics?.length; if (e.tool === "angle" || e.tool === "camera") return o.preset || o.cam || n ? null : "need_preset"; if (e.tool === "light") return o.preset || o.light || (o.own && o.lights?.length) || n ? null : "need_preset";
   if (e.tool === "area") return o.box && (n || p) ? null : "need_area"; if (isWhole(e.tool)) return null; if (!n && !p) return "need_words"; return e.tool === "person" && p && !o.consent ? "need_consent" : null;
 }
 const finishBody = (e: Edit, url?: string) => ({ kind: "finish", prompt: "", meta: e.tool === "fps" ? { tool: "interp", fps: e.o.fps || 60, isVideo: true, ...(url ? { sourceUrl: url } : {}) } : { tool: "upscale", opt: { scale: e.o.scale || "2x" }, isVideo: true, ...(url ? { sourceUrl: url } : {}) }, ...(url ? { inputs: { fin: url } } : {}) });
@@ -145,7 +157,7 @@ export async function make(e: Edit, n: number): Promise<boolean> {
   if (isWhole(e.tool)) { ok = low.length ? await start(api.startJob({ kind: "video", prompt: "", title: r.name, cid: rid("c"), meta: { room380x: { ...srcOf(r.src), layers: lay } } }), "join", e) : await start(api.startJob({ ...finishBody(e, r.src.url), title: `${r.name} · ${name}`, cid: rid("c") }), "make"); }
   else { const pics = e.o.pics || [];
     for (let i = 0; i < n; i++) ok = (await start(api.startJob({ kind: "video", prompt: (e.o.note || "").trim(), title: `${r.name} · ${name}`.slice(0, 80), cid: rid("c"), inputs: Object.fromEntries(pics.map((p, k) => ["vRef" + (k + 1), p])),
-      meta: { edit135: { ...srcOf(r.src), from: e.a, to: e.b, room: { tool: e.tool, preset: e.o.preset, light: e.o.light, box: e.o.box, who: e.o.who, soft: !!e.o.soft }, under: lay, ...(e.o.real ? { eng: "real" } : {}) }, refs130: pics.map((_, k) => ({ slot: "vRef" + (k + 1), tag: "image" + (k + 1) })), ...(e.o.consent ? { consent: true } : {}), noPhysics: true } }), "make")) || ok; }
+      meta: { edit135: { ...srcOf(r.src), from: e.a, to: e.b, room: { tool: e.tool, preset: e.o.preset, light: e.o.light, ...(e.o.own && e.tool === "light" ? { lights: e.o.lights, dim: e.o.dim ?? 60 } : {}), cam: e.o.cam, frame: e.o.frame, pace: e.o.pace, reach: e.o.reach, box: e.o.box, who: e.o.who, soft: !!e.o.soft }, under: lay, ...(e.o.real ? { eng: "real" } : {}) }, refs130: pics.map((_, k) => ({ slot: "vRef" + (k + 1), tag: "image" + (k + 1) })), ...(e.o.consent ? { consent: true } : {}), noPhysics: true } }), "make")) || ok; }
   if (ok) toast(say("sent"), "ok"); return ok;
 }
 /** the finished video as one file */

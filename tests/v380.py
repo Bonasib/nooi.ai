@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """v380: Edit Room — the editor's Light mode (/edit-room): tools, stacked edits, versions, export, projects, examples; the Light | Pro
 switch and the examples in the full editor. Ports 8888 (site) / 8889 (stand-in AI engine).
-Run: python3 tests/v380.py (SHOTS=/tmp/dir saves pictures; ONLY=server,en1440,ar1280,en390,ar390,pro)"""
+Run: python3 tests/v380.py (SHOTS=/tmp/dir saves pictures; ONLY=server,en1440,ar1280,en390,ar390,tools,pro)"""
 import asyncio, hashlib, json, os, re, subprocess, tempfile, time, urllib.request, urllib.error
 from playwright.async_api import async_playwright
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT, KP = 8888, 8889; B, K = f"http://localhost:{PORT}", f"http://localhost:{KP}"; SH = os.environ.get("SHOTS"); ONLY = os.environ.get("ONLY", "server,en1440,ar1280,en390,ar390,pro").split(",")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT, KP = 8888, 8889; B, K = f"http://localhost:{PORT}", f"http://localhost:{KP}"; SH = os.environ.get("SHOTS"); ONLY = os.environ.get("ONLY", "server,en1440,ar1280,en390,ar390,tools,pro").split(",")
 D = tempfile.mkdtemp(prefix="nooi-v380-"); fails = []
 for x in ("data", "media", "eng"): os.makedirs(D + "/" + x)
 os.symlink(ROOT + "/public", D + "/public"); os.symlink(ROOT + "/node_modules", D + "/node_modules")
@@ -57,6 +57,10 @@ def server():
     s, j = call("/v1/jobs", {"kind": "video", "prompt": "", "title": "Out", "meta": {"room380x": {**S, "layers": [{"src": "/media/exsrc.webm", "a": 1, "b": 5, "at": 0}, {"src": "/media/exclose.mp4", "a": 2, "b": 3.5, "at": 2}]}}}, TOK); d = wait(j["id"], TOK) if s == 200 else j; g = mf(d["url"]) if d.get("url") else None; chk("a layer that holds only its own seconds begins at them", bool(g) and grey(px(g, 1.9)) and green(px(g, 2.1)) and green(px(g, 3.4)) and grey(px(g, 3.6)), [d, g and [px(g, t) for t in (1.9, 2.1, 3.4, 3.6)]])
     chk("the seams fall on the frame", grey(px(f, .95)) and red(px(f, 1.05)) and blue(px(f, 7.9)) and green(px(f, 8.05)), [px(f, t) for t in (.95, 1.05, 7.9, 8.05)])
     chk("nothing to work from → refused, nothing charged", go({"tool": "person"}, 2, 4)[0] == 400 and go({"tool": "area"}, 2, 4, "red")[0] == 400 and go({"tool": "nope"}, 2, 4)[0] == 400); s, e = go({"tool": "person"}, 2, 4, "", inputs={"vRef1": B + "/media/exposter.jpg"}, refs130=[{"slot": "vRef1", "tag": "image1"}]); chk("a person's picture needs the right to use it", s == 400 and "right" in e["error"], [s, e])
+    W = lambda room, words="": (lambda x: (wait(x[1]["id"], TOK), last()["input"]["prompt"])[1] if x[0] == 200 else str(x))(go(room, 2, 4, words))   # v382
+    p = W({"tool": "angle", "cam": {"az": -90, "el": "low"}, "frame": "wide"}); chk("v382: a camera place set by hand, in words", "side view from the left" in p and "from a low height" in p and "Framed wide" in p, p)
+    p = W({"tool": "camera", "preset": "dollyzoom", "pace": "slow", "reach": "big"}); chk("v382: a move with its pace and reach, in words", "dolly zoom" in p and "slowly and gently" in p and "long and clear" in p, p)
+    p = W({"tool": "light", "dim": 80, "lights": [{"x": .9, "y": -.6, "color": "#ff9a3c", "power": 90, "soft": 10}, {"x": 0, "y": 0, "back": True, "color": "#4d86ff", "power": 20, "soft": 90}]}); chk("v382: lights of one's own, each in words", "above, on the right" in p and "behind the main person" in p and "blue" in p, p)
     s, j = go({"tool": "area", "box": [.7, .1, .2, .2]}, 2, 4, "make it red"); wait(j["id"], TOK) if s == 200 else 0; chk("an area is told by its place in the picture", s == 200 and "on the right" in last()["input"]["prompt"], [s, j])
     chk("only your own jobs as a layer", call("/v1/jobs", {"kind": "video", "prompt": "", "meta": {"room380x": {**S, "layers": [{"job": d["id"], "a": 0, "b": 2}]}}}, OTH)[0] == 400)
     s, r = call("/v1/room380/shots", S, TOK); chk("the cut at 6 s is found", s == 200 and len(r["cuts"]) == 1 and abs(r["cuts"][0] - 6) < .1, r)
@@ -76,7 +80,7 @@ def server():
     chk("the tools' moving tiles are packed into one film", bool(a) and set(a["keys"]) == {"light", "angle", "place", "object"} and os.path.exists(mf(a["src"])), a)
 
 COL = "()=>{const c=document.querySelector('[data-testid=final]'),d=c.getContext('2d').getImageData(20,20,1,1).data;return [d[0],d[1],d[2]]}"
-BAD = "()=>{const bad=[],W=document.documentElement.clientWidth;for(const e of document.querySelectorAll('.rm *')){const r=e.getBoundingClientRect(),c=getComputedStyle(e);if(!r.width||c.visibility==='hidden'||e.closest('.rscroll,.rexs,.rvers,svg,.reel,.rtc,[aria-hidden=true]'))continue;if(r.left<-1||r.right>W+1)bad.push('out '+(e.className||e.tagName)+' '+Math.round(r.left)+'-'+Math.round(r.right));if(e.matches('button,.ns-btn,h1,h2,label')&&c.overflow!=='visible'&&e.scrollWidth>e.clientWidth+2)bad.push('cut '+(e.textContent||'').slice(0,30))}if(document.documentElement.scrollWidth>W+1)bad.push('page scrolls sideways');return bad.slice(0,8)}"
+BAD = "()=>{const bad=[],W=document.documentElement.clientWidth;for(const e of document.querySelectorAll('.rm *')){const r=e.getBoundingClientRect(),c=getComputedStyle(e);if(!r.width||c.visibility==='hidden'||e.closest('.rscroll,.rexs,.rcast,.rvers,svg,.reel,.rtc,[aria-hidden=true]'))continue;if(r.left<-1||r.right>W+1)bad.push('out '+(e.className||e.tagName)+' '+Math.round(r.left)+'-'+Math.round(r.right));if(e.matches('button,.ns-btn,h1,h2,label')&&c.overflow!=='visible'&&e.scrollWidth>e.clientWidth+2)bad.push('cut '+(e.textContent||'').slice(0,30))}if(document.documentElement.scrollWidth>W+1)bad.push('page scrolls sideways');return bad.slice(0,8)}"
 SMALL = "()=>[...document.querySelectorAll('.rm button,.rm a,.rm input')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&!e.closest('.rtrack')&&!e.matches('.cmp,.lk,input[type=range],input[type=checkbox],[inputmode]')&&Math.min(r.width,r.height)<30}).map(e=>(e.dataset.testid||e.textContent||e.className).slice(0,30))"
 async def light(b, lang, w, h):
     tag = f"{lang} {w}"; ph = w < 700; ctx = await b.new_context(viewport={"width": w, "height": h}, has_touch=ph, is_mobile=ph, device_scale_factor=2 if ph else 1); pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:300])); E, T = pg.evaluate, (lambda i: pg.locator(f'[data-testid="{i}"]').first)
@@ -126,6 +130,37 @@ async def light(b, lang, w, h):
         await T("mode-pro").click(); await pg.wait_for_url("**/studio/**", timeout=20000); await pg.wait_for_function("()=>window.__studio&&window.__studio.editor.project.tracks.some(t=>t.clips.length)", timeout=25000); cl = await E("()=>window.__studio.editor.project.tracks.filter(t=>t.kind==='video').at(-1).clips.map(c=>[+c.start.toFixed(2),+c.dur.toFixed(2),c.asset])"); chk(f"{tag}: Pro opens the same edit on the timeline", len(cl) >= 2 and cl[0][0] == 0 and abs(sum(x[1] for x in cl) - 12) < .1, cl)
     chk(f"{tag}: no errors on the page", not errs, errs); await ctx.close()
 
+# v382: the tools' panels — a light of one's own, strength, framing, a camera place, ideas and characters; no light cuts holes in a face
+async def tools(b):
+    for lang, w, h in (("en", 1440, 900), ("ar", 390, 844), ("en", 768, 1024)):
+        tag = f"tools {lang} {w}"; ph = w < 700; ctx = await b.new_context(viewport={"width": w, "height": h}, has_touch=ph, is_mobile=ph, device_scale_factor=2 if ph else 1); pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:300])); E, T = pg.evaluate, (lambda i: pg.locator(f'[data-testid="{i}"]').first); O = lambda: E("()=>{const x=__room380.rs.get();return x.room.edits.find(e=>e.id===x.sel).o}")
+        async def fits(n):
+            await pg.wait_for_timeout(300)
+            if SH: await pg.screenshot(path=f"{SH}/t-{lang}{w}-{n}.png")
+            chk(f"{tag}: {n} fits", not (x := (await E(BAD)) + (await E(SMALL))), x)
+        await pg.add_init_script("window.__nooiDevUser='local';window.__room380ms=300"); await pg.goto(f"{B}/edit-room?lang={lang}"); await T("ex-two").click(timeout=20000); await pg.wait_for_function("()=>window.__stage380.like", timeout=20000); await E("()=>{__stage380.pause();__stage380.seek(1)}")
+        shut = []; pg.on("filechooser", lambda f: shut.append(1))
+        for t in ("person", "object", "place", "camera", "angle", "area", "light", "look", "upscale", "fps"):
+            if await T("back").count(): await T("back").click()
+            await T("tool-" + t).click(); await T("settings").wait_for(); await fits(t)
+        chk(f"{tag}: every tool opens its settings on an example, none asks for a file", not shut, shut)
+        # the light
+        await T("back").click(); await E("()=>{const c=document.createElement('canvas');c.width=640;c.height=360;const g=c.getContext('2d');g.fillStyle='#9a9a9a';g.fillRect(0,0,640,360);__stage380.frame=()=>createImageBitmap(c)}"); await T("tool-light").click(); await pg.wait_for_function("()=>document.querySelectorAll('.reel.fr img').length>=22", timeout=60000)
+        j = await E("""async()=>{const out={};for(const b of document.querySelectorAll('[data-testid^="f-"]')){const im=b.querySelector('img');await im.decode();const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,c.width,c.height).data;let m=0,hi=0;const L=(x,y)=>{const i=(y*c.width+x)*4;return d[i]*.3+d[i+1]*.59+d[i+2]*.11};for(let y=4;y<c.height-8;y+=2)for(let x=4;x<c.width-8;x+=2){m=Math.max(m,Math.abs(L(x,y)-L(x+4,y)),Math.abs(L(x,y)-L(x,y+4)));hi=Math.max(hi,L(x,y))}out[b.dataset.testid.slice(2)]=[Math.round(m),Math.round(hi)]}return out}""")
+        chk(f"{tag}: no light draws a hard edge on an even picture, and each one lights it", len(j) >= 22 and all(v[0] <= (45 if k == "noirBlinds" else 20) and v[1] > 30 for k, v in j.items()), j)
+        await T("f-threePoint").click(); k = pg.locator('[data-testid="r-k"]').first; await k.fill("40"); await T("flip").check(); o = await O(); chk(f"{tag}: a light's strength and side", o["k"] == 40 and o["flip"] is True, o)
+        n0 = await pg.locator(".rset [data-testid^=f-]").count(); await pg.locator(".rchips.one button").nth(1).click(); n1 = await pg.locator(".rset [data-testid^=f-]").count(); chk(f"{tag}: groups narrow the choices", 0 < n1 < n0, [n0, n1])
+        await pg.locator(".rset .rseg button").nth(3).click(); await T("lamp-0").wait_for(); await T("side-right").click(); o = await O(); chk(f"{tag}: my own light, put on the right", o["free"] == "custom" and o["lights"][0]["x"] > .5, o)
+        await T("add-lamp").click(); await T("lamp-1").scroll_into_view_if_needed(); bb = await pg.locator(".ball").bounding_box(); l = await T("lamp-1").bounding_box(); await pg.mouse.move(l["x"] + l["width"] / 2, l["y"] + l["height"] / 2); await pg.mouse.down(); await pg.mouse.move(bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] * .1, steps=6); await pg.mouse.up(); o = await O(); chk(f"{tag}: a second light dragged to the top of the ball", len(o["lights"]) == 2 and abs(o["lights"][1]["x"]) < .15 and o["lights"][1]["y"] < -.6, o["lights"])
+        await T("side-back").click(); await T("lamp-1").focus(); await pg.keyboard.press("ArrowRight"); o = await O(); chk(f"{tag}: behind, and moved with the keys", o["lights"][1]["back"] is True and o["lights"][1]["x"] > .05, o["lights"]); await fits("my light")
+        await T("plamp-0").scroll_into_view_if_needed(); f = await T("final").bounding_box(); l = await T("plamp-0").bounding_box(); await pg.mouse.move(l["x"] + l["width"] / 2, l["y"] + l["height"] / 2); await pg.mouse.down(); await pg.mouse.move(f["x"] + f["width"] * .2, f["y"] + f["height"] * .3, steps=6); await pg.mouse.up(); o = await O(); chk(f"{tag}: and dragged on the picture itself", o["lights"][0]["x"] < -.3, o["lights"])
+        # the camera place, its movement, ideas, characters
+        await T("back").click(); await T("tool-angle").click(); await pg.locator(".rset .rseg button").nth(1).click(); await T("dial").focus(); await pg.keyboard.press("ArrowRight"); await pg.locator(".rset .rseg").nth(1).locator("button").nth(3).click(); await pg.locator(".rset .rseg").nth(2).locator("button").nth(2).click(); o = await O(); chk(f"{tag}: a camera place set by hand", o["cam"] == {"az": 45, "el": "high"} and o["frame"] == "close" and not o.get("preset"), o); await fits("angle AI")
+        await T("back").click(); await T("tool-camera").click(); await pg.locator(".rset .rseg button").nth(1).click(); await T("p-follow").click(); await pg.locator(".rset .rseg").nth(1).locator("button").nth(0).click(); await pg.locator(".rset .rseg").nth(2).locator("button").nth(2).click(); o = await O(); chk(f"{tag}: a move with its pace and reach", [o["preset"], o["pace"], o["reach"]] == ["follow", "slow", "big"], o)
+        await T("back").click(); await T("tool-object").click(); await pg.locator("[data-testid^=i-]").first.click(); o = await O(); chk(f"{tag}: a ready idea fills the words", len(o["note"]) > 10 and (any("\u0600" <= c <= "\u06ff" for c in o["note"]) == (lang == "ar")), o)
+        await T("back").click(); await T("tool-person").click(); c = pg.locator("[data-testid^=c-]"); await c.first.wait_for(timeout=15000); await c.nth(1).click(); o = await O(); chk(f"{tag}: one of nooi's characters in their place", len(o["pics"]) == 1 and "cast273-" in o["pics"][0], o); await fits("person")
+        chk(f"{tag}: no errors", not errs, errs); await ctx.close()
+
 async def pro(b):
     for lang, w, h in (("en", 1440, 900), ("en", 1054, 761), ("ar", 1280, 800), ("en", 390, 844)):
         tag = f"Pro {lang} {w}"; ph = w < 700; ctx = await b.new_context(viewport={"width": w, "height": h}, has_touch=ph, is_mobile=ph); pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:300])); T = lambda i: pg.locator(f'[data-testid="{i}"]').first
@@ -145,6 +180,9 @@ async def ui():
             if k in ONLY: 
                 try: await light(b, *a)
                 except Exception as e: chk(k + " finished", False, str(e)[:700])
+        if "tools" in ONLY:
+            try: await tools(b)
+            except Exception as e: chk("tools finished", False, str(e)[:900])
         if "pro" in ONLY:
             try: await pro(b)
             except Exception as e: chk("pro finished", False, str(e)[:700])
