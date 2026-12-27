@@ -86,7 +86,7 @@ async def desktop(p):
     chk("captions translated with AI into a second-language track (times kept)", out.get("tr_req", {}).get("lines") == ["Hello", "Good morning"] and len(tr) == 2 and len({c["tr"] for c in tr}) == 1, {"req": out.get("tr_req"), "tr": tr})
     # Restyle with AI (simulated jobs)
     await E("()=>{const e=window.__studio.editor,c=" + P + ".tracks.find(t=>t.name==='V1').clips[0];e.select([c.id])}")
-    await pg.click('[data-testid="rail-stock"]'); await pg.click('.panel .subtabs button:has-text("Restyle")'); await pg.wait_for_timeout(500)
+    await pg.click('[data-testid="rail-stock"]'); await pg.evaluate("()=>window.__studio.ui.set(u=>({rail:'stock',panelOpen:true,sub:{...u.sub,stock:'restyle'}}))"); await pg.wait_for_timeout(500)
     ns = await E("()=>[...document.querySelectorAll('.panel [data-testid^=sty-] img')].filter(i=>i.complete&&i.naturalWidth>0).length")
     await pg.click('[data-testid="sty-anime"]'); await pg.wait_for_timeout(300)
     models = await E("()=>[...document.querySelectorAll('.panel [data-testid^=rsm-]')].map(b=>b.textContent)")
@@ -99,7 +99,7 @@ async def desktop(p):
         len(bodies) == 2 and bodies[0]["kind"] == "image" and bodies[0]["inputs"]["iRef"] == "/media/frame.jpg" and "anime" in bodies[0]["prompt"].lower()
         and bodies[1]["model"] == "hailuoh3" and bodies[1]["inputs"]["vStart"] == "/media/styled.png" and v1["a"].startswith("j_j2") and v1["n"] == 1, {"bodies": [{k: x.get(k) for k in ("kind", "model", "inputs")} for x in bodies], "v1": v1})
     # Extend + merge into one clip (simulated)
-    JOBS.clear(); await pg.click('.panel .subtabs button:has-text("AI tools")'); await pg.wait_for_timeout(300)
+    JOBS.clear(); await pg.evaluate("()=>window.__studio.ui.set(u=>({rail:'stock',panelOpen:true,sub:{...u.sub,stock:'aitools'}}))"); await pg.wait_for_timeout(300)
     await pg.click('[data-testid="ai-extend"]'); await pg.wait_for_function("(" + P + ".tracks.find(t=>t.name==='V1').clips[0].dur>8)", timeout=40000)
     v1 = await E("()=>" + P + ".tracks.find(t=>t.name==='V1').clips.map(c=>({a:c.asset,d:+c.dur.toFixed(2)}))"); kinds = [("merge" if (j["body"].get("meta") or {}).get("merge135") else "extend") for j in JOBS.values()]
     chk("Extend + merge: the new part is joined to the clip — one clip on the timeline", kinds == ["extend", "merge"] and len(v1) == 1 and v1[0]["d"] == 9, {"v1": v1, "kinds": kinds})

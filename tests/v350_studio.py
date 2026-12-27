@@ -28,13 +28,17 @@ async ({scope, label, deep}) => {
   const esc = () => { document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); };
   let clicks = 0;
   const tabsOf = () => { const R = root(); return R ? [...R.querySelectorAll('.subtabs [role=tab]')].filter(vis) : [] };
+  // (v380) Stock & AI has its tabs in groups: each group, then each of its tabs
+  const grs = () => { const R = root(); return R ? [...R.querySelectorAll('.stk380 button')] : [] };
+  for (let gi = 0; gi < Math.max(1, grs().length); gi++) {
+  const gp = () => { const g = grs()[gi]; if (g && g.getAttribute('aria-selected') !== 'true') g.click(); }; gp(); await W(150);
   const nt = Math.max(1, tabsOf().length);
   for (let ti = 0; ti < nt; ti++) {
-  const pick = () => { const tb = tabsOf()[ti]; if (tb && tb.getAttribute('aria-selected') !== 'true') { tb.click(); clicks++ } };
+  const pick = () => { gp(); const tb = tabsOf()[ti]; if (tb && tb.getAttribute('aria-selected') !== 'true') { tb.click(); clicks++ } };
   pick(); await W(150);
   for (let i = 0; i < 260; i++) {
     pick(); const R = root(); if (!R) break;
-    const els = [...R.querySelectorAll('button,[role=button],[data-testid]:not(div):not(section)')].filter(el => vis(el) && !el.closest('.subtabs'));
+    const els = [...R.querySelectorAll('button,[role=button],[data-testid]:not(div):not(section)')].filter(el => vis(el) && !el.closest('.subtabs,.stk380'));
     const el = els[i]; if (!el) break;
     if (el.disabled || risky(el)) continue;
     window.__cur = label + ':' + key(el);
@@ -48,6 +52,7 @@ async ({scope, label, deep}) => {
         if (e2.disabled || risky(e2)) continue; window.__cur = label + ':' + key(el) + ' › ' + key(e2); try { e2.click() } catch (e) { A.errs.push([window.__cur, String(e)]) } clicks++; await W(50); }
       esc(); await W(80); esc(); await W(60);
     }
+  }
   }
   }
   await W(200);

@@ -91,17 +91,11 @@ async def main():
         ok(loc.get("score") == 4 and loc.get("of") == 5 and next((x for x in loc.get("results", []) if x["task"] == "safety"), {}).get("ok") is False and loc.get("model") == "gemma-test", f"compare: your own text AI scored per task {loc}")
         ok(site.get("score") == 5, f"compare: the current text AI {site}")
         ok(api("/v1/admin/llm-check", {}, token=TOKEN).get("_status") == 403, "customers can't run the comparison")
-        # ---- backup voice: a voiceover whose engine voice fails is spoken by our own server, free
+        # ---- (v272) no backup voice: a voiceover whose engine voice fails says so, nothing is charged, nothing else speaks for it
         c0 = api("/v1/billing", token=TOKEN)["credits"]
-        v = api("/v1/jobs", {"kind": "voice", "prompt": "Hello from the backup voice", "meta": {"lang": "en"}}, token=TOKEN)
+        v = api("/v1/jobs", {"kind": "voice", "prompt": "Hello from the studio", "meta": {"lang": "en"}}, token=TOKEN)
         vj = wait_job(v.get("id", ""), TOKEN, 90); c1 = api("/v1/billing", token=TOKEN)["credits"]; st = mock("/stats")
-        ok(vj.get("status") == "done" and str(vj.get("url", "")).endswith(".wav") and vj.get("cost") == 0 and c1 == c0 and st["piper"].get("en", 0) >= 1, f"voiceover → backup voice, free {vj.get('status')} {vj.get('url')} cost {vj.get('cost')} {c0}→{c1} {st['piper']}")
-        v = api("/v1/jobs", {"kind": "voice", "prompt": "مرحباً بكم في الاستوديو", "meta": {}}, token=TOKEN); vj = wait_job(v.get("id", ""), TOKEN, 90)
-        ok(vj.get("status") == "done" and mock("/stats")["piper"].get("ar", 0) >= 1, f"Arabic words → the Arabic backup voice {vj.get('status')} {mock('/stats')['piper']}")
-        # an avatar whose voice fails on the engine speaks with the backup voice
-        av = api("/v1/jobs", {"kind": "lipsync", "prompt": "Welcome to nooi", "inputs": {"lsV": "/media/face.png"}, "meta": {"gender": "female"}}, token=TOKEN)
-        aj = wait_job(av.get("id", ""), TOKEN, 120); at = next((t for t in reversed(mock("/stats")["tasks"]) if "avatar" in str(t.get("model"))), {})
-        ok(aj.get("status") == "done" and str((at.get("input") or {}).get("audio_url", "")).endswith(".wav"), f"avatar speaks with the backup voice {aj.get('status')} {aj.get('error')} {at.get('input')}")
+        ok(vj.get("status") == "failed" and vj.get("error") and c1 == c0 and not st["piper"].get("en"), f"a voice the engine couldn't make: failed, free, no other voice {vj.get('status')} {vj.get('error')} {c0}→{c1} {st['piper']}")
         # ---- video from pictures: free, the length asked, captions, music
         from PIL import Image, ImageDraw
         im = Image.new("RGBA", (720, 1280), (0, 0, 0, 0)); ImageDraw.Draw(im).rectangle([80, 1060, 640, 1160], fill=(0, 0, 0, 170)); buf = io.BytesIO(); im.save(buf, "PNG")

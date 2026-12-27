@@ -113,7 +113,7 @@ async def desktop(p):
     chk("the Exit plays: the graphic fades away at its end", mid > 200 and end < mid * 0.6, [mid, end])
     await E("()=>window.__studio.editor.run('x',p=>{for(const t of p.tracks){t.clips=t.clips.filter(c=>!c.motion);for(const c of t.clips)if(c.type==='media')c.opacity=1}})")
     # ---- #picture and @character in the AI words
-    await pg.click('[data-testid="rail-stock"]'); await pg.click('.panel .subtabs button:has-text("Make with AI")'); await pg.wait_for_selector('[data-testid="gen-words"]')
+    await pg.click('[data-testid="rail-stock"]'); await pg.evaluate("()=>window.__studio.ui.set(u=>({rail:'stock',panelOpen:true,sub:{...u.sub,stock:'aigen'}}))"); await pg.wait_for_selector('[data-testid="gen-words"]')
     w = pg.locator('[data-testid="gen-words"]'); await w.click(); await w.type("#gi"); await pg.wait_for_timeout(300)
     pop1 = await E("()=>[...document.querySelectorAll('[data-testid=mention-pop] button b')].map(b=>b.textContent)")
     await pg.keyboard.press("Enter"); await w.type("drinks tea with @La"); await pg.wait_for_timeout(300)
@@ -137,7 +137,7 @@ async def desktop(p):
     # ---- Replace a person with @Layla
     SENT.pop("jobs", None); JOBS.clear()
     await E("()=>{const s=window.__studio,c=s.editor.project.tracks.flatMap(t=>t.clips).find(c=>c.type==='media');s.editor.select([c.id])}")
-    await pg.click('.panel .subtabs button:has-text("Replace person / voice")'); await pg.click('[data-testid="rp-look"]'); await pg.wait_for_selector('[data-testid="rp-p1"]', timeout=20000)
+    await pg.evaluate("()=>window.__studio.ui.set(u=>({rail:'stock',panelOpen:true,sub:{...u.sub,stock:'replace'}}))"); await pg.click('[data-testid="rp-look"]'); await pg.wait_for_selector('[data-testid="rp-p1"]', timeout=20000)
     lst = await E("()=>({people:[...document.querySelectorAll('[data-testid=replace-panel] .rpt span:last-child')].map(s=>s.textContent)})")
     await pg.click('[data-testid="rp-p1"]'); await pg.click('[data-testid="rpc-Layla"]')
     await pg.wait_for_function("()=>/42/.test((document.querySelector('[data-testid=rp-price]')||{}).textContent||'')", timeout=15000)
@@ -152,7 +152,7 @@ async def desktop(p):
     chk("Replace a voice: another voice for what is said", qv == {"id": "s1", "voice": "old_man"}, qv)
     # ---- the background
     SENT.pop("jobs", None); JOBS.clear(); n0 = len(SENT["quote"])
-    await pg.click('.panel .subtabs button:has-text("Background")'); await pg.wait_for_selector('[data-testid="bk-panel"]')
+    await pg.evaluate("()=>window.__studio.ui.set(u=>({rail:'stock',panelOpen:true,sub:{...u.sub,stock:'background'}}))"); await pg.wait_for_selector('[data-testid="bk-panel"]')
     await pg.click('.bk .ns-seg button:has-text("AI")'); await pg.wait_for_selector('[data-testid="bg-panel"]')   # (v234: the AI background is the Background panel's "AI" choice)
     nb = await E("()=>document.querySelectorAll('[data-testid=bg-panel] .bgt').length")
     await pg.click('[data-testid="bg-market"]'); await pg.wait_for_function("()=>/42/.test((document.querySelector('[data-testid=bg-price]')||{}).textContent||'')", timeout=15000)

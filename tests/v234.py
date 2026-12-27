@@ -124,7 +124,7 @@ async def phone(p):
     await pg.evaluate("()=>window.__studio.ui.set({lang:window.__studio.ui.get().lang==='ar'?'en':'ar'})"); await pg.wait_for_timeout(300)
     await E("()=>window.__studio.editor.select([])"); await pg.wait_for_timeout(300)   # (a picked clip shows the phone's clip tools in the bottom bar)
     await pg.locator('[data-testid="rail-stock"]').scroll_into_view_if_needed(); await pg.click('[data-testid="rail-stock"]'); await pg.wait_for_timeout(300)
-    await pg.click('.panel .subtabs button:has-text("الخلفية")'); await pg.wait_for_selector('[data-testid="bk-panel"]')
+    await pg.evaluate("()=>window.__studio.ui.set(u=>({rail:'stock',panelOpen:true,sub:{...u.sub,stock:'background'}}))"); await pg.wait_for_selector('[data-testid="bk-panel"]')
     await E("()=>{const s=window.__studio,c=s.editor.project.tracks.flatMap(t=>t.clips)[0];s.editor.select([c.id])}"); await pg.wait_for_timeout(400)
     v = await E("()=>({step:document.querySelector('.bk .ns-lbl').textContent,cut:document.querySelector('[data-testid=bk-cut]').textContent,tiles:document.querySelectorAll('[data-testid=bk-moving] .bgt').length,over:document.documentElement.scrollWidth-innerWidth,first:document.querySelector('[data-testid=bk-moving] .bgt span:last-child').textContent})")
     chk("phone (Arabic): the Background panel in Arabic, its moving scenes, nothing wider than the screen", "افصل الشخص" in v["step"] and v["cut"] == "اعزل الشخص" and v["tiles"] == 27 and v["first"] == "الشفق القطبي" and v["over"] <= 0, v)

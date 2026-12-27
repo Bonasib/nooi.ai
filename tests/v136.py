@@ -179,8 +179,8 @@ def server_side():
     rq = [y for y in stats()["reqs"][n1:] if not re.match(r"nano-banana", str(model(y)))]
     out["extend"] = {"base": b.get("status"), "status": x.get("status"), "error": x.get("error"), "models": [model(y) for y in rq], "frames": [str(inp(y).get("first_frame_url") or (inp(y).get("image_urls") or [None])[0] or (inp(y).get("reference_image_urls") or [None])[-1])[-20:] for y in rq],
                      "ext": x.get("ext132"), "cut": x.get("extCut136"), "seams": x.get("seams133")}
-    chk("Extend: the engine ignored the last frame (a new shot) → made again once on an engine that keeps a first frame, from the same frame, then joined as one shot", x.get("status") == "done" and len(rq) == 2
-        and str(rq[0]["body"].get("model", "")).startswith("wan/2-7") and str(rq[1]["body"].get("model", "")).startswith("bytedance/seedance-2") and out["extend"]["frames"][0] == out["extend"]["frames"][1]
+    chk("Extend: the engine ignored the last frame (a new shot) → made again once on the same engine (v272), from the same frame, then joined as one shot", x.get("status") == "done" and len(rq) == 2
+        and str(rq[0]["body"].get("model", "")).startswith("wan/2-7") and str(rq[1]["body"].get("model", "")).startswith("wan/2-7") and out["extend"]["frames"][0] == out["extend"]["frames"][1]
         and (x.get("ext132") or {}).get("joined") and (x.get("ext132") or {}).get("seamless") and not x.get("extCut136") and 9.4 <= (x.get("ext132") or {}).get("dur", 0) <= 10.2, out["extend"])
     # ---- two different shots merged: a clean cut at one frame, no dissolve (no double picture)
     m = api("/v1/jobs", {"kind": "video", "prompt": "", "meta": {"merge135": {"items": [{"job": "jl1"}, {"job": "jl3"}], "style": "seamless"}}}); r = waitjob(m.get("id", "x"), 180)
