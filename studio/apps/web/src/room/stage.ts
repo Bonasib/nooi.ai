@@ -4,6 +4,8 @@ import { likeOf, shown, verOf } from "./data";
 import type { Edit, Room } from "./data";
 import type { Painter, RoomLike } from "./free";
 type L = () => void; const srcPath = (u: string) => { try { return new URL(u, location.href).pathname; } catch { return u; } };
+// (v381) drawn at the size it is seen on this screen — a sharp picture on a computer, no wasted work on a phone
+const sharp381 = (c: HTMLCanvasElement) => { const l = Math.max(c.clientWidth, c.clientHeight) * Math.min(2, window.devicePixelRatio || 1); return l ? Math.max(640, Math.min(1920, Math.ceil(l / 16) * 16)) : 1280; };
 export class Stage {
   t = 0; playing = false; muted = false; room: Room | null = null; private main: HTMLVideoElement; private vids = new Map<string, HTMLVideoElement>(); private box: HTMLElement; private ls = new Set<L>(); private raf = 0; private cv: { final?: HTMLCanvasElement; input?: HTMLCanvasElement } = {}; bad = false; private art: Painter | null = null; private like: RoomLike | null = null; private ask = 0; noArt = false;
   constructor() { this.box = document.createElement("div"); this.box.setAttribute("aria-hidden", "true"); this.box.style.cssText = "position:fixed;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none;inset:0 auto auto 0"; document.body.append(this.box); this.main = this.el(); this.main.onended = () => { this.pause(); }; this.main.onerror = () => { if (this.main.src) { this.bad = true; this.tell(); } }; const loop = () => { this.raf = requestAnimationFrame(loop); this.tick(); }; this.raf = requestAnimationFrame(loop); }
@@ -32,7 +34,7 @@ export class Stage {
   }
   private tick() { if (!this.playing || !this.room) return; this.t = Math.min(this.room.dur, this.main.currentTime); this.sync(); this.draw(); this.tell(); }
   draw() {
-    const r = this.room; if (!r) return; const put = (c: HTMLCanvasElement | undefined, f: (g: CanvasRenderingContext2D, w: number, h: number) => void) => { if (!c) return; const k = Math.min(1, 1280 / Math.max(r.w, r.h)), w = Math.max(2, Math.round(r.w * k)), h = Math.max(2, Math.round(r.h * k)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext("2d"); if (g) f(g, w, h); };
+    const r = this.room; if (!r) return; const put = (c: HTMLCanvasElement | undefined, f: (g: CanvasRenderingContext2D, w: number, h: number) => void) => { if (!c) return; const k = Math.min(1, sharp381(c) / Math.max(r.w, r.h)), w = Math.max(2, Math.round(r.w * k)), h = Math.max(2, Math.round(r.h * k)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext("2d"); if (g) f(g, w, h); };
     const has = this.main.readyState >= 2; put(this.cv.input, (g, w, h) => { if (has) g.drawImage(this.main, 0, 0, w, h); });
     put(this.cv.final, (g, w, h) => {
       if (this.like && this.art) { const top = this.like.pieces.some((x) => x.free && this.t >= x.a && this.t < x.b); if (top) { const c = this.art.draw(this.like, this.t, w, h, (u) => { if (srcPath(u) === srcPath(r.src.url)) return this.main; for (const [k, v] of this.vids) if (srcPath(k) === srcPath(u)) return Math.abs(v.currentTime - this.t) > 0.35 ? null : v; return null; }); if (c) { g.drawImage(c, 0, 0, w, h); return; } } }
