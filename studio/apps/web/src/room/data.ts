@@ -31,9 +31,9 @@ export interface Tone { exposure?: number; contrast?: number; temperature?: numb
 export interface Opts { mode?: "free" | "ai"; free?: string; amount?: number; at?: [number, number]; k?: number; flip?: boolean; zoom?: number; tilt?: number; ease?: "smooth" | "steady" | "quick"; tone?: Tone; own?: boolean; lights?: Lamp[]; dim?: number; cam?: Cam; frame?: "wide" | "close"; pace?: "slow" | "fast"; reach?: "small" | "big"; preset?: string; light?: Light; box?: number[]; who?: string; note?: string; pics?: string[]; consent?: boolean; real?: boolean; soft?: boolean; scale?: "2x" | "4x"; fps?: 60 | 120 }
 export interface Ver { id: string; free?: boolean; job?: string; url?: string; state: "run" | "done" | "bad"; k?: number; why?: string; under?: string; step?: "join" | "make" }
 export interface Edit { id: string; tool: Tool; a: number; b: number; o: Opts; vers: Ver[]; cur?: string; off?: boolean }
-export interface Src { job?: string; src?: string; url: string }
+export interface Src { job?: string; src?: string; url: string; lite?: string }
 export interface Room { id: string; name: string; src: Src; dur: number; w: number; h: number; cuts: number[]; edits: Edit[]; example?: string; poster?: string }
-export interface Example { id: string; name: [string, string]; src: string; poster: string | null; dur: number; w: number; h: number; cuts?: number[]; edits: { id: string; tool: Tool; a: number; b: number; url?: string; o?: Opts; pics?: string[]; note?: [string, string] }[] }
+export interface Example { id: string; name: [string, string]; src: string; lite?: string; poster: string | null; dur: number; w: number; h: number; cuts?: number[]; edits: { id: string; tool: Tool; a: number; b: number; url?: string; o?: Opts; pics?: string[]; note?: [string, string] }[] }
 export type View = "split" | "compare" | "final";
 
 export interface RS { room: Room | null; sel: string | null; tool: Tool | null; examples: Example[] | null; view: View; saved: "saved" | "saving" | "local"; up: { k: number; step: Word } | null; carry: { tool: Tool; o: Opts } | null; list: Room[]; batch: number; lamp: number }
@@ -71,10 +71,11 @@ export const lastId = () => { try { return localStorage.getItem(LAST); } catch {
 export function openRoom(r: Room) { if (room() && saveT) { clearTimeout(saveT); void saveNow(); } rs.set({ room: r, sel: null, tool: null, saved: "saved" }); for (const e of r.edits) for (const v of e.vers) if (v.state === "run" && v.job) void follow(r.id, e.id, v.id, v.job, v.step === "join" ? e : undefined); }
 
 // ---- examples
-export async function loadExamples() { try { const j = await api.req<{ examples: Example[] }>("/v1/room380/examples"); rs.set({ examples: j.examples }); return j.examples; } catch { rs.set({ examples: [] }); return []; } }
+let exTry = 0;   // (v383) in the first seconds after an update the server is still reading its films: asked again
+export async function loadExamples() { try { const j = await api.req<{ examples: Example[] }>("/v1/room380/examples"); rs.set({ examples: j.examples }); if (!j.examples.length && exTry++ < 6) setTimeout(() => void loadExamples().then((l) => { if (l.length && !rs.get().room && !lastId()) openRoom(roomOfExample(l[0])); }), 2500); return j.examples; } catch { rs.set({ examples: [] }); return []; } }
 export function roomOfExample(x: Example): Room {
   const ar = ui.get().lang === "ar" ? 1 : 0;
-  return { id: "x" + x.id, name: x.name[ar], example: x.id, src: { src: x.src, url: x.src }, poster: x.poster || undefined, dur: x.dur, w: x.w, h: x.h, cuts: x.cuts || [], edits: x.edits.map((e) => ({ id: "x" + e.id, tool: e.tool, a: e.a, b: e.b, o: { ...(e.o || {}), note: e.note?.[ar] || e.o?.note, pics: e.pics || [] }, vers: [e.url ? { id: "v1", url: e.url, state: "done" } : freeVer()], cur: e.url ? "v1" : "free" })) };
+  return { id: "x" + x.id, name: x.name[ar], example: x.id, src: { src: x.src, url: x.src, lite: x.lite }, poster: x.poster || undefined, dur: x.dur, w: x.w, h: x.h, cuts: x.cuts || [], edits: x.edits.map((e) => ({ id: "x" + e.id, tool: e.tool, a: e.a, b: e.b, o: { ...(e.o || {}), note: e.note?.[ar] || e.o?.note, pics: e.pics || [] }, vers: [e.url ? { id: "v1", url: e.url, state: "done" } : freeVer()], cur: e.url ? "v1" : "free" })) };
 }
 
 // ---- a video of the customer's

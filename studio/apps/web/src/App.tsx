@@ -53,7 +53,7 @@ export function App() {
   const phoneSel = mode === "phone" && editor.selection.length === 1;
   return (
     <div className={"app " + mode + " ws-" + ws + (mate ? " mated" : "") + (mode === "phone" && sheet ? " sheeted" : "")} data-testid="studio">
-      <TopBar phone={mode === "phone"} />
+      <TopBar phone={mode === "phone"} site={mode === "full"} />
       {mode === "phone" ? (<>
         <main className="mmain">
           <Preview />

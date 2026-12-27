@@ -41,11 +41,11 @@ async def boot(b, w, h, lang, touch=False, slow=True, dark=True):
     await pg.evaluate("(ph)=>{const S=window.__studio;for(const a of Object.values(S.editor.project.assets).sort((x,y)=>x.name<y.name?-1:1))S.actions.addAsset(a);S.editor.select([]);S.ui.set({panelOpen:!ph})}", w < 700); await pg.wait_for_timeout(700)
     return ctx, pg, errs, llm
 
-TOOLS = ["undo", "redo", "history", "split", "delete", "ripple-delete", "reframe-open", "speed-menu", "tb-color", "hub", "tb-keyframe", "vo", "snap", "render-status", "tool-select", "tool-ripple", "tool-roll", "tool-slip", "tool-slide", "preview-quality", "file-menu", "cloud", "projects", "export", "ws", "site-menu"]
+TOOLS = ["undo", "redo", "history", "split", "delete", "ripple-delete", "reframe-open", "speed-menu", "tb-color", "hub", "tb-keyframe", "vo", "snap", "render-status", "tool-select", "tool-ripple", "tool-roll", "tool-slip", "tool-slide", "preview-quality", "file-menu", "cloud", "projects", "export", "ws", "sitenav"]
 async def computer(b, lang):
     ctx, pg, errs, llm = await boot(b, 1440, 900, lang, dark=lang == "ar"); E = pg.evaluate; tag = f"{lang} 1440"
     r = await E(AREAS)
-    chk(f"{tag}: one header row, the agents' column, library · tools · timeline under preview · settings", r["n"] == [".agcol377", ".lib377", ".player", ".inspector", ".tools377", ".timeline", ".topbar"] and r["at"][".topbar"][3] <= 50 and r["at"][".lib377"][1] >= r["at"][".player"][3] and r["at"][".inspector"][3] <= r["at"][".timeline"][1] + 1, r)
+    chk(f"{tag}: the site's row and one row of its own on top (v383), the agents' column, library · tools · timeline under preview · settings", r["n"] == [".agcol377", ".lib377", ".player", ".inspector", ".tools377", ".timeline", ".topbar"] and r["at"][".topbar"][3] <= 102 and r["at"][".lib377"][1] >= r["at"][".player"][3] and r["at"][".inspector"][3] <= r["at"][".timeline"][1] + 1, r)
     chk(f"{tag}: nothing overlaps, spills or scrolls the page; track heads sit on their lanes", not r["over"] and not r["out"] and not r["head"] and r["side"] <= 0 and r["down"] <= 0 and r["lanes"], r)
     edge = r["at"][".agcol377"]; chk(f"{tag}: the agents' column is on the reading side", (edge[2] > 1430) if lang == "ar" else edge[0] < 10, edge)
     miss = await E("(k)=>k.filter(x=>!document.querySelector('[data-testid='+x+']'))", TOOLS); chk(f"{tag}: every tool still has its place", not miss, miss)

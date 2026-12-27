@@ -47,7 +47,7 @@ async def open_panel(pg):
     await pg.locator('[data-testid="bk-open"]').scroll_into_view_if_needed(); await pg.click('[data-testid="bk-open"]'); await pg.wait_for_selector('[data-testid="bk-panel"]')
 
 async def desktop(p):
-    b = await p.chromium.launch(); ctx = await b.new_context(viewport={"width": 1440, "height": 900}); pg = await ctx.new_page(); errs = []; E = pg.evaluate; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
+    b = await p.chromium.launch(); ctx = await b.new_context(viewport={"width": 1440, "height": 948}); pg = await ctx.new_page(); errs = []; E = pg.evaluate; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     await fresh(pg, ["gs.webm"])
     await pg.click('[data-testid="insp-video"]'); await pg.wait_for_timeout(200)
     secs = await E("()=>[...document.querySelectorAll('.inspector .isec')].map(s=>s.dataset.sec)")
@@ -91,7 +91,7 @@ async def desktop(p):
 
 async def cutout(p):
     if not POSE: out["cutout"] = "skipped (no test picture could be downloaded)"; return
-    b = await p.chromium.launch(); ctx = await b.new_context(viewport={"width": 1440, "height": 900}); pg = await ctx.new_page(); errs = []; E = pg.evaluate; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
+    b = await p.chromium.launch(); ctx = await b.new_context(viewport={"width": 1440, "height": 948}); pg = await ctx.new_page(); errs = []; E = pg.evaluate; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     # a beach photo (blue sky, no screen): picking a background first cuts the person out by itself — the sky is not keyed
     await fresh(pg, ["pose.webm"]); await open_panel(pg)
     await pg.locator('[data-testid="bk-mb-sunset"]').scroll_into_view_if_needed(); t0 = time.time(); await pg.click('[data-testid="bk-mb-sunset"]')

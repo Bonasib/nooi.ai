@@ -96,7 +96,7 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 
 /* preview */
 .player { background: color-mix(in srgb, var(--bg) 70%, var(--panel)); }
-.stagebox { flex: 1; min-height: 0; display: grid; place-items: center; padding: 10px; position: relative; }
+.stagebox { container: stagebox / size; flex: 1; min-height: 0; display: grid; place-items: center; padding: 10px; position: relative; }
 .stage { position: relative; background: #000; box-shadow: var(--shadow); }
 .stage canvas { display: block; }
 .safe { position: absolute; inset: 6% 5% 14% 5%; border: 1px dashed rgba(255, 255, 255, 0.45); pointer-events: none; }
@@ -181,7 +181,7 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .app.phone .tright { margin-inline-start: auto; gap: 4px; }
 .app.phone .tright .ns-btn.icon:not([data-testid]) { display: none; }
 .app.phone .fmt { padding: 2px 6px; } .app.phone .fmt select { max-width: 74px; }
-@media (max-width: 419px) { .app.phone .tright [data-testid="export"] { width: 36px; padding: 0; font-size: 0; gap: 0; } }
+@media (max-width: 480px) { .app.phone .tright [data-testid="export"] { width: 36px; padding: 0; font-size: 0; gap: 0; } }
 .mmain { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) minmax(200px, 44%); gap: 6px; padding: 6px; }
 .app.sheeted .mmain { grid-template-rows: minmax(96px, 24%) minmax(0, 1fr) minmax(150px, 30%); }
 .mrail { display: flex; justify-content: space-around; border-top: 1px solid var(--line); background: var(--panel); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
@@ -202,7 +202,7 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .drawer .mgrab { position: absolute; inset-inline-end: 4px; top: 4px; z-index: 2; }
 .drawer.end > .mgrab, .msheet.insp > .mgrab { display: none; }   /* the clip settings have their own close */
 @media (max-height: 600px) {
-  .app.compact .topbar { min-height: 44px; padding: 3px 10px; } .app.compact .pname, .app.compact .saved { display: none; }
+  .app.compact .topbar { min-height: 44px; padding: 3px 10px; } .app.compact .pname, .app.compact .saved, .app.compact .topbar [data-testid="undo"], .app.compact .topbar [data-testid="redo"], .app.compact .topbar [data-testid="history"] { display: none; }
   .workspace.compact { gap: 6px; padding: 6px; grid-template-rows: minmax(0, 1fr) minmax(170px, 48%); }
   .workspace.compact > .rail button span { display: none; } .workspace.compact > .rail button { padding: 7px 2px; }
 }
@@ -910,8 +910,12 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .rvkeys input { width: 56px; }
 /* (v360, QA N34) the empty edit's own card */
 .empty360 { position: absolute; inset: 0; margin: auto; width: min(92%, 420px); height: fit-content; display: grid; gap: 8px; justify-items: center; text-align: center; padding: 18px 16px; border-radius: 16px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line2); z-index: 4; }
-.empty360 b { font: 700 16px/1.3 var(--f, system-ui); }
+.empty360 .ns-promo { font-size: 28px; }
 .empty360 p { margin: 0; color: var(--dim); font-size: 13px; }
+.empty360 { max-height: calc(100% - 12px); overflow: auto; }
+/* (v383) a short preview (a low window with the site's row on top): the card gets wide and low, everything in it still in view */
+@container stagebox (max-height: 440px) { .empty360 { width: min(96%, 560px); padding: 10px 14px; gap: 6px; } .empty360 .ns-promo { font-size: 22px; } .empty360 .ex380 > div { grid-template-columns: repeat(4, 1fr); } }
+@container stagebox (max-height: 300px) { .empty360 p { display: none; } .empty360 .ex380 { max-width: 380px; margin: 2px 0 0; } }
 .empty360 .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 /* v362: the split-screen templates draw their layout (they had no style, so the panels read as "1234") */
 .laysw { display: grid; gap: 2px; width: 100%; max-width: 72px; aspect-ratio: 16 / 10; margin: 0 auto 6px; direction: ltr; }
@@ -1112,7 +1116,7 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .mate.has:not(.docked) .hello377, .mate.has:not(.docked) .mateask377 > .hint.small { display: none; } .app.compact .mateask377 textarea { height: 38px; min-height: 0; }
 @media (max-width: 899px), (pointer: coarse) { .app.full .rail.tabs377 { flex-wrap: wrap; } .app.full .rail.tabs377 button { flex: 0 0 calc(100% / 7 - 1px); } }
 @media (min-width: 1101px) { .smrow.wide { display: none; } }
-.smrow .credits, .app.phone .smrow .credits { display: inline-flex !important; align-items: center; gap: 4px; padding: 6px 8px; }
+.smrow .credits, .app.phone .smrow .credits { display: inline-flex !important; align-items: center; gap: 4px; padding: 6px 8px; min-height: 38px; }
 
 /* ---- (v378) camera angles · stock library · versions · client review ---- */
 .ag378, .st378, .v378b { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -1153,3 +1157,7 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .rex { position: relative; display: grid; gap: 5px; align-content: start; padding: 0; border: 0; background: none; color: var(--mute); cursor: pointer; min-width: 0; } .rex > i { position: relative; display: block; aspect-ratio: 4/3; border-radius: 12px; overflow: hidden; background: var(--panel3); box-shadow: 0 0 0 1px var(--line2); } .rex img, .rex video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .rex video { opacity: 0; transition: opacity 0.2s; } .rex video[data-on] { opacity: 1; } .rex > span { font-size: 12px; line-height: 1.35; font-weight: 600; text-align: start; padding-inline: 2px; } .rex:hover, .rex[aria-pressed="true"] { color: var(--text); } .rex[aria-pressed="true"] > i { box-shadow: 0 0 0 2px var(--lime-ink); }
 .ex380 { margin-bottom: 14px; } .ex380 > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; } .empty360 .ex380 { width: 100%; margin: 6px 0 0; }
 .topbar .tsite { flex-wrap: nowrap; } @media (max-width: 1279px) { .topbar .tsite { display: none; } } .app.phone .mode380 button { padding: 0 9px; min-height: 32px; } .app.phone .topbar .pname { min-width: 0; flex: 1 1 0; width: auto; }
+/* (v383) on a narrow phone the name field was 18 px wide and unreadable: the File button gets the room (the name is in Projects) */
+@media (max-width: 480px) { .app.phone .topbar .pname { display: none; } .app.phone .topbar .filebtn { min-width: 30px; justify-content: center; } }
+/* the narrowest phones: Export stood off the screen (360 and 375 px). The notes are in the File menu too */
+@media (max-width: 400px) { .app.phone .topbar .rvb378 { display: none; } }

@@ -58,8 +58,8 @@ async def run(b, W, H, lang, tag):
     await E("()=>{go('motion');renderAll()}"); await pg.wait_for_timeout(60)
     ti = await E("""()=>{const h=document.querySelector('#main>.view h1');const c=getComputedStyle(h);return {text:h.textContent.trim(),words:h.querySelectorAll('.w121').length,icon:!!h.querySelector('.tchip90'),size:parseFloat(c.fontSize),weight:c.fontWeight,ls:c.letterSpacing}}""")
     out[tag]["title"] = ti
-    ok(ti["words"] >= 2 and ti["icon"] and ti["size"] == (22 if W < 600 else 27) and ti["weight"] == "600", f"{tag}: a page's title words fade in when it opens; its icon, size (v90) and weight {ti}")
-    ok((ti["ls"] in ("normal", "0px")) if lang == "ar" else ti["ls"].startswith("-"), f"{tag}: tighter spacing in English only (Arabic letters stay joined) {ti['ls']}")
+    ok(ti["words"] >= 2 and ti["icon"] and ti["size"] == (26 if W < 600 else 32) and ti["weight"] == "400", f"{tag}: a page's title words fade in when it opens; its icon, size and weight (v383: the display type) {ti}")
+    ok((ti["ls"] in ("normal", "0px")) if lang == "ar" else ti["ls"] not in ("normal", "0px"), f"{tag}: its own spacing in English only (Arabic letters stay joined) {ti['ls']}")
     ok(not errs, f"{tag}: no page errors {errs[:3]}"); await ctx.close()
 
 async def reduced(b):

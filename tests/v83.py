@@ -166,7 +166,7 @@ async def browser_checks(p):
         # Motion Control page: the tab after nooi Studio (Cinema Studio is part of it since v93), a title, two uploads, the rights box
         await pg.evaluate("()=>{go('motion');renderAll()}"); await pg.wait_for_timeout(400)
         r = await pg.evaluate("()=>({h1:document.querySelector('#main h1').textContent,tabs:[...document.querySelectorAll('.hubtabs [data-go]')].map(e=>e.dataset.go),slots:document.querySelectorAll('#main input[data-slot=\"mcMove\"],#main input[data-slot=\"mcChar\"]').length,consent:!!document.querySelector('[data-mc83consent]'),over:document.documentElement.scrollWidth>innerWidth})")
-        ok(r["h1"] in ("Motion Control", "التحكم بالحركة") and r["tabs"][:2] == ["video", "motion"] and "cinema" not in r["tabs"] and r["slots"] == 2 and r["consent"] and not r["over"], f"{tag}: Motion Control page {r}")
+        ok(r["h1"] in ("Motion Control", "التحكم بالحركة") and [x for x in r["tabs"] if x != "editroom"][:2] == ["video", "motion"] and "cinema" not in r["tabs"] and r["slots"] == 2 and r["consent"] and not r["over"], f"{tag}: Motion Control page {r}")
         await pg.click('[data-act="mc-make"]'); await pg.wait_for_timeout(300)
         ok(await pg.evaluate("()=>S.jobs.filter(j=>j.meta&&j.meta.motion83).length") == 0, f"{tag}: nothing is made without the files")
         if lang == "en":

@@ -44,10 +44,10 @@ async def desktop(p):
     r = await E("""()=>{const cs=getComputedStyle(document.documentElement),tb=document.querySelector('.topbar').getBoundingClientRect();
       return{accent:cs.getPropertyValue('--accent').trim(),ai:cs.getPropertyValue('--ai').trim(),ph:cs.getPropertyValue('--playhead').trim(),font:cs.getPropertyValue('--f').trim().slice(0,7),mono:cs.getPropertyValue('--mono').trim().slice(0,16),
         h:Math.round(tb.height),exp:getComputedStyle(document.querySelector('[data-testid=export]')).backgroundColor,
-        parts:['[data-testid=file-menu]','[data-testid=ws]','[data-testid=mate-fab]','[data-testid=cloud]','[data-testid=export]','.topbar .logo377 svg'].map(s=>!!document.querySelector(s)),
+        parts:['[data-testid=file-menu]','[data-testid=ws]','[data-testid=mate-fab]','[data-testid=cloud]','[data-testid=export]','.sitenav .sn-logo svg,.topbar .logo377 svg'].map(s=>!!document.querySelector(s)),
         rail:[...document.querySelectorAll('.rail button')].map(b=>b.dataset.testid),over:document.documentElement.scrollWidth-innerWidth}}""")
     out["look"] = r
-    chk("the Obsidian look (v285: the site's lime accent and AI gradient), AI gradient, red playhead, Inter + JetBrains Mono", r["accent"].lower() == "#d9f43b" and "#a7e83a" in r["ai"].lower() and r["ph"].lower() == "#ff3b30" and r["font"] == '"Inter"' and r["mono"].startswith('"JetBrains Mono"'), r)
+    chk("the Obsidian look (v285: the site's lime accent and AI gradient), AI gradient, red playhead, the site's own type (v383)", r["accent"].lower() == "#d9f43b" and "#a7e83a" in r["ai"].lower() and r["ph"].lower() == "#ff3b30" and r["font"] == '"Geist"' and r["mono"].startswith('"Geist Mono"'), r)
     chk("one 48 px header (v377): logo, File, workspace, the agents, Cloud, Export (lime)", r["h"] == 48 and all(r["parts"]) and r["exp"] == "rgb(217, 244, 59)" and r["over"] <= 1, r)
     chk("the dock: the 8 categories + Auto (v233) + Avatars (v329)", r["rail"] == ["rail-media", "rail-stock", "rail-templates", "rail-titles", "rail-transitions", "rail-effects", "rail-light", "rail-audio", "rail-stickers", "rail-people", "rail-auto"], r["rail"])
     # ---- File menu → project settings (520 × 440)

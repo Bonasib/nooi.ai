@@ -50,7 +50,7 @@ async def main():
         # ---------- 1054 × 761, English: the 46 shots, numeric order, the timecodes, the export ----------
         ctx, pg, errs = await page(b, 1054, 761); E = pg.evaluate
         chk("the boot screen is gone once the editor is drawn", await E("()=>!document.getElementById('boot360')&&window.__boot360===true"))
-        chk("one header row: the site's menu is in the editor's own row", await E("()=>!document.querySelector('[data-testid=sitebar]')&&!!document.querySelector('.topbar [data-testid=site-menu]')&&!!document.querySelector('.topbar [data-testid=lang]')"))
+        chk("the site's own row on top (v383), the editor's one row under it", await E("()=>!!document.querySelector('[data-testid=sitenav] [data-testid=nav-edit]')&&!!document.querySelector('[data-testid=sitenav] [data-testid=lang]')"))
         await pg.set_input_files('[data-testid="file-input"]', SHOTS + [IN + "/Honey-Matte.webm", IN + "/Valley-Matte.webm", IN + "/Reference-Audio.wav"])
         await pg.wait_for_function("Object.values(" + P + ".assets).filter(a=>a.frames||a.samples).length>=49", timeout=180000)
         ex = await E("()=>{const a=Object.values(" + P + ".assets);const f=n=>a.find(x=>x.name===n);return {flare:[f('01-Flare').frames,f('01-Flare').fps,f('01-Flare').duration],hands:f('06-HandsFX')?.duration,ref:[f('Reference-Audio').samples,f('Reference-Audio').rate,f('Reference-Audio').duration]}}")
@@ -139,7 +139,7 @@ async def main():
 
         # ---------- the cut list: CSV with BOM, frames decide every place ----------
         ctx, pg, errs2 = await page(b, 1440, 900); E = pg.evaluate
-        chk("1440 × 900: one header row too (v377), the site behind the logo", await E("()=>!document.querySelector('[data-testid=sitebar]')&&!!document.querySelector('.topbar [data-testid=site-menu]')"))
+        chk("1440 × 900: the site's own row on top (v383)", await E("()=>!!document.querySelector('[data-testid=sitenav] [data-testid=nav-edit]')"))
         await pg.set_input_files('[data-testid="file-input"]', SHOTS); await pg.wait_for_function("Object.values(" + P + ".assets).filter(a=>a.frames).length>=46", timeout=180000)
         await pg.click('[data-testid="cuts-open"]'); await pg.set_input_files('[data-testid="cuts-file"]', IN + "/Cuts.csv"); await pg.wait_for_timeout(400)
         cl = await E("()=>({rows:document.querySelector('[data-testid=cuts-rows]').textContent,issues:document.querySelectorAll('[data-testid^=cut-issue-]').length,missing:!!document.querySelector('[data-testid=cuts-missing]')})")

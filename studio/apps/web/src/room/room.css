@@ -1,7 +1,7 @@
 /* (v380) Edit Room — the editor's own colours and type (packages/ui tokens), lime only for the main button and what is picked */
 [hidden] { display: none !important; }
 body.room380 { font-size: 14px; line-height: 1.5; }
-.rm { height: 100dvh; display: grid; grid-template: 56px minmax(0, 1fr) / 372px minmax(0, 1fr); grid-template-areas: "top top" "side main"; }
+.rm { height: 100dvh; display: grid; grid-template: 48px 52px minmax(0, 1fr) / 372px minmax(0, 1fr); grid-template-areas: "nav nav" "top top" "side main"; } .rnav { grid-area: nav; min-width: 0; } .onlym { display: none; }
 .rm button { font-family: inherit; } .grow { flex: 1; } .onlyp { display: none; }
 .rm .ns-btn { min-height: 36px; font-size: 13px; border-radius: 10px; } .rm .ns-btn.icon { width: 36px; } .rm .ns-lbl { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; color: var(--text); margin: 16px 0 8px; }
 .hint { color: var(--mute); font-size: 13px; margin: 6px 0 0; } .hint.warn { color: var(--amber); } .hint.err { color: var(--red); } :root[data-theme="light"] .hint.warn { color: #8a5a00; } .lk { border: 0; background: none; padding: 0; color: var(--lime-ink); text-decoration: underline; cursor: pointer; font-size: 13px; }
@@ -11,7 +11,7 @@ body.room380 { font-size: 14px; line-height: 1.5; }
 .rname { border: 1px solid transparent; background: none; border-radius: 8px; padding: 6px 8px; font-weight: 600; font-size: 14px; min-width: 60px; width: 190px; flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } input.rname:hover, input.rname:focus { border-color: var(--line2); }
 .rsave { color: var(--dim); white-space: nowrap; font-size: 12px; } .rcred { display: inline-flex; gap: 6px; align-items: center; color: var(--text); text-decoration: none; font-weight: 600; font-size: 13px; padding: 0 8px; min-height: 36px; white-space: nowrap; }
 .rside { grid-area: side; border-inline-end: 1px solid var(--line); min-height: 0; overflow-y: auto; padding: 16px; background: var(--panel); scrollbar-width: thin; }
-.rhero h1, .rhead h1 { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 700; } .rhero > p, .rhead p { margin: 4px 0 14px; color: var(--mute); }
+.rhero .ns-promo { font-size: 34px; } .rhead h1 { margin: 0; line-height: 1.25; font-weight: 600; } .rhero > .ns-sub { margin: 6px 0 14px; } .rhead p { color: var(--mute); }
 .rup { width: 100%; display: grid; justify-items: center; gap: 4px; padding: 20px 16px; border: 1.5px dashed var(--line2); border-radius: 14px; background: var(--panel2); cursor: pointer; margin-bottom: 8px; color: var(--text); } .rup:hover { border-color: var(--lime-ink); } .rup i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--lime); color: var(--on-lime); margin-bottom: 6px; } .rup small { color: var(--mute); }
 .rhero > .ns-btn { width: 100%; }
 .bar { display: block; width: 100%; height: 5px; border-radius: 9px; background: var(--line2); overflow: hidden; margin-top: 8px; } .bar u { display: block; height: 100%; background: var(--lime); border-radius: 9px; transition: width 0.3s; }
@@ -89,3 +89,9 @@ body.room380 { font-size: 14px; line-height: 1.5; }
 @media (min-width: 560px) and (max-width: 900px) { .rtiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rtools { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* on a phone the picture stays in view while a free choice is tried */
 @media (max-width: 900px) { .trying .rmain { display: contents; } .trying .rstage { order: 1; position: sticky; top: 56px; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); } .trying .rbar { display: none; } .trying .rview { height: 32dvh; min-height: 0; } .trying .rexs { order: 1; } .trying .rtl { order: 1; } .trying .rside { scroll-margin-top: calc(56px + 32dvh + 16px); } }
+/* (v383) loading is said as loading */
+.rwait { display: flex; align-items: center; gap: 10px; pointer-events: none; } .rwait b { font: 600 13px var(--mono); } .rlite { color: var(--mute); font-size: 12px; border: 1px solid var(--line2); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+.rctl .pl { position: relative; } .rctl .pl.wait::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid transparent; border-top-color: var(--lime-ink); animation: rot 0.8s linear infinite; }
+/* (v383) on a phone the sections open from the logo, with their tools under them */
+@media (max-width: 767px) { .rnav { display: none; } .onlym { display: block; } }
+@media (min-width: 768px) and (max-width: 900px) { .rnav { position: relative; z-index: 7; } }

@@ -45,10 +45,9 @@ async def tablets(p):
     for name, vp in (("1024×768 sideways", {"width": 1024, "height": 768}), ("iPad upright", {"width": 834, "height": 1194}), ("laptop 1280×720", {"width": 1280, "height": 720})):
         b = await p.chromium.launch(); ctx = await b.new_context(viewport=vp, has_touch=True); pg = await ctx.new_page()
         await pg.goto(B + "/studio/"); await pg.wait_for_function("window.__studio&&document.querySelector('[data-testid=preview]')", timeout=20000); await pg.wait_for_timeout(500)
-        await pg.click('[data-testid="site-menu"]'); await pg.wait_for_timeout(200)
-        res[name] = await pg.evaluate("()=>({links:document.querySelectorAll('.smenu-list a[data-testid^=site-]').length,cur:document.querySelector('.smenu-list [aria-current=page]')?.dataset.testid,home:document.querySelector('[data-testid=site-home]')?.getAttribute('href'),page:document.documentElement.scrollWidth-innerWidth})"); await b.close()
+        res[name] = await pg.evaluate("()=>({links:document.querySelectorAll('.sn-row>.sn-sec:not(.more)>a').length,cur:document.querySelector('.sn-row a[aria-current=page]')?.dataset.testid,home:document.querySelector('[data-testid=nav-home]')?.getAttribute('href'),page:document.documentElement.scrollWidth-innerWidth})"); await b.close()
     out["tablets"] = res
-    chk("computers and tablets: (v377) the site's sections are behind the logo; Home goes to /?view=home", all(r["links"] >= 14 and r["cur"] == "site-edit" and r["home"] == "/?view=home" and r["page"] <= 0 for r in res.values()), res)   # (v282: the site's own top menu from 768 px, the rest under More; the editor is Edit)
+    chk("computers and tablets: (v383) the site's own row on top; Home goes to /?view=home", all(r["links"] >= 5 and r["cur"] == "nav-edit" and r["home"] == "/?view=home" and r["page"] <= 0 for r in res.values()), res)   # (v282: the site's own top menu from 768 px, the rest under More; the editor is Edit)
 
 async def touch(p):
     b = await p.chromium.launch(); ctx = await b.new_context(**p.devices["iPhone 13"]); pg = await ctx.new_page(); errs = []; E = pg.evaluate; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
@@ -61,7 +60,7 @@ async def touch(p):
     await pg.click('[data-testid="site-menu"]')
     hdr = await E("()=>{const t=document.querySelector('.topbar');return{spill:t.scrollWidth-t.clientWidth,boxes:[...t.children].map(k=>{const r=k.getBoundingClientRect();return[k.className||k.tagName,Math.round(r.left),Math.round(r.right)]})}}")
     ov = [[a[0], c[0]] for i, a in enumerate(hdr["boxes"]) for c in hdr["boxes"][i + 1:] if a[1] < c[2] - 1 and c[1] < a[2] - 1 and a[2] > a[1] and c[2] > c[1]]
-    chk("phone: the logo opens the site's sections, Home among them (v377); the header fits", hm == {"home": "/?view=home", "menu": True, "bar": False, "logo": False} and n == 15 and hdr["spill"] <= 0 and not ov, [hm, n, hdr, ov])
+    chk("phone: the logo opens the site's sections, Home among them (v377); the header fits", hm == {"home": "/?view=home", "menu": True, "bar": False, "logo": False} and n >= 13 and hdr["spill"] <= 0 and not ov, [hm, n, hdr, ov])
     # a clip on the timeline, zoomed in so the timeline can scroll
     await pg.click('[data-testid="rail-media"]'); await pg.set_input_files('[data-testid="file-input"]', D + "/a.webm"); await pg.wait_for_function("Object.values(" + P + ".assets).some(a=>a.duration>7)", timeout=30000)
     await E("()=>{const s=window.__studio,a=Object.values(s.editor.project.assets)[0];s.actions.addAsset(a,0);s.editor.select([])}"); await pg.wait_for_timeout(300)

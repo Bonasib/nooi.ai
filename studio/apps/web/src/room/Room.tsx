@@ -2,11 +2,11 @@
 // the video below, the examples a tap away. The Pro mode is the full editor at /studio/.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as PE, ReactNode } from "react";
-import { Btn, Icon } from "@nooi/ui";
+import { Btn, Icon, Promo } from "@nooi/ui";
 import { api } from "../api";
 import { toast, toasts, ui, useUI } from "../state";
 import { putJSON } from "../media/idb";
-import { TILE } from "../ui/SiteBar";
+import { SiteNav, SiteSheet } from "../ui/SiteNav";
 import { useSyncExternalStore } from "react";
 import { FREE, LAMP, MAX_LAMPS, MIN, TOOLS, addEdit, change, dropRoom, editOf, exportRoom, fitRange, isFree, isLocked, isWhole, likeOf, loadList, make, missing, oneShot, openFile, openRoom, openSrc, price, removeEdit, roomOfExample, rs, setEdit, setFree, setOpts, shotAt, shown, sig, tiltOf, under, verOf, zoomOf } from "./data";
 import type { Edit, Lamp, Opts, Room, Tone, Tool, View } from "./data";
@@ -45,13 +45,12 @@ export function RoomApp() {
   // on a phone everything is one page: the settings come into view when a tool is picked (the picture, when it is to be painted)
   useEffect(() => { if (!sel || !matchMedia("(max-width: 900px)").matches) return; document.querySelector(sel.tool === "area" && !r?.example ? ".rstage" : ".rside")?.scrollIntoView({ block: "start" }); }, [sel?.id]);
   return (<div className={"rm" + (sel && isFree(sel) ? " trying" : "")} data-testid="room" onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }} onDragLeave={(e) => { if (!e.relatedTarget) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files[0]; if (!f) return; if (!me.signedIn) pick(); else void openFile(f); }}>
+    <div className="rnav"><SiteNav here="editroom" /></div>
     <header className="rtop">
-      <a className="rlogo" href="/?view=home" aria-label="nooi.ai">{TILE}</a><ModeSwitch onPro={() => void toPro()} />
+      <span className="onlym"><SiteSheet here="editroom" /></span><ModeSwitch onPro={() => void toPro()} />
       {r && !r.example ? <input className="rname" dir="auto" value={r.name} aria-label={w("name")} onChange={(e) => change((x) => ({ ...x, name: e.target.value.slice(0, 60) }))} data-testid="name" /> : <b className="rname">{w("title")}</b>}
       {r && !r.example && <small className="rsave" role="status">{w(s.saved === "saving" ? "saving" : s.saved === "local" ? "local" : "saved")}</small>}<span className="grow" />
       <Btn icon="folder" ghost className="hidep" onClick={() => { void loadList(); setDlg("mine"); }} testid="mine">{w("mine")}</Btn><Btn icon="play" ghost className="hidep" onClick={() => setDlg("how")} testid="how">{w("how")}</Btn>
-      <button type="button" className="ns-btn ghost hidep" onClick={() => ui.set({ lang: ar ? "en" : "ar" })} lang={ar ? "en" : "ar"} data-testid="lang">{ar ? "English" : "العربية"}</button><Btn icon={theme === "dark" ? "moon" : "sun"} ghost className="hidep" label={theme === "dark" ? "Light theme" : "Dark theme"} onClick={() => ui.set({ theme: theme === "dark" ? "light" : "dark" })} />
-      {me.signedIn && (me.free || me.credits != null) && <a className="rcred hidep" href="/?view=account"><Icon name="sparkle" size={14} />{me.free ? w("free") : me.credits}</a>}
       <Btn icon="download" primary disabled={!r || !shown(r).length} onClick={() => setDlg("export")} testid="export">{w("export")}</Btn>
     </header>
     <aside className="rside" aria-label={w("tools")}>{sel && r ? <Settings key={sel.id} r={r} e={sel} onPick={pick} /> : <Home onPick={pick} onLib={() => setDlg("lib")} onMine={() => { void loadList(); setDlg("mine"); }} onHow={() => setDlg("how")} />}</aside>
@@ -69,10 +68,10 @@ function Toasts() { const l = useSyncExternalStore(toasts.subscribe, toasts.get)
 function Home({ onPick, onLib, onMine, onHow }: { onPick: () => void; onLib: () => void; onMine: () => void; onHow: () => void }) {
   const { w, ar } = useWords(); const s = useRS(), me = useMe(), own = s.room && !s.room.example; const tap = (t: Tool) => { if (own) { addEdit(t, stage.t); return; } const e = s.room?.edits.find((x) => x.tool === t); if (e) { rs.set({ sel: e.id }); stage.seek(e.a); return; } if (s.room) { addEdit(t, stage.t); return; } const x = s.examples?.find((y) => y.edits.some((z) => z.tool === t)); if (x) { const r = roomOfExample(x); openRoom(r); const f = r.edits.find((y) => y.tool === t)!; rs.set({ sel: f.id }); setTimeout(() => stage.seek(f.a), 60); return; } rs.set({ carry: { tool: t, o: {} } }); onPick(); };
   return (<>
-    <section className="rhero"><h1>{w("title")}</h1><p>{w("sub")}</p>
+    <section className="rhero"><Promo key={ar ? "ar" : "en"} text={w("title383")} /><p className="ns-sub">{w("sub")}</p>
       <button type="button" className="rup" onClick={onPick} disabled={!!s.up} data-testid="upload"><i><Icon name="upload" size={20} /></i><b>{s.up ? w(s.up.step, { n: Math.round(s.up.k * 100) }) : me.signedIn ? w("upload") : w("signIn")}</b>{s.up ? <span className="bar"><u style={{ width: Math.max(3, s.up.k * 100) + "%" }} /></span> : <small>{w("upTo")}</small>}</button>
       {me.signedIn && <Btn icon="film" onClick={onLib} testid="from-lib">{w("library")}</Btn>}
-      <div className="onlyp"><Btn icon="folder" ghost onClick={onMine}>{w("mine")}</Btn><Btn icon="play" ghost onClick={onHow}>{w("how")}</Btn><Btn icon="globe" ghost onClick={() => ui.set({ lang: ar ? "en" : "ar" })} testid="lang-m">{ar ? "English" : "العربية"}</Btn></div></section>
+      <div className="onlyp"><Btn icon="folder" ghost onClick={onMine}>{w("mine")}</Btn><Btn icon="play" ghost onClick={onHow}>{w("how")}</Btn></div></section>
     <h2 className="ns-lbl">{w("tools")}</h2>
     <div className="rtools">{TOOLS.map((t) => <button key={t.id} type="button" onClick={() => tap(t.id)} title={w(("d_" + t.id) as Word)} data-testid={"tool-" + t.id}><Reel of="room380" id={t.id}><Icon name={t.icon} size={24} /></Reel>{FREE[t.id] && <em>{w("freeTag")}</em>}<span><b>{w(tn(t.id))}</b><small>{w(("d_" + t.id) as Word)}</small></span></button>)}</div>
   </>);
@@ -188,7 +187,7 @@ function StageView({ onPick }: { onPick: () => void }) {
         {lamps.map((l, i) => <button key={i} type="button" className={"lamp big" + (i === Math.min(s.lamp, lamps.length - 1) ? " on" : "") + (l.back ? " back" : "")} style={{ left: 50 + l.x * 50 + "%", top: 50 + l.y * 50 + "%", "--c": l.color } as CSSProperties} aria-label={w("lamp", { n: i + 1 })} data-testid={"plamp-" + i} onPointerDown={(ev) => { ev.preventDefault(); rs.set({ lamp: i }); const el = ev.currentTarget, b = el.parentElement!.getBoundingClientRect(); el.setPointerCapture(ev.pointerId); el.onpointermove = (m) => { const q = (v: number) => Math.round(Math.max(-0.95, Math.min(0.95, v)) * 100) / 100, x = q(((m.clientX - b.left) / b.width) * 2 - 1), y = q(((m.clientY - b.top) / b.height) * 2 - 1), n = editOf(e!.id)!.o.lights!.map((z, k) => (k === i ? { ...z, x, y } : z)); if (fr) setFree(e!.id, { lights: n }); else setOpts(e!.id, { lights: n }); }; el.onpointerup = el.onpointercancel = () => { el.onpointermove = el.onpointerup = el.onpointercancel = null; }; }} />)}{view === "compare" && <><input type="range" className="cmp" dir="ltr" min={0} max={100} value={x} onChange={(z) => setX(+z.target.value)} aria-label={w("slider")} data-testid="compare" /><i className="cmpl" style={{ left: x + "%" }} /><figcaption className="l">{w("input")}</figcaption></>}
         {painting && <canvas ref={ov} className="paint" onPointerDown={paint} aria-label={w("paint")} data-testid="paint" />}<figcaption className={"fin" + (view === "compare" ? " r" : "")}>{w("final")}</figcaption></figure>
       {view === "split" && <figure style={{ width: W, height: H }}><canvas ref={(c) => stage.canvas("input", c)} data-testid="input" /><figcaption>{w("input")}</figcaption></figure>}</div>}
-      {r && st.bad && <p className="rbad" role="alert">{w("cantRead")}</p>}{!r && s.examples && !s.up && <button type="button" className="rempty" onClick={onPick}><Icon name="upload" size={24} />{w("upload")}</button>}{s.up && <p className="rbad"><span className="spin" /> {w(s.up.step, { n: Math.round(s.up.k * 100) })}</p>}</div>
+      {r && st.bad && <p className="rbad" role="alert">{w(st.cant ? "cantRead" : "netLost")} <Btn icon="undo" primary onClick={() => st.redo()} testid="redo">{w("retry383")}</Btn></p>}{r && st.wait && !st.bad && <p className="rbad rwait" role="status" data-testid="waiting"><span className="spin" /> {w("waiting")} <b dir="ltr">{Math.round(st.ahead * 100)}%</b></p>}{!r && s.examples && !s.up && <button type="button" className="rempty" onClick={onPick}><Icon name="upload" size={24} />{w("upload")}</button>}{s.up && <p className="rbad"><span className="spin" /> {w(s.up.step, { n: Math.round(s.up.k * 100) })}</p>}</div>
   </section>);
 }
 function Examples() { const { w } = useWords(); const s = useRS(); if (!s.examples?.length) return null; return <section className="rexs" aria-label={w("examples")}>{s.examples.map((x) => <Card key={x.id} x={x} sel={s.room?.example === x.id} on={() => { openRoom(roomOfExample(x)); }} />)}</section>; }
@@ -211,7 +210,7 @@ function Timeline() {
   const nudge = (e: React.KeyboardEvent, x: Edit) => { if (isLocked(r, x) || isWhole(x.tool) || !/^Arrow(Left|Right)$/.test(e.key)) return; e.preventDefault(); e.stopPropagation(); const d = (e.key === "ArrowRight" ? 1 : -1) * 0.1; const [a, b] = e.shiftKey ? fitRange(r, x.a, x.b + d) : fitRange(r, x.a + d, x.b + d); setEdit(x.id, (y) => ({ ...y, a, b })); };
   const cutNear = r.cuts.find((c) => Math.abs(c - st.t) < 0.08);
   return (<section className="rtl" aria-label={w("timeline")}>
-    <div className="rctl"><Btn icon={st.playing ? "pause" : "play"} className="pl" label={w(st.playing ? "pause" : "play")} onClick={() => (st.playing ? st.pause() : st.play())} testid="play" /><Btn icon={st.muted ? "mute" : "volume"} ghost label={w(st.muted ? "unmute" : "mute")} onClick={() => st.mute(!st.muted)} /><output className="rtc" dir="ltr" data-testid="time">{tc(st.t)} <i>/ {tc(r.dur)}</i></output><span className="grow" />
+    <div className="rctl"><Btn icon={st.playing ? "pause" : "play"} className={"pl" + (st.wait ? " wait" : "")} label={w(st.playing ? "pause" : "play")} onClick={() => (st.playing ? st.pause() : st.play())} testid="play" /><Btn icon={st.muted ? "mute" : "volume"} ghost label={w(st.muted ? "unmute" : "mute")} onClick={() => st.mute(!st.muted)} /><output className="rtc" dir="ltr" data-testid="time">{tc(st.t)} <i>/ {tc(r.dur)}</i></output>{st.lite && <small className="rlite" title={w("liteD")} data-testid="lite">{w("lite")}</small>}<span className="grow" />
       {ownr && <Btn icon="cut" disabled={st.t < 0.3 || st.t > r.dur - 0.3} onClick={() => change((x) => ({ ...x, cuts: cutNear != null ? x.cuts.filter((c) => c !== cutNear) : [...x.cuts, Math.round(st.t * 100) / 100].sort((a, b) => a - b) }))} testid="cut">{w(cutNear != null ? "uncut" : "cut")}</Btn>}<Btn icon="minus" ghost label={w("zout")} disabled={z <= 1} onClick={() => setZ(Math.max(1, z / 1.6))} /><Btn icon="plus" ghost label={w("zin")} disabled={z > 20} onClick={() => setZ(z * 1.6)} testid="zin" /></div>
     <div className="rscroll" ref={sc} dir="ltr"><div className="rtrack" style={{ width: W, height: (top + 1) * 46 + 74 }} onPointerDown={scrub}>
       <div className="rruler">{Array.from({ length: Math.floor(r.dur / tick(px)) + 1 }, (_, i) => <span key={i} style={{ left: i * tick(px) * px }}>{i * tick(px)}s</span>)}</div>

@@ -105,3 +105,4 @@ model laid over the times of the other, letter by letter), the check of a readin
 | omnilingual-asr 300M CTC — hears when each word is said | [Meta omnilingual-asr](https://github.com/facebookresearch/omnilingual-asr) | Apache-2.0 |
 | Silero VAD — finds the speech | [silero-vad](https://github.com/snakers4/silero-vad) | MIT |
 | sherpa-onnx — runs them on the processor | [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Apache-2.0 |
+| Anton, Lalezar, Geist, Geist Mono, IBM Plex Sans Arabic — the site's own type (`public/fonts`, v383) | see `public/fonts/LICENSES.txt` | OFL-1.1 |

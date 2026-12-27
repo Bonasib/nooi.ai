@@ -258,3 +258,12 @@ function reveal360(ctx: CanvasRenderingContext2D, cv: HTMLCanvasElement | Offscr
     }
   });
 }
+/** (v383) the faces the motion graphics are drawn with (Inter, Cairo, JetBrains Mono): asked for when the editor opens, waited for by an
+ *  export — the page's own type is another one now, so nothing else brings them */
+let base383: Promise<void> | null = null;
+export function motionFonts383(): Promise<void> {
+  if (base383) return base383; if (typeof document === "undefined" || !document.fonts) return Promise.resolve();
+  const link = document.querySelector<HTMLLinkElement>('link[href*="family=Inter"]'), css = !link || link.sheet && link.media !== "print" ? Promise.resolve() : new Promise<void>((ok) => { link.addEventListener("load", () => ok(), { once: true }); link.addEventListener("error", () => ok(), { once: true }); setTimeout(ok, 6000); });
+  base383 = css.then(() => Promise.race([Promise.allSettled(["400", "600", "700", "800", "900"].flatMap((w) => [document.fonts.load(w + ' 20px "Inter"', "Ab1"), document.fonts.load(w + ' 20px "Cairo"', "Abء")]).concat([document.fonts.load('600 20px "JetBrains Mono"', "0:1")])), new Promise((r) => setTimeout(r, 12000))])).then(() => { fontV292++; window.dispatchEvent(new Event("nooi-font")); });
+  return base383;
+}

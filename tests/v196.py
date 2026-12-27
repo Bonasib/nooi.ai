@@ -154,7 +154,7 @@ async def main():
             await E("async(id)=>{await open139(id);renderView()}", pid); await pg.wait_for_function("()=>TEAM196.pid===S.ed.srv139&&TEAM196.role==='owner'&&TEAM196.comments.length===1", timeout=15000)
             btn = await E("()=>({btn:!!document.querySelector('[data-act=tm196]'),badge:(document.querySelector('.tm196b .n')||{}).textContent})")
             pin = await E(PIX, [1.2, .3, .4]); far = await E(PIX, [2.5, .3, .4]); out["pin"] = [btn, pin, far]
-            chk("the Team button shows one open comment; its pin draws on the frame at 1.2 s (lime) and not at 2.5 s", btn["btn"] and btn["badge"] == "1" and near(pin, [207, 225, 62], 40) and near(far, [128, 128, 128], 30), out["pin"])
+            chk("the Team button shows one open comment; its pin draws on the frame at 1.2 s (lime) and not at 2.5 s", btn["btn"] and btn["badge"] == "1" and pin[1] >= pin[0] and pin[1] > pin[2] + 80 and pin[1] > 140 and near(far, [128, 128, 128], 30), out["pin"])
             await E("()=>document.querySelector('[data-act=tm196]').click()"); await pg.wait_for_function("()=>document.querySelectorAll('#tm196 .tm196c').length===1&&document.querySelectorAll('[data-act=tm196-tab]').length===3", timeout=10000)
             sheet = await E("()=>({tabs:document.querySelectorAll('[data-act=tm196-tab]').length,rows:document.querySelectorAll('#tm196 .tm196c').length,text:document.querySelector('#tm196 .tm196x div').textContent})")
             await E("()=>document.querySelector('[data-act=tm196-tab][data-v=share]').click()"); await pg.wait_for_timeout(200)

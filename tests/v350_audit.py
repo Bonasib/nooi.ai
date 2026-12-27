@@ -104,7 +104,7 @@ def main():
                 pg.evaluate("l=>{S.langAsked=true;S.user={name:'Audit',method:'google',email:'a@b.c'};AU.showAuth=false;setUILang(l);S.credits=50000;persist()}", lang)
                 pg.wait_for_timeout(800)
                 # every link a tap might follow stays on this page
-                pg.evaluate("document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(a&&!/^#/.test(a.getAttribute('href')))e.preventDefault()},true);window.open=()=>null;HTMLMediaElement.prototype.play=function(){return Promise.resolve()};")
+                pg.evaluate("document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(a&&!/^#/.test(a.getAttribute('href')))e.preventDefault()},true);window.open=()=>null;go=(o=>function(v,...a){return v==='editroom'?undefined:o(v,...a)})(go)/* (Edit Room is another page: tests/v380.py) */;HTMLMediaElement.prototype.play=function(){return Promise.resolve()};")
                 views = pg.evaluate("Object.keys(VIEWS)")
                 tabs = pg.evaluate("(typeof ATABS!=='undefined'?ATABS:[]).map(t=>Array.isArray(t)?t[0]:(t.id||t.k||t)).filter(x=>typeof x==='string')")
                 todo = []
@@ -121,7 +121,7 @@ def main():
                         r = pg.evaluate(JS, {"v": v, "tab": t, "skip": SKIP, "deep": True, "lang": lang})
                     except Exception as e:
                         r = {"crash": str(e)[:300]}
-                        try: pg.goto(B + "/"); pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=30000); pg.evaluate("document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(a&&!/^#/.test(a.getAttribute('href')))e.preventDefault()},true);window.open=()=>null")
+                        try: pg.goto(B + "/"); pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=30000); pg.evaluate("document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(a&&!/^#/.test(a.getAttribute('href')))e.preventDefault()},true);window.open=()=>null;go=(o=>function(v,...a){return v==='editroom'?undefined:o(v,...a)})(go)/* (Edit Room is another page: tests/v380.py) */")
                         except Exception: pass
                     errs = pg.evaluate("()=>{const a=(window.__aud||{errs:[]}).errs.splice(0);return a}")
                     if errs: r["errs"] = errs[:8]

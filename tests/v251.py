@@ -52,13 +52,13 @@ async def site(p):
 async def studio(p, w, h, name):
     b = await p.chromium.launch(); pg = await (await b.new_context(viewport={"width": w, "height": h})).new_page(); errs = []; E = pg.evaluate; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     await pg.goto(B + "/studio/?new=1"); await pg.wait_for_function("window.__studio&&document.querySelector('[data-testid=preview]')", timeout=20000); await pg.wait_for_timeout(800)
-    r = await E("""()=>{const h=document.querySelector('.topbar');if(!h)return null;const q=s=>h.querySelector(s),R=e=>e&&e.getBoundingClientRect();
+    r = await E("""()=>{const h=document.querySelector('.topbar');if(!h)return null;const n=document.querySelector('.sitenav'),q=s=>h.querySelector(s)||n&&n.querySelector(s),R=e=>e&&e.getBoundingClientRect();
       const kids=[...h.querySelectorAll(':scope > *:not(.sr-only)')].filter(e=>R(e).width>0).map(e=>{const r=R(e);return[e.className||e.tagName,Math.round(r.left),Math.round(r.right),Math.round(r.top),Math.round(r.bottom)]});
       let over=0;for(let i=0;i<kids.length;i++)for(let j=i+1;j<kids.length;j++){const a=kids[i],c=kids[j];if(a[1]<c[2]-1&&c[1]<a[2]-1&&a[3]<c[4]-1&&c[3]<a[4]-1)over++}
-      return{logo:getComputedStyle(q('.logo377')).backgroundColor,menu:!!q('[data-testid=site-menu]'),credits:!!q('.credits'),lang:!!q('[data-testid=lang]'),theme:!!q('[data-testid=site-theme]'),
-        over,spill:h.scrollWidth-h.clientWidth,page:document.documentElement.scrollWidth-innerWidth,top:Math.round(R(h).top),hh:Math.round(R(h).height),topbar:!!document.querySelector('.topbar')}}""")
+      return{logo:getComputedStyle(q('.logo377')||q('.sn-logo')).backgroundColor,menu:!!q('[data-testid=site-menu]')||!!q('[data-testid=nav-edit]'),credits:!!q('.credits')||!!q('.sn-cr'),lang:!!q('[data-testid=lang]'),theme:!!q('[data-testid=site-theme]'),
+        over,spill:h.scrollWidth-h.clientWidth,page:document.documentElement.scrollWidth-innerWidth,top:Math.round(R(n||h).top),hh:Math.round(R(h).height),topbar:!!document.querySelector('.topbar')}}""")
     await pg.screenshot(path=D + f"/studio-{name}.png", clip={"x": 0, "y": 0, "width": w, "height": min(h, 140)})
-    if w >= 1024: chk(f"studio {name}: (v377) one header — the logo opens the site, with theme, credits and language; nothing overlapping or wider than the screen", r and r["logo"] == "rgba(0, 0, 0, 0)" and r["menu"] and r["credits"] and r["lang"] and r["theme"] and r["top"] == 0 and not r["over"] and r["page"] <= 0 and r["spill"] <= 0, r)
+    if w >= 768: chk(f"studio {name}: (v383) the site's own row on top, with theme, credits and language; nothing overlapping or wider than the screen", r and r["logo"] == "rgba(0, 0, 0, 0)" and r["menu"] and r["credits"] and r["lang"] and r["theme"] and r["top"] == 0 and not r["over"] and r["page"] <= 0 and r["spill"] <= 0, r)
     else:
         await pg.click('[data-testid="site-menu"]'); m = await E("()=>[!!document.querySelector('.smenu-list [data-testid=lang],.smenu-list [data-testid=site-lang]'),!!document.querySelector('.smenu-list .credits'),!!document.querySelector('.smenu-list [data-testid=site-account]')]")
         chk(f"studio {name}: the logo opens the site's sections with the language, the credits and the account; nothing overlapping or wider than the screen", r and r["menu"] and all(m) and not r["over"] and r["page"] <= 0 and r["spill"] <= 0, [r, m])

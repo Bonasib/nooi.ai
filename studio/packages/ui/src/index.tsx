@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+export { Promo } from "./Promo";
 import { Icon } from "./icons";
 export { Icon, ICON_NAMES } from "./icons";
 export type { IconName } from "./icons";

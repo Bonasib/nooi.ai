@@ -1,5 +1,6 @@
 // The preview: a clock, a pool of media elements that follow it, the sound through Web Audio (volume, fades, keyframes,
 // mute/solo, ducking), and the compositor drawing at the preview's size (a proxy size — smooth on ordinary devices, no GPU needed).
+import { mend } from "../net383";
 import { clipEnd, duckGain, duckOf, duration, findClip, gainAt, layersAt, soundsAt, sourceTime, srcLimit } from "@nooi/editor-core";
 import { buildFx, fxKey, type FxChain } from "./audiofx";
 import type { Asset, Editor, MediaClip, Project } from "@nooi/editor-core";
@@ -136,7 +137,7 @@ export class Player {
     if (e && e.url && (e as { px?: string }).px !== (a.proxy || "")) { const rec = e; (rec as { px?: string }).px = a.proxy || ""; const tt = rec.el.currentTime; urlOf(a).then((u) => { if (u && u !== rec.url) { rec.el.src = u; rec.url = u; try { rec.el.currentTime = tt; } catch { /* */ } } }); }
     if (!e) {
       const el = (a.kind === "audio" ? new Audio() : document.createElement("video")) as El;
-      el.preload = "auto"; el.crossOrigin = "anonymous"; (el as HTMLVideoElement).playsInline = true; el.muted = false;
+      el.preload = "auto"; el.crossOrigin = "anonymous"; (el as HTMLVideoElement).playsInline = true; el.muted = false; mend(el);   // (v383) a download that breaks is started again where it was
       e = { el, asset: a.id }; this.els.set(c.id, e); const rec = e;
       // (v226) count the frames the video really shows, so an unchanged frame is not sent to the GPU again on the next draw
       const vv = el as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number };

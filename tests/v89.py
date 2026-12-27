@@ -20,7 +20,7 @@ SET = "(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?
 
 STARS = """async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms)),out={};
   // no icon anywhere shows a number
-  out.numIcons=[];for(const v of Object.keys(VIEWS)){try{go(v);renderAll();await wait(90)}catch(e){continue}
+  out.numIcons=[];for(const v of Object.keys(VIEWS)){if(v==='editroom')continue;try{go(v);renderAll();await wait(90)}catch(e){continue}
     document.querySelectorAll('#main .tile .gl,#main .gl').forEach(e=>{if(e.offsetParent&&/\\d/.test(e.textContent))out.numIcons.push(v+':'+e.textContent.trim().slice(0,8))})}
   go('video');renderAll();await wait(300);
   out.takes=[...document.querySelectorAll('[data-set="draft.variations"]')].map(b=>[b.querySelectorAll('.gl .gstars path').length,b.querySelector('.lb').textContent.trim()]);

@@ -111,7 +111,7 @@ async def browser_checks(p):
     for lang in ("en", "ar"):
         for w in (390, 1280):
             ctx, pg = await page(lang, w); tag = f"{lang} {w}"
-            views = views or await pg.evaluate("()=>Object.keys(VIEWS).filter(v=>!['admin'].includes(v))")
+            views = views or await pg.evaluate("()=>Object.keys(VIEWS).filter(v=>!['admin','editroom'].includes(v))")
             navbad = {"icons": set(), "doors": set()}
             for v in views:
                 await pg.evaluate("(v)=>{document.getElementById('modalRoot').innerHTML='';go(v);renderAll();scrollTo(0,0)}", v); await pg.wait_for_timeout(450)

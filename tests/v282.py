@@ -33,20 +33,20 @@ try:
             for v in ("home", "edit"):
                 pg.evaluate(SETUP, [lang, v]); pg.wait_for_timeout(500)
                 ok(pg.evaluate(MAIN)["secs"] == m["secs"], f"{w} {lang}: the same sections on {v}")
-            # (v377: the editor has one header row; the site's sections are behind its logo)
-            pg.goto(B + "/studio/"); pg.wait_for_function("document.querySelector('[data-testid=site-menu]')", timeout=20000); pg.wait_for_timeout(1000)
-            pg.click('[data-testid="site-menu"]'); pg.wait_for_timeout(200); s = pg.evaluate(STUDIO)
-            ok(s["secs"] == m["secs"] and s["cur"] == "site-edit" and s["icons"] >= len(s["secs"]), f"{w} {lang}: the editor's logo opens the site's own sections, Edit is this page {s}")
-            ok(pg.evaluate("[...document.querySelectorAll('.smenu-list a')].filter(a=>a.offsetParent).every(a=>{const r=a.getBoundingClientRect();return r.height>=28&&r.left>=0&&r.right<=innerWidth})"), f"{w} {lang}: each a full-size row inside the screen")
+            # (v383: the editor draws the same row on top; what doesn't fit is under More)
+            pg.goto(B + "/studio/"); pg.wait_for_function("document.querySelector('[data-testid=sitenav]')", timeout=20000); pg.wait_for_timeout(1000)
+            row = pg.evaluate("[...document.querySelectorAll('.sn-row>.sn-sec:not(.more)>a')].map(x=>x.dataset.testid.slice(4))"); rest = []
+            if pg.query_selector("[data-testid=nav-rest]"): pg.click("[data-testid=nav-rest]"); pg.wait_for_timeout(200); rest = pg.evaluate("[...document.querySelectorAll('[data-testid=nav-pop] a')].map(x=>x.dataset.testid.slice(9))")
+            go = {x["id"]: x["go"] for x in m["saved"]["secs"]}; ok(row + rest == m["secs"][:len(row)] + [go[x] for x in m["secs"][len(row):]] and pg.evaluate("document.querySelector('.sn-row a[aria-current=page]').dataset.testid") == "nav-edit", f"{w} {lang}: the editor's row is the site's own, Edit is this page {row} + {rest}")
             pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
-            ok(pg.evaluate("!document.querySelector('.smenu-list')"), f"{w} {lang}: Escape closes the menu")
+            ok(pg.evaluate("!document.querySelector('[data-testid=nav-pop]')"), f"{w} {lang}: Escape closes the menu")
             ok(not errs, f"{w} {lang}: no page errors {errs}"); ctx.close()
         # a phone keeps its drawer and the studio its menu button
         ctx = b.new_context(**p.devices["iPhone 13"]); ctx.add_init_script("window.__tn282=1"); pg = ctx.new_page()
         pg.goto(B + "/"); pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=30000); pg.evaluate(SETUP, ["en", "home"]); pg.wait_for_timeout(700)
         ok(pg.evaluate("!document.querySelector('.tn279')?.offsetParent"), "phone: no top bar sections (the Menu drawer and the bottom bar as before)")
         pg.goto(B + "/studio/"); pg.wait_for_function("document.querySelector('[data-testid=site-menu]')", timeout=20000); pg.click('[data-testid="site-menu"]'); pg.wait_for_timeout(200)
-        ok(pg.evaluate("document.querySelectorAll('.smenu-list a').length") == 17, "phone studio: the logo lists the same 13 sections, Studios included (+ library, account and the free-editor line)")
+        ok(pg.evaluate("document.querySelectorAll('.sn-sheet .sn-acc>div:first-child>a').length") == 13, "phone studio: the logo lists the same 13 sections, Studios included")
         ctx.close(); b.close()
 finally:
     srv.kill()

@@ -86,13 +86,14 @@ export function Preview({ full }: { full?: boolean } = {}) {
       <div className="stagebox" ref={box} onClick={(e) => { if (e.target === box.current) editor.select([]); }}>
         <div className="stage" style={{ width: size.w, height: size.h }}>
           <canvas ref={ref} style={{ width: size.w, height: size.h }} aria-label={t("preview.canvas")} role="img" data-testid="preview" />
-          {safe && <div className="safe" aria-hidden="true" />}<SafeArea /><PickOverlay /><Behind360Overlay /><Empty360 />
+          {safe && <div className="safe" aria-hidden="true" />}<SafeArea /><PickOverlay /><Behind360Overlay />
           {on && sel && bx && <div className={"handle" + (held ? " held" : "")} style={{ left: bx.cx * 100 + "%", top: bx.cy * 100 + "%", width: Math.min(300, bx.w * 100) + "%", height: Math.min(300, bx.h * 100) + "%", transform: "translate(-50%, -50%) rotate(" + rot + "deg)" }} onPointerDown={drag("move")} aria-label={t("preview.move")} role="button" tabIndex={-1} data-testid="handle">
             <span className="corner" onPointerDown={drag("scale")} aria-label={t("preview.scale")} role="button" tabIndex={-1} />
           </div>}
           {pv && !pv.startsWith("tr:") && <div className="pvtag" role="status">{t("preview.previewing")}</div>}
           {(clock.buffering || clock.waitPic) && <div className="pvtag buf" role="status" data-testid="pv-loading"><i className="spin292" aria-hidden="true" />{t("preview.loading")}</div>}
         </div>
+          <Empty360 />
           {bars.length > 0 && <div className="lost bars298" role="status" data-testid="bars"><span>{t("bars.note", { count: barsAll.length })}</span>
             <Btn icon="blur" primary onClick={() => { const n = A.barsFix("blur", barsAll); toast(t("bars.done", { count: n }), "ok"); }} testid="bars-blur">{t("bars.blur")}</Btn>
             <Btn icon="crop" onClick={() => { const n = A.barsFix("fill", barsAll); toast(t("bars.filled", { count: n }), "ok"); }} testid="bars-fill">{t("bars.fill")}</Btn>
