@@ -34,7 +34,7 @@ async ({scope, label, deep}) => {
   pick(); await W(150);
   for (let i = 0; i < 260; i++) {
     pick(); const R = root(); if (!R) break;
-    const els = [...R.querySelectorAll('button,[role=button],[data-testid]:not(div):not(section)')].filter(el => vis(el) && !el.closest('.subtabs'));
+    const els = [...R.querySelectorAll('button,[role=button],[data-testid]:not(div):not(section)')].filter(el => vis(el) && !el.closest('.subtabs,.mode380'));
     const el = els[i]; if (!el) break;
     if (el.disabled || risky(el)) continue;
     window.__cur = label + ':' + key(el);
