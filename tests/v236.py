@@ -40,7 +40,7 @@ async def studio(p, role):
     b = await p.chromium.launch(); pg = await (await b.new_context(viewport={"width": 1440, "height": 900})).new_page(); errs = []; E = pg.evaluate; pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     await pg.route(re.compile(r".*/v1/(me|billing|scan136|replace136/quote)$"), mocker(role, 0))
     await pg.goto(B + "/studio/?new=1"); await pg.wait_for_function("window.__studio&&document.querySelector('[data-testid=preview]')", timeout=20000); await pg.wait_for_timeout(1500)
-    top = await E("()=>(document.querySelector('[data-testid=top-free]')||{}).textContent||(document.querySelector('.sitebar .credits,.topbar .credits')||{}).textContent||''")
+    top = await E("()=>(document.querySelector('[data-testid=top-free]')||{}).textContent||(document.querySelector('[data-testid=top-credits],.topbar .credits')||{}).textContent||''")
     await pg.click('[data-testid="rail-media"]'); await pg.set_input_files('[data-testid="file-input"]', D + "/a.webm")
     await pg.wait_for_function("Object.values(window.__studio.editor.project.assets).some(a=>a.w&&a.duration)", timeout=30000)
     await E("()=>{const s=window.__studio,a=Object.values(s.editor.project.assets)[0];s.actions.addAsset(a);s.editor.select([s.editor.project.tracks.flatMap(t=>t.clips)[0].id])}"); await pg.wait_for_timeout(300)
@@ -61,7 +61,7 @@ async def main():
             (a, e1), (n, e2) = await site(p, "admin"), await site(p, None)
             chk("site: the owner / admins aren't stopped for credits (crFree) — a customer still is", a == {"free": True, "role": "admin"} and n == {"free": False, "role": None} and not e1 and not e2, [a, n, e1, e2])
             ta, da, e3 = await studio(p, "admin"); tc, dc, e4 = await studio(p, None)
-            chk("studio: an admin with 0 credits sees 'Team · free' and can press the AI button; a customer with 0 credits can't", ta == "Team · free" and da is False and tc == "0" and dc is True and not e3 and not e4, [ta, da, tc, dc, e3, e4])
+            chk("studio: an admin with 0 credits sees Free and can press the AI button; a customer with 0 credits can't", ta == "Free" and da is False and tc == "0" and dc is True and not e3 and not e4, [ta, da, tc, dc, e3, e4])
         except Exception as e: chk("crashed", False, repr(e)[:700])
 
 try: asyncio.run(main())

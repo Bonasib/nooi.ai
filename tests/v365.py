@@ -18,7 +18,7 @@ try:
     for _ in range(150):
         try:
             ex = get("/v1/examples365")
-            if len(ex) >= 4: break
+            if len(ex) >= 4 and all(k in ex for k in ('move', 'genre', 'fx')): break
         except Exception: pass
         time.sleep(.2)
     ok("server: one grid video and a still per group, missing files left out", ex.get("move", {}).get("keys") == ["dollyIn", "orbit"] and ex["move"]["cols"] == 2 and ex["genre"]["cols"] == 1 and ex["fx"]["h"] == 16, ex)
