@@ -7,6 +7,7 @@ import { editor, ui, useProject, useUI, autosave } from "../state";
 import * as A from "../actions";
 import { CloudButton, FileMenu, HistoryMenu, WorkspaceSwitch, WorkspaceTabs } from "./Shell";
 import { SiteMenu, pageHref } from "./SiteBar";
+import { ModePro } from "./Light380";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { tc360 } from "../time360";
@@ -22,6 +23,7 @@ export function TopBar({ phone }: { phone?: boolean } = {}) {
     <header className="topbar" role="banner">
       <h1 className="sr-only">{t("app.title")}</h1>
       <SiteMenu phone={phone} />
+      <ModePro />
       <input className="pname" value={p.name} aria-label={t("top.name")} onChange={(e) => { editor.run("rename", (d) => { d.name = e.target.value.slice(0, 80); }); autosave(); }} />
       <FileMenu />
       <CloudButton />

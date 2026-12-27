@@ -54,8 +54,8 @@ export async function closeUps378(clipId: string): Promise<number> {
 export interface Seg378 { angle: string; a: number; b: number }   // seconds on the timeline from the clip's start
 /** the chosen angles over the clip: it opens on the original, each angle takes a stretch, the original comes back between them */
 export function spread378(len: number, angles: string[], pauses: number[]): Seg378[] {
-  const n = angles.length; if (!n || len < 4) return []; const blk = len / n, out: Seg378[] = [];
-  angles.forEach((angle, i) => { const s0 = i * blk, on = Math.max(2, Math.min(6, blk * 0.62)); let a = r2(Math.max(i ? 0 : Math.min(1.2, len - 2.2), atPause(s0 + blk - on, pauses, 0.6))), b = i === n - 1 && len - (s0 + blk) < 0.05 ? len : r2(atPause(s0 + blk, pauses, 0.4)); if (out.length && a < out[out.length - 1].b) a = out[out.length - 1].b; b = Math.min(len, b); if (b - a >= 1.2) out.push({ angle, a, b }); });
+  const n = angles.length; if (!n || len < 2) return []; const blk = len / n, out: Seg378[] = [];
+  angles.forEach((angle, i) => { const s0 = i * blk, on = Math.max(2, Math.min(6, blk * 0.62)); let a = r2(Math.max(i ? 0 : Math.max(0, Math.min(1.2, len - 2.2)), atPause(s0 + blk - on, pauses, 0.6))), b = i === n - 1 && len - (s0 + blk) < 0.05 ? len : r2(atPause(s0 + blk, pauses, 0.4)); if (out.length && a < out[out.length - 1].b) a = out[out.length - 1].b; b = Math.min(len, b); if (b - a >= 1.2) out.push({ angle, a, b }); });
   return out;
 }
 export const srcRange378 = (c: MediaClip, s: Seg378) => ({ from: r2(c.in + s.a * c.speed), to: r2(c.in + s.b * c.speed) });

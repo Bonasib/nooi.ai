@@ -5,6 +5,7 @@ import { Btn } from "@nooi/ui";
 import * as C from "@nooi/editor-core";
 import { editor, ui, useProject } from "../state";
 import * as A from "../actions";
+import { Examples380 } from "./Light380";
 
 export function Empty360() {
   const { t } = useTranslation(); const p = useProject();
@@ -19,5 +20,6 @@ export function Empty360() {
       <Btn icon="folder" onClick={() => ui.set({ projectsOpen: true })} testid="e360-projects">{t("x360.emptyProjects")}</Btn>
       <Btn icon="text" onClick={demo} testid="e360-demo">{t("x360.emptyDemo")}</Btn>
     </div>
+    <Examples380 />
   </div>);
 }

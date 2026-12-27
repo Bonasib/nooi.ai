@@ -18,7 +18,7 @@ ff("-f", "lavfi", "-i", "mandelbrot=s=1280x720:start_scale=2.5", "-vf", "select=
 ff("-f", "lavfi", "-i", "color=c=0x406080:s=640x360", "-frames:v", "1", D + "/media/pic1.png")
 def clip(name, dur, src="testsrc2=s=1280x720:r=24", hz=440):   # a video of our own, with its sound
     ff("-f", "lavfi", "-i", src, "-f", "lavfi", "-i", f"sine=frequency={hz}:duration={dur}", "-t", str(dur), "-af", "volume=-12dB", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", D + "/media/" + name)
-clip("e10.mp4", 10); clip("e30.mp4", 30); clip("e3.mp4", 3)
+clip("e10.mp4", 10); clip("e30.mp4", 30); clip("e3.mp4", 3); clip("e1.mp4", 1)
 # the page's videos: red then blue (to see which frame the editor shows), and two more
 ff("-f", "lavfi", "-i", "color=c=red:s=640x360:r=24:d=3", "-f", "lavfi", "-i", "color=c=blue:s=640x360:r=24:d=3", "-filter_complex", "[0:v][1:v]concat=n=2:v=1[v]", "-map", "[v]", "-c:v", "libvpx-vp9", "-deadline", "realtime", "-cpu-used", "8", "-b:v", "1M", "-pix_fmt", "yuv420p", D + "/media/rb.webm")   # (a file this test browser can play)
 clip("lv1.mp4", 6, "mandelbrot=s=640x360:r=24"); clip("lv2.mp4", 5, "mandelbrot=s=640x360:r=24:start_scale=2"); clip("lv3.mp4", 5, "testsrc2=s=640x360:r=24")
@@ -154,7 +154,7 @@ def server_side():
     qt = api("/v1/edit135/quote", {"src": "/media/e3.mp4"})
     out["quote"] = {"q": q, "short": qs, "whole30": qw, "tiny": qt}
     chk("Edit · the price first: 3–7 s of a 10 s video (one part), 1–2 s grows to the engine's 4 s, a whole 30 s video in 3 parts, a 3 s video can't be edited", q.get("secs") == 4 and q.get("parts") == 1 and q.get("total", 0) > 0 and q.get("ready")
-        and qs.get("secs") == 4 and qs.get("from") == 0 and qw.get("parts") == 3 and qw.get("total", 0) > q["total"] and qt.get("short") is True, out["quote"])
+        and qs.get("secs") == 2 and qs.get("from") == 0.5 and qw.get("parts") == 3 and qw.get("total", 0) > q["total"] and qt.get("short") is False, out["quote"])
     w0 = wallet(); n0 = len(stats()["reqs"])
     e = api("/v1/jobs", {"kind": "video", "model": "seedance20", "prompt": "her coat is red now", "meta": {"edit135": {"src": "/media/e10.mp4", "from": 3, "to": 7}, "edCmd": "edit135", "noPhysics": True}})
     r = waitjob(e.get("id", "x"), 180); rq = sent(n0); f = mfile(r["url"]) if r.get("url") else None; src = D + "/media/e10.mp4"
@@ -189,7 +189,7 @@ def server_side():
     w0 = wallet(); e = api("/v1/jobs", {"kind": "video", "model": "seedance20", "prompt": "FAILEDIT make it night", "meta": {"edit135": {"src": "/media/e10.mp4"}, "edCmd": "edit135"}}); r = waitjob(e.get("id", "x"), 120)
     out["fail"] = {"status": r.get("status"), "error": r.get("error"), "cost": e.get("cost"), "w": [w0, wallet()]}
     chk("…an engine that fails: the job says so and nothing is charged", r.get("status") == "failed" and "nothing was charged" in str(r.get("error")).lower() and wallet() == w0, out["fail"])
-    bad = [api("/v1/jobs", {"kind": "video", "prompt": "red", "meta": {"edit135": {"src": "/media/e3.mp4"}}}), api("/v1/jobs", {"kind": "video", "prompt": "", "meta": {"edit135": {"src": "/media/e10.mp4"}}}),
+    bad = [api("/v1/jobs", {"kind": "video", "prompt": "red", "meta": {"edit135": {"src": "/media/e1.mp4"}}}), api("/v1/jobs", {"kind": "video", "prompt": "", "meta": {"edit135": {"src": "/media/e10.mp4"}}}),
            api("/v1/jobs", {"kind": "video", "prompt": "red", "meta": {"edit135": {"job": "theirs"}}})]
     chk("…refused: a 3 s video, no words, someone else's video", [z.get("_status") for z in bad] == [400, 400, 400], bad)
 

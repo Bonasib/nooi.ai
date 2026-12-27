@@ -16,6 +16,7 @@ import { assetFromJob } from "../media/library";
 import * as A from "../actions";
 import { at } from "../site";
 import { ensureOnServer, waitJob } from "./AIPanel";
+import { Examples380, LightBtn } from "./Light380";
 
 export type Kind359 = "words" | "place" | "outfit" | "light" | "view" | "camera" | "look";
 export const KINDS359: { id: Kind359; icon: string; en: string; ar: string; pre: [string, string]; ideas: [string[], string[]] }[] = [
@@ -60,7 +61,7 @@ export function AiEditPanel() {
     return () => { live = false; clearTimeout(tm); }; }, [picked?.clip.id, picked?.asset.id, src?.from, src?.to, me.signedIn, real]);
   if (!api.online) return <p className="hint">{t("ai.offline")}</p>;
   if (!me.signedIn) return <div className="empty"><Icon name="ai" size={20} /><p>{t("ai.signIn")}</p><a className="ns-btn primary" href={at("/?signin=1")}>{t("ai.signInBtn")}</a></div>;
-  if (!picked || !c) return <div className="empty" data-testid="ae-empty"><Icon name="wand" size={20} /><p>{t("ae.pick")}</p></div>;
+  if (!picked || !c) return <><div className="empty" data-testid="ae-empty"><Icon name="wand" size={20} /><p>{t("ae.pick")}</p></div><Examples380 title /></>;
   const k = KINDS359.find((x) => x.id === kind)!; const w = words359(kind, txt, ar); const orig = (c as Orig).orig359;
   const go = async () => {
     if (!w || !src) return; const clipId = c.id, a0 = picked.asset;
@@ -79,6 +80,7 @@ export function AiEditPanel() {
   const back = () => A.run("back to the original", (p) => { const f = C.findClip(p, c.id); if (!f || f.clip.type !== "media") return; const m = f.clip as Orig; if (m.orig359) { m.asset = m.orig359; delete m.orig359; } });
   return (<div className="ae359" data-testid="ae359">
     <p className="hint">{t("ae.what")}</p>
+    <LightBtn />
     <div className="ae359k" role="radiogroup" aria-label={t("ae.kind")}>{KINDS359.map((x) => <button key={x.id} type="button" role="radio" aria-checked={x.id === kind} className={x.id === kind ? "on" : ""} onClick={() => { setKind(x.id); setTxt(""); }} data-testid={"ae-k-" + x.id}><Icon name={x.icon} size={16} /><span>{ar ? x.ar : x.en}</span></button>)}</div>
     <label className="ns-field"><span>{k.pre[ar ? 1 : 0] || t("ae.change")}</span><textarea dir="auto" rows={2} value={txt} onChange={(e) => setTxt(e.target.value)} placeholder={k.ideas[ar ? 1 : 0][0]} data-testid="ae-words" /></label>
     <div className="ae359i">{k.ideas[ar ? 1 : 0].map((s) => <button key={s} type="button" className="chip" onClick={() => setTxt(s)} dir="auto">{s}</button>)}</div>
@@ -100,5 +102,6 @@ export function AiEditPanel() {
       : <Btn primary icon="ai" disabled={!w || !q || q.ready === false} onClick={go} testid="ae-go">{q ? (q.total ? t("ae.goCost", { n: q.total }) : t("ae.goFree")) : t("ae.go")}</Btn>}
     {orig && <Btn icon="undo" onClick={back} testid="ae-back">{t("ae.back")}</Btn>}
     <p className="hint">{t("ae.keeps")}</p>
+    <Examples380 title />
   </div>);
 }
