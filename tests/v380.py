@@ -61,8 +61,14 @@ def server():
     chk("only your own jobs as a layer", call("/v1/jobs", {"kind": "video", "prompt": "", "meta": {"room380x": {**S, "layers": [{"job": d["id"], "a": 0, "b": 2}]}}}, OTH)[0] == 400)
     s, r = call("/v1/room380/shots", S, TOK); chk("the cut at 6 s is found", s == 200 and len(r["cuts"]) == 1 and abs(r["cuts"][0] - 6) < .1, r)
     s, _ = call("/v1/room380/projects/rabc123", {"doc": {"id": "rabc123", "name": "A"}}, TOK, "PUT"); chk("projects are kept per account", s == 200 and len(call("/v1/room380/projects", tok=TOK)[1]["projects"]) == 1 and not call("/v1/room380/projects", tok=OTH)[1]["projects"] and call("/v1/room380/projects/x!", {"doc": {}}, TOK, "PUT")[0] in (400, 404)); call("/v1/room380/projects/rabc123", None, TOK, "DELETE"); chk("…and deleted", not call("/v1/room380/projects", tok=TOK)[1]["projects"])
-    s, h = call("/edit-room"); chk("the page is served at /edit-room", s == 200 and "Edit Room" in h); x = call("/v1/room380/examples")[1]["examples"]; chk("examples: only the ones whose files are there", [e["id"] for e in x] == ["one", "two", "film"] and x[0]["edits"][0]["url"] == "/media/exred.webm", x)
+    s, h = call("/edit-room"); chk("the page is served at /edit-room", s == 200 and "Edit Room" in h); x = call("/v1/room380/examples")[1]["examples"]
+    for _ in range(80):   # (the joined film is made after the tools' tiles)
+        if len(x) > 2: break
+        time.sleep(.5); x = call("/v1/room380/examples")[1]["examples"]
+    chk("examples: only the ones whose files are there", [e["id"] for e in x] == ["one", "two", "film"] and x[0]["edits"][0]["url"] == "/media/exred.webm", x)
     y = x[-1]; chk("an example of nooi's own clips: joined into one film, its edits in the shots' seconds, with sound", y["cuts"] == [3] and abs(y["dur"] - 5) < .1 and [(e["tool"], e["a"], e["b"], e["o"]["free"]) for e in y["edits"]] == [("camera", 0, 3, "in"), ("look", 4, y["dur"], "noir")] and grey(px(mf(y["src"]), 1)) and green(px(mf(y["src"]), 4)) and "audio" in subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", mf(y["src"])], capture_output=True, text=True).stdout, y)
+    pr = lambda f: json.loads(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=width,height", "-of", "json", f], capture_output=True, text=True).stdout)["streams"][0]
+    v = pr(mf(y["src"])); chk("v381: a small clip is enlarged up to 2× for the example", [v["width"], v["height"]] == [y["w"], y["h"]] == [1280, 720], [v, y["w"], y["h"]])
     for _ in range(60):
         a = call("/v1/examples365")[1].get("room380")
         if a: break
