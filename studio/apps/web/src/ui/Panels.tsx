@@ -1,5 +1,6 @@
 // The rail and its panels: Media (the library), Audio, Text, Captions, Effects (+ transitions), Color, AI.
 import { AnglesPanel } from "./Angles378";
+import { ScenesPanel } from "./Scenes380";   // (v380) scenes from one take
 import { StockPanel } from "./Stock378";
 import { BehindPanel } from "./Behind360";
 import { SplitPanel } from "./Split370";
@@ -254,7 +255,9 @@ function AudioTabs() { const tabs = ["audio", "sfx"]; const sub = subOf(useUI((s
 function PeopleTabs() { const tabs = ["avatars", "recast"]; const sub = subOf(useUI((s) => s.sub.people), tabs); return (<><Sub rail="people" tabs={tabs} />{sub === "recast" ? <RecastPanel /> : <AvatarsPanel />}</>); }
 function TitleTabs() { const sub = useUI((s) => s.sub.titles) || "text"; return (<><Sub rail="titles" tabs={["text", "mgfx", "captions", "behind"]} />{sub === "captions" ? <CaptionsPanel /> : sub === "mgfx" ? <MotionGallery /> : sub === "behind" ? <BehindPanel /> : <TextPanel />}</>); }   // (v360) Behind subject
 function StickerTabs() { const sub = useUI((s) => s.sub.stickers) || "stickers"; return (<><Sub rail="stickers" tabs={["stickers", "logo"]} />{sub === "logo" ? <LogoPanel /> : <StickersPanel />}</>); }
-function StockTabs() { const tabs = ["aigen", "library378", "angles378", "split", "layers", "aiedit", "extend", "restyle", "replace", "background", "aitools"]; const sub = subOf(useUI((s) => s.sub.stock), tabs); return (<><Sub rail="stock" tabs={tabs} />{sub === "aitools" ? <AIPanel /> : sub === "extend" ? <ExtendPanel /> : sub === "restyle" ? <RestylePanel /> : sub === "replace" ? <ReplacePanel /> : sub === "background" ? <BackdropPanel /> : sub === "layers" ? <LayersPanel /> : sub === "split" ? <SplitPanel /> : sub === "library378" ? <StockPanel /> : sub === "angles378" ? <AnglesPanel /> : sub === "aiedit" ? <AiEditPanel /> : <AiGenPanel />}</>); }
+// (v380) twelve tools in three groups, so the row stays short: make something new, change your video, take it apart
+export const STOCK380: Record<string, string[]> = { make: ["aigen", "library378", "layers"], change: ["scenes380", "angles378", "aiedit", "replace", "extend", "restyle"], cut: ["split", "background", "aitools"] };
+function StockTabs() { const { t } = useTranslation(); const sub = subOf(useUI((s) => s.sub.stock), Object.values(STOCK380).flat()), group = Object.keys(STOCK380).find((g) => STOCK380[g].includes(sub)) || "make", tabs = STOCK380[group]; return (<><div className="ns-seg stk380" role="tablist" aria-label={t("rail.stock")}>{Object.keys(STOCK380).map((g) => <button key={g} type="button" role="tab" aria-selected={g === group} aria-pressed={g === group} onClick={() => ui.set((s) => ({ sub: { ...s.sub, stock: STOCK380[g][0] } }))} data-testid={"stk-" + g}>{t("stk380." + g)}</button>)}</div><Sub rail="stock" tabs={tabs} />{sub === "scenes380" ? <ScenesPanel /> : sub === "aitools" ? <AIPanel /> : sub === "extend" ? <ExtendPanel /> : sub === "restyle" ? <RestylePanel /> : sub === "replace" ? <ReplacePanel /> : sub === "background" ? <BackdropPanel /> : sub === "layers" ? <LayersPanel /> : sub === "split" ? <SplitPanel /> : sub === "library378" ? <StockPanel /> : sub === "angles378" ? <AnglesPanel /> : sub === "aiedit" ? <AiEditPanel /> : <AiGenPanel />}</>); }
 function EffectsPanel() {
   const { t } = useTranslation(); const sub = useUI((s) => s.sub.effects) || "effects"; const lang = useUI((s) => s.lang);
   const hover = (id: string | null) => ui.set({ preview: id });

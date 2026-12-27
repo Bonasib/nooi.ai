@@ -17,6 +17,8 @@ import { at } from "../site";
 import { encodeGif } from "./gif";
 import { encodeWav } from "./wav";
 import { zipBlobs } from "../media/pack";
+import { MFONTS380 } from "../motion/templates380";
+import { fontWords } from "../motion/render";
 import { fontFor292, fontReady } from "./text";
 
 export interface ExportOpts extends ExportSettings { fine?: number; stills?: number[]; onStill?: (t: number, b: Blob) => void; range?: [number, number]; loud?: number | null; onProgress?: (k: number, note: string) => void; signal?: AbortSignal; width?: number; height?: number }
@@ -87,6 +89,7 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
   report(0, "media"); await preparePics(p);
   // (v292) every title's font before the first frame (a font still downloading drew the first seconds in the device's font)
   { const fs: Promise<unknown>[] = []; for (const t of p.tracks) for (const c of t.clips) if (c.type === "text") for (const f of new Set([c.style.font, fontFor292(c.style.font, c.text, c.style.weight), ...(c.style.accentFont ? [fontFor292(c.style.accentFont, c.text, 400)] : [])])) fs.push(fontReady(f, c.text));
+    for (const t of p.tracks) for (const c of t.clips) if (c.type === "text" && c.motion) for (const f of MFONTS380[c.motion.tpl] || []) fs.push(fontReady(f, fontWords(c.motion.props)));
     await Promise.all(fs); }
   // (v318) an animated map's shapes before the first frame
   if (p.tracks.some((t) => t.clips.some((c) => c.type === "text" && String((c as { motion?: { tpl?: string } }).motion?.tpl || "").startsWith("mp-")))) await (await import("../motion/maps318")).mapReady318();   // (v247: the pictures in motion scenes, before the first frame)

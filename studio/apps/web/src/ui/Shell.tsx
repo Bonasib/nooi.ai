@@ -180,7 +180,7 @@ export function CloudButton() {
 
 // ---------------- the AI Hub: every AI tool in one grid (320 × 280)
 const HUB: { id: string; icon: string; rail?: Rail; sub?: string; run?: () => void }[] = [
-  { id: "gen", icon: "film", rail: "stock", sub: "aigen" }, { id: "restyle", icon: "wand", rail: "stock", sub: "restyle" }, { id: "extend", icon: "speed", rail: "stock", sub: "extend" }, { id: "tools", icon: "ai", rail: "stock", sub: "aitools" }, { id: "deblur", icon: "sparkle", rail: "stock", sub: "aitools" },
+  { id: "gen", icon: "film", rail: "stock", sub: "aigen" }, { id: "scenes380", icon: "film2", rail: "stock", sub: "scenes380" }, { id: "angles378", icon: "angles", rail: "stock", sub: "angles378" }, { id: "restyle", icon: "wand", rail: "stock", sub: "restyle" }, { id: "extend", icon: "speed", rail: "stock", sub: "extend" }, { id: "tools", icon: "ai", rail: "stock", sub: "aitools" }, { id: "deblur", icon: "sparkle", rail: "stock", sub: "aitools" },
   { id: "avatars", icon: "users", rail: "people", sub: "avatars" }, { id: "recast", icon: "users", rail: "people", sub: "recast" },
   { id: "captions", icon: "captions", rail: "titles", sub: "captions" }, { id: "mate", icon: "chat", run: () => ui.set({ mate: true }) },
   { id: "pauses", icon: "cut", run: () => ui.set({ mate: true }) }, { id: "clean", icon: "denoise", run: () => { const c = A.sel1(); if (c?.type === "media") A.setProp("denoise", true); else toast(tr("toast.pickClip"), "info"); } },

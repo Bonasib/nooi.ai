@@ -27,5 +27,6 @@ export * from "./same";
 export * from "./cuts360";
 export * from "./behind360";
 export * from "./layers369";
+export * from "./layouts380";
 export * from "./agent371";
 export * from "./edited376";

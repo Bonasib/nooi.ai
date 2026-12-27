@@ -160,10 +160,10 @@ export function pictureBox(p: Project, c: Clip, local = 0): { cx: number; cy: nu
   let x = C.propAt(c, "x", local), y = C.propAt(c, "y", local), s = C.propAt(c, "scale", local);
   const pl = c.lay && local > 0 ? C.place369(p, c, c.start + local, { x, y, scale: s, rotation: 0 }, p.width / p.height) : null; if (pl) { x = pl.x; y = pl.y; s = pl.scale; }   // (v369) where the scene's camera shows it
   if (c.type === "text" && c.motion) return { cx: 0.5 + x, cy: 0.5 + y, w: s, h: s };   // (v227) a motion graphic is drawn on the whole frame
-  if (c.type === "text") { const n = Math.max(1, ...c.text.replace(c.style.accent ? /\*/g : /$^/, "").split("\n").map((l) => l.length)), lines = c.text.split("\n").length, w = Math.min(1, c.style.size * 0.55 * n * (p.height / p.width)) * s;
+  if (c.type === "text") { const n = Math.max(1, ...c.text.replace(c.style.accent ? /\*/g : /$^/, "").split("\n").map((l) => l.length)), lines = c.text.split("\n").length, fw = c.style.fitW && !c.style.spread ? Math.max(0.2, Math.min(1, c.style.fitW)) : 0, w = (fw || Math.min(1, c.style.size * 0.55 * n * (p.height / p.width))) * s;
     // (v332) a text anchored by its start / end edge has its middle half a width away from its place (mirrored for Arabic)
     const an = c.style.anchor, sh = an === "start" || an === "end" ? ((an === "start") !== /[\u0590-\u08ff]/.test(c.text) ? 1 : -1) * w / 2 : 0;
-    return { cx: 0.5 + x + sh, cy: 0.5 + y, w, h: Math.min(1, c.style.size * 1.3 * lines) * s }; }
+    return { cx: 0.5 + x + sh, cy: 0.5 + y, w, h: Math.min(1, c.style.size * 1.3 * lines * (c.style.stretch || 1) * (fw ? fw / Math.max(0.05, c.style.size * 0.5 * n * (p.height / p.width)) : 1)) * s }; }
   const a = p.assets[c.asset]; const aw = a?.w || p.width, ah = a?.h || p.height, cr = c.transform.crop;
   const cw = aw * Math.max(0.05, 1 - cr[0] - cr[2]), ch = ah * Math.max(0.05, 1 - cr[1] - cr[3]), k = Math.min(p.width / cw, p.height / ch);
   return { cx: 0.5 + x, cy: 0.5 + y, w: ((cw * k) / p.width) * s, h: ((ch * k) / p.height) * s };
@@ -259,7 +259,7 @@ export function barClips(p = editor.project, t: number | null = null): string[] 
   const out: string[] = [];
   const vis = p.tracks.filter((tr) => tr.kind === "video" && !tr.hidden);
   for (const tr of vis) for (const c of tr.clips) {
-    if (c.type !== "media" || c.fillBg || c.adjust || c.lay) continue; const a = p.assets[c.asset]; if (!a || a.kind === "audio" || !a.w || !a.h) continue;
+    if (c.type !== "media" || c.fillBg || c.adjust || c.lay || c.placed) continue; const a = p.assets[c.asset]; if (!a || a.kind === "audio" || !a.w || !a.h) continue;
     if (t != null && (t < c.start || t > c.start + c.dur)) continue;
     if (c.pano?.on) continue;
     // (v309) a clip that moves (a slow zoom, a pan) is checked across its length: bars at any moment count — a zoom from 1× leaves them

@@ -75,6 +75,7 @@ export interface MediaClip extends ClipBase {
   type: "media"; asset: Id;
   in: number;                  // source seconds at the clip's first frame (before reverse)
   speed: number;               // 0.1 … 10
+  placed?: boolean;            // (v380) put in its own place by a layout: the room around it is on purpose, not black bars
   fillBg?: "blur" | null;      // (v298) the empty bars of a picture of another shape filled with the same picture, enlarged and blurred
   choppy?: number;            // (v317) stop motion: the picture changes only this many times a second (sound untouched)
   smooth?: boolean;            // (v295) slow motion mixed from neighbouring frames in the export (default on below 0.8×)
@@ -143,6 +144,11 @@ export interface TextStyle {
   anchor?: "start" | "end" | null;
   // (v335) the line bent on an arc: 1 = a rainbow (the ends down), −1 = a smile (the ends up), 0 / unset = straight
   arc?: number | null;
+  // (v380) letters pulled taller than they are (1 = as drawn), the widest line made this share of the frame's width whatever the
+  // size, and the words of a line set apart across the frame
+  stretch?: number | null;
+  fitW?: number | null;
+  spread?: number | null;
 }
 export interface TextAnim { type: string; dur: number }
 // motion: a nooi Motion graphic drawn frame by frame from its template and props (the clip's text is then its name)

@@ -208,7 +208,7 @@ app.post("/v1/edit135/quote", requireUser, wrap(async (req, res) => {
   const src = base ? base.url : String(b.src || "").replace(pub0, "");
   if (!src || (!base && !/^\/media\/[A-Za-z0-9._-]+$/.test(src))) return res.status(400).json({ error: "Pick a finished video first", errorAr: "اختر فيديو مكتملاً أولاً" });
   const info = await probe132(await fileOf132(src)).catch(() => null); if (!info || !info.dur) return res.status(400).json({ error: "The video can't be read", errorAr: "تعذّرت قراءة الفيديو" });
-  const eng = editEngine378(b, info), plan = editPlan135(info.dur, b.from, b.to, eng.max), ek = engineFor134("video", { model: eng.model, meta: eng.meta });
+  const eng = editEngine378(b, info, Math.max(0, Math.min(9, +b.pics || 0))), plan = editPlan135(info.dur, b.from, b.to, eng.max), ek = engineFor134("video", { model: eng.model, meta: eng.meta });
   res.json({ total: isStaff(req.user) ? 0 : editPrice135(plan, basePrice("video", eng.cost) ?? 30), secs: plan.secs, parts: plan.parts.length, from: plan.from, to: plan.to, dur: Math.round(info.dur * 10) / 10,
     short: info.dur < 4, long: plan.secs > EDIT_MAX135 + 0.01, ready: !!(ek && /^(kie|bd)@/.test(String(ek))) });
 }));
