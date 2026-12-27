@@ -95,3 +95,9 @@ body.room380 { font-size: 14px; line-height: 1.5; }
 /* (v383) on a phone the sections open from the logo, with their tools under them */
 @media (max-width: 767px) { .rnav { display: none; } .onlym { display: block; } }
 @media (min-width: 768px) and (max-width: 900px) { .rnav { position: relative; z-index: 7; } }
+/* (v385) the player's row always fits: on a phone "Light preview" is its mark alone (it pushed the zoom buttons off the screen, and the whole page slid sideways after them) */
+.rlite { display: inline-flex; align-items: center; gap: 4px; } .rlite b { font-weight: 500; } .rlite svg { color: var(--lime-ink); }
+.rctl { min-width: 0; } .rctl .grow { flex: 1 1 0; min-width: 0; }
+@media (max-width: 900px) { html, body.room380 { overflow-x: clip; } .rmain, .rside, .rtl, .rstage, .rexs { min-width: 0; max-width: 100vw; } }
+@media (max-width: 560px) { .rlite { flex: none; padding: 4px 6px; } .rlite b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 400px) { .rctl { gap: 2px; padding-inline: 8px; } }

@@ -1929,6 +1929,7 @@ function topMobile(){return'<div class="topm"><div class="brand"><i class="dot">
 const VIEWS={};
 function renderAll(){renderShell();renderView()}
 function renderView(){
+  if(!window.GO385&&document.readyState==="loading")return;   // (v385) answers that arrive while the page's parts are still loading drew a half-ready page up to five times; the boot draws it once, whole
   stopToolMedia();
   const m=$("#main");const sc=m.scrollTop;
   if(!S.user){m.innerHTML=vAuth();renderShell();requestAnimationFrame(paintThumbs);return}
@@ -2731,7 +2732,7 @@ setInterval(async()=>{
 },3000);
 const _stl=stLabel;stLabel=st=>({failed:L("Failed","فشل"),scheduled:L("Scheduled","مجدول"),published:L("Published","منشور")})[st]||_stl(st);
 const _thumb=thumb;
-thumb=function(ref,o){const it=objFor(ref);const url=mediaUrl(it);let h=_thumb(ref,o);if(url&&it.status==="complete"){const isImg=it.kind==="image"||it.kind==="look"||it.kind==="sheet";h=h.replace(/<canvas class="frame" data-ref="[^"]*"><\/canvas>/,isImg?'<img class="frame" style="object-fit:cover" src="'+esc(url)+'" alt="">':'<video class="frame" style="object-fit:cover" src="'+esc(url)+'#t=0.5" muted playsinline preload="metadata"></video>')}return h};
+thumb=function(ref,o){const it=objFor(ref);const url=mediaUrl(it);let h=_thumb(ref,o);if(url&&it.status==="complete"){const isImg=it.kind==="image"||it.kind==="look"||it.kind==="sheet";h=h.replace(/<canvas class="frame" data-ref="[^"]*"><\/canvas>/,isImg?'<img class="frame" style="object-fit:cover" src="'+esc(url)+'" alt="">':'<video class="frame" style="object-fit:cover" src="'+esc(url)+'#t=0.5" muted playsinline data-p385 preload="none"></video>')}return h};
 function stageMedia(ref){const o=objFor(ref);const url=mediaUrl(o);return url&&o.status==="complete"?'<video class="frame" style="object-fit:contain;background:#000" src="'+esc(url)+'" controls loop playsinline autoplay></video>':'<canvas class="frame live" data-ref="'+ref+'"></canvas>'}
 
 /* ---------- real sign-in (Firebase) when self-hosted ---------- */
@@ -7356,7 +7357,7 @@ async function xpLoad(force){if(XP.loading||(!force&&XP.items&&Date.now()-XP.at<
 /* examples shown while the community feed is empty (animated previews of real prompts) */
 function xpExamples(){const cats=["films","marketing","design","ecommerce","anime","films"];return SHOWCASE.map((s,i)=>({id:"ex"+i,ex:i,kind:"video",prompt:L(s[3][0],s[3][1]),model:s[1],author:s[0].replace("@",""),cat:cats[i%cats.length],title:"",likes:0}))}
 const XP_AR=["4/5","1/1","9/16","16/9","3/4","4/5"];
-function xpCard(x,big){const ar=x.aspect&&/^\d+:\d+$/.test(x.aspect)?x.aspect.replace(":","/"):XP_AR[(x.ex!=null?x.ex:x.id.length)%XP_AR.length],lg=x.model&&logoFor(x.model),media=x.ex!=null?thumb("s:"+x.ex,{}):x.kind==="image"?'<img class="xpm" src="'+esc(x.url)+'" alt="" loading="lazy">':'<video class="xpm" src="'+esc(x.url)+'#t=0.1" muted loop playsinline preload="metadata"></video>';
+function xpCard(x,big){const ar=x.aspect&&/^\d+:\d+$/.test(x.aspect)?x.aspect.replace(":","/"):XP_AR[(x.ex!=null?x.ex:x.id.length)%XP_AR.length],lg=x.model&&logoFor(x.model),media=x.ex!=null?thumb("s:"+x.ex,{}):x.kind==="image"?'<img class="xpm" src="'+esc(x.url)+'" alt="" loading="lazy">':'<video class="xpm" src="'+esc(x.url)+'#t=0.1" muted loop playsinline data-p385 preload="none"></video>';
   return'<div class="xpcard'+(big?" big":"")+'" style="--ar:'+ar+'" data-act="xp-open" data-id="'+esc(x.id)+'" role="button" tabindex="0">'+media+'<div class="xpov"><div class="xpp">'+esc(x.title||x.prompt||"")+'</div><div class="xpmeta">'+(lg?'<img src="'+lg+'" alt="">':"")+"<span>"+esc(x.author||"")+"</span>"+(x.featured?'<em class="xpfeat">'+L("Featured","مميز")+"</em>":"")+(x.likes?'<span class="xplikes">♥ '+x.likes+"</span>":"")+'</div></div><button class="xprec" data-act="xp-recreate" data-id="'+esc(x.id)+'">'+ic("refresh")+L("Recreate","أعد الإنشاء")+"</button></div>"}
 function xpList(){const real=(XP.items||[]).filter(x=>x.url);return real.length?real:xpExamples().filter(x=>!S.xpCat||S.xpCat==="all"||x.cat===S.xpCat)}
 
@@ -7389,7 +7390,7 @@ document.addEventListener("click",async e=>{const a=e.target.closest&&e.target.c
     if(act==="xp-del"){await API.req("/v1/explore/"+x.id,{method:"DELETE"});XP.items=(XP.items||[]).filter(i=>i.id!==x.id);closeSheet();renderView();toast(L("Removed from Explore.","أُزيل من الاستكشاف."))}}
   catch(err){toast(String(err.message||err))}},true);
 /* videos in the feed play while on screen */
-const xpIO="IntersectionObserver"in window?new IntersectionObserver(es=>es.forEach(en=>{const v=en.target;if(en.isIntersecting){v.play&&v.play().catch(()=>{})}else v.pause&&v.pause()}),{threshold:.35}):null;
+const xpIO="IntersectionObserver"in window?new IntersectionObserver(es=>es.forEach(en=>{const v=en.target;if(en.isIntersecting){if(!slow385())v.play&&v.play().catch(()=>{})}else v.pause&&v.pause()}),{threshold:.35}):null;
 renderView=(o=>function(){const r=o.apply(this,arguments);if(xpIO)document.querySelectorAll("video.xpm:not([data-io])").forEach(v=>{v.dataset.io="1";xpIO.observe(v)});return r})(renderView);
 /* ---------- share finished videos and images to Explore (My library) ---------- */
 function xpShareSheet(j){hfSheet(L("Share to Explore","شارك في الاستكشاف"),'<p class="small mute" style="margin-top:0">'+L("Everyone will see this and its prompt. You can remove it any time.","سيراه الجميع مع وصفه. يمكنك إزالته في أي وقت.")+'</p><label class="lbl" for="xptitle">'+L("Title (optional)","العنوان (اختياري)")+'</label><input type="text" id="xptitle" dir="auto" maxlength="80"><span class="lbl">'+L("Category","الفئة")+'</span><div class="hfcats">'+XP_CATS.slice(1).map((c,i)=>'<button data-act="xps-cat" data-v="'+c[0]+'" aria-pressed="'+(i===0)+'">'+L(c[1],c[2])+"</button>").join("")+'</div><button class="btn primary" style="margin-top:14px" data-act="xps-go" data-id="'+j.id+'">'+ic("globe")+L("Share","شارك")+"</button>")}
@@ -7619,12 +7620,12 @@ async function scLoad(){if(API.mode!=="server")return;try{const r=await API.req(
 setTimeout(function w(){if(API.mode==="server")scLoad();else if(!w.n||w.n<20){w.n=(w.n||0)+1;setTimeout(w,500)}},600);
 /* the demo tiles (s:0…5) show the real video/picture once it exists */
 thumb=(o=>function(ref,opt){const h=o(ref,opt),m=/^s:(\d+)$/.exec(ref||""),r=m&&SHOWREAL[m[1]];if(!r)return h;
-  const media=r.kind==="image"?'<img class="frame" style="object-fit:cover" src="'+esc(r.url)+'" alt="" loading="lazy">':'<video class="frame sv" style="object-fit:cover" src="'+esc(r.url)+'#t=0.1" muted loop playsinline preload="metadata"></video>';
+  const media=r.kind==="image"?'<img class="frame" style="object-fit:cover" src="'+esc(r.url)+'" alt="" loading="lazy">':'<video class="frame sv" style="object-fit:cover" src="'+esc(r.url)+'#t=0.1" muted loop playsinline data-p385 preload="none"></video>';
   return h.replace(/<canvas class="frame" data-ref="[^"]*"><\/canvas>/,media)})(thumb);
 /* Explore before anyone shares: every showcase prompt (with its real media when made) */
 xpExamples=(o=>function(){if(!SC.items||!SC.items.length)return o();return SC.items.map((s,i)=>({id:"sc_"+s.id,ex:s.url?null:(s.slot!=null?s.slot:i%6),url:s.url,kind:s.kind,prompt:L(s.prompt[0],s.prompt[1]),title:L(s.title[0],s.title[1]),model:s.model,aspect:s.aspect,author:"nooi",cat:s.cat,likes:0,featured:true}))})(xpExamples);
 /* play showcase videos only while on screen */
-const SV_IO=typeof IntersectionObserver!=="undefined"?new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting){const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()}),{threshold:.25}):null;
+const SV_IO=typeof IntersectionObserver!=="undefined"?new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting){if(slow385()&&!v.classList.contains("hfv"))return;const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()}),{threshold:.25}):null;
 function svObserve(){if(!SV_IO)return;document.querySelectorAll("video.sv:not([data-io])").forEach(v=>{v.dataset.io="1";SV_IO.observe(v)})}
 renderView=(o=>function(){const r=o.apply(this,arguments);try{svObserve()}catch(e){}return r})(renderView);
 /* admin: make the showcase with محرك الذكاء */
@@ -7876,7 +7877,7 @@ crBtn=(o=>function(){return o()+'<button class="btn ghost sm gfbtn" data-act="gf
 /* a redeem link from an email while signed out → open the sheet so they can sign up */
 (()=>{const q=new URLSearchParams(window.BOOT_Q||"");const red=q.get("redeem");if(!red)return;setTimeout(function w(n){if(S.user)return;if(typeof AU!=="undefined"&&!AU.showAuth&&$("#modalRoot")){gfOpen(red)}else if((n||0)<20)setTimeout(()=>w((n||0)+1),400)},1500)})();
 /* the landing page's own demo tiles also show the real showcase media */
-vLanding=(o=>function(){let h=o();return h.replace(/<canvas class="frame live" data-ref="s:(\d+)"><\/canvas>/g,(m,n)=>{const r=SHOWREAL[n];return!r?m:r.kind==="image"?'<img class="frame" style="object-fit:cover" src="'+esc(r.url)+'" alt="" loading="lazy">':'<video class="frame sv" style="object-fit:cover" src="'+esc(r.url)+'#t=0.1" muted loop playsinline preload="metadata"></video>'})})(vLanding);
+vLanding=(o=>function(){let h=o();return h.replace(/<canvas class="frame live" data-ref="s:(\d+)"><\/canvas>/g,(m,n)=>{const r=SHOWREAL[n];return!r?m:r.kind==="image"?'<img class="frame" style="object-fit:cover" src="'+esc(r.url)+'" alt="" loading="lazy">':'<video class="frame sv" style="object-fit:cover" src="'+esc(r.url)+'#t=0.1" muted loop playsinline data-p385 preload="none"></video>'})})(vLanding);
 /* client ID: account page, wallet, admin client list */
 async function cidLoad(){if(API.mode!=="server"||!S.user||S.cid)return;try{const r=await API.req("/v1/me");if(r.cid){S.cid=r.cid;persist();if(["account","wallet"].includes(S.view))renderView()}}catch(e){}}
 setInterval(cidLoad,4000);
@@ -8522,7 +8523,7 @@ function realPool(){const P=[];try{Object.values(SHOWREAL||{}).forEach(r=>r&&r.u
   S.jobs.forEach(j=>{const u=mediaUrl(j);if(j.status==="complete"&&u&&["image","video","lipsync","dub"].includes(j.kind))P.push({url:u,kind:j.kind==="image"?"image":"video"})});return P}
 thumb=(o=>function(ref,opt){const h=o(ref,opt);if(!/^(s|t):/.test(ref||"")||h.indexOf('<canvas class="frame"')<0)return h;const P=realPool();
   if(!P.length)return h.replace(/<canvas class="frame" data-ref="[^"]*"><\/canvas>/,'<div class="frame ph0"><img src="'+logoFor("auto")+'" alt=""></div>');
-  const r=P[Math.abs(hashStr(ref))%P.length],media=r.kind==="image"?'<img class="frame" style="object-fit:cover" src="'+esc(r.url)+'" alt="" loading="lazy">':'<video class="frame sv" style="object-fit:cover" src="'+esc(r.url)+'#t=0.1" muted loop playsinline preload="metadata"></video>';
+  const r=P[Math.abs(hashStr(ref))%P.length],media=r.kind==="image"?'<img class="frame" style="object-fit:cover" src="'+esc(r.url)+'" alt="" loading="lazy">':'<video class="frame sv" style="object-fit:cover" src="'+esc(r.url)+'#t=0.1" muted loop playsinline data-p385 preload="none"></video>';
   return h.replace(/<canvas class="frame" data-ref="[^"]*"><\/canvas>/,media)})(thumb);
 (()=>{const st=document.createElement("style");st.textContent=`#tlin{touch-action:pan-x pan-y}#tlin .ruler,#tlin #ph{touch-action:none;cursor:ew-resize}#tlin.scrubbing{cursor:ew-resize}
 #ph::before{content:"";position:absolute;top:-2px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px color-mix(in srgb,var(--lime) 30%,transparent)}
@@ -10219,7 +10220,7 @@ const TPL_CAT={ugc:["ugc"],ad:["marketing","ecommerce"],product:["ecommerce","ma
 const TPL_IC={ugc:"char",ad:"megaphone",product:"coin",food:"spark",trailer:"video",story:"story",doc:"globe",realestate:"home",music:"voice",reel:"grid",explainer:"wand",avatar:"mic"};
 thumb=(o=>function(ref,opt){let h=o(ref,opt);const m=/^t:(.+)$/.exec(ref||"");if(!m)return h;const t=TEMPLATES.find(x=>x.id===m[1]);if(!t)return h;
   const own=TPLPREV[t.id],pool=own?[]:(SC.items||[]).filter(x=>x.url&&(TPL_CAT[t.type]||[]).includes(x.cat)),sc=pool.length?pool[Math.abs(hashStr(t.id))%pool.length]:null,pal=PALS[t.pal]||PALS[0];
-  const media=own?'<img class="frame" style="object-fit:cover" src="'+esc(own)+'" alt="" loading="lazy">':sc?(sc.kind==="image"?'<img class="frame" style="object-fit:cover" src="'+esc(sc.url)+'" alt="" loading="lazy">':'<video class="frame sv" style="object-fit:cover" src="'+esc(sc.url)+'#t=0.1" muted loop playsinline preload="metadata"></video>'):
+  const media=own?'<img class="frame" style="object-fit:cover" src="'+esc(own)+'" alt="" loading="lazy">':sc?(sc.kind==="image"?'<img class="frame" style="object-fit:cover" src="'+esc(sc.url)+'" alt="" loading="lazy">':'<video class="frame sv" style="object-fit:cover" src="'+esc(sc.url)+'#t=0.1" muted loop playsinline data-p385 preload="none"></video>'):
     '<div class="frame tplcov" style="--a:'+pal[0]+';--b:'+(pal[3]||pal[1])+'">'+ic(TPL_IC[t.type]||"video")+"<span>"+esc(lab(TYPES,t.type))+"</span></div>";
   return h.replace(/<div class="frame ph0">[\s\S]*?<\/div>|<img class="frame"[^>]*>|<video class="frame sv"[^>]*><\/video>|<canvas class="frame"[^>]*><\/canvas>/,media)})(thumb);
 (function(){const st=document.createElement("style");st.textContent=`.frame.tplcov{display:grid!important;place-items:center;align-content:center;gap:8px;width:100%;height:100%;background:radial-gradient(circle at 28% 18%,var(--b),var(--a) 75%);color:#fff}
@@ -12428,8 +12429,8 @@ const poster88=u=>{const m=/\/media\/([^?#\/]+\.(mp4|webm|mov|m4v))(?:[?#]|$)/i.
 // (the frame is checked first: a video whose frame can't be made keeps showing its own first frame)
 const POSTER_OK=new Map();
 function posterOk(p){if(!POSTER_OK.has(p))POSTER_OK.set(p,new Promise(ok=>{const im=new Image();im.onload=()=>ok(true);im.onerror=()=>ok(false);im.src=p}));return POSTER_OK.get(p)}
-function posters88(root){(root||document).querySelectorAll("video:not([data-p88])").forEach(v=>{v.dataset.p88="1";const p=poster88(v.getAttribute("src")||"");if(!p||v.getAttribute("poster"))return;
-  posterOk(p).then(ok=>{if(ok&&!v.getAttribute("poster"))v.setAttribute("poster",p)})})}
+function posters88(root){(root||document).querySelectorAll("video:not([data-p88])").forEach(v=>{v.dataset.p88="1";const p=poster88(v.getAttribute("src")||""),own=()=>{if(v.hasAttribute("data-p385"))v.preload="metadata"};if(v.getAttribute("poster"))return;if(!p){own();return}
+  posterOk(p).then(ok=>{if(!ok)own();else if(!v.getAttribute("poster"))v.setAttribute("poster",p)})})}
 let pq88=0;const pics88=()=>{pq88=0;posters88();selPics88()};   // at most every 50 ms (the editor and the World change the page every frame)
 new MutationObserver(()=>{if(!pq88)pq88=setTimeout(pics88,50)}).observe(document.body,{childList:true,subtree:true});setTimeout(pics88,0);
 
@@ -13778,7 +13779,7 @@ function card98(j,i){const w=typeof shown88==="function"?shown88(j):(j.title||j.
     // (a video with no poster on this server shows its own first frame — the newest 8; older ones load when the pointer is on
     // them, so a long history stays fast)
     t='<div class="thumb tk98" style="aspect-ratio:'+ar+";"+(pos?"":bg)+'">'+(pos?'<img class="frame" src="'+esc(pos)+'" alt="" loading="lazy" decoding="async">':
-      i<8?'<video class="frame" src="'+esc(u)+'#t=0.1" muted playsinline preload="metadata"></video>':'<span class="pl98">'+ic("play")+"</span>")+
+      i<8?'<video class="frame" src="'+esc(u)+'#t=0.1" muted playsinline data-p385 preload="none"></video>':'<span class="pl98">'+ic("play")+"</span>")+
       (vid&&mm?'<span class="dur98 mono">'+String(Math.floor(mm/60)).padStart(2,"0")+":"+String(mm%60).padStart(2,"0")+"</span>":"")+(mname98(j)?'<span class="tag98">'+esc(mname98(j))+"</span>":"")+
       '<span role="button" tabindex="0" class="del88" data-act="del88" data-id="'+esc(j.id)+'" aria-label="'+esc(L("Delete","حذف"))+'" title="'+esc(L("Delete","حذف"))+'">'+ic("x")+"</span>"+
       '<span class="zoom80" role="button" tabindex="0" data-act="view-media" data-kind="'+(vid?"video":"image")+'" data-src="'+esc(u)+'" aria-label="'+esc(L("View","عرض"))+'">'+ic("expand")+"</span></div>"}
@@ -20911,7 +20912,7 @@ function mbLoad173(force){if(API.mode!=="server"||!S.user||MB173.busy||(!force&&
 function mbPaint173(){const el=document.querySelector("#main #mb173"),a=document.activeElement;if(!el||(a&&a.tagName==="INPUT"&&el.contains(a)))return;el.outerHTML=mb173()}
 function mb173(){if(!S.user)return"";const R=MB173.r,srv=API.mode==="server",posts=MB173.posts||[],P=myPlan(),lk=MB173.links||{},n=R?(R.progress!=null?R.progress:R.subscribed%R.every):0,fmt=v=>(+v||0).toLocaleString("en");
   const stat=(i,v,lb,go)=>"<"+(go?'button type="button" data-go="'+go+'"':"div")+' class="mbs173">'+ic(i)+"<b>"+v+"</b><small>"+lb+"</small></"+(go?"button":"div")+">";
-  const thumb=x=>'<button type="button" class="mbp173" data-go="explore" title="'+esc(x.title||x.prompt||"")+'">'+(x.kind==="image"?'<img src="'+esc(x.url)+'" alt="" loading="lazy">':x.kind==="audio"?ic("music"):x.poster?'<img src="'+esc(x.poster)+'" alt="" loading="lazy">':'<video src="'+esc(x.url)+'#t=0.5" muted playsinline preload="metadata"></video>')+"</button>";
+  const thumb=x=>'<button type="button" class="mbp173" data-go="explore" title="'+esc(x.title||x.prompt||"")+'">'+(x.kind==="image"?'<img src="'+esc(x.url)+'" alt="" loading="lazy">':x.kind==="audio"?ic("music"):x.poster?'<img src="'+esc(x.poster)+'" alt="" loading="lazy">':'<video src="'+esc(x.url)+'#t=0.5" muted playsinline data-p385 preload="none"></video>')+"</button>";
   return'<div class="panel set mb173" id="mb173"><h2>'+ic("dash","width:18px;vertical-align:-3px")+" "+L("My dashboard","لوحتي")+"</h2>"+
     '<div class="mbg173">'+stat("coin",fmt(S.credits),L("credits · ","رصيد · ")+esc(L(P.n[0],P.n[1])))+stat("explore",fmt(posts.length),L("posts on Explore","منشور في استكشف"),"explore")+
       stat("users",fmt(R?R.joined:0),L("friends joined","صديق انضم"))+stat("gift",fmt(R?R.earned:0),L("credits earned from invites","رصيد من الدعوات"))+"</div>"+
@@ -23508,7 +23509,7 @@ VIEWS.profile204=function(){const who=S.prof204||"me",c=P204.cache[who];
       :'<button type="button" class="btn '+(d.following?"":"primary")+'" data-act="pf204-follow" data-pid="'+esc(d.pid)+'">'+(d.following?ic("check")+L("Following","تتابعه"):ic("plus")+L("Follow","تابِع"))+"</button>"+(d.story?'<button type="button" class="btn" data-act="st204-user" data-pid="'+esc(d.pid)+'">'+ic("ring204")+L("Story","القصة")+"</button>":""))+"</div>"+
     '<div class="pf204perm">'+chip(P.download!==false,"Downloads allowed","التنزيل مسموح","download","No downloads","لا تنزيل")+chip(P.reuse!==false,"Prompts open","الأوصاف متاحة","words","Prompts private","الأوصاف خاصة")+chip(P.share!==false,"Sharing with credit","المشاركة مع الإسناد","share","No sharing","لا مشاركة")+"</div></div>"+
     '<div class="pf204tabs" role="tablist"><span class="on" role="tab" aria-selected="true">'+ic("grid")+L("Posts","المنشورات")+" · "+n204(cnt.posts)+"</span></div>"+
-    (d.items&&d.items.length?'<div class="pf204grid">'+d.items.map(x=>'<button type="button" class="pf204t" data-act="pf204-post" data-id="'+esc(x.id)+'">'+(x.kind==="image"?'<img src="'+esc(x.url)+'" alt="" loading="lazy">':x.kind==="audio"?'<span class="pf204au">'+ic("music")+"</span>":'<video src="'+esc(x.url)+'#t=0.1" muted playsinline preload="metadata"></video>')+(x.kind==="video"?'<i class="pf204k">'+ic("video")+"</i>":"")+'<span class="pf204l">'+ic("heart200")+n204(x.likes)+"</span></button>").join("")+"</div>"
+    (d.items&&d.items.length?'<div class="pf204grid">'+d.items.map(x=>'<button type="button" class="pf204t" data-act="pf204-post" data-id="'+esc(x.id)+'">'+(x.kind==="image"?'<img src="'+esc(x.url)+'" alt="" loading="lazy">':x.kind==="audio"?'<span class="pf204au">'+ic("music")+"</span>":'<video src="'+esc(x.url)+'#t=0.1" muted playsinline data-p385 preload="none"></video>')+(x.kind==="video"?'<i class="pf204k">'+ic("video")+"</i>":"")+'<span class="pf204l">'+ic("heart200")+n204(x.likes)+"</span></button>").join("")+"</div>"
       :'<p class="mute pf204empty">'+(d.me?L("Share a result from Home (⋮ → Share to Explore) and it shows here.","شارك نتيجة من الرئيسية (⋮ ← شارك في الاستكشاف) وستظهر هنا."):L("No posts yet.","لا منشورات بعد."))+"</p>")+"</div>"};
 function pf204Edit(){const d=(P204.cache.me||{}).d||{},me=P204.me||{},P=me.perm||{download:true,reuse:true,share:true};
   const sw=(k,en,ar,den,dar)=>'<label class="sw204"><input type="checkbox" data-pf204perm="'+k+'"'+(P[k]!==false?" checked":"")+'><span><b>'+esc(L(en,ar))+"</b><small>"+esc(L(den,dar))+"</small></span></label>";
@@ -23548,7 +23549,7 @@ function st204Next(){const V=P204.sv,L0=P204.stories||[];if(!V)return;const U=L0
 function st204Prev(){const V=P204.sv;if(!V)return;if(V.i>0){V.i--;st204Draw();return}if(V.u>0){V.u--;V.i=0;st204Draw();return}st204Draw()}
 async function st204Pick(){const done=(S.jobs||[]).filter(j=>j.status==="complete"&&j.remote&&["image","video","look"].includes(j.kind)&&mediaUrl(j)).slice(0,18);
   hfSheet(L("Add to your story","أضف إلى قصتك"),'<p class="small mute" style="margin:0 0 10px">'+L("A picture or video you made stays on your story for 24 hours.","تبقى الصورة أو الفيديو الذي صنعته في قصتك 24 ساعة.")+"</p>"+
-    (done.length?'<div class="stp204">'+done.map(j=>'<button type="button" class="stp204t" data-act="st204-add" data-id="'+esc(j.id)+'">'+(j.kind==="video"?'<video src="'+esc(mediaUrl(j))+'#t=0.1" muted playsinline preload="metadata"></video>':'<img src="'+esc(mediaUrl(j))+'" alt="">')+"</button>").join("")+"</div>"
+    (done.length?'<div class="stp204">'+done.map(j=>'<button type="button" class="stp204t" data-act="st204-add" data-id="'+esc(j.id)+'">'+(j.kind==="video"?'<video src="'+esc(mediaUrl(j))+'#t=0.1" muted playsinline data-p385 preload="none"></video>':'<img src="'+esc(mediaUrl(j))+'" alt="">')+"</button>").join("")+"</div>"
       :'<p class="mute">'+L("Make a picture or a video first — finished results show here.","اصنع صورة أو فيديو أولاً — تظهر النتائج المكتملة هنا.")+"</p>"))}
 async function st204Add(j,caption){if(!j||!j.remote){toast(L("Only results saved on your account can go on your story.","فقط النتائج المحفوظة في حسابك يمكن إضافتها إلى قصتك."));return}
   try{await API.req("/v1/stories",{json:{jobId:j.remote,caption:caption||""}});closeSheet();toast(L("Added to your story for 24 hours.","أُضيفت إلى قصتك لمدة 24 ساعة."),{type:"ok"});await st204Load(true);delete P204.cache.me;const r=$("#st204row");if(r)r.outerHTML=st204Row();if(S.view==="profile204")renderView()}catch(err){toast(errT204(err))}}
@@ -23589,7 +23590,7 @@ crOpen157=function(pid){prof204Open(pid)};
 // ---- 6. Community: four shelves of approved posts
 async function cm204Load(force){if(API.mode!=="server")return null;if(!force&&P204.comm&&Date.now()-P204.commAt<30e3)return P204.comm;try{P204.comm=await API.req("/v1/community204");P204.commAt=Date.now();const all=[].concat(...Object.values(P204.comm.shelves||{}),P204.comm.waiting||[]);merge204(all)}catch(e){P204.comm={error:errT204(e)}}return P204.comm}
 const CM204=[["picks","nooi rewards picks","اختيارات مكافآت nooi","trophy204",x=>""],["reuse","Most reused prompts","الأوصاف الأكثر استخداماً","refresh",x=>n204((x.reuses||0)+(x.uses||0))],["liked","Most liked","الأكثر إعجاباً","heart200",x=>n204(x.likes)],["viewed","Most viewed","الأكثر مشاهدة","eye204",x=>n204(x.views)]];
-function cm204Card(x,metric,ic1,shelf){return'<button type="button" class="cm204c" data-act="cm204-open" data-id="'+esc(x.id)+'" data-shelf="'+shelf+'">'+(x.kind==="image"?'<img src="'+esc(x.url)+'" alt="" loading="lazy">':'<video src="'+esc(x.url)+'#t=0.1" muted loop playsinline preload="metadata"></video>')+
+function cm204Card(x,metric,ic1,shelf){return'<button type="button" class="cm204c" data-act="cm204-open" data-id="'+esc(x.id)+'" data-shelf="'+shelf+'">'+(x.kind==="image"?'<img src="'+esc(x.url)+'" alt="" loading="lazy">':'<video src="'+esc(x.url)+'#t=0.1" muted loop playsinline data-p385 preload="none"></video>')+
   (x.pick?'<em class="cm204pk">'+ic("trophy204")+"</em>":"")+'<span class="cm204g"></span><span class="cm204b">'+av204({name:x.author,avatar:x.avatar},22)+'<small dir="ltr">@'+esc(x.handle||"")+"</small>"+(metric?'<b>'+ic(ic1)+metric+"</b>":"")+"</span></button>"}
 VIEWS.community204=function(){const c=P204.comm;if(API.mode==="server"&&!c)setTimeout(()=>cm204Load().then(()=>{if(S.view==="community204")renderView()}),0);
   const head='<div class="view cm204"><h1>'+L("Community","المجتمع")+'</h1><p class="lede">'+L("The best of nooi, approved by the team: the prompts people reuse most, the most liked, the most watched and the nooi rewards picks.","أفضل ما في nooi باعتماد الفريق: الأوصاف الأكثر استخداماً والأكثر إعجاباً والأكثر مشاهدة واختيارات مكافآت nooi.")+"</p>";
@@ -26276,7 +26277,7 @@ function cinePrompt266(s,o){o=o||{};const c=o.who&&(S.chars||[]).find(x=>x.id===
   const lang=o.lang||"en";if(s.line&&lang!=="none"){const L0=LANG266.find(x=>x[0]===lang)||LANG266[0];
     p+=lang==="en"?' Spoken line, in English: "'+s.line[0]+'"':lang==="ar"?' Spoken line, in Arabic: "'+s.line[1]+'"':" Spoken line, said in "+L0[1]+' (the '+L0[1]+' for: "'+s.line[0]+'")'}
   return p}
-function cineCard266(s){const g=GEN266[s.genre]||[s.genre,s.genre];return'<button type="button" class="cc266" data-cn266="'+esc(s.id)+'" style="--ar:'+esc(String(s.aspect||"16:9").replace(":","/"))+'"><video class="frame sv" src="'+esc(s.url)+'#t=0.1" muted loop playsinline preload="metadata"></video><span class="cv266"><span class="cat253">'+esc(L(g[0],g[1]))+'</span><b dir="auto">'+esc(L(s.title[0],s.title[1]))+"</b></span></button>"}
+function cineCard266(s){const g=GEN266[s.genre]||[s.genre,s.genre];return'<button type="button" class="cc266" data-cn266="'+esc(s.id)+'" style="--ar:'+esc(String(s.aspect||"16:9").replace(":","/"))+'"><video class="frame sv" src="'+esc(s.url)+'#t=0.1" muted loop playsinline data-p385 preload="none"></video><span class="cv266"><span class="cat253">'+esc(L(g[0],g[1]))+'</span><b dir="auto">'+esc(L(s.title[0],s.title[1]))+"</b></span></button>"}
 function cineBlock266(){const C=CN266(),made=cineMade266();if(!made.length)return typeof staff82==="function"&&staff82()&&API.mode==="server"&&cineAll266().length?'<div class="cnstaff266 small mute">'+ic("spark")+esc(L("Staff: the cinematic shots aren't made yet — Admin dashboard, AI providers, Showcase, “Make the cinematic shots”. Customers don't see this line.","للفريق: اللقطات السينمائية لم تُصنع بعد — لوحة الإدارة، مزودو الذكاء، المعرض، «اصنع اللقطات السينمائية». العملاء لا يرون هذا السطر."))+"</div>":"";
   const gens=[...new Set(made.map(s=>s.genre))],list=C.genre&&gens.includes(C.genre)?made.filter(s=>s.genre===C.genre):made;
   return'<section class="cn266" aria-label="'+esc(L("Cinematic shots","لقطات سينمائية"))+'"><div class="spread"><h2 class="sec" style="margin:0">'+esc(L("Cinematic shots","لقطات سينمائية"))+'</h2><span class="small mute">'+esc(L("Open one: swap the person, pick the language, use it.","افتح واحدة: بدّل الشخص، اختر اللغة، واستخدمها."))+"</span></div>"+
@@ -29898,7 +29899,7 @@ html[dir=rtl] .hero361 h1 mark{display:inline-block;line-height:1.3;padding:0 .1
 const COV362={t1:"ugc-perfume",t3:"desert-rider",t4:"rooftop-run",t5:"perfume-stone",t6:"/ex357/t_realestate.webp",t7:"/ex357/t_food.webp",t8:"/ex357/t_music.webp",t12:"/ex357/k_drone.webp",t13:"fox-chef",t15:"/ex357/g_horror.webp"};
 function cover362(id){const c=COV362[id],t=TEMPLATES.find(x=>x.id===id);if(!t)return"";const img=u=>'<img class="frame" style="object-fit:cover" src="'+esc(u)+'" alt="" loading="lazy" decoding="async">';
   if(TPLPREV[id])return img(TPLPREV[id]);if(c&&c[0]==="/")return img(c);
-  const x=c&&(SC.items||[]).find(i=>i.id===c&&i.url);if(x)return x.kind==="image"?img(x.url):'<video class="frame sv" style="object-fit:cover" src="'+esc(x.url)+'#t=0.1" muted loop playsinline preload="metadata"></video>';
+  const x=c&&(SC.items||[]).find(i=>i.id===c&&i.url);if(x)return x.kind==="image"?img(x.url):'<video class="frame sv" style="object-fit:cover" src="'+esc(x.url)+'#t=0.1" muted loop playsinline data-p385 preload="none"></video>';
   const a=TPL_ART86(id);return a?'<div class="frame tplart86">'+a+"</div>":""}
 thumb=(o=>function(ref,opt){const h=o.apply(this,arguments),m=/^t:(.+)$/.exec(ref||"");if(!m||typeof h!=="string")return h;const c=cover362(m[1]);if(!c)return h;
   return h.replace(/<div class="frame tplart86">[\s\S]*?<\/svg><\/div>|<div class="frame tplcov"[\s\S]*?<\/span><\/div>|<div class="frame ph0">[\s\S]*?<\/div>|<img class="frame"[^>]*>|<video class="frame sv"[^>]*><\/video>|<canvas class="frame[^"]*"[^>]*><\/canvas>/,()=>c)})(thumb);
@@ -30242,7 +30243,7 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 // ---- 7. a character with a clip of its own moves under the pointer and in the box (the Gatos: made from their own pictures)
 {const live=c=>{const u=((ATLAS355.cast||{}).big||{})[String(c&&(c.slug||c.id)||"").replace(/^cast-/,"")];return u||""};globalThis.vidLive365=live}
 // ---- 8. the first thing on Home moves: a man draws a city of light in the desert (made on nooi from one sentence); a still on phones
-home361=(o=>function(){const u="/media/qfvq7onemxzzkpj2.mp4",still=RM355()||innerWidth<768;return o.apply(this,arguments).replace('<section class="hero361">',()=>'<section class="hero361 hv365">'+(API.mode!=="server"?"":still?'<img class="hbg365" src="/v1/poster/qfvq7onemxzzkpj2.mp4" alt="">':'<video class="hbg365" src="'+u+'" poster="/v1/poster/qfvq7onemxzzkpj2.mp4" muted autoplay loop playsinline></video>'))})(home361);
+home361=(o=>function(){const u="/media/qfvq7onemxzzkpj2.mp4",still=RM355()||innerWidth<768||slow385();return o.apply(this,arguments).replace('<section class="hero361">',()=>'<section class="hero361 hv365">'+(API.mode!=="server"?"":still?'<img class="hbg365" src="/v1/poster/qfvq7onemxzzkpj2.mp4" alt="">':'<video class="hbg365" src="'+u+'" poster="/v1/poster/qfvq7onemxzzkpj2.mp4" muted autoplay loop playsinline></video>'))})(home361);
 // ---- 9. the page a new visitor sees shows real films too, not only drawings
 vLanding=(o=>function(){const h=o.apply(this,arguments);return typeof h==="string"&&API.mode==="server"?h.replace('<section class="lpsec" id="lp-show">',()=>'<div class="lpsec lpmw365">'+made365().replace(/<button type="button" class="btn ghost sm" data-go="edit">[\s\S]*?<\/button>/,"")+'</div><section class="lpsec" id="lp-show">'):h})(vLanding);
 
@@ -30822,6 +30823,19 @@ html[dir=rtl] #main .hfhero .hero355>h1,html[dir=rtl] #main .hfhero .pb357 .tx35
 }
 `;document.head.appendChild(st)})();
 
+/* ================= v385: THE PAGE COMES BEFORE ITS FILMS ================= */
+// Home is drawn about twenty times while it opens (the account, the credits, the examples… arrive one by one) and every draw made its
+// films anew: one film was asked for 27 times, and a request of 40 bytes waited 18 seconds behind them. Now a film on a card asks for
+// nothing until it plays (its still is the poster), a draw keeps the films already there, and on a slow connection a film on a card
+// plays under the mouse or when it is tapped, not by itself.
+function slow385(){const c=navigator.connection;return!!c&&(!!c.saveData||/2g|3g/.test(c.effectiveType||"")||(c.downlink>0&&c.downlink<1.5))}
+const film385=()=>[...document.querySelectorAll("#main video[muted][src]:not([controls]),#main video[data-src][src]")].filter(v=>!v.closest(".ed143"));
+renderView=(o=>function(){const view=S.view,old=film385().filter(v=>v.readyState>0||!v.paused);const r=o.apply(this,arguments);if(!old.length||S.view!==view)return r;
+  const now=film385();for(const v of old){if(v.isConnected)continue;const n=now.find(x=>x&&x.isConnected&&x!==v&&!old.includes(x)&&x.getAttribute("src")===v.getAttribute("src")&&x.className===v.className);if(!n)continue;
+    const go=!v.paused;n.replaceWith(v);n.removeAttribute("src");try{n.load()}catch(e){}if(go)v.play().catch(()=>{})}
+  return r})(renderView);
+document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse"||!slow385())return;const c=e.target.closest&&e.target.closest(".xpcard,.thumb,.cc266"),v=c&&c.querySelector("video.sv,video.xpm");if(v&&v.paused){v.play().catch(()=>{});c.addEventListener("pointerleave",()=>v.pause(),{once:true})}},{passive:true});
+
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){
@@ -30833,7 +30847,7 @@ function loop(ts){
   requestAnimationFrame(loop);
 }
 window.addEventListener("resize",()=>requestAnimationFrame(paintThumbs));
-requeue();renderAll();requestAnimationFrame(loop);
+window.GO385=true;requeue();renderAll();requestAnimationFrame(loop);
 
 </script>
 </body>
