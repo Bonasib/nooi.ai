@@ -126,8 +126,6 @@ export function AIPanel() {
       <Btn icon="sparkle" primary disabled={!asset?.job || !!busy["regen:" + one?.id]} onClick={regen} testid="ai-regen">{t("ai.regen")} · {asset?.job ? price("regen") : "—"}</Btn>
       {one && !asset?.job && <p className="hint">{t("ai.regenOnlyNooi")}</p>}
     </div>
-    <span className="ns-lbl">{t("ai.next2")}</span>
-    <ul className="soon">{["t2v", "match"].map((k) => <li key={k}><Icon name="sparkle" size={14} />{t("ai.soon." + k)}</li>)}</ul>
   </>);
 }
 export const _uid = uid;

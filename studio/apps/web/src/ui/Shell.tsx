@@ -25,7 +25,8 @@ export function Pop({ open, onClose, className, label, children, w = 260 }: { op
   const ref = useRef<HTMLDivElement>(null); const [pos, setPos] = useState<{ left: number; top: number } | null>(null); const close = useRef(onClose); close.current = onClose;
   useLayoutEffect(() => {
     if (!open) { setPos(null); return; } const el = ref.current, anchor = el?.parentElement; if (!el || !anchor) return;
-    const r = anchor.getBoundingClientRect(), h = el.offsetHeight, ww = Math.min(w, innerWidth - 16);
+    let r = anchor.getBoundingClientRect(); if (!r.width) r = anchor.querySelector("button")?.getBoundingClientRect() || r;   // (v380) a wrapper without a box of its own (display: contents): at its button
+    const h = el.offsetHeight, ww = Math.min(w, innerWidth - 16);
     const rtl = document.documentElement.dir === "rtl"; let left = rtl ? r.right - ww : r.left; left = Math.max(8, Math.min(innerWidth - ww - 8, left));
     let top = r.bottom + 6; if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 6);
     setPos({ left, top });

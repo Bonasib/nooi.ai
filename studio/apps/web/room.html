@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Edit Room · nooi</title>
+  <meta name="description" content="Change one moment of a video with AI: the person, the place, the light, the camera or the angle. The rest stays as it was. In English and Arabic." />
+  <meta name="theme-color" content="#0F1014" />
+  <link rel="canonical" href="https://nooi.ai/edit-room" />
+  <link rel="icon" href="%BASE_URL%icon.svg" type="image/svg+xml" />
+  <script>/* the page's language and theme before anything is drawn; an error on a visitor's screen is reported once (as in the editor) */
+  (function(){try{var u=JSON.parse(localStorage.getItem("nooi-studio-ui")||"{}"),q=new URLSearchParams(location.search).get("lang"),j=JSON.parse(localStorage.getItem("nooi.lang359")||"null"),l=q||(j&&j.l)||localStorage.getItem("nooi.lang279")||u.lang||navigator.language||"";if(String(l).slice(0,2)==="ar"){document.documentElement.lang="ar";document.documentElement.dir="rtl"}if(u.theme==="light")document.documentElement.dataset.theme="light"}catch(e){}
+  if(!/^https?:$/.test(location.protocol))return;var sent={},n=0;function go(k,m,s,ln,c,st){m=String(m||"").slice(0,300);if(!m||n>=8||sent[m])return;sent[m]=1;n++;fetch("/v1/client-errors",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({k:k,m:m,s:String(s||"").slice(0,300),l:ln|0,c:c|0,st:String(st||"").slice(0,1500),v:"edit-room"}),keepalive:true,credentials:"omit"}).catch(function(){})}
+  addEventListener("error",function(e){if(e&&e.message&&!(e.target&&e.target!==window))go("error",e.message,e.filename,e.lineno,e.colno,e.error&&e.error.stack)});
+  addEventListener("unhandledrejection",function(e){var r=e&&e.reason;if(r&&(r.status||r.name==="AbortError"||/Failed to fetch|NetworkError|Load failed|network|aborted/i.test(String(r.message||r))))return;go("rejection",(r&&(r.message||r))||"unhandled rejection","",0,0,r&&r.stack)})})();</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" />
+</head>
+<body class="room380">
+  <div id="root"></div>
+  <noscript>Edit Room needs JavaScript.</noscript>
+  <script type="module" src="/src/room/main.tsx"></script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 {
+ "m380": {"light": "Light", "pro": "Pro", "mode": "Editor mode", "lightD": "Quick AI edits, one moment at a time", "proD": "The full timeline editor", "examples": "Examples", "examplesD": "Real edits made on nooi. Tap one to open it as a new project.", "opened": "The example opened as a new project. Yours is saved.", "back": "Back to mine", "openLight": "Edit it in Light mode"},
  "ag371": {
   "did": "Your AI agent: {{what}}",
   "edit": "changed the project",
@@ -1912,11 +1913,11 @@
   "from": "From (s)",
   "to": "To (s)",
   "here": "Playhead",
-  "min": "At least 4 seconds are changed (a shorter part grows to 4).",
+  "min": "At least 2 seconds are changed (a shorter part grows to 2).",
   "show": "How the change appears",
   "flash": "Light flash",
   "smooth": "Smooth dissolve",
-  "short": "This clip is shorter than 4 seconds — the AI edit needs at least 4.",
+  "short": "This video is shorter than 1.5 seconds. The AI edit needs a little more.",
   "notReady": "The AI edit isn't available right now — nothing will be charged.",
   "go": "Edit with AI",
   "goCost": "Edit with AI · {{n}} credits",
@@ -2390,7 +2391,7 @@
   "aiD": "Pick the angles in the order you want. The clip opens on your own camera, then each angle takes its turn.",
   "plan": "Where each angle falls on the clip",
   "none": "Pick at least one angle.",
-  "short": "The clip needs at least 4 seconds for a new angle.",
+  "short": "The clip needs at least 2 seconds for a new angle.",
   "fewer": "The clip has room for {{n}} of them.",
   "note": "Anything to add (optional)",
   "noteEx": "the camera moves slowly",

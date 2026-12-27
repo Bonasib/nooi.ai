@@ -2609,3 +2609,13 @@ The owner sent the target card (two columns; media with play · sound · length;
 - "What's inside" lists what happens (`story`, `moments`).
 - The Dubbing tab (`form379`, `run379`): the switch, chips of the chosen languages (+ a sheet with search), three closed lines (`row379`: dialect, voices, more options), the button pinned (`.go118`), one player with a tab per language. A new option goes in `more`. Credits everywhere use `ICONS.coin` as it is when drawn (`coinSVG`).
 - Test: `tests/v379.py` (ports 8886/8887).
+
+## v380 Edit Room (Light) and Pro · examples in both
+- The editor has two modes with one switch (`.mode380`): **Light** = `/edit-room` (Edit Room: a video, a tool, a moment), **Pro** = `/studio/`, unchanged. Light is its own Vite entry (`studio/apps/web/room.html`, `src/room/`), so it loads no timeline editor. Build both with `pnpm --filter @nooi/studio-web build`.
+- One edit engine: Edit Room sends `meta.edit135.room` {tool, preset, light, box, who} and `lib/room380.js` writes the engine's words. A new preset = an id in `lib/room380.js` + its name in `src/room/presets.tsx`. Every result is the WHOLE video with some seconds changed; `edit135.under` = the edits already below it, laid in first (`compose380`); export = `meta.room380x` (free).
+- Shortest change 2 s (`EDIT_KEEP380`), shortest video 1.5 s: the engine still gets 4 s — the seconds around it, or the clip slowed down and sped up again. Replace things (v136) keeps 4 s.
+- Examples: `lib/ex380.json` (files in /media, real edits made on nooi, never made-up ones); a missing file leaves its example out. They open in Edit Room and, as a project of their own, in Pro (`Light380.tsx openExample380` saves what is open first). `buildRoom380` (examples365.js) packs the tools' moving tiles (the original turning into the result); presets use the v365 films (`REEL` in Room.tsx).
+- Free edits (light, camera, angle, colours): `src/room/free.ts`, drawn on the device by the editor's own engine (the same `studioProject` for preview, export and Pro); loaded only when one is needed. A free edit is a version `{id:"free"}` with `o.free`. When an AI edit is made over free ones, those seconds are drawn here and sent as one layer with `at` (the file begins at that second). Export with free edits is made on the device.
+- Examples from nooi's own clips: an entry with `shots` (group, key of `ex365.json`) is joined into one film on the server once (`films380`); its edits are free ones only, so nothing shown is made up.
+- Projects: `u.room380` on the account (60), addresses and settings only.
+- Test: `tests/v380.py` (ports 8888/8889; `ONLY=server,en1440,ar1280,en390,ar390,pro`).

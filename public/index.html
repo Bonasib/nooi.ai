@@ -29991,18 +29991,18 @@ tnOpen279=(o=>function(id){const r=o.apply(this,arguments);if(id){const p=docume
 
 // ---- 2. every icon's motion says what it is. One rule: under the mouse, or when it becomes the chosen one, an icon moves once.
 const MOT364={
-  turn:"refresh rot145 turn287 track more93 atom rep145",undo:"undo undo216",redo:"redo216 redo287",spin:"globe lang93 cube w3d l3d cam3d196 prop339 sph287 cone287 cyl287 pyr287 ring287 ring204 orbit world coin explore dj209 dice",
-  down:"download drop ground287 chev279 dn148 rain snow freeze import",up:"upload up83 jump send fly ext291 share arrowup",
+  turn:"refresh rot145 turn287 track more93 atom rep145",undo:"undo undo216",redo:"redo216 redo287",spin:"globe lang93 cube w3d l3d cam3d196 prop339 sph287 cone287 cyl287 pyr287 ring287 ring204 orbit world coin explore dj209 dice dia379",
+  down:"download drop ground287 chev279 chev379 dn148 pack379 rain snow freeze import",up:"upload up83 jump send fly ext291 share arrowup",
   next:"next arrow chevron chev215 extend91 mknext146 trimR rate216 motion83 walk car play motion recipe83 route branch logout hook210",prev:"prev back143 back200 mkprev146 trimL rev145",
   sides:"slip216 slide216 roll216 rip216 split trans143 an145 stab147 plane287 swap93 swap343 slides83 move287 size287 ungroup146",
   sound:"voice mic speaker music sfx wave denoise vc145 voice209 sd149 iso144 duck144 addmusic beat146 beat209 sil147 cut209 pulse xa145 mix150 erp",ring:"bell megaphone phone clock clock93",
   write:"pen pen2 brush brush148 marker draw eraser erase text font addtext ts144 words captions tk144 transcript198 plan log paste146",snip:"edit crop145 rf147",
   blink:"eye eye204 eye216 eyeoff216 look287 vss",seek:"search zone210 sel216 guides143 hash210",flash:"camera cam3d rec bolt light196 relight344 point287 spot287 sun dusk",
-  roll:"video type93 fps93 studio336 drama346 multicam196 jobs291 board story seq148",develop:"image bg grade bg144 cv145 fade145 proxy196 moon",
+  roll:"video type93 fps93 studio336 drama346 multicam196 room380 jobs291 board story seq148",develop:"image bg grade bg144 cv145 fade145 proxy196 moon",
   open:"cbook calendar library folder layers copy copy146 takes93 stack200 dash board347 tools grid libadd sizes210 card wallet mail greet342 gift ticket",
-  twinkle:"effects365 spark finish wand look93 bge147 ai291 vfx logo star studio209 kf key287 trophy204 sticker143",beat:"heart200 paw",
+  twinkle:"effects365 auto379 spark finish wand look93 bge147 ai291 vfx logo star studio209 kf key287 trophy204 sticker143",beat:"heart200 paw",
   guard:"lock lock204 lock216 unlock216 shield key warn trash legal",nod:"char users crew account team196 help support info chat143 chat287 bubble200 comment196 dub agent148 mocap body3d user crm home hand pin339 hook genre93 mg150",
-  drift:"tree215 cloud cloud216 fog wind mk146 flag287 morph",tap:"res365 check check143 ok ready210 ms146 ms209 toggle keys screen dv149 expand full fit frame stop stop287 pause menu more200 at147 chip291 hdd291 srv291",
+  drift:"tree215 cloud cloud216 fog wind mk146 flag287 morph",tap:"res365 opt379 check check143 ok ready210 ms146 ms209 toggle keys screen dv149 expand full fit frame stop stop287 pause menu more200 at147 chip291 hdd291 srv291",
   add:"plus plus143",close:"x clr146",link:"link relink198 plug mcp group146"};
 const MOV364={};for(const k in MOT364)MOT364[k].split(" ").forEach(n=>{MOV364[n]=k});
 // names for the option icons that have no icon name of their own (their key says what they are)
@@ -30759,6 +30759,18 @@ mmBody183=(o=>function(){const h=o.apply(this,arguments),D=MM183.d;if(!D||!D.key
 @media(max-width:767px){#main .panel:has(>#au379)>.tabs,#main .panel:has(#au379)>.tabs{position:static}}
 @media(max-width:480px){.yt379{flex-direction:column;align-items:stretch}}
 `;document.head.appendChild(st)})();
+
+/* ================= v380: EDIT ROOM — the editor's Light mode at /edit-room: one video, a tool, a moment. In the Edit and Video menus, All tools and New drops =================
+   The page is studio/apps/web/room.html (built into public/studio); this only opens it. */
+if(!ICONS.room380)ICONS.room380='<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M12 5v14M15.500 9l3 3-3 3M8.500 9l-3 3 3 3"/>';
+VIEWS.editroom=()=>'<div class="view"><p class="small">'+L("Opening Edit Room…","نفتح غرفة التعديل…")+' <a href="/edit-room">'+L("Open","افتح")+"</a></p></div>";
+go=(o=>function(v,...a){if(v==="editroom"&&/^https?:$/.test(location.protocol)){if(S.view==="editroom")S.view="home";saveNow232();location.href="/edit-room";return}return o(v,...a)})(go);
+(()=>{if(!TOOLS82.some(t=>t[1]==="editroom")){const k=TOOLS82.findIndex(t=>t[0]==="edit");TOOLS82.splice(k>=0?k:TOOLS82.length,0,["edit","editroom","room380","Edit Room","غرفة التعديل"])}
+  for(const id of["edit","video"]){const h=HUBS.find(x=>x[0]===id);if(h&&!h[4].some(t=>t[0]==="editroom"))h[4].splice(1,0,["editroom","Edit Room","غرفة التعديل"])}
+  if(!ALLNAV.some(x=>x[0]==="editroom"))ALLNAV.push(["editroom","room380","Edit Room","غرفة التعديل"]);
+  TOOLDESC.editroom=["Change one moment of a video: the person, place, light, camera or angle.","غيّر لحظة من الفيديو: الشخص أو المكان أو الإضاءة أو الكاميرا أو الزاوية."];
+  if(typeof FEATURE_OF_VIEW!=="undefined")FEATURE_OF_VIEW.editroom="video";
+  if(!DROPS336.some(x=>x[0]==="editroom"))DROPS336.unshift(["editroom",0,"Edit Room","غرفة التعديل","Upload a video, pick a moment and change only that. Tap the examples to see how.","ارفع فيديو واختر لحظة وغيّرها وحدها. اضغط الأمثلة لترى كيف."])})();
 
 /* ================= LOOP + BOOT ================= */
 let playing=true;

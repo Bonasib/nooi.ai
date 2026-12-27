@@ -1,5 +1,6 @@
 // The panels the classic editor had that the studio adds in v222: stickers & graphics, logo, sound effects, effect groups
 // (weather & light, erase & blur) and motion presets.
+import { Examples380 } from "./Light380";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Btn, Icon, Seg } from "@nooi/ui";
@@ -222,6 +223,7 @@ export const LAYOUTS: { id: string; cols: number; rows: number; en: string; ar: 
 export function TemplatesPanel() {
   const { t } = useTranslation(); const lang = useUI((s) => s.lang);
   return (<>
+    <Examples380 title />
     <span className="ns-lbl">{t("tpl.split")}</span>
     <p className="hint">{t("tpl.splitHint")}</p>
     <div className="ns-grid lay">{LAYOUTS.map((l) => (
