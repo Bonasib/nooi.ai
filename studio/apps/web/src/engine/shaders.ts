@@ -351,38 +351,38 @@ vec3 styleOf(vec3 c, int i){ float y = luma(c);
   if (i == 5) return mix(vec3(0.02, 0.15, 0.4), vec3(0.85, 0.95, 1.0), smoothstep(0.05, 0.95, y));
   if (i == 6) return vec3(y * 1.07, y * 0.8, y * 0.52) + vec3(0.06, 0.03, 0.0);
   return c; }
-// (v355) studio lighting: the picture relit in linear light — each light a pool, a beam, a pattern or an edge (rim) light
-float pool355(float r, float sz, float sf){ float inner = sz * (1.0 - 0.92 * sf), outer = sz * (1.0 + 0.55 * sf); return (1.0 - smoothstep(inner, outer, r)) * (0.55 + 0.45 * exp(-r * r / max(sz * sz, 1e-4))); }
-float edgeV355(vec2 q){ vec4 s = tap(q); return luma(s.rgb) * 0.7 + s.a * 0.3; }
+// (v355) studio lighting: the picture relit in linear light — each light a pool, a beam, a pattern or a back light
+// (v382) made to sit well on faces: every pool fades out softly, a flag dims (it never paints a black disc), a back light lifts what
+// is already bright on its side (it used to draw the edges of eyes, lips and nose as white lines), a window's bars are only a soft
+// shade, and strong light rolls off instead of burning the skin out
+float pool355(float r, float sz, float sf){ float inner = sz * (0.7 - 0.66 * sf), outer = sz * (1.5 + 0.55 * sf); return (1.0 - smoothstep(inner, outer, r)) * (0.55 + 0.45 * exp(-r * r / max(sz * sz, 1e-4))); }
 vec3 studio355(vec3 c, vec2 suv){
   vec2 ps = max(uSrcSize, vec2(1.0)); float asp = ps.x / ps.y;
   vec3 lin = pow(max(c, 0.0), vec3(2.2)); float L = luma(clamp(c, 0.0, 1.0));
-  vec3 ill = vec3(uAmb), add = vec3(0.0), air = vec3(0.0);
-  bool needG = false; for (int i = 0; i < 6; i++) { if (i >= uLn) break; if (int(uLc[i].x + 0.5) == 6) needG = true; }
-  vec2 gr = vec2(0.0);
-  if (needG) { for (int s = 0; s < 2; s++) { vec2 e = (s == 0 ? 2.0 : 7.0) / ps;
-      gr += vec2(edgeV355(suv + vec2(e.x, 0.0)) - edgeV355(suv - vec2(e.x, 0.0)), edgeV355(suv + vec2(0.0, e.y)) - edgeV355(suv - vec2(0.0, e.y))) * (s == 0 ? 0.6 : 0.4); } }
-  float eg = length(gr); vec2 nrm = gr / max(eg, 1e-4);
+  vec3 ill = vec3(uAmb), add = vec3(0.0), air = vec3(0.0); float cut = 1.0;
   for (int i = 0; i < 6; i++) {
     if (i >= uLn) break;
     vec4 A = uLa[i], B = uLb[i], Cc = uLc[i]; int ty = int(Cc.x + 0.5); vec2 D = vec2(cos(Cc.y), sin(Cc.y)), Q = vec2(-D.y, D.x);
     vec3 col = B.rgb * B.a; float sz = max(A.z, 0.02), sf = A.w; vec2 d = (suv - A.xy) * vec2(asp, 1.0); float r = length(d); float w = 0.0;
-    if (ty == 14) { ill -= vec3(B.a * 0.85 * pool355(r, sz, sf)); continue; }
-    if (ty == 6) { float rim = smoothstep(0.012, 0.11, eg) * pow(clamp(dot(-nrm, D), 0.0, 1.0), 1.4); add += col * rim * 1.15 * (0.55 + 0.45 * pool355(r, sz, 1.0)); air += col * 0.15 * pool355(r, sz, 1.0); continue; }
+    if (ty == 14) { cut *= 1.0 - min(B.a, 1.0) * 0.72 * pool355(r, sz, max(sf, 0.7)); continue; }
+    if (ty == 6) { float t = dot((suv - 0.5) * vec2(asp, 1.0), D), k = smoothstep(-0.35 * asp, 0.6 * asp, t);
+      vec2 e = D * 5.0 / ps; float al = clamp(tap(suv).a - tap(suv + e).a, 0.0, 1.0);   // (a cut-out layer really has an outline)
+      ill += col * k * (0.12 + 0.85 * smoothstep(0.28, 0.85, L)); add += col * al * 0.9; air += col * 0.22 * k * k; continue; }
     if (ty == 0 || ty == 12 || ty == 13) w = pool355(r, sz, sf);
     else if (ty == 1) w = pool355(r, sz, sf * 0.6) * (1.0 + 0.35 * exp(-r * r / (sz * sz * 0.08)));
     else if (ty == 2) { vec2 q = vec2(dot(d, D), dot(d, Q)); w = pool355(length(q / vec2(1.7, 1.0)), sz, sf * 0.5) * 1.15; }
-    else if (ty == 3) { w = 0.25 + 0.75 * pool355(r, sz, 1.0); add += col * 0.06 * L * L * pool355(r, sz * 0.6, 1.0); }
-    else if (ty == 4) { w = pool355(r, sz, sf) * (1.0 + 0.25 * exp(-r * r / (sz * sz * 0.15))); add += col * 0.18 * L * L * L * w; }
+    else if (ty == 3) { w = 0.25 + 0.75 * pool355(r, sz, 1.0); add += col * 0.05 * L * L * pool355(r, sz * 0.6, 1.0); }
+    else if (ty == 4) { w = pool355(r, sz, sf) * (1.0 + 0.15 * exp(-r * r / (sz * sz * 0.15))); add += col * 0.08 * L * L * L * w; }
     else if (ty == 5) { vec2 q = vec2(dot(d, D), dot(d, Q)); w = pool355(length(q / vec2(0.28, 1.6)), sz, sf); }
     else if (ty == 7) w = pool355(r, sz, 1.0) * 0.75 * (1.0 - smoothstep(0.05, 0.75, L));
-    else if (ty == 8) { vec2 q = vec2(dot(d, D), dot(d, Q)) / sz; float e = 0.02 + 0.07 * sf; float m = smoothstep(0.015, 0.015 + e, abs(q.x)) * smoothstep(0.015, 0.015 + e, abs(q.y)); w = pool355(r, sz, sf) * mix(1.0, m, 0.9); }
-    else if (ty == 9) { float q = dot(d, Q) / (sz * 0.11); float s = abs(fract(q) - 0.5); float e = 0.02 + 0.12 * sf; w = pool355(r, sz, 0.7) * smoothstep(0.18 - e, 0.18 + e, s) * 1.15; }
-    else if (ty == 10) { float t = dot((suv - 0.5) * vec2(asp, 1.0), D); float k = clamp(0.5 + t / max(sz, 0.1), 0.0, 1.0); w = k * k * (3.0 - 2.0 * k) * 1.1; add += col * 0.22 * w * L; }
-    else if (ty == 11) { w = pool355(r, sz * 2.6, 0.95) * 0.9; float bulb = exp(-r * r / (sz * sz * 0.03)); add += col * bulb * 1.2; air += col * bulb; }
+    else if (ty == 8) { vec2 q = vec2(dot(d, D), dot(d, Q)) / sz; float e = 0.09 + 0.16 * sf; float m = smoothstep(0.0, e, abs(q.x)) * smoothstep(0.0, e, abs(q.y)); w = pool355(r, sz, sf) * mix(0.72, 1.0, m); }
+    else if (ty == 9) { float q = dot(d, Q) / (sz * 0.2); float s = abs(fract(q) - 0.5); float e = 0.08 + 0.14 * sf; w = pool355(r, sz, 0.8) * mix(0.3, 1.0, smoothstep(0.17 - e, 0.17 + e, s)) * 1.15; }
+    else if (ty == 10) { float t = dot((suv - 0.5) * vec2(asp, 1.0), D); float k = clamp(0.5 + t / max(sz, 0.1), 0.0, 1.0); w = k * k * (3.0 - 2.0 * k) * 1.1; add += col * 0.12 * w * L; }
+    else if (ty == 11) { w = pool355(r, sz * 2.6, 0.95) * 0.9; float bulb = exp(-r * r / (sz * sz * 0.03)); add += col * bulb * 0.5; air += col * bulb * 0.6; }
     ill += col * w; air += col * w * 0.5;
   }
-  vec3 o = lin * max(ill, vec3(0.0)) + add * (0.35 + 0.65 * lin) + air * uHaze * 0.3;
+  vec3 o = lin * max(ill * cut, vec3(0.0)) + add * (0.35 + 0.65 * lin) + air * uHaze * 0.3;
+  float y = luma(o), k0 = clamp(luma(lin), 0.42, 0.9), hr = 1.0 - k0; if (y > k0) o *= (k0 + hr * (1.0 - exp(-(y - k0) / (hr + 0.2)))) / y;
   return pow(max(o, 0.0), vec3(1.0 / 2.2));
 }
 vec3 grade(vec3 c, vec2 uv){
