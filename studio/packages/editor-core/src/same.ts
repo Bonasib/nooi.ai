@@ -35,6 +35,7 @@ export function mergeSameAssets(p: Project): number {
     if (c.nested) for (const t of c.nested.tracks) t.clips.forEach(fix);
   };
   for (const t of p.tracks) t.clips.forEach(fix);
+  for (const e of (p as import("./room380").WithRoom).room380?.edits || []) { if (to.has(e.asset)) e.asset = to.get(e.asset)!; for (const v of e.vers) fix(v.clip); }   // (v380) the simple editor's edits and their versions
   for (const id of to.keys()) delete p.assets[id];
   return to.size;
 }

@@ -79,6 +79,7 @@ export const playerRef: { current: Player | null } = { current: null };
 // ---- saving: this device at once (after a short pause), the account a little later (when signed in)
 let localT = 0, cloudT = 0, cloudBase = 0;
 export function autosave() {
+  const r = (editor.project as { room380?: { demo?: string | null; kept?: boolean } }).room380; if (r?.demo && !r.kept) return;   // (v380) a ready example nobody has changed isn't one of your projects
   clearTimeout(localT); clearTimeout(cloudT);
   if (ui.get().saved !== "saving") ui.set({ saved: "saving" });
   localT = window.setTimeout(async () => {

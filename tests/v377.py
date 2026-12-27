@@ -55,11 +55,9 @@ async def computer(b, lang):
     for ws in ("audio", "color", "preview", "classic"):
         await pg.click(f'[data-testid="wst-{ws}"]'); await pg.wait_for_timeout(250); r = await E(AREAS)
         chk(f"{tag}: the {ws} view — nothing overlaps", not r["over"] and not r["out"] and r["side"] <= 0 and await E("()=>document.querySelector('.wst377 [aria-current=page]')?.dataset.testid") == "wst-" + ws, r)
-    # Simple / Pro
-    await pg.click('[data-testid="ws"]'); await pg.click('[data-testid="level-simple"]'); await pg.wait_for_timeout(200); n0 = await E("()=>[document.querySelectorAll('.tools377 button').length,document.querySelectorAll('.rail.tabs377 button').length,!!document.querySelector('[data-testid=tool-roll]')]")
-    if await pg.locator('[data-testid="level-pro"]').count() == 0: await pg.click('[data-testid="ws"]')
-    await pg.click('[data-testid="level-pro"]'); await pg.wait_for_timeout(200); n1 = await E("()=>[document.querySelectorAll('.tools377 button').length,document.querySelectorAll('.rail.tabs377 button').length,!!document.querySelector('[data-testid=tool-roll]')]")
-    chk(f"{tag}: Simple shows the basic tools, Pro all of them", n0[0] < n1[0] and n0[1] < n1[1] and not n0[2] and n1[2], [n0, n1]); await pg.keyboard.press("Escape")
+    # Simple / Pro (v380: Simple is a screen of its own — tests/v380.py)
+    n0 = await E("()=>[" + P + ".tracks.flatMap(t=>t.clips).length,document.querySelectorAll('.tools377 button').length]"); await pg.click('[data-testid="lv-simple"]'); await pg.wait_for_selector('[data-testid="room380"]'); await pg.click('[data-testid="lv-pro"]'); await pg.wait_for_selector('.workspace.w377')
+    n1 = await E("()=>[" + P + ".tracks.flatMap(t=>t.clips).length,document.querySelectorAll('.tools377 button').length]"); chk(f"{tag}: Simple and back: the same clips, every professional tool", n0 == n1 and n1[1] >= 19, [n0, n1])
     # the agents
     await pg.click('[data-testid="mate-fab"]'); await pg.wait_for_timeout(300); r = await E(AREAS)
     chk(f"{tag}: with the agents open nothing overlaps and the preview keeps its room", ".mate.docked" in r["n"] and not r["over"] and not r["out"] and r["at"][".player"][2] - r["at"][".player"][0] > 420, r)

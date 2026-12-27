@@ -11,7 +11,7 @@ const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o) as string;
 export const now = () => playerRef.current?.clock.t ?? editor.playhead;
 export const selected = (): Clip[] => editor.selection.map((id) => C.findClip(editor.project, id)?.clip).filter(Boolean) as Clip[];
 export const sel1 = (): Clip | null => selected()[0] || null;
-export function run<T>(label: string, fn: (p: Project) => T): T { const r = editor.run(label, fn); autosave(); return r; }
+export function run<T>(label: string, fn: (p: Project) => T): T { const r = editor.run(label, (p) => { const m = (p as C.WithRoom).room380; if (m?.demo) m.kept = true; return fn(p); }); autosave(); return r; }   // (v380: an example you change becomes a project of yours)
 
 export function addAsset(a: Asset, at?: number, trackId?: string | null) {
   if (a.kind === "lut") { applyLut(a.id); return; }

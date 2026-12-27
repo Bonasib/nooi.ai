@@ -2609,3 +2609,10 @@ The owner sent the target card (two columns; media with play · sound · length;
 - "What's inside" lists what happens (`story`, `moments`).
 - The Dubbing tab (`form379`, `run379`): the switch, chips of the chosen languages (+ a sheet with search), three closed lines (`row379`: dialect, voices, more options), the button pinned (`.go118`), one player with a tab per language. A new option goes in `more`. Credits everywhere use `ICONS.coin` as it is when drawn (`coinSVG`).
 - Test: `tests/v379.py` (ports 8886/8887).
+
+## v380 The simple editor (nooi Studio → Simple)
+- `ui.level` simple (computer, tablet and upright phone) = `ui/Room380.tsx` (head, before / after, examples, timeline) + `ui/RoomSide380.tsx` (upload, tools as cards, a tool's panel); Professional = v377's arrangement on the same project. `LevelSwitch380` in the top bar.
+- An edit = `project.room380.edits[]` (editor-core `room380.ts`): tied to the video's OWN seconds, its picture a muted clip on a track just above V1 (`room380.tracks`). Change edits only through `run380` (room380.ts in apps/web), which ends with `sync380`. A version made on top of another edit starts from that edit's clip (`under380`).
+- Tools and their choices are data: `tools380.ts`. `free` = drawn by the device (light rig, colours, move, closer frame); `ai` = Edit with words (v135; `meta.edit135.area` = the brush, `angle` = lib/angles378.js) or Finish jobs (upscale, 60 / 120 fps). `meta.r380` → `publicJob.r380` puts a finished job on its edit, also after a reload (`resume380`).
+- Examples: `EXAMPLES380` over the clips of `lib/ex365.json`, only free choices; an example isn't saved until it is changed (`room380.kept`). An uploaded video is cut at its scene changes on the device (`scenes380`).
+- Tests: `tests/v380.py` (port 8890; `ONLY=edits,ai,upload,sizes`, `SHOTS=dir`), editor-core `test/v380.test.ts`.

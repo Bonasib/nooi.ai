@@ -15,6 +15,7 @@ import { RecOverlay, ReframeDialog, SettingsDialog } from "./ui/Shell";
 import { ImportDialog } from "./ui/Interchange355";
 import { AgentChat, AgentColumn, AgentCursor } from "./ui/Agents377";
 import { ToolColumn } from "./ui/Tools377";
+import { Room380 } from "./ui/Room380";   // (v380) the simple editor
 import { InsideDialog } from "./ui/Inside375";
 import { AppendDialog, CutListDialog, useBin } from "./ui/Bin360";
 
@@ -50,11 +51,12 @@ export function App() {
   const closeAll = () => { ui.set({ panelOpen: false }); setInsp(false); };
   const sheet = open || (insp && editor.selection.length > 0);
   useProject();   // (re-render when the selection changes: the phone's bottom bar follows it)
+  const simple = useUI((s) => s.level) === "simple" && mode !== "compact";   // (v380) Simple is a screen of its own (a phone held sideways keeps the compact one)
   const phoneSel = mode === "phone" && editor.selection.length === 1;
   return (
-    <div className={"app " + mode + " ws-" + ws + (mate ? " mated" : "") + (mode === "phone" && sheet ? " sheeted" : "")} data-testid="studio">
+    <div className={"app " + mode + " ws-" + ws + (mate ? " mated" : "") + (mode === "phone" && sheet && !simple ? " sheeted" : "") + (simple ? " simple380" : "")} data-testid="studio">
       <TopBar phone={mode === "phone"} />
-      {mode === "phone" ? (<>
+      {simple ? <Room380 phone={mode === "phone"} /> : mode === "phone" ? (<>
         <main className="mmain">
           <Preview />
           {sheet && <div className={"msheet" + (insp && editor.selection.length ? " insp" : "")} role="dialog" aria-label={t("app.sheet")}>
@@ -84,7 +86,7 @@ export function App() {
       )}
       {exp && <ExportDialog />}{pal && <Palette />}{prj && <Projects />}{setOpen && <SettingsDialog />}{rf && <ReframeDialog />}{ix && <ImportDialog />}{ver && <VersionsDialog />}{rev && <ReviewDialog />}{binApp && <AppendDialog />}{binCuts && <CutListDialog />}
       <InsideDialog />
-      {mode !== "full" && <AgentChat />}<AgentCursor /><RecOverlay />
+      {(mode !== "full" || simple) && <AgentChat />}<AgentCursor /><RecOverlay />
       <Toasts />
     </div>
   );

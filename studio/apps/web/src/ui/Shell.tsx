@@ -140,6 +140,11 @@ export function WorkspaceTabs() {
   const { t } = useTranslation(); const w = useUI((s) => s.workspace); const cur = w === "vertical" ? "classic" : w;
   return <nav className="wst377" aria-label={t("ws.label")}>{WS.slice(0, 4).map(([k]) => <button key={k} type="button" aria-current={cur === k ? "page" : undefined} title={t("ws." + k + "Hint")} onClick={() => setWorkspace(k)} data-testid={"wst-" + k}>{t("ws." + k + "Tab")}</button>)}</nav>;
 }
+/** (v380) Simple | Professional: two editors over the same project, always one tap apart */
+export function LevelSwitch380() {
+  const { t } = useTranslation(); const lv = useUI((s) => s.level);
+  return <div className="lv380" role="radiogroup" aria-label={t("r380.level")}>{(["simple", "pro"] as const).map((k) => <button key={k} type="button" role="radio" aria-checked={lv === k} title={t("ws." + k + "Hint")} onClick={() => { if (lv !== k) ui.set({ level: k, panelOpen: false, ...(k === "simple" ? { tool: "select" as const } : {}) }); }} data-testid={"lv-" + k}>{t("ws." + k)}</button>)}</div>;
+}
 export function WorkspaceSwitch() {
   const { t } = useTranslation(); const w = useUI((s) => s.workspace); const lv = useUI((s) => s.level); const [open, setOpen] = useState(false);
   return (
