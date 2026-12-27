@@ -31,7 +31,8 @@ let list: Promise<Example[]> | null = null;
 export function useExamples380() { const [l, set] = useState<Example[]>([]); useEffect(() => { list = list || api.req<{ examples: Example[] }>("/v1/room380/examples").then((r) => r.examples).catch(() => { list = null; return []; }); void list.then(set); }, []); return l; }
 export async function openExample380(x: Example) {
   const ar = ui.get().lang === "ar" ? 1 : 0, back = editor.project, had = back.tracks.some((t) => t.clips.length) || Object.keys(back.assets).length > 0; await keepNow();
-  await openProject(studioProject({ name: x.name[ar], url: x.src, dur: x.dur, w: x.w, h: x.h, pieces: x.edits.map((e) => ({ a: e.a, b: e.b, url: e.url, name: WORDS[("t_" + e.tool) as Word][ar] })) })); autosave(); ui.set({ projectsOpen: false });
+  const { freeOf } = await import("../room/free");
+  await openProject(studioProject({ name: x.name[ar], url: x.src, dur: x.dur, w: x.w, h: x.h, pieces: x.edits.map((e) => ({ a: e.a, b: e.b, ...(e.url ? { url: e.url } : { free: freeOf(e.tool, e.o || {}) }), name: WORDS[("t_" + e.tool) as Word][ar] })) })); autosave(); ui.set({ projectsOpen: false });
   const { default: i18n } = await import("../i18n"); toast(i18n.t("m380.opened"), "ok", had ? { label: i18n.t("m380.back"), run: () => void keepNow().then(() => openProject(back)).then(autosave) } : undefined);
 }
 /** the examples as moving cards: the edited seconds play under the mouse; a tap opens one as a project of its own */

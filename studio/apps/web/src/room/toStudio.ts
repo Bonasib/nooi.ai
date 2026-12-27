@@ -1,16 +1,40 @@
 // (v380) An Edit Room project (or one of its examples) as a project of the full editor: the video on the main track, cut where an
-// edit begins and ends, each piece showing its edit's file. "Back to the original" works on every piece (orig359).
+// edit begins and ends, each piece showing its edit's file and carrying the free edits over it (light, colours, moves) as ordinary
+// settings. An edit that blends in softly lies on a track of its own above. "Back to the original" works on every piece (orig359).
 import * as C from "@nooi/editor-core";
 import type { Asset, MediaClip, Project } from "@nooi/editor-core";
-export interface Piece { a: number; b: number; url: string; job?: string; name: string }
+import type { Free } from "./free";
+export interface Piece { a: number; b: number; url?: string; job?: string; name: string; soft?: boolean; free?: Free | null }
 export interface RoomLike { name: string; url: string; job?: string; dur: number; w: number; h: number; pieces: Piece[] }   // pieces: bottom first
+const r3 = (x: number) => Math.round(x * 1000) / 1000, ease = (x: number) => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
+type Pose = [number, number, number];   // size, x, y (shares of the frame)
+/** where a free move or closer frame has the picture at a share k of its seconds */
+function pose(f: Free, k: number): Pose {
+  if (f.zoom) { const z = f.zoom, [u, v] = f.at || [0.5, 0.42], fit = (q: number) => Math.max(1 - z / 2, Math.min(z / 2, 0.5 - (q - 0.5) * z)) - 0.5; return [z, fit(u), fit(v)]; }
+  const n = f.amount || 0.18, big = 1 + n, sh = n / 2.5, d = 1 - 2 * ease(k);   // (the camera going left moves the picture right)
+  switch (f.to) { case "in": return [1 + n * ease(k), 0, 0]; case "out": return [big - n * ease(k), 0, 0]; case "left": return [big, -sh * d, 0]; case "right": return [big, sh * d, 0]; case "up": return [big, 0, -sh * d]; case "down": return [big, 0, sh * d]; default: return [1, 0, 0]; }
+}
+function dress(c: MediaClip, on: Piece[], a: number, b: number) {
+  const moves = on.filter((x) => x.free!.zoom || x.free!.to); for (const x of on) { if (x.free!.rig) c.rig = structuredClone(x.free!.rig); if (x.free!.color) c.color = { ...c.color, ...x.free!.color }; }
+  if (!moves.length) return; const at = (t: number): Pose => moves.reduce<Pose>((p, m) => { const q = pose(m.free!, (t - m.a) / (m.b - m.a)); return [p[0] * q[0], p[1] * q[0] + q[1], p[2] * q[0] + q[2]]; }, [1, 0, 0]);
+  if (moves.every((m) => m.free!.zoom)) { const [s, x, y] = at(a); c.transform = { ...c.transform, scale: s, x, y }; return; }
+  const one = moves.length === 1 && Math.abs(moves[0].a - a) < 0.002 && Math.abs(moves[0].b - b) < 0.002, n = one ? 1 : Math.max(2, Math.ceil((b - a) * 8)), ks = Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n), ps = ks.map(at);
+  (["scale", "x", "y"] as const).forEach((k, i) => { if (ps.every((p) => Math.abs(p[i] - ps[0][i]) < 1e-5)) c.transform = { ...c.transform, [k]: ps[0][i] }; else c.keyframes[k] = ps.map((p, j) => ({ t: r3(ks[j] - a), v: Math.round(p[i] * 1e5) / 1e5, ease: one ? "easeInOut" : "linear" })); });
+}
 export function studioProject(r: RoomLike): Project {
   const sz = r.w / r.h, near = [[1920, 1080], [1080, 1920], [1080, 1080], [1080, 1350], [1440, 1080]].find(([w, h]) => Math.abs(w / h - sz) < 0.03) || [r.w - (r.w % 2), r.h - (r.h % 2)];
   const p = C.emptyProject({ name: r.name, width: near[0], height: near[1] }), mk = (id: string, url: string, name: string, job?: string): Asset => ({ id, kind: "video", name, src: url, duration: r.dur, w: r.w, h: r.h, hasAudio: true, createdAt: Date.now(), ...(job ? { job } : {}) });
-  const base = mk("rm0", r.url, r.name, r.job); p.assets[base.id] = base; r.pieces.forEach((x, i) => { p.assets["rm" + (i + 1)] = mk("rm" + (i + 1), x.url, x.name, x.job); });
-  const ts = [...new Set([0, r.dur, ...r.pieces.flatMap((x) => [x.a, x.b])].map((t) => Math.round(Math.max(0, Math.min(r.dur, t)) * 1000) / 1000))].sort((a, b) => a - b), main = p.tracks.filter((t) => t.kind === "video").pop()!; let last: (MediaClip & { orig359?: string }) | null = null;
-  for (let i = 0; i < ts.length - 1; i++) { const a = ts[i], b = ts[i + 1], m = (a + b) / 2; if (b - a < 0.02) continue; let k = -1; r.pieces.forEach((x, n) => { if (m >= x.a && m < x.b) k = n; }); const id = "rm" + (k + 1);
-    if (last && last.asset === id) { last.dur = Math.round((last.dur + b - a) * 1000) / 1000; continue; }
-    const c = C.mediaClip(p.assets[id], a, { in: a, dur: b - a, name: k < 0 ? r.name : r.pieces[k].name }) as MediaClip & { orig359?: string }; if (k >= 0) c.orig359 = "rm0"; main.clips.push(c); last = c; }
+  const base = mk("rm0", r.url, r.name, r.job), P = r.pieces; p.assets[base.id] = base; P.forEach((x, i) => { if (x.url) p.assets["rm" + (i + 1)] = mk("rm" + (i + 1), x.url, x.name, x.job); });
+  const ts = [...new Set([0, r.dur, ...P.flatMap((x) => [x.a, x.b])].map((t) => r3(Math.max(0, Math.min(r.dur, t)))))].sort((a, b) => a - b), main = p.tracks.filter((t) => t.kind === "video").pop()!;
+  /** the stretches of file k (0 = the video itself): [a, b, the free edits over it] */
+  const lay = (k: number, soft: boolean) => { const out: MediaClip[] = []; let last: { key: string; c: MediaClip; on: Piece[]; a: number } | null = null; const end = () => { if (last) dress(last.c, last.on, last.a, last.a + last.c.dur); };
+    for (let i = 0; i < ts.length - 1; i++) { const a = ts[i], b = ts[i + 1], m = (a + b) / 2, has = (x: Piece) => m >= x.a && m < x.b; if (b - a < 0.02) continue; let top = 0; P.forEach((x, n) => { if (x.url && !x.soft && has(x)) top = n + 1; }); const f = soft ? k : top; if (soft && (!has(P[k - 1]) || top > k)) { end(); last = null; continue; }
+      const on = P.filter((x, n) => n >= f && x.free && has(x)), key = f + ":" + on.map((x) => P.indexOf(x)).join(","); if (last && last.key === key) { last.c.dur = r3(last.c.dur + b - a); continue; } end();
+      const id = "rm" + f, c = C.mediaClip(p.assets[id], a, { in: a, dur: r3(b - a), name: on.length ? on[on.length - 1].name : f ? P[f - 1].name : r.name }) as MediaClip & { orig359?: string }; if (f) c.orig359 = "rm0"; out.push(c); last = { key, c, on, a }; }
+    end(); return out; };
+  main.clips.push(...lay(0, false));
+  P.forEach((x, n) => { if (!x.url || !x.soft) return; const l = lay(n + 1, true); if (!l.length) return; const s = Math.min(0.4, (x.b - x.a) / 4), f = (t: number) => Math.min(x.a > 0.05 ? (t - x.a) / s : 1, x.b < r.dur - 0.05 ? (x.b - t) / s : 1, 1);
+    for (const c of l) { c.muted = true; const q = [c.start, x.a + s, x.b - s, c.start + c.dur].filter((t) => t >= c.start - 1e-6 && t <= c.start + c.dur + 1e-6); if (q.some((t) => f(t) < 0.999)) c.keyframes.opacity = [...new Set(q)].map((t) => ({ t: r3(t - c.start), v: Math.max(0, r3(f(t))), ease: "linear" as const })); }
+    const tr = C.track("video", "E" + (n + 1)); tr.clips = l; p.tracks.splice(p.tracks.indexOf(main), 0, tr); });
   return p;
 }

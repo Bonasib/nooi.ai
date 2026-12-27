@@ -5,19 +5,23 @@ import type { Job } from "../api";
 import { createStore, toast, ui } from "../state";
 import { say } from "./words";
 import type { Word } from "./words";
+import type { Piece, RoomLike } from "./toStudio";
 
-export type Tool = "person" | "object" | "place" | "camera" | "angle" | "area" | "light" | "upscale" | "fps";
-export const TOOLS: { id: Tool; icon: string }[] = [{ id: "person", icon: "users" }, { id: "place", icon: "home" }, { id: "camera", icon: "film" }, { id: "angle", icon: "angles" }, { id: "light", icon: "lamp" }, { id: "area", icon: "brush" }, { id: "object", icon: "package" }, { id: "upscale", icon: "expand" }, { id: "fps", icon: "speed" }];
+export type Tool = "look" | "person" | "object" | "place" | "camera" | "angle" | "area" | "light" | "upscale" | "fps";
+export const TOOLS: { id: Tool; icon: string }[] = [{ id: "light", icon: "lamp" }, { id: "camera", icon: "film" }, { id: "angle", icon: "angles" }, { id: "look", icon: "effects" }, { id: "person", icon: "users" }, { id: "place", icon: "home" }, { id: "area", icon: "brush" }, { id: "object", icon: "package" }, { id: "upscale", icon: "expand" }, { id: "fps", icon: "speed" }];
 export const isWhole = (t: Tool) => t === "upscale" || t === "fps";
+/** tools that also work at once on the device, free (room/free.ts), with the choice a new edit starts on */
+export const FREE: Partial<Record<Tool, string>> = { light: "rembrandt", camera: "in", angle: "near", look: "teal" };
+export const isFree = (e: Edit) => !!FREE[e.tool] && (e.o.mode ? e.o.mode === "free" : !e.o.preset && !e.o.light && !e.vers.some((v) => !v.free));
 export const oneShot = (t: Tool) => t === "camera" || t === "angle" || t === "light" || t === "area";
 export const MIN = 2, MAX = 120, LONGEST = 600;
 export interface Light { dir: string; color: string; power: number; soft: number }
-export interface Opts { preset?: string; light?: Light; box?: number[]; who?: string; note?: string; pics?: string[]; consent?: boolean; real?: boolean; soft?: boolean; scale?: "2x" | "4x"; fps?: 60 | 120 }
-export interface Ver { id: string; job?: string; url?: string; state: "run" | "done" | "bad"; k?: number; why?: string; under?: string; step?: "join" | "make" }
+export interface Opts { mode?: "free" | "ai"; free?: string; amount?: number; at?: [number, number]; preset?: string; light?: Light; box?: number[]; who?: string; note?: string; pics?: string[]; consent?: boolean; real?: boolean; soft?: boolean; scale?: "2x" | "4x"; fps?: 60 | 120 }
+export interface Ver { id: string; free?: boolean; job?: string; url?: string; state: "run" | "done" | "bad"; k?: number; why?: string; under?: string; step?: "join" | "make" }
 export interface Edit { id: string; tool: Tool; a: number; b: number; o: Opts; vers: Ver[]; cur?: string; off?: boolean }
 export interface Src { job?: string; src?: string; url: string }
 export interface Room { id: string; name: string; src: Src; dur: number; w: number; h: number; cuts: number[]; edits: Edit[]; example?: string; poster?: string }
-export interface Example { id: string; name: [string, string]; src: string; poster: string | null; dur: number; w: number; h: number; cuts?: number[]; edits: { id: string; tool: Tool; a: number; b: number; url: string; o?: Opts; pics?: string[]; note?: [string, string] }[] }
+export interface Example { id: string; name: [string, string]; src: string; poster: string | null; dur: number; w: number; h: number; cuts?: number[]; edits: { id: string; tool: Tool; a: number; b: number; url?: string; o?: Opts; pics?: string[]; note?: [string, string] }[] }
 export type View = "split" | "compare" | "final";
 
 export interface RS { room: Room | null; sel: string | null; tool: Tool | null; examples: Example[] | null; view: View; saved: "saved" | "saving" | "local"; up: { k: number; step: Word } | null; carry: { tool: Tool; o: Opts } | null; list: Room[]; batch: number }
@@ -27,6 +31,9 @@ export const r2 = (x: number) => Math.round(x * 100) / 100;
 export const room = () => rs.get().room;
 export const editOf = (id: string | null) => room()?.edits.find((e) => e.id === id) || null;
 export const verOf = (e: Edit) => e.vers.find((v) => v.id === e.cur && v.state === "done") || null;
+const freeVer = (): Ver => ({ id: "free", free: true, state: "done" });
+/** the free choice of an edit: shown at once, as a version of its own beside the ones made with AI */
+export const setFree = (id: string, o: Partial<Opts>) => setEdit(id, (e) => ({ ...e, off: false, o: { ...e.o, ...o, mode: "free" }, vers: [freeVer(), ...e.vers.filter((v) => !v.free)], cur: "free" }));
 export const shown = (r: Room) => r.edits.filter((e) => !e.off && verOf(e));
 
 // ---- changing the project (each change is saved a moment later; an example is never saved)
@@ -55,7 +62,7 @@ export function openRoom(r: Room) { if (room() && saveT) { clearTimeout(saveT); 
 export async function loadExamples() { try { const j = await api.req<{ examples: Example[] }>("/v1/room380/examples"); rs.set({ examples: j.examples }); return j.examples; } catch { rs.set({ examples: [] }); return []; } }
 export function roomOfExample(x: Example): Room {
   const ar = ui.get().lang === "ar" ? 1 : 0;
-  return { id: "x" + x.id, name: x.name[ar], example: x.id, src: { src: x.src, url: x.src }, poster: x.poster || undefined, dur: x.dur, w: x.w, h: x.h, cuts: x.cuts || [], edits: x.edits.map((e) => ({ id: "x" + e.id, tool: e.tool, a: e.a, b: e.b, o: { ...(e.o || {}), note: e.note?.[ar] || e.o?.note, pics: e.pics || [] }, vers: [{ id: "v1", url: e.url, state: "done" }], cur: "v1" })) };
+  return { id: "x" + x.id, name: x.name[ar], example: x.id, src: { src: x.src, url: x.src }, poster: x.poster || undefined, dur: x.dur, w: x.w, h: x.h, cuts: x.cuts || [], edits: x.edits.map((e) => ({ id: "x" + e.id, tool: e.tool, a: e.a, b: e.b, o: { ...(e.o || {}), note: e.note?.[ar] || e.o?.note, pics: e.pics || [] }, vers: [e.url ? { id: "v1", url: e.url, state: "done" } : freeVer()], cur: e.url ? "v1" : "free" })) };
 }
 
 // ---- a video of the customer's
@@ -88,13 +95,23 @@ export function fitRange(r: Room, a: number, b: number): [number, number] { cons
 export function addEdit(tool: Tool, t: number, o: Opts = {}) {
   const r = room(); if (!r) return; let [s, e] = shotAt(r, t); if (e - s < MIN) { s = Math.max(0, Math.min(t, r.dur - MIN)); e = r.dur; } const from = isWhole(tool) ? 0 : e - t >= MIN ? Math.max(s, t) : Math.max(s, e - 4);
   const [a, b] = isWhole(tool) ? [0, r.dur] : fitRange(r, from, Math.min(e, from + 4)); const base: Opts = tool === "upscale" ? { scale: "2x" } : tool === "fps" ? { fps: 60 } : { real: r.edits.some((x) => x.o.real) };
-  const n: Edit = { id: rid("e"), tool, a, b, o: { ...base, ...o }, vers: [] }; change((x) => ({ ...x, edits: [...x.edits.filter((y) => y.vers.length), n] })); rs.set({ sel: n.id, tool });
+  const f = FREE[tool] && o.mode !== "ai" && !o.preset && !o.light && !o.note ? { mode: "free" as const, free: o.free || FREE[tool] } : FREE[tool] ? { mode: "ai" as const } : {};
+  const n: Edit = { id: rid("e"), tool, a, b, o: { ...base, ...o, ...f }, vers: "free" in f ? [freeVer()] : [], ...("free" in f ? { cur: "free" } : {}) }; change((x) => ({ ...x, edits: [...x.edits.filter((y) => y.vers.length), n] })); rs.set({ sel: n.id, tool });
 }
 export function removeEdit(id: string) { const r = room(); if (!r) return; const was = r.edits, e = editOf(id); change((x) => ({ ...x, edits: x.edits.filter((y) => y.id !== id) })); rs.set({ sel: null, tool: null }); if (e?.vers.length) toast(say("removed"), "info", { label: say("undo"), run: () => { if (room()?.id === r.id) change((x) => ({ ...x, edits: was })); } }); }
 /** the visible edits under this one that touch its seconds (they are laid in before it is made) */
 export function under(r: Room, e: Edit): Edit[] { const i = r.edits.findIndex((x) => x.id === e.id), low = i < 0 ? r.edits : r.edits.slice(0, i); return low.filter((x) => !x.off && verOf(x) && (isWhole(e.tool) || (x.a < e.b + 0.6 && x.b > e.a - 0.6))); }
-const layer = (e: Edit) => { const v = verOf(e)!; return { ...(v.job ? { job: v.job } : { src: path(v.url!) }), a: e.a, b: e.b, ...(e.o.soft ? { soft: true } : {}) }; };
-export const sig = (l: Edit[]) => l.map((x) => `${x.id}:${x.cur}:${x.a}-${x.b}`).join("|");
+interface Lay { job?: string; src?: string; a: number; b: number; soft?: boolean; at?: number }
+const layer = (e: Edit): Lay => { const v = verOf(e)!; return { ...(v.job ? { job: v.job } : { src: path(v.url!) }), a: e.a, b: e.b, ...(e.o.soft ? { soft: true } : {}) }; };
+export const sig = (l: Edit[]) => l.map((x) => `${x.id}:${x.cur}${x.cur === "free" ? "," + [x.o.free, x.o.amount, x.o.at].join(",") : ""}:${x.a}-${x.b}`).join("|");
+/** the edits as the drawing code wants them (bottom first) */
+export async function likeOf(r: Room, l: Edit[] = shown(r)) { const need = l.some((e) => verOf(e)?.free), f = need ? await import("./free") : null; const like: RoomLike = { name: r.name, url: r.src.src || path(r.src.url), job: r.src.job, dur: r.dur, w: r.w, h: r.h, pieces: l.map((e) => { const v = verOf(e)!; return { a: e.a, b: e.b, name: say(("t_" + e.tool) as Word), ...(v.free ? { free: f!.freeOf(e.tool, e.o) } : { url: path(v.url!), job: v.job, soft: !!e.o.soft }) }; }).filter((x: Piece) => x.url || x.free) }; return like; }
+const drawn = (l: Edit[]) => l.some((e) => verOf(e)?.free);
+/** the layers the server lays in. Free edits exist only here, so when there are some, these seconds are drawn on the device with every
+ *  edit on them and sent as one file that begins at second a */
+async function layersOf(r: Room, l: Edit[], a: number, b: number, on: (k: number) => void): Promise<Lay[]> {
+  if (!drawn(l)) return l.map(layer); const { film } = await import("./free"), f = await film(await likeOf(r, l), on, [a, b]), u = await api.upload(f, "edit." + (f.type.includes("webm") ? "webm" : "mp4")); return [{ src: path(u), a, b, ...(a > 0 ? { at: a } : {}) }];
+}
 export function missing(e: Edit): Word | null {
   const o = e.o, n = !!o.note?.trim(), p = !!o.pics?.length; if (e.tool === "angle" || e.tool === "camera") return o.preset || n ? null : "need_preset"; if (e.tool === "light") return o.preset || o.light || n ? null : "need_preset";
   if (e.tool === "area") return o.box && (n || p) ? null : "need_area"; if (isWhole(e.tool)) return null; if (!n && !p) return "need_words"; return e.tool === "person" && p && !o.consent ? "need_consent" : null;
@@ -123,15 +140,18 @@ async function follow(rId: string, eId: string, vId: string, jobId: string, next
 export async function make(e: Edit, n: number): Promise<boolean> {
   const r = room(); if (!r || missing(e)) return false; const low = under(r, e), s = sig(low), name = say(("t_" + e.tool) as Word);
   const start = async (job: Promise<Job>, step: Ver["step"], next?: Edit) => { const v: Ver = { id: rid("v"), state: "run", k: 0.02, under: s, step }; setEdit(e.id, (x) => ({ ...x, vers: [...x.vers, v] })); try { const j = await job; setVer(r.id, e.id, v.id, { job: j.id }); void follow(r.id, e.id, v.id, j.id, next); return true; } catch (er) { setVer(r.id, e.id, v.id, { state: "bad", why: errText(er) }); toast(errText(er), "warn"); return false; } };
-  let ok = false;
-  if (isWhole(e.tool)) { ok = low.length ? await start(api.startJob({ kind: "video", prompt: "", title: r.name, cid: rid("c"), meta: { room380x: { ...srcOf(r.src), layers: low.map(layer) } } }), "join", e) : await start(api.startJob({ ...finishBody(e, r.src.url), title: `${r.name} · ${name}`, cid: rid("c") }), "make"); }
+  let ok = false, lay: Lay[] = [];
+  if (low.length) { const a = isWhole(e.tool) ? 0 : Math.max(0, r2(e.a - 0.6)), b = isWhole(e.tool) ? r.dur : Math.min(r.dur, r2(e.b + 0.6)); try { if (drawn(low)) toast(say("drawing"), "info"); lay = await layersOf(r, low, a, b, () => undefined); } catch (er) { toast(errText(er), "warn"); return false; } }
+  if (isWhole(e.tool)) { ok = low.length ? await start(api.startJob({ kind: "video", prompt: "", title: r.name, cid: rid("c"), meta: { room380x: { ...srcOf(r.src), layers: lay } } }), "join", e) : await start(api.startJob({ ...finishBody(e, r.src.url), title: `${r.name} · ${name}`, cid: rid("c") }), "make"); }
   else { const pics = e.o.pics || [];
     for (let i = 0; i < n; i++) ok = (await start(api.startJob({ kind: "video", prompt: (e.o.note || "").trim(), title: `${r.name} · ${name}`.slice(0, 80), cid: rid("c"), inputs: Object.fromEntries(pics.map((p, k) => ["vRef" + (k + 1), p])),
-      meta: { edit135: { ...srcOf(r.src), from: e.a, to: e.b, room: { tool: e.tool, preset: e.o.preset, light: e.o.light, box: e.o.box, who: e.o.who, soft: !!e.o.soft }, under: low.map(layer), ...(e.o.real ? { eng: "real" } : {}) }, refs130: pics.map((_, k) => ({ slot: "vRef" + (k + 1), tag: "image" + (k + 1) })), ...(e.o.consent ? { consent: true } : {}), noPhysics: true } }), "make")) || ok; }
+      meta: { edit135: { ...srcOf(r.src), from: e.a, to: e.b, room: { tool: e.tool, preset: e.o.preset, light: e.o.light, box: e.o.box, who: e.o.who, soft: !!e.o.soft }, under: lay, ...(e.o.real ? { eng: "real" } : {}) }, refs130: pics.map((_, k) => ({ slot: "vRef" + (k + 1), tag: "image" + (k + 1) })), ...(e.o.consent ? { consent: true } : {}), noPhysics: true } }), "make")) || ok; }
   if (ok) toast(say("sent"), "ok"); return ok;
 }
 /** the finished video as one file */
 export async function exportRoom(on: (k: number) => void): Promise<string> {
-  const r = room()!, l = shown(r); if (!l.length) throw new Error(say("noEdits")); const top = l[l.length - 1]; if (top.a <= 0.01 && top.b >= r.dur - 0.05) return verOf(top)!.url!;
+  const r = room()!, l = shown(r); if (!l.length) throw new Error(say("noEdits")); const top = l[l.length - 1];
+  if (drawn(l)) { const { film } = await import("./free"); const f = await film(await likeOf(r, l), on); return URL.createObjectURL(f) + (f.type.includes("webm") ? "#webm" : ""); }   // (made here: the free edits are drawn on this device)
+  if (top.a <= 0.01 && top.b >= r.dur - 0.05) return verOf(top)!.url!;
   try { const j = await api.startJob({ kind: "video", prompt: "", title: r.name, cid: rid("c"), meta: { room380x: { ...srcOf(r.src), layers: l.map(layer) } } }); const d = await wait(j.id, on); return d.url || d.resultUrl || ""; } catch (e) { throw new Error(errText(e)); }
 }

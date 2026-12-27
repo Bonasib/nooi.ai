@@ -66,3 +66,9 @@ body.room380 { font-size: 14px; line-height: 1.5; }
 .rtoasts { pointer-events: none; user-select: none; } .rtoast button { pointer-events: auto; } .rtoast:nth-last-child(n + 3) { display: none; } .rctl .ns-btn.icon { flex: none; } .rstage, .rtl, .rexs { user-select: none; }
 .rbarx { container-type: size; } @container (max-width: 130px) { .rbn small { display: none; } } @container (max-width: 56px) { .rbn span { display: none; } }
 @media (max-width: 900px) { .rctl [data-testid="cut"] { font-size: 0; gap: 0; width: 40px; padding: 0; } .rctl { padding-inline: 12px; } }
+/* free edits: a tag on the tool, the choices drawn on the video's own picture */
+.rtools button { position: relative; } .rtools em { position: absolute; inset-block-start: 7px; inset-inline-start: 7px; padding: 1px 8px; border-radius: 99px; background: rgba(12,14,10,.78); color: #d9f43b; font: 600 11px/1.6 inherit; font-family: inherit; font-style: normal; }
+.reel.fr img { width: 100%; height: 100%; object-fit: cover; display: block; } .rstage canvas.aim { cursor: crosshair; }
+@media (prefers-reduced-motion: no-preference) { .rtiles button:hover .mvf img, .rtiles [aria-checked="true"] .mvf img { animation: mvf 2.4s ease-in-out infinite alternate; } }
+.mvf-in { --m0: scale(1); --m1: scale(1.4); } .mvf-out { --m0: scale(1.4); --m1: scale(1); } .mvf-left { --m0: scale(1.4) translateX(-11%); --m1: scale(1.4) translateX(11%); } .mvf-right { --m0: scale(1.4) translateX(11%); --m1: scale(1.4) translateX(-11%); } .mvf-up { --m0: scale(1.4) translateY(-11%); --m1: scale(1.4) translateY(11%); } .mvf-down { --m0: scale(1.4) translateY(11%); --m1: scale(1.4) translateY(-11%); }
+@keyframes mvf { from { transform: var(--m0); } to { transform: var(--m1); } }
