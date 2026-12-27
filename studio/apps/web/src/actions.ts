@@ -5,6 +5,8 @@ import type { Asset, Clip, MediaClip, Project, TextClip } from "@nooi/editor-cor
 import i18n from "./i18n";
 import { autosave, editor, playerRef, toast, ui, markPick } from "./state";
 import { importFiles } from "./media/library";
+import { libList } from "./media/lib368";
+import { SFX } from "./media/sfx";
 import { defaultsOf, templateOf } from "./motion/templates";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o) as string;
@@ -171,6 +173,11 @@ export function pictureBox(p: Project, c: Clip, local = 0): { cx: number; cy: nu
 
 // a file made in the studio (sticker, logo, sound effect) → the library, then onto the overlay video track (V2) or the second
 // sound track (A2) at the playhead, with a size / place / length of its own
+/** (v380) a sound from the library shows its own name on the timeline, not the file's (snd-m-whoosh-hard) */
+function soundName380(file: string, ar: boolean): string {
+  const m = /^(snd|sfx)-(.+)\.\w+$/.exec(file); if (!m) return "";
+  const x = m[1] === "snd" ? libList().find((s) => s.id === m[2]) : SFX.find((s) => s.id === m[2]); return x ? (ar ? x.ar : x.en) : "";
+}
 export async function addMade(file: File, o: { kind: "overlay" | "sound"; dur?: number; scale?: number; x?: number; y?: number; at?: number }) {
   const r = await importFiles([file]); const a = r.assets[0]; if (!a) return null;
   const c = run(o.kind === "sound" ? "sound effect" : "sticker", (p) => {
@@ -182,6 +189,7 @@ export async function addMade(file: File, o: { kind: "overlay" | "sound"; dur?: 
     const pool = o.kind === "sound" ? [...auds.filter((t) => t.name === "A2"), ...auds.filter((t) => t.name !== "A2").reverse()] : [...vids.filter((t) => t.name === "V2"), ...vids.filter((t) => t.name !== "V2" && t !== main)];
     const tr = pool.find((t) => !t.locked && !C.overlaps(t, at, at + len)) || (o.kind === "sound" ? C.addTrack(p, "audio") : C.addTrack(p, "video", 0));
     const clip = C.addAssetClip(p, p.assets[a.id], at, tr.id);
+    const nm = soundName380(file.name, ui.get().lang === "ar"); if (nm) clip.name = nm;
     if (o.dur) clip.dur = o.dur; if (o.scale != null) clip.transform.scale = o.scale; if (o.x != null) clip.transform.x = o.x; if (o.y != null) clip.transform.y = o.y;
     return clip;
   });

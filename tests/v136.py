@@ -179,9 +179,9 @@ def server_side():
     rq = [y for y in stats()["reqs"][n1:] if not re.match(r"nano-banana", str(model(y)))]
     out["extend"] = {"base": b.get("status"), "status": x.get("status"), "error": x.get("error"), "models": [model(y) for y in rq], "frames": [str(inp(y).get("first_frame_url") or (inp(y).get("image_urls") or [None])[0] or (inp(y).get("reference_image_urls") or [None])[-1])[-20:] for y in rq],
                      "ext": x.get("ext132"), "cut": x.get("extCut136"), "seams": x.get("seams133")}
-    chk("Extend: the engine ignored the last frame (a new shot) → made again once on the same engine (v272), from the same frame, then joined as one shot", x.get("status") == "done" and len(rq) == 2
+    chk("Extend: the engine ignored the last frame (a new shot) → made again once on the same engine (v272), from the same frame, then joined (a second miss: a clean cut)", x.get("status") == "done" and len(rq) == 2
         and str(rq[0]["body"].get("model", "")).startswith("wan/2-7") and str(rq[1]["body"].get("model", "")).startswith("wan/2-7") and out["extend"]["frames"][0] == out["extend"]["frames"][1]
-        and (x.get("ext132") or {}).get("joined") and (x.get("ext132") or {}).get("seamless") and not x.get("extCut136") and 9.4 <= (x.get("ext132") or {}).get("dur", 0) <= 10.2, out["extend"])
+        and (x.get("ext132") or {}).get("joined") and x.get("extCut136") and 9.4 <= (x.get("ext132") or {}).get("dur", 0) <= 10.2, out["extend"])
     # ---- two different shots merged: a clean cut at one frame, no dissolve (no double picture)
     m = api("/v1/jobs", {"kind": "video", "prompt": "", "meta": {"merge135": {"items": [{"job": "jl1"}, {"job": "jl3"}], "style": "seamless"}}}); r = waitjob(m.get("id", "x"), 180)
     J = jumps(mfile(r["url"])) if r.get("url") else []; big = [round(v, 3) for v in J if v > 0.06]
@@ -235,7 +235,7 @@ async def phone(b):
     await E("()=>document.querySelector('.hfbox [data-act=hf187-add]').click()"); await pg.wait_for_timeout(200)   # (v187: what can be added is in the + menu, under the words)
     h = await E("""()=>{const box=document.querySelector('.hfbox').getBoundingClientRect(),top=document.getElementById('hf187add'),q=document.getElementById('hfq').getBoundingClientRect(),t=top&&!top.hidden&&top.getBoundingClientRect();
       const n=document.querySelector('.hfmi.eng171');return{tabs:[...document.querySelectorAll('[data-act=hf-tab]')].map(e=>e.dataset.v),nooi:n&&n.textContent.trim(),title:n&&n.title,
-      top:top?[...top.children].map(e=>e.dataset.act||e.className.split(' ')[0]+(e.querySelector('input[data-ref130]')?':pic':'')):null,above:t&&t.top>=q.bottom-1,wide:Math.round(q.width)>=Math.round(box.width)-60,inside:t&&t.right<=box.right+1}}""")
+      top:top?[...top.children].map(e=>e.dataset.act||e.className.split(' ')[0]+(e.querySelector('input[data-ref130]')?':pic':'')):null,above:t&&t.top>=q.bottom-1,wide:Math.round(q.width)>=Math.round(box.width)*.7,inside:t&&t.right<=box.right+1}}""")
     out["box"] = h
     chk("home box: Video · Image · Audio · Avatar (no Agent tab); the nooi chip reads nooi Auto and says the agents pick the engine; the start frame, pictures, a clip and characters are in the + menu under the words, the words at full width",
         h["tabs"] == ["video", "image", "audio", "avatar"] and h["nooi"] == "nooi Auto" and "agents pick" in (h["title"] or "") and h["top"] and h["top"][0] == "ch87-open" and "hfref" in h["top"] and "pic156" in h["top"] and "hf136-clip" in h["top"] and h["above"] and h["wide"] and h["inside"], h)

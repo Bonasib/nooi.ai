@@ -228,6 +228,6 @@ export function nvRoute(cap, body) {
     if (NV_MODELS.edit.includes(m) || (hasRef && (NV_MODELS.image.includes(m) || auto) && nvOn("edit"))) return "edit";
     if (NV_MODELS.image.includes(m) || (auto && !hasRef && nvOn("image"))) return "image"; return null; }
   if (cap === "edit" && nvOn("edit")) return "edit";
-  if (cap === "sam3d" && body.kind === "3d" && body.meta?.mode !== "scene" && (body.meta?.engine === "trellis" || nvOn("3d"))) return "3d";
+  if (cap === "sam3d" && body.kind === "3d" && body.meta?.mode !== "scene" && (body.meta?.engine === "trellis" || (nvOn("3d") && !/^(tripo|meshy|ms3d)$/.test(body.meta?.engine || "")))) return "3d";
   if (cap === "video" && body.kind === "video" && (NV_MODELS.video.includes(m) || (auto && nvOn("video")))) return "video";
   return null; }

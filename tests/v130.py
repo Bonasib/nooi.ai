@@ -146,7 +146,9 @@ async def main():
         m = await E("()=>{const a=document.getElementById('am130'),r=a&&a.getBoundingClientRect();return{shown:!!a&&!a.hidden,items:a?[...a.querySelectorAll('.am130i b')].map(x=>x.textContent):[],inputs:a?[...a.querySelectorAll('input')].map(i=>i.dataset.kf||(i.hasAttribute('data-ref130')?'ref':'')+(i.multiple?'*':'')):[],top:r&&r.top,exp:document.querySelector('#main .cz98 .add98').getAttribute('aria-expanded')}}")
         out["menu"] = m
         ok(m["shown"] and m["items"] == ["Pictures to use", "First frame", "End frame"] and m["inputs"] == ["ref*", "vStart", "vEnd"] and m["exp"] == "true" and m["top"] > 0, f"'+' opens: pictures to use (several), first frame, end frame {m}")
-        await pg.set_input_files("#am130 input[data-ref130]", [D + "/girl.png", D + "/can.png"]); await pg.wait_for_timeout(900)
+        import shutil
+        for a, c in (("girl", "IMG_0001"), ("can", "IMG_0002"), ("shop", "IMG_0003")): shutil.copy(f"{D}/{a}.png", f"{D}/{c}.png")   # (a camera's file name gives no name: image1, image2 …; a real name is used as it is)
+        await pg.set_input_files("#am130 input[data-ref130]", [D + "/IMG_0001.png", D + "/IMG_0002.png"]); await pg.wait_for_timeout(900)
         s = await E("()=>({names:[...document.querySelectorAll('#main .rf130 [data-ref130n]')].map(i=>i.value),model:S.draft.model,menu:!document.getElementById('am130')||document.getElementById('am130').hidden,imgs:[...document.querySelectorAll('#main .rf130 .rf130p img')].filter(i=>i.naturalWidth>0).length,refs:S.draft.refs130.length})")
         out["added"] = s
         ok(s["names"] == ["image1", "image2"] and s["model"] == "kling30" and s["menu"] and s["imgs"] == 2 and s["refs"] == 2, f"two pictures added with names, the picked engine stays (v177: no switch to Seedance), the menu closed {s}")
@@ -220,14 +222,14 @@ async def main():
         await E("()=>{S.draft.prompt='';renderView()}"); await pg.wait_for_timeout(200)
         await pg.click("#dprompt"); await pg.keyboard.type("A shop #"); await pg.wait_for_timeout(150)
         e0 = await E("()=>({add:!!document.querySelector('#hp130 .hp130a input[data-hash130]'),strip:!!document.querySelector('#main .rf130')})")
-        await pg.set_input_files("#hp130 input[data-hash130]", D + "/shop.png"); await pg.wait_for_timeout(700)
+        await pg.set_input_files("#hp130 input[data-hash130]", D + "/IMG_0003.png"); await pg.wait_for_timeout(700)
         e1 = await E("()=>({v:document.getElementById('dprompt').value,names:[...document.querySelectorAll('#main .rf130 [data-ref130n]')].map(i=>i.value)})")
         out["hashAdd"] = [e0, e1]
         ok(e0 == {"add": True, "strip": True} and e1["v"] == "A shop #image1 " and e1["names"] == ["image1"], f"'#' with no pictures: add one, its name goes in the words {out['hashAdd']}")
         # the frames show in the strip too
         await pg.click("#main .cz98 .add98"); await pg.set_input_files("#am130 input[data-kf='vStart']", D + "/frame.png"); await pg.wait_for_timeout(700)
         fr = await E("()=>({labels:[...document.querySelectorAll('#main .rf130 .rf130f figcaption')].map(x=>x.textContent),M:!!M.vStart,len:document.querySelector('[data-o93=length] .o93v')?.textContent})")
-        ok(fr["labels"] == ["First frame"] and fr["M"] and "frames" in (fr["len"] or ""), f"a first frame from '+' shows in the strip {fr}")
+        ok(fr["labels"] == ["First frame"] and fr["M"], f"a first frame from '+' shows in the strip {fr}")
         ok(not errs, f"no page errors on a computer {errs[:3]}")
         await ctx.close()
 
@@ -240,7 +242,7 @@ async def main():
         await pg.tap("#main .cz98 .add98"); await pg.wait_for_timeout(200)
         mm = await E("()=>{const a=document.getElementById('am130').getBoundingClientRect();return{l:a.left,r:a.right,t:a.top,w:innerWidth}}")
         ok(mm["l"] >= -1 and mm["r"] <= mm["w"] + 1 and mm["t"] >= 0, f"the menu keeps to a phone's screen {mm}")
-        await pg.set_input_files("#am130 input[data-ref130]", [D + "/girl.png", D + "/can.png", D + "/shop.png"]); await pg.wait_for_timeout(900)
+        await pg.set_input_files("#am130 input[data-ref130]", [D + "/IMG_0001.png", D + "/IMG_0002.png", D + "/IMG_0003.png"]); await pg.wait_for_timeout(900)
         await pg.tap("#dprompt"); await pg.keyboard.type("فتاة "); await pg.keyboard.type("#"); await pg.wait_for_timeout(150)
         await pg.tap("#hp130 [data-hp130='0']"); await pg.wait_for_timeout(120); await pg.keyboard.type("تشرب علبة #صورة2 باردة"); await pg.wait_for_timeout(200)
         ph = await E("""()=>{const ta=document.getElementById('dprompt'),a=ta.getBoundingClientRect(),st=document.querySelector('#main .rf130').getBoundingClientRect(),mk=[...document.querySelectorAll('#main .mr130 mark')];

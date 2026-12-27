@@ -89,7 +89,7 @@ def main():
                 pg.route("**/v1/jobs**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"id": "j1", "status": "rendering"})) if r.request.method == "POST" else r.continue_())
                 pg.route(lambda u: not u.startswith(B) and not u.startswith("data:") and not u.startswith("blob:"), lambda r: r.abort())
                 pg.on("pageerror", lambda e: pg.evaluate("e=>{(window.__aud=window.__aud||{errs:[]}).errs.push([window.__cur||'?',e])}", str(e)[:220]))
-                pg.on("console", lambda m: m.type == "error" and not any(x in m.text for x in ("Failed to load resource", "net::", "ERR_", "404", "403", "401", "favicon")) and pg.evaluate("e=>{(window.__aud=window.__aud||{errs:[]}).errs.push([window.__cur||'?','console: '+e])}", m.text[:220]))
+                pg.on("console", lambda m: m.type == "error" and not any(x in m.text for x in ("Failed to load resource", "net::", "ERR_", "INFO: ", "404", "403", "401", "favicon")) and pg.evaluate("e=>{(window.__aud=window.__aud||{errs:[]}).errs.push([window.__cur||'?','console: '+e])}", m.text[:220]))
                 pg.on("dialog", lambda d: d.dismiss()); pg.on("popup", lambda pp: pp.close())
                 pg.goto(B + "/studio/?new=1&lang=" + lang)
                 pg.wait_for_function("window.__studio&&document.querySelector('[data-testid=preview]')", timeout=30000)

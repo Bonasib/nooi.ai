@@ -72,7 +72,10 @@ export function Library() {
   return <section className="lib377"><RailBar tabs /><Btn icon={big ? "shrink" : "expand"} ghost className="libbig" label={t(big ? "ag377.shrink" : "ag377.expand")} pressed={big} onClick={() => ui.set({ libBig: !big })} testid="lib-big" /><Panel /></section>;
 }
 /** (v373) changes when the server answers or someone signs in / out: a panel opened before that said "needs the nooi server" and stayed so */
-function useSite373() { const k = () => (api.online ? "on:" : "off:") + (api.me.uid || (api.me.signedIn ? "in" : "")); const [s, set] = useState(k); useEffect(() => { const f = () => set(k()); f(); return api.on(f); }, []); return s; }
+function useSite373() { const k = () => (api.online ? "on:" : "off:") + (api.me.uid || (api.me.signedIn ? "in" : "")); const [s, set] = useState(k); useEffect(() => {
+  // (v380) not under someone's typing: the panel waits until they leave the box
+  const f = () => { const a = document.activeElement as HTMLElement | null; if (a?.matches("input,textarea") && a.closest(".pbody")) { a.addEventListener("blur", () => setTimeout(f, 60), { once: true }); return; } set(k()); };
+  f(); return api.on(f); }, []); return s; }
 export function Panel() {
   const rail = useUI((s) => s.rail); const { t } = useTranslation(); const site = useSite373();
   return (
