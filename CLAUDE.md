@@ -2609,3 +2609,10 @@ The owner sent the target card (two columns; media with play · sound · length;
 - "What's inside" lists what happens (`story`, `moments`).
 - The Dubbing tab (`form379`, `run379`): the switch, chips of the chosen languages (+ a sheet with search), three closed lines (`row379`: dialect, voices, more options), the button pinned (`.go118`), one player with a tab per language. A new option goes in `more`. Credits everywhere use `ICONS.coin` as it is when drawn (`coinSVG`).
 - Test: `tests/v379.py` (ports 8886/8887).
+
+## v380 Scenes from one take · ready layouts · the AI tools in three groups
+- A scene is Edit with words (v135) with `meta.edit135.scene` = names from the lists in `lib/scene380.js` (the page's lists in `scenes380.ts` must match) + `like` = an earlier job in the same place, whose frame is sent so the place matches (its job waits: stage `wait`). Landing on the timeline is v378's `place378` / `follow` / `resume378` (now also run when the editor opens).
+- `editor-core/layouts380.ts` = the arranging (pure): before/after reel (a NEW project), speaker with pictures, laptop (`pin360`), video in words; web `layouts380.ts` adds the person: `person380` finds them twice with the person finder, then EfficientSAM (`pick370`, everything in shares 0–1) draws the outline. `clip.placed` = the room around it is on purpose (no black-bars note).
+- Text: `stretch`, `fitW`, `spread`; Arabic letters are never pulled tall. Graphics in `templates380.ts` need their fonts in `MFONTS380`.
+- Stock & AI tabs are grouped in `STOCK380` (Panels.tsx): a new AI tool goes in one group. MCP edit `layout` (laptop, words, speaker).
+- Test: `tests/v380.py` (ports 8888/8889; `ONLY=server,en,ar`, `LAY=wall`).

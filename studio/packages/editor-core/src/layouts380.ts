@@ -77,6 +77,6 @@ export function onLaptop(p: Project, name = "Laptop"): number {
 export function videoInWords(p: Project, id: Id, words: string, color = "#3a0206"): boolean {
   const f = findClip(p, id); if (!f || f.clip.type !== "media") return false; const c = f.clip as MediaClip, tr: Track = f.track, ti = p.tracks.indexOf(tr);
   const back = addTrack(p, "text", ti + 1); back.name = "Colour"; back.clips.push(motionClip("bg-solid", { color }, c.start, c.dur, "Colour"));
-  const w = textClip(words, c.start, { dur: c.dur, name: words.slice(0, 24), style: textStyle0({ font: "Anton", weight: 400, size: 0.3, color: "#ffffff", shadow: null, stretch: p.height > p.width ? 1.6 : 2.1, fitW: 0.9, lineHeight: 1 }), animIn: { type: "none", dur: 0 }, animOut: { type: "none", dur: 0 } });
+  const w = textClip(words, c.start, { dur: c.dur, name: words.slice(0, 24), style: textStyle0({ font: "Anton", weight: 400, size: 0.3, color: "#ffffff", shadow: null, stretch: /[\u0590-\u08ff]/.test(words) ? 1.12 : p.height > p.width ? 1.6 : 2.1, fitW: 0.9, lineHeight: 1 }), animIn: { type: "none", dur: 0 }, animOut: { type: "none", dur: 0 } });
   w.keyframes = { scale: [{ t: 0, v: 0.94, ease: "linear" }, { t: c.dur, v: 1.12, ease: "linear" }] }; const tw = addTrack(p, "text", ti); tw.name = "Words"; tw.clips.push(w); c.matte = { mode: "alpha", invert: false }; return true;
 }
