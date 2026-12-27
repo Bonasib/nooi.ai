@@ -181,7 +181,7 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .app.phone .tright { margin-inline-start: auto; gap: 4px; }
 .app.phone .tright .ns-btn.icon:not([data-testid]) { display: none; }
 .app.phone .fmt { padding: 2px 6px; } .app.phone .fmt select { max-width: 74px; }
-@media (max-width: 419px) { .app.phone .tright [data-testid="export"] { width: 36px; padding: 0; font-size: 0; gap: 0; } }
+@media (max-width: 480px) { .app.phone .tright [data-testid="export"] { width: 36px; padding: 0; font-size: 0; gap: 0; } }
 .mmain { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) minmax(200px, 44%); gap: 6px; padding: 6px; }
 .app.sheeted .mmain { grid-template-rows: minmax(96px, 24%) minmax(0, 1fr) minmax(150px, 30%); }
 .mrail { display: flex; justify-content: space-around; border-top: 1px solid var(--line); background: var(--panel); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
@@ -1159,3 +1159,5 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .topbar .tsite { flex-wrap: nowrap; } @media (max-width: 1279px) { .topbar .tsite { display: none; } } .app.phone .mode380 button { padding: 0 9px; min-height: 32px; } .app.phone .topbar .pname { min-width: 0; flex: 1 1 0; width: auto; }
 /* (v383) on a narrow phone the name field was 18 px wide and unreadable: the File button gets the room (the name is in Projects) */
 @media (max-width: 480px) { .app.phone .topbar .pname { display: none; } .app.phone .topbar .filebtn { min-width: 30px; justify-content: center; } }
+/* the narrowest phones: Export stood off the screen (360 and 375 px). The notes are in the File menu too */
+@media (max-width: 400px) { .app.phone .topbar .rvb378 { display: none; } }

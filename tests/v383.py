@@ -113,6 +113,11 @@ async def nav(b):
             await pg.goto(B + "/studio/"); await pg.hover("[data-testid=nav-edit]"); await pg.locator("[data-testid=nav-tool-editroom]").click(); await pg.wait_for_url("**/edit-room*"); await pg.locator("[data-testid=nav-image]").click(); await pg.wait_for_url("**view=image*"); chk("a tool and a section open their pages", True)
             await pg.goto(B + "/edit-room"); await pg.locator("[data-testid=lang]").click(); await pg.wait_for_timeout(300); chk("the language changes from the row", await pg.evaluate("()=>document.documentElement.dir") == "rtl" and (await pg.locator("[data-testid=nav-edit]").inner_text()).strip() == "التحرير"); await pg.locator("[data-testid=site-theme]").click(); await pg.wait_for_timeout(300); chk("…and the theme", await pg.evaluate("()=>/light/.test(document.documentElement.dataset.theme||document.documentElement.className)"), await pg.evaluate("()=>document.documentElement.outerHTML.slice(0,200)"))
         chk(f"{lang} {W}: no errors", not pg.errs, pg.errs); await c.close()
+    for lang, w in (("en", 360), ("ar", 360), ("en", 375), ("en", 430)):
+        c = await b.new_context(viewport={"width": w, "height": 740}, has_touch=True, is_mobile=True); pg = await c.new_page()
+        for u, s in (("/studio/", ".topbar"), ("/edit-room", ".rtop")):
+            await pg.goto(B + u + "?lang=" + lang); await pg.locator("[data-testid=export]").first.wait_for(timeout=20000); await pg.wait_for_timeout(800); r = await pg.evaluate("s=>{const k=[...document.querySelectorAll(s+' button,'+s+' a')].map(e=>e.getBoundingClientRect()).filter(r=>r.width);return[Math.min(...k.map(r=>r.left)),Math.max(...k.map(r=>r.right))]}", s); chk(f"{u} {lang} {w}: every button of the phone's top bar is on the screen", r[0] >= 0 and r[1] <= w, r)
+        await c.close()
     for lang in ("en", "ar"):
         c = await b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True); pg = await c.new_page()
         for u in ("/edit-room", "/studio/"):
