@@ -7,7 +7,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .config import Settings
+from .config import Settings, free_memory
 from .errors import WorkerError
 from .weights import WEIGHTS
 
@@ -34,9 +34,12 @@ def providers(s: Settings) -> list[str]:
 
 
 class Net:
-    def __init__(self, path: Path, s: Settings):
+    def __init__(self, path: Path, s: Settings, lean=False):
         import onnxruntime as ort
         o = ort.SessionOptions()
+        if lean:                                # memory is given back between runs
+            o.enable_cpu_mem_arena = False
+            o.enable_mem_pattern = False
         o.intra_op_num_threads = s.threads or os.cpu_count() or 1
         o.log_severity_level = 3
         self.s = ort.InferenceSession(str(path), o, providers=providers(s))
@@ -54,17 +57,44 @@ def _nchw(a: np.ndarray, mean, std) -> np.ndarray:
 
 
 class BiRefNet:
-    """The main subject, whatever it is. 1024 × 1024, slow without a GPU."""
+    """The main subject, whatever it is. 1024 × 1024, slow and hungry without a GPU."""
     name = "birefnet_lite"
+    MEMORY = 9                    # GB on the processor (7 measured)
 
     def __init__(self, s: Settings):
-        self.net = Net(need(s, "birefnet")[0], s)
+        self.net = Net(need(s, "birefnet")[0], s, lean=True)
         self.device = self.net.device
 
     def matte(self, rgb: np.ndarray) -> np.ndarray:
         h, w = rgb.shape[:2]
         y = self.net(_nchw(cv2.resize(rgb, (1024, 1024), interpolation=cv2.INTER_AREA if max(h, w) > 1024 else cv2.INTER_LINEAR), MEAN, STD))[0, 0]
         return cv2.resize(1 / (1 + np.exp(-np.clip(y, -30, 30))), (w, h), interpolation=cv2.INTER_LINEAR)
+
+
+class U2Net:
+    """The main subject, whatever it is, from a 320 × 320 look: light, softer than BiRefNet."""
+    name = "u2net"
+
+    def __init__(self, s: Settings):
+        self.net = Net(need(s, "u2net")[0], s)
+        self.device = self.net.device
+
+    def matte(self, rgb: np.ndarray) -> np.ndarray:
+        h, w = rgb.shape[:2]
+        y = self.net(_nchw(cv2.resize(rgb, (320, 320), interpolation=cv2.INTER_AREA), MEAN, STD))[0, 0]
+        return cv2.resize(np.clip(y, 0, 1), (w, h), interpolation=cv2.INTER_CUBIC).clip(0, 1)
+
+
+def matting_model(s: Settings, asked: str) -> str:
+    """auto = BiRefNet where it can run (a GPU, or enough free memory), else U²-Net. Asked by name and no room: said, not killed half-way."""
+    if asked not in ("auto", "birefnet"):
+        return asked
+    room = providers(s)[0].startswith("CUDA") or free_memory() >= BiRefNet.MEMORY
+    if asked == "birefnet" and not room:
+        raise WorkerError("no_memory", f"BiRefNet needs about {BiRefNet.MEMORY} GB of free memory without a GPU — use model u2net or modnet", 503, 4)
+    if WEIGHTS["birefnet"].present(s.models_dir) and room:
+        return "birefnet"
+    return "u2net"
 
 
 class MODNet:

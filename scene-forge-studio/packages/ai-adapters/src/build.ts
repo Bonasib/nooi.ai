@@ -1,7 +1,7 @@
 // Plan → TimelineGraph, SceneGraph, CampaignSpec. Plain code: the same plan always gives the same documents, and every layer stays editable.
 // A layer's `start` is where it comes in, so its keyframes and its text animation count from its own first frame.
 import { CampaignSpec, type CameraPath, type EffectInput, type LayerInput, type MotionStylePreset, PLATFORMS, problems, SAFE_AREAS, SceneGraph, type SceneNode, TimelineGraph, type TimelineInput } from "@forge/contracts";
-import type { z } from "zod"; import { AdapterError } from "./errors.ts"; import type { Aspect, Language, Look, Plan } from "./plan.ts"; import { presetById, STYLE_PRESETS, WHOLE_PICTURE } from "./presets.ts";
+import type { z } from "zod"; import { AdapterError } from "./errors.ts"; import type { Aspect, Language, Look, Plan } from "./plan.ts"; import { ARABIC, LATIN, WIDTHS } from "./widths.ts"; import { presetById, STYLE_PRESETS, WHOLE_PICTURE } from "./presets.ts";
 export const FPS = 30; export const SCENE_ASSET = "scene3d";
 export type BuildInput = { brief: string; plan: Plan; language: Language; aspects: Aspect[]; seconds: number; id?: string };
 export type Built = { timeline: TimelineGraph; scene?: SceneGraph; campaign: CampaignSpec };
@@ -13,14 +13,21 @@ export const contrast = (a: string, b: string): number => { const x = lum(a), y 
 const readable = (on: string, want: string, min = 4.5) => (contrast(on, want) >= min ? want : contrast(on, "#ffffff") >= contrast(on, "#111111") ? "#ffffff" : "#111111");
 const mix = (a: string, b: string, t: number) => { const x = rgb(a), y = rgb(b); return "#" + x.map((v, i) => Math.round(255 * (v + (y[i]! - v) * t)).toString(16).padStart(2, "0")).join(""); };
 
-// ---- words: how big they may be. (Widths are estimated, a little on the wide side; the real font is measured when it is drawn.)
-const wide = (ch: string) => (/[\u0600-\u06ff]/.test(ch) ? (/[\u064b-\u0652]/.test(ch) ? 0 : 0.56) : ch === " " ? 0.28 : /[iljtf.,:;'!|]/.test(ch) ? 0.34 : /[mwMW@%]/.test(ch) ? 0.92 : /[A-Z0-9]/.test(ch) ? 0.68 : 0.57);
-const widthOf = (t: string) => [...t].reduce((n, c) => n + wide(c), 0);
-export function wrap(text: string, room: number): string[] { const out: string[] = []; let row = "", n = 0; for (const w of text.split(/\s+/)) { const k = widthOf(w); if (row && n + 0.28 + k > room) { out.push(row); row = w; n = k; } else { row = row ? `${row} ${w}` : w; n += k + (n ? 0.28 : 0); } } if (row) out.push(row); return out; }
+// ---- words: how big they may be, worked out from the motion engine's own fonts (widths.ts)
+export const BODY = "Geist, IBM Plex Sans Arabic, sans-serif", DISPLAY = "Forge Display, Geist, IBM Plex Sans Arabic, sans-serif";   // (Forge Display = Anton + Lalezar, one weight)
+const AR = new Map([...ARABIC].map((c, i) => [c, i])), LA = new Map([...LATIN].map((c, i) => [c, i])), MARK = /[\u064b-\u065f\u0670]/, ALONE = "ء،؛؟٠١٢٣٤٥٦٧٨٩", ENDS = "آأؤإاةدذرزوى" + ALONE;   // ENDS: letters the next one never joins
+/** The width of a line in em. */
+export function widthOf(text: string, font = BODY): number {
+  const k = font === DISPLAY ? "display" : "body", s = [...text].filter((c) => !MARK.test(c)); let n = 0;
+  s.forEach((c, i) => { const a = AR.get(c); if (a === undefined) { const l = LA.get(c); n += l === undefined ? (c === "…" ? 800 : 620) : WIDTHS.latin[k][l]!; return; }
+    const p = s[i - 1], q = s[i + 1], before = !!p && AR.has(p) && !ENDS.includes(p) && !ALONE.includes(c), after = !!q && AR.has(q) && !ENDS.includes(c) && !ALONE.includes(q); n += WIDTHS.arabic[k][a]![before ? (after ? 2 : 3) : after ? 1 : 0]!; });
+  return n / 1000;
+}
+export function wrap(text: string, room: number, font = BODY): string[] { const out: string[] = [], gap = widthOf(" ", font); let row = "", n = 0; for (const w of text.split(/\s+/)) { const k = widthOf(w, font); if (row && n + gap + k > room) { out.push(row); row = w; n = k; } else { n += k + (row ? gap : 0); row = row ? `${row} ${w}` : w; } } if (row) out.push(row); return out; }
 /** The biggest size (px) at which the text fits a box, and how high it then is. */
-export function fit(text: string, w: number, h: number, max: number, lineHeight: number, lines = 3): { size: number; height: number; lines: number } {
-  const longest = Math.max(...text.split(/\s+/).map(widthOf));
-  for (let size = Math.round(max); ; size = Math.floor(size * 0.94)) { const rows = wrap(text, w / size).length, height = rows * size * lineHeight; if (size <= 14 || (rows <= lines && height <= h && longest * size <= w)) return { size, height, lines: rows }; }
+export function fit(text: string, room: number, h: number, max: number, lineHeight: number, lines = 3, font = BODY): { size: number; height: number; lines: number } {
+  const w = room * 0.97, longest = Math.max(...text.split(/\s+/).map((x) => widthOf(x, font)));
+  for (let size = Math.round(max); ; size = Math.floor(size * 0.94)) { const rows = wrap(text, w / size, font).length, height = rows * size * lineHeight; if (size <= 14 || (rows <= lines && height <= h && longest * size <= w)) return { size, height, lines: rows }; }
 }
 
 const hash = (t: string) => { let a = 0x811c9dc5, b = 0x1000193; for (const c of t) { a = Math.imul(a ^ c.codePointAt(0)!, 0x01000193) >>> 0; b = Math.imul(b + c.codePointAt(0)!, 0x85ebca6b) >>> 0; } return a.toString(36) + b.toString(36); };
@@ -55,24 +62,24 @@ function composition(aspect: Aspect, i: BuildInput, preset: MotionStylePreset, l
   const fade = (n: number) => { const out = Math.max(1, Math.min(8, Math.floor(n / 4))); return { keys: [{ f: n - 1 - out, v: 1, ease: "easeIn" as const }, { f: n - 1, v: 0, ease: "linear" as const }] }; };
   const word = (id: string, name: string, s: { from: number; to: number }, t: string, f: { size: number }, y: number, o: { color?: string; weight?: number; delay?: number; effects?: boolean; last?: boolean; lh?: number; w?: number; centre?: boolean } = {}): void => {
     const anim = ANIM[preset.animator](rtl, f.size), from = s.from + (o.delay ?? 0);
-    layers.push({ id, name, type: "text", text: t, size: f.size, weight: o.weight ?? 800, color: o.color ?? text, align: o.centre ? "center" : align, direction: rtl ? "rtl" : "ltr", lineHeight: o.lh ?? LH, maxWidth: Math.min(1, Math.max(0.05, o.w ?? (boxW * 1.02) / W)), inFrame: from, outFrame: s.to, start: from, ...(anim ? { animator: anim } : {}), transform: { anchor: [o.centre ? 0.5 : ax, 0.5], position: [o.centre ? 0.5 : px, y], opacity: o.last ? 1 : fade(s.to - from) }, effects: o.effects ? own.map((e) => ({ ...e }) as EffectInput) : [] });
+    layers.push({ id, name, type: "text", text: t, font: o.weight ? BODY : DISPLAY, size: f.size, weight: o.weight ?? 400, color: o.color ?? text, align: o.centre ? "center" : align, direction: rtl ? "rtl" : "ltr", lineHeight: o.lh ?? LH, maxWidth: Math.min(1, Math.max(0.05, o.w ?? roomW / W)), inFrame: from, outFrame: s.to, start: from, ...(anim ? { animator: anim } : {}), transform: { anchor: [o.centre ? 0.5 : ax, 0.5], position: [o.centre ? 0.5 : px, y], opacity: o.last ? 1 : fade(s.to - from) }, effects: o.effects ? own.map((e) => ({ ...e }) as EffectInput) : [] });
   };
   const LH = rtl ? 1.45 : 1.15, big = look.layout === "big" ? 1.25 : 1, card = look.layout === "card", pad = card ? short * 0.05 : 0, roomW = boxW - pad * 2, roomH = (y1 - y0) * H - pad * 2;
-  if (card) layers.push({ id: "card", name: "Card", type: "shape", shape: "rect", size: [boxW, Math.min(roomH + pad * 2, short * 0.86)], radius: short * 0.045, fill: mix(bg, text, 0.1), outFrame: total, transform: { position: [(x0 + x1) / 2, (y0 + y1) / 2], scale: { spring: { stiffness: 130, damping: 15 }, from: [0.86, 0.86], to: [1, 1], at: 0 }, opacity: 0.92 } });
-  const cardH = card ? Math.min(roomH, short * 0.86 - pad * 2) : roomH, cardText = card ? readable(mix(bg, text, 0.1), text) : text;
+  if (card) layers.push({ id: "card", name: "Card", type: "shape", shape: "rect", size: [boxW, Math.min(roomH + pad * 2, short * 1.05)], radius: short * 0.045, fill: mix(bg, text, 0.1), outFrame: total, transform: { position: [(x0 + x1) / 2, (y0 + y1) / 2], scale: { spring: { stiffness: 130, damping: 15 }, from: [0.86, 0.86], to: [1, 1], at: 0 }, opacity: 0.92 } });
+  const cardH = card ? Math.min(roomH, short * 1.05 - pad * 2) : roomH, cardText = card ? readable(mix(bg, text, 0.1), text) : text;
   /** Two texts under each other, together in the middle of the area. */
   const pair = (id: string, s: { from: number; to: number }, a: string, b: string, k: number, main: boolean): void => {
-    const f = fit(a, roomW, cardH * (b ? 0.62 : 0.95), short * k * big, LH, main ? 3 : 2), g = b ? fit(b, roomW * 0.94, cardH * 0.3, Math.min(short * 0.05, f.size * 0.52), LH, 3) : null, gap = g ? g.size * 0.55 : 0, h = f.height + (g ? gap + g.height : 0), top = (y0 + y1) / 2 - h / 2 / H;
+    const f = fit(a, roomW, cardH * (b ? 0.62 : 0.95), short * k * big, LH, main ? 3 : 2, DISPLAY), g = b ? fit(b, roomW, cardH * 0.3, Math.min(short * (tall ? 0.056 : 0.046), f.size * 0.5), LH, 3) : null, gap = g ? g.size * 0.4 : 0, h = f.height + (g ? gap + g.height : 0), top = (y0 + y1) / 2 - h / 2 / H;
     word(id, main ? "Headline" : `Beat · ${a}`.slice(0, 80), s, a, f, top + f.height / 2 / H, { color: cardText, effects: true });
     if (g) word(`${id}_note`, "Small words", s, b, g, top + (f.height + gap + g.height / 2) / H, { color: mix(cardText, bg, 0.12), weight: 500, delay: Math.min(8, Math.floor((s.to - s.from) / 5)) });
   };
-  const { headline, subline, cta, beats } = i.plan.words; pair("headline", secs[0]!, headline, subline, 0.15, true); beats.forEach((b, n) => pair(`beat_${n + 1}`, secs[n + 1]!, b.title, b.note, 0.13, false));
+  const { headline, subline, cta, beats } = i.plan.words; pair("headline", secs[0]!, headline, subline, 0.17, true); beats.forEach((b, n) => pair(`beat_${n + 1}`, secs[n + 1]!, b.title, b.note, 0.145, false));
   // ---- the end: the headline once more, smaller, and the button
-  const end = secs.at(-1)!, f = fit(headline, roomW, cardH * 0.5, short * 0.1, LH, 3), c = fit(cta, roomW * 0.8, short * 0.12, short * 0.06, 1.3, 1), bw = Math.min(roomW, widthOf(cta) * c.size * 1.08 + c.size * 2), bh = c.size * 2.1, gap = c.size * 0.9, top = (y0 + y1) / 2 - (f.height + gap + bh) / 2 / H, by = top + (f.height + gap + bh / 2) / H;
+  const end = secs.at(-1)!, f = fit(headline, roomW, cardH * 0.5, short * 0.12, LH, 3, DISPLAY), c = fit(cta, roomW * 0.8, short * 0.12, short * 0.06, 1.3, 1), bw = Math.min(roomW, widthOf(cta) * c.size * 1.04 + c.size * 2), bh = c.size * 2.1, gap = c.size * 0.9, top = (y0 + y1) / 2 - (f.height + gap + bh) / 2 / H, by = top + (f.height + gap + bh / 2) / H;
   word("end_headline", "Headline · end", end, headline, f, top + f.height / 2 / H, { color: cardText, effects: true, last: true });
   const bx = half ? (rtl ? x1 - bw / 2 / W : x0 + bw / 2 / W) : (x0 + x1) / 2, cf = end.from + Math.min(8, Math.floor((end.to - end.from) / 4)), pop = { spring: { stiffness: 190, damping: 12 }, from: [0.5, 0.5] as [number, number], to: [1, 1] as [number, number], at: 0 }, see = { keys: [{ f: 0, v: 0, ease: "easeOut" as const }, { f: 5, v: 1, ease: "linear" as const }] };
   layers.push({ id: "cta_button", name: "Button", type: "shape", shape: "rect", size: [bw, bh], radius: bh / 2, fill: accent, inFrame: cf, outFrame: total, start: cf, transform: { position: [bx, by], scale: pop, opacity: see } });
-  layers.push({ id: "cta", name: "Call to action", type: "text", text: cta, size: c.size, weight: 700, color: readable(accent, bg), align: "center", direction: rtl ? "rtl" : "ltr", lineHeight: 1.3, maxWidth: Math.min(1, Math.max(0.05, (bw * 1.05) / W)), inFrame: cf, outFrame: total, start: cf, transform: { position: [bx, by], scale: pop, opacity: see } });
+  layers.push({ id: "cta", name: "Call to action", type: "text", text: cta, font: BODY, size: c.size, weight: 700, color: readable(accent, bg), align: "center", direction: rtl ? "rtl" : "ltr", lineHeight: 1.3, maxWidth: Math.min(1, Math.max(0.05, (bw * 1.05) / W)), inFrame: cf, outFrame: total, start: cf, transform: { position: [bx, by], scale: pop, opacity: see } });
   if (all.length) layers.push({ id: "look", name: `Look · ${preset.name.en}`, type: "adjustment", outFrame: total, effects: all.map((e) => ({ ...e }) as EffectInput) });
   return { id: compId(aspect), width: W, height: H, fps: FPS, durationFrames: total, background: bg, layers };
 }

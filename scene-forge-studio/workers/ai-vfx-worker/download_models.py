@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Downloads the model weights, checks their sha256, and puts them in MODELS_DIR (default: models/ beside this file).
 
-    python download_models.py                  the ones the worker uses by itself (about 390 MB)
+    python download_models.py                  the ones the worker uses by itself (about 570 MB)
     python download_models.py modnet depth     only these
     python download_models.py sam2             SAM 2.1's tracker (also needs: pip install torch torchvision sam2)
     python download_models.py --check          nothing is downloaded; the files that are there are checked

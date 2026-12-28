@@ -56,7 +56,7 @@ def create_app(s: Settings | None = None) -> FastAPI:
         models = {k: {"label": w.label, "licence": w.licence, "present": w.present(s.models_dir)} for k, w in WEIGHTS.items()}
         models["sam2"]["present"] = Sam2Tracker.ready(s)
         gpu = s.device != "cpu" and "CUDAExecutionProvider" in ort.get_available_providers()
-        ready = s.mock or all(models[k]["present"] for k in ("birefnet", "efficientsam", "depth"))
+        ready = s.mock or all(models[k]["present"] for k in ("u2net", "efficientsam", "depth"))
         return {"ok": ffmpeg and ready, "ffmpeg": ffmpeg, "device": "gpu" if gpu else "cpu", "models": models, "queue": len(app.state.jobs.wait), "running": app.state.jobs.running, "mocked": s.mock}
 
     @app.post("/v1/masks", status_code=202, dependencies=auth, response_model=JobStatus)

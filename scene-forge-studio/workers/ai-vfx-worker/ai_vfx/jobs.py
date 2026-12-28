@@ -69,12 +69,12 @@ class Jobs:
         """Missing weights are said now, not when the job's turn comes."""
         if self.s.mock:
             return
-        from .models import need
+        from .models import matting_model, need
         from .track import Sam2Tracker
         if kind == "depth":
             need(self.s, "depth")
         elif job.method == "matting":
-            need(self.s, "modnet" if job.model == "modnet" else "birefnet")
+            need(self.s, job.model if job.model != "auto" else matting_model(self.s, "auto"))
         elif not (job.method == "track" and job.model in ("auto", "sam2") and Sam2Tracker.ready(self.s)):
             if job.model == "sam2":
                 need(self.s, "sam2")

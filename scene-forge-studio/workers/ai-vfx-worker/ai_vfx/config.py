@@ -11,6 +11,22 @@ def _int(name: str, default: int) -> int:
     return int(v) if v else default
 
 
+def free_memory() -> float:
+    """Gigabytes this process may still take: the machine's, or its container's (cgroup) if that is less."""
+    def num(p: str, key: str = "") -> int | None:
+        try:
+            t = Path(p).read_text()
+            return int(next(x.split()[1] for x in t.splitlines() if x.split()[0] == key)) if key else int(t)
+        except (OSError, ValueError, StopIteration, IndexError):
+            return None                      # ("max" = no limit)
+    free = (num("/proc/meminfo", "MemAvailable:") or 1 << 40) * 1024
+    for limit, used, stat, cache in (("memory.max", "memory.current", "memory.stat", "inactive_file"), ("memory/memory.limit_in_bytes", "memory/memory.usage_in_bytes", "memory/memory.stat", "total_inactive_file")):
+        a, b = num(f"/sys/fs/cgroup/{limit}"), num(f"/sys/fs/cgroup/{used}")
+        if a and b:
+            free = min(free, a - b + (num(f"/sys/fs/cgroup/{stat}", cache) or 0))
+    return free / 1e9
+
+
 @dataclass(frozen=True)
 class Settings:
     data_dir: Path = field(default_factory=lambda: Path(os.environ.get("DATA_DIR") or "/data"))

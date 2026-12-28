@@ -13,22 +13,22 @@ const line = (max: number, lang: Language, min = 1) => z.string().trim().min(min
   .refine((t) => !t || (lang === "ar" ? ARABIC.test(t) || !LATIN.test(t) : !ARABIC.test(t)), lang === "ar" ? "write it in Arabic" : "write it in English");
 export const wordsSchema = (lang: Language, seconds: number) => { const n = beatsFor(seconds); return z.strictObject({
   headline: line(60, lang).refine((t) => lang === "en" || ARABIC.test(t), "write it in Arabic"), subline: line(90, lang, 0), cta: line(28, lang),
-  beats: z.array(z.strictObject({ title: line(42, lang), note: line(80, lang, 0), seconds: z.number().min(1).max(6) })).max(n, `at most ${n} beats fit in ${seconds} seconds`),
-}); };
+  beats: z.array(z.strictObject({ title: line(42, lang), note: line(80, lang, 0), seconds: z.number().min(1).max(10) })).max(n, `at most ${n} beats fit in ${seconds} seconds`),
+}).superRefine((w, c) => { const plain = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim(), seen = new Set([plain(w.headline)]); w.beats.forEach((b, i) => { const t = plain(b.title); if (seen.has(t)) c.addIssue({ code: "custom", path: ["beats", i, "title"], message: "says the same as the headline or another beat — give it an idea of its own, or leave the beat out" }); seen.add(t); if (b.note && plain(b.note) === t) c.addIssue({ code: "custom", path: ["beats", i, "note"], message: "repeats its title — say something else, or \"\"" }); }); }); };
 export const lookSchema = z.strictObject({
   preset: z.enum(STYLE_PRESETS.map((p) => p.id) as [string, ...string[]]), layout: z.enum(keys(LAYOUTS)), camera: z.enum(keys(CAMERAS)),
   palette: z.array(Color).min(3).max(4).nullable(),
   objects: z.array(z.strictObject({ shape: z.enum(SHAPES), color: Color, finish: z.enum(FINISHES), place: z.enum(PLACES), size: z.number().min(0.3).max(1.5), move: z.enum(MOVES) })).max(4),
 });
 export type Words = z.infer<ReturnType<typeof wordsSchema>>; export type Look = z.infer<typeof lookSchema>; export type Plan = { words: Words; look: Look };
-/** The JSON Schema a local server turns into a grammar. Text lengths and patterns are left out (they make a grammar huge); Zod checks them. */
+/** The JSON Schema a local server turns into a grammar. Patterns are left out (a grammar of them is slow); Zod checks them. A text's longest length stays, but looser: it stops a small model that would write for ever, and a line cut there is still seen as too long. */
 export function grammar(s: z.ZodType): Record<string, unknown> {
-  const strip = (v: unknown): unknown => { if (Array.isArray(v)) return v.map(strip); if (!v || typeof v !== "object") return v; const o: Record<string, unknown> = {}; for (const [k, x] of Object.entries(v)) if (!["$schema", "minLength", "maxLength", "pattern", "format"].includes(k) || typeof x === "object") o[k] = strip(x); return o; };
+  const strip = (v: unknown): unknown => { if (Array.isArray(v)) return v.map(strip); if (!v || typeof v !== "object") return v; const o: Record<string, unknown> = {}; for (const [k, x] of Object.entries(v)) if (!["$schema", "minLength", "pattern", "format"].includes(k) || typeof x === "object") o[k] = k === "maxLength" ? Math.ceil(Number(x) * 1.6) : strip(x); return o; };
   return strip(z.toJSONSchema(s)) as Record<string, unknown>;
 }
 const digits = (t: string) => t.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660));
 /** What the brief itself says about length and shape. */
-export function secondsIn(brief: string): number | undefined { const t = digits(brief); const m = /(\d{1,3})(?:\s|-)*(?:seconds?|secs?|s\b|ثاني|ثوان)/iu.exec(t); if (m) return Number(m[1]); const n = /(\d)\s*(?:minutes?|mins?|دقيق|دقائق)/iu.exec(t); return n ? Number(n[1]) * 60 : undefined; }
+export function secondsIn(brief: string): number | undefined { const t = digits(brief); const m = /(\d{1,3})(?:\s|-)*(?:seconds?|secs?|s\b|ثاني|ثوان)/iu.exec(t); if (m) return Number(m[1]); const n = /(\d)\s*(?:minutes?|mins?|دقيق|دقائق)/iu.exec(t); return n ? Number(n[1]) * 60 : /دقيقة (?:كاملة|واحدة)|\b(?:one|a full) minute\b/iu.test(t) ? 60 : undefined; }
 export function aspectsIn(brief: string): Aspect[] {
   const out: Aspect[] = []; const add = (a: Aspect, r: RegExp) => { if (r.test(brief) && !out.includes(a)) out.push(a); };
   add("9:16", /9\s*[:x×]\s*16|vertical|reels?\b|tik\s?tok|shorts\b|stor(y|ies)\b|snap|عمودي|طولي|ريلز|تيك\s?توك|ستوري|سناب|شورتس/iu); add("1:1", /1\s*[:x×]\s*1(?!\d)|square|مربع/iu); add("4:5", /4\s*[:x×]\s*5/u); add("16:9", /16\s*[:x×]\s*9|horizontal|landscape|wide\s?screen|youtube(?!\s*shorts)|أفقي|افقي|عريض|يوتيوب(?!\s*شورتس)/iu); return out;

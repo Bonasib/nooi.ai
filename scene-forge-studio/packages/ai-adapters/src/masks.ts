@@ -3,7 +3,7 @@ import { type Asset, type MaskRequest, RelPath } from "@forge/contracts"; import
 import { AdapterError, baseUrl, callJson, type Fetch, sleep } from "./errors.ts"; import type { Env } from "./director.ts";
 const Status = z.object({ id: z.string(), kind: z.enum(["mask", "depth"]), status: z.enum(["queued", "running", "completed", "failed", "cancelled"]), progress: z.number(), stage: z.string().nullable(), out_dir: z.string(), pattern: z.string(), first: z.number().int(), frames: z.number().int().nullable(), fps: z.number().nullable(), width: z.number().int().nullable(), height: z.number().int().nullable(), model: z.string().nullable(), device: z.string().nullable(), mocked: z.boolean(), uncertain: z.array(z.number().int()), error: z.object({ code: z.string(), message: z.string() }).nullable() });
 export type MaskStatus = z.infer<typeof Status>;
-export type MaskOptions = { jobId?: string; outDir: string; model?: "auto" | "birefnet" | "modnet" | "efficientsam" | "sam2"; output?: "grey" | "rgba"; decontaminate?: boolean; smooth?: boolean; refine?: boolean; every?: number };
+export type MaskOptions = { jobId?: string; outDir: string; model?: "auto" | "birefnet" | "u2net" | "modnet" | "efficientsam" | "sam2"; output?: "grey" | "rgba"; decontaminate?: boolean; smooth?: boolean; refine?: boolean; every?: number };
 export type WaitOptions = { signal?: AbortSignal; timeoutMs?: number; onProgress?: (s: MaskStatus) => void };
 export class RotoscopeMaskAdapter {
   private readonly url: string; private readonly token: string | undefined; private readonly fetch: Fetch | undefined; private readonly pollMs: number;

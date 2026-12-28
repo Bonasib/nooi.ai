@@ -87,8 +87,8 @@ def _mask(job: MaskJob, s: Settings, say: Say, tmp: Path, clip: video.Clip, coun
             cv2.ellipse(m, (w // 2, h // 2), (w // 4, h // 3), 0, 0, 360, 1, -1)
             give(f, cv2.GaussianBlur(m, (0, 0), 2))
     elif job.method == "matting":
-        from .models import BiRefNet, MODNet
-        net = (MODNet if job.model == "modnet" else BiRefNet)(s)
+        from .models import BiRefNet, MODNet, U2Net, matting_model
+        net = {"birefnet": BiRefNet, "u2net": U2Net, "modnet": MODNet}[matting_model(s, job.model)](s)
         model, device = net.name, net.device
         keys = sorted({*range(0, count, job.every), count - 1})
         total = len(keys)
@@ -126,7 +126,7 @@ def _mask(job: MaskJob, s: Settings, say: Say, tmp: Path, clip: video.Clip, coun
             m = cv2.resize(m, (clip.width, clip.height), interpolation=cv2.INTER_CUBIC if long > WORK else cv2.INTER_AREA)
         m = np.clip(m, 0, 1).astype(np.float32)
         if job.refine:
-            m = guided(rgb, m, max(4, round(long / 160)))
+            m = guided(rgb, m, max(4, round(long / 240)))
         if job.feather:
             m = cv2.GaussianBlur(m, (0, 0), job.feather / 2)
         a = (np.clip(m, 0, 1) * 255 + 0.5).astype(np.uint8)

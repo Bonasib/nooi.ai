@@ -28,7 +28,7 @@ class JobRequest(Strict):
 
 class MaskJob(JobRequest):
     method: Literal["matting", "segment", "track"] = "matting"
-    model: Literal["auto", "birefnet", "modnet", "efficientsam", "sam2"] = "auto"
+    model: Literal["auto", "birefnet", "u2net", "modnet", "efficientsam", "sam2"] = "auto"
     points: list[Point] = Field(default_factory=list, max_length=50)
     box: tuple[Unit, Unit, Unit, Unit] | None = None          # left, top, right, bottom — on the first point's frame, else on frame 0
     feather: float = Field(0, ge=0, le=50)                    # pixels of the clip

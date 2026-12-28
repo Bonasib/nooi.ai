@@ -11,10 +11,10 @@ export class ComfyUIAdapter {
   private json<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> { return callJson<T>(this.url + path, { what: "ComfyUI", timeoutMs: 30_000, fetch: this.fetch, body, signal }); }
   async health(): Promise<boolean> { try { await this.json("/system_stats"); return true; } catch { return false; } }
   async run(o: ComfyRun): Promise<{ id: string; files: ComfyFile[] }> {
-    const graph = prepare(o.workflow, o.set ?? {}), end = Date.now() + (o.timeoutMs ?? 30 * 60_000);
-    const q = await this.json<{ prompt_id?: string; node_errors?: Record<string, { errors?: { message?: string; details?: string }[] }> }>("/prompt", { prompt: graph, client_id: this.client }, o.signal), wrong = Object.entries(q.node_errors ?? {}).flatMap(([n, e]) => (e.errors ?? []).map((x) => `node ${n}: ${[x.message, x.details].filter(Boolean).join(" — ")}`));
+    if (o.signal?.aborted) throw new AdapterError("aborted", "stopped"); const graph = prepare(o.workflow, o.set ?? {}), end = Date.now() + (o.timeoutMs ?? 30 * 60_000);
+    const q = await this.json<{ prompt_id?: string; node_errors?: Record<string, { errors?: { message?: string; details?: string }[] }> }>("/prompt", { prompt: graph, client_id: this.client }), wrong = Object.entries(q.node_errors ?? {}).flatMap(([n, e]) => (e.errors ?? []).map((x) => `node ${n}: ${[x.message, x.details].filter(Boolean).join(" — ")}`));
     if (!q.prompt_id) throw new AdapterError("refused", "ComfyUI didn't take the workflow", { detail: wrong }); const id = q.prompt_id; let done: Entry | undefined, state = "", lost = 0;
-    try {
+    try {   // (the queueing itself isn't stopped half-way: a job nobody knows the number of would go on)
       while (!done) {
         if (Date.now() > end) throw new AdapterError("timeout", "the ComfyUI workflow took too long"); await sleep(this.pollMs, o.signal);
         let h: Record<string, Entry>; try { h = await this.json(`/history/${encodeURIComponent(id)}`, undefined, o.signal); lost = 0; } catch (e) { if (e instanceof AdapterError && e.retry && ++lost < 5) continue; throw e; }
