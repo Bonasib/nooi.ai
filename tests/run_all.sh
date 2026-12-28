@@ -378,4 +378,5 @@ echo "▶ v387: a paid task is sent once, the money journal survives a crash, a 
 echo "▶ v388: the site's data in PostgreSQL — the same in both, a crash loses nothing, a second server takes over, back to the file"; node tests/v388_db.mjs
 echo "▶ v388: media files in an object store (R2, S3) — sent, checked, brought back, deleted with the account"; node tests/v388_files.mjs
 echo "▶ v388: 50 customers, 200 pictures, the server killed in the middle — nothing lost, nothing doubled"; node tests/v388_load.mjs
+echo "▶ v388: X, LinkedIn and Snapchat; a post is never sent twice after a crash or a lost answer"; node tests/v388_social.mjs
 echo "▶ v387: live cards in the top menu: the site, Edit Room and nooi Studio"; python3 tests/v387_menus.py

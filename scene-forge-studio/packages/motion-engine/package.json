@@ -1,0 +1,1 @@
+{ "name": "@forge/motion-engine", "version": "0.1.0", "private": true, "type": "module", "exports": { ".": "./src/index.ts" }, "scripts": { "typecheck": "tsc --noEmit -p .", "test": "vitest run" }, "dependencies": { "@forge/contracts": "workspace:*" }, "devDependencies": { "playwright-core": "^1.56.0", "esbuild": "^0.25.0" } }
