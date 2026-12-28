@@ -102,7 +102,8 @@ class Api {
   }
   // ---- the render service (/render-api on the same site): resumable uploads, server renders, live status
   async authHeaders(): Promise<Record<string, string>> { const h: Record<string, string> = {}; const tk = await this.token(); if (tk) h.Authorization = "Bearer " + tk; if (window.__nooiDevUser) h["X-Dev-User"] = window.__nooiDevUser; return h; }
-  renderOn() { return fetch(at("/render-api/health")).then((r) => r.ok).catch(() => false); }
+  /** the render server: is it there, can it draw with this editor's own engine (v390), and how long such a video may be (seconds of 1080p at 30 fps) */
+  renderInfo(): Promise<{ on: boolean; browser: boolean; work: number }> { return fetch(at("/render-api/health")).then(async (r) => { const j = r.ok ? ((await r.json().catch(() => ({}))) as { browser?: boolean; browserWork?: number }) : {}; return { on: r.ok, browser: !!j.browser, work: j.browserWork || 0 }; }).catch(() => ({ on: false, browser: false, work: 0 })); }
   // the tus protocol: the file goes in 8 MB pieces; after a dropped connection it asks where it stopped and goes on from there
   async tus(b: Blob, name: string, onProgress?: (k: number) => void, signal?: AbortSignal): Promise<string> {
     const base = { "Tus-Resumable": "1.0.0" };

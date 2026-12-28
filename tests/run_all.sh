@@ -382,3 +382,4 @@ echo "▶ v388: the quality plan: storyboard clips, chapters, slideshow music, p
 echo "▶ v388: 50 customers, 200 pictures, the server killed in the middle — nothing lost, nothing doubled"; node tests/v388_load.mjs
 echo "▶ v388: X, LinkedIn and Snapchat; a post is never sent twice after a crash or a lost answer"; node tests/v388_social.mjs
 echo "▶ v387: live cards in the top menu: the site, Edit Room and nooi Studio"; python3 tests/v387_menus.py
+echo "▶ v390: the nooi server draws what this device draws (studio lights, every effect and transition) — the export dialog and the finished MP4"; python3 tests/v390_render.py

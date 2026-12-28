@@ -10,6 +10,12 @@ x-render: &render
   restart: unless-stopped
   logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }   # v387: logs can't fill the disk
   mem_limit: "${RENDER_MEM:-4g}"                       # v387: a heavy render can't take the whole VPS (and the site) down
+  init: true                                           # v390: ends what a killed browser leaves behind
+  # v390: the studio's own engine in Chromium (what FFmpeg can't draw). Measured at 1080p: ~2.5 GB for the browser + ~0.4 GB for FFmpeg and
+  # Node, one such render at a time (RENDER_BROWSERS). Under 3 GB here: RENDER_BROWSER=0. Its own sandbox needs user namespaces, which
+  # Docker's default rules close: it then runs without (the container is the wall — an ordinary user, no added rights, read-only media).
+  security_opt: [ "no-new-privileges:true" ]
+  cap_drop: [ "ALL" ]
   env_file: [ "${RENDER_ENV_FILE:-/opt/nooi-render/.env}" ]
   environment:
     DATABASE_URL: postgresql://nooi:${PG_PASSWORD:?set PG_PASSWORD in the .env}@postgres:5432/nooi_studio
@@ -17,6 +23,7 @@ x-render: &render
   extra_hosts: [ "host.docker.internal:host-gateway" ]   # the nooi.ai site on this VPS (who is signed in, their plan)
   volumes:
     - ${NOOI_MEDIA:-/opt/nooi/media}:/media:ro           # the site's media: nooi results and uploads, read only
+    - ${NOOI_PUBLIC:-/opt/nooi/public}:/public:ro        # the built studio and its fonts: the render page is part of the site's own update
     - ${RENDER_DATA:-/opt/nooi-render/data}:/data        # this service's uploads and finished renders (renders deleted after 7 days)
   depends_on:
     postgres: { condition: service_healthy }

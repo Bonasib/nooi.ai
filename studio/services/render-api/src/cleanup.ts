@@ -1,6 +1,7 @@
 // Every hour: renders older than RENDER_KEEP_DAYS (7) are deleted with their files, and so are unused preview copies and
 // half-finished uploads. Uploaded media stays while UPLOAD_KEEP_DAYS is 0 (projects still use it).
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { CFG } from "./config";
 import type { Store } from "./store";
@@ -12,6 +13,9 @@ const oldFiles = (dir: string, days: number) => { const n: string[] = []; if (!d
 export async function cleanup(store: Store): Promise<{ renders: number; files: number }> {
   let renders = 0;
   for (const r of await store.expired(new Date())) { if (r.outputPath) try { fs.unlinkSync(r.outputPath); } catch { /* */ } await store.deleteRender(r.id); renders++; }
+  // (a renderer that was killed leaves its work folder; Google's font files not used for a month)
+  for (const [dir, own] of [[path.join(CFG.renderDir, "tmp"), ""], [os.tmpdir(), "nr-"]]) if (fs.existsSync(dir)) for (const d of fs.readdirSync(dir)) { if (!d.startsWith(own)) continue; const p = path.join(dir, d); try { if (Date.now() - fs.statSync(p).mtimeMs > 864e5) fs.rmSync(p, { recursive: true, force: true }); } catch { /* */ } }
+  oldFiles(path.join(CFG.renderDir, "fonts"), 30);
   const files = oldFiles(path.join(CFG.renderDir, "proxies"), CFG.keepDays).length + oldFiles(path.join(CFG.uploadDir, "partial"), 2).length + oldFiles(CFG.uploadDir, +(process.env.UPLOAD_KEEP_DAYS || 0)).length;
   return { renders, files };
 }

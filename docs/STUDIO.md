@@ -15,7 +15,7 @@ studio/                         pnpm workspace (pnpm 10.28, Node 22)
   apps/web                      React 19 + Vite: the editor. Built into ../public/studio (committed — the VPS needs no build)
   apps/desktop                  Tauri 2: the same editor in a window, FFmpeg inside (sidecar) for exports on the computer
   apps/mobile                   Capacitor 8: the same editor as an Android / iOS app (save + share through the phone)
-  services/render-api           Fastify 5: resumable uploads (tus), server renders with FFmpeg through a queue (BullMQ on
+  services/render-api           Fastify 5: resumable uploads (tus), server renders (FFmpeg, or the studio's engine in Chromium) through a queue (BullMQ on
                                 Redis), live status (SSE + WebSocket), PostgreSQL through Prisma, ClamAV, 7-day cleanup
   infra/                        docker-compose.yml + .env.example for the render service on the VPS
 ```
@@ -96,6 +96,12 @@ The site keeps running as before (systemd service `nooi`, `/opt/nooi`). The rend
    | `RENDER_CONCURRENCY` | 1 (2 on 8+ vCPU) | renders at the same time |
    | `RENDER_KEEP_DAYS` | 7 | finished renders are deleted after this |
    | `RENDER_MAX_SECONDS` | 1800 | the longest timeline the server renders |
+   | `RENDER_BROWSER` | 1 (`render.sh` writes 0 on a server under 6 GB of memory) | the studio's own engine for what FFmpeg can't draw (below) |
+   | `RENDER_BROWSERS` | 1 | such renders at the same time in one worker |
+   | `RENDER_BROWSER_MAX_SECONDS` | 600 | the longest such video, in seconds of 1080p at 30 fps (4K counts four times) |
+   | `RENDER_BROWSER_SLOW` | 90 | given up after this many seconds for each of those seconds |
+   | `RENDER_BROWSER_SANDBOX` | auto | `require`: never without Chromium's own sandbox · `off` |
+   | `RENDER_MEM` | 4g | the memory limit of the API and of the worker |
    | `MAX_UPLOAD_MB` | 4096 | the biggest single upload |
    | `UPLOAD_KEEP_DAYS` | 0 | uploads are kept (0) or deleted after N days |
    | `RENDER_PLAN_LIMITS` | free 1 · creator 1 · pro 2 · studio 3 · staff 4 | renders waiting or running per account |
@@ -187,11 +193,30 @@ Apple developer accounts, plus a signed release build (`./gradlew bundleRelease`
   `https://app.nooi.ai` and `capacitor://app.nooi.ai` are allowed by CORS (`APP_ORIGINS`). For the account to work inside
   the apps, add `tauri.localhost` and `app.nooi.ai` to Firebase → Authentication → Settings → Authorized domains. Until
   then the apps edit and export without an account (on the device, and FFmpeg on the computer).
-- **What the server render approximates.** It renders cuts, layers, crop, flip, rotation, colour, LUTs, blur and other
-  effects, fades, transitions as cross-fades, speed, reverse, freeze frames, ducking and the text fades. Animated keyframes
-  are taken at the clip's start, and text motions other than fade come out as fades. The device export draws all of them
-  exactly.
-- **Weather & light and the erase / blur boxes (v222)** are drawn by the editor's own engine: in the preview and in exports made on the device. The server render and the desktop app's FFmpeg export leave them out for now.
+- **Two renderers on the server (v390).** FFmpeg makes a project it can draw completely (fast). Anything else goes to the
+  studio's own engine in a Chromium without a window: the same compositor, titles, motion graphics and sound mix as the
+  device export, so the file has the same picture. `editor-core/src/needs.ts` (`browserReasons`) decides and says why; a new
+  clip field, effect or transition that `ffmpeg.ts` doesn't draw belongs there. `POST /renders` takes `renderer: "browser" |
+  "ffmpeg"` to force one, and `/health` says `browser: true | false` (with `browserWhy`). Without Chromium, or for a video over
+  the length limit, FFmpeg makes it as before and the Export dialog shows the warning: moving keyframes stay at the clip's
+  start, text motions become fades, transitions cross-fades, and the other effects are left out. The desktop app's FFmpeg
+  export has the same limits.
+  - *How:* `services/render-api/src/browser.ts` serves one page (`public/studio/render.html`, `apps/web/src/render-entry.ts`)
+    and that job's files on 127.0.0.1 with a random key. Frames come back as raw pixels, three at most on their way, into
+    FFmpeg, which only encodes (`encodeArgs`). Files Chromium can't read (HEVC, ProRes, H.264 without the codecs) are made VP9
+    first; sound from anything but WebM / MP3 / WAV / OGG / FLAC goes through FFmpeg.
+  - *Speed:* there is no graphics card, so the layer shader is built for exactly what each layer uses (`specialSrc`). On a busy
+    4-core machine: about 3–5 s for each second of plain 1080p, 10–15 s with lights, effects and titles; big blurs and 4K are
+    several times slower.
+  - *3D product shots* need a graphics card: the studio draws them on the person's device first and sends them as a video; a
+    request without that is refused.
+  - *Security:* the page reaches only its own origin (no other name or address resolves in that browser, and its policy says
+    the same). Google's fonts are fetched by the service itself from `fonts.googleapis.com` and `fonts.gstatic.com` and kept in
+    `renders/fonts`. Chromium's own sandbox is used when the machine allows user namespaces; Docker's default rules don't, and
+    then it runs without it inside the container (an ordinary user, no added rights, media read-only). `/health` →
+    `browserSandbox` says which.
+  - *Memory:* about 2.5 GB for Chromium at 1080p. The render page comes from the site's own `public/` (mounted read-only), so a
+    site update brings the new engine without rebuilding the image; the first time, run `render.sh` once.
 - **FFmpeg in the desktop app** is a GPL build: H.264 needs libx264. Its licence is shipped beside it
   (`FFMPEG-LICENSE.txt`).
 - **Speed.** This sandbox has no GPU, so exporting on the device is slow here. Real phones and computers use their video
