@@ -122,6 +122,7 @@ Free licences only: no paid service and no package with a commercial licence. Re
 | Page | React 19, Vite 8 | MIT |
 | Phone pairing code | qrcode-generator 2.0.4 | MIT |
 | Final 3D renders | Blender 5.3 (or the bpy module), run as a separate program in its own container | GPL-3.0 |
+| Masks, tracking, depth (weights downloaded, never committed) | BiRefNet_lite (MIT) · U²-Net, MODNet, EfficientSAM-Ti, Depth Anything V2 Small, SAM 2.1 tiny (Apache-2.0) · ONNX Runtime (MIT) | see `workers/ai-vfx-worker/MODELS.md` |
 | Fonts | Geist, IBM Plex Sans Arabic, Anton, Lalezar | OFL-1.1 |
 
 Left out because of their licence: BRIA RMBG weights and Depth Anything V2 Base / Large (non-commercial), Redis 7.4 and later (Valkey instead).
