@@ -30848,8 +30848,7 @@ thumb=(o=>function(ref,opt){const h=o.apply(this,arguments);if(typeof h!=="strin
   return h.replace(/(<img class="frame"[^>]*?) src="([^"]+)"/,(m,a,u)=>{const q=u.replace(/&amp;/g,"&"),n=small386(q,640);return n===q||a.indexOf("data-f386")>=0?m:a+' src="'+esc(n)+'"'+back386(q)})})(thumb);
 (()=>{const st=document.createElement("style");st.textContent='.nw215empty h3,.nw215empty p{background:rgba(14,16,20,.66);border-radius:12px;padding:6px 14px;text-shadow:none!important;width:fit-content;max-width:92%}.nw215empty h3{padding:8px 16px}';document.head.appendChild(st)})();
 
-/* ================= v387: a picked file is never lost ==========
-
+/* ================= v387: a picked file is never lost =================
    Choosing a file takes seconds, and the page goes on drawing itself meanwhile (a job's progress, a balance, coming back from the
    phone's gallery). The box that opened the chooser was then gone from the page: its "change" reached nobody and the file was lost
    without a word. The box itself is listened to: when it is no longer in the page, the file goes to the same box as drawn now (the
@@ -30859,7 +30858,7 @@ document.addEventListener("click",e=>{const t=e.target;if(!t||t.type!=="file"||t
   t.addEventListener("change",()=>{if(t.isConnected||!t.files||!t.files.length)return;const k=fileKey387(t),now=k&&[...document.querySelectorAll('input[type="file"]')].find(x=>fileKey387(x)===k),files=t.files;
     if(now){try{now.files=files;now.dispatchEvent(new Event("change",{bubbles:true}));return}catch(err){}}
     t.style.display="none";document.body.appendChild(t);try{t.dispatchEvent(new Event("change",{bubbles:true}))}finally{t.remove()}})},true);
-=======
+
 /* ================= v387: LIVE MENU CARDS — a tool in the top menu shows what it makes =================
    The owner: "the options at the top have beautiful live examples, the studios and the tools". The panels were an icon and two lines.
    A tool with a clip of its own (lib/menu387.js: nooi's own clips, small copies) is a card: its still, and the film while the mouse or
