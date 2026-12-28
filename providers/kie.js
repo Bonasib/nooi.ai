@@ -14,7 +14,8 @@
 // "nano-banana-pro", "veo3_fast", "suno:V5"…). Field names differ per model family; the common ones are mapped
 // below and the admin can add/override any input field per model id (Admin → AI providers → Kie AI → Extra inputs).
 import { cfg, configured, S as platformS } from "../lib/settings.js";
-import { inLine } from "../lib/line124.js";   // v124: new tasks leave at the pace Kie takes them (20 per 10 s)
+import { sendOnce, readFetch } from "../lib/once387.js";   // v387: a paid task is sent once
+import { inLine, JOBCTX } from "../lib/line124.js";   // v124: new tasks leave at the pace Kie takes them (20 per 10 s)
 import { presetVoiceId } from "../lib/voicepresets.js";   // v97: the Voice page example you heard = the voice you get
 import { PICTURE_WORDS } from "../lib/picturewords.js";   // v100: a picture with no words still tells the engine what to do
 import { refsOf130, takesRefs130, tagWords130, seedanceRefs130 } from "../lib/refs130.js";   // v130: reference pictures with # names
@@ -265,9 +266,11 @@ export const kie = (model) => {
   const h = { Authorization: "Bearer " + c.apiKey, "Content-Type": "application/json" };
   // v124: a request that starts a new task waits its turn in the send line; reading a task's state doesn't
   const GEN = /^\/api\/v1\/(jobs\/createTask|veo\/(generate|extend)|mj\/generate)$/;
-  const call = (path, init) => (GEN.test(path) && String(init && init.method).toUpperCase() === "POST" ? inLine("kie", () => send(path, init)) : send(path, init));
-  const send = async (path, init) => {
-    const r = await fetch(base + path, { ...init, headers: h });
+  const call = (path, init) => (GEN.test(path) && String(init && init.method).toUpperCase() === "POST" ? once(path, init) : send(path, init));
+  // v387: the task itself is sent once (lib/once387.js); a voice or a picture made on the way to it may be asked again
+  const once = (path, init) => { const { main, ...i } = init, job = JOBCTX.getStore(), mark = path.includes("/veo/") ? "veo:" : path.includes("/mj/") ? "mj:" : "m:"; return inLine("kie", () => send(path, i, main && { job, mark })); };
+  const send = async (path, init, task) => {
+    const r = await (task ? sendOnce(base + path, { ...init, headers: h }, task) : readFetch(base + path, { ...init, headers: h }, init.method === "POST" ? 120000 : undefined));
     const t = await r.text(); let d; try { d = JSON.parse(t); } catch { d = { raw: t }; }
     // Kie answers HTTP 200 with its own code in the body (401 bad key, 402 no credits, 422 bad input, 429 rate limit…)
     const code = !r.ok ? r.status : (d.code && d.code !== 200 ? d.code : 0);
@@ -291,16 +294,16 @@ export const kie = (model) => {
         if (vt) {
           try {
             const ext = { taskId: vt, prompt: fullPrompt(p), model: { veo3: "quality", veo3_fast: "fast", veo3_lite: "lite" }[mo] || "fast" };
-            const d = await call("/api/v1/veo/extend", { method: "POST", body: JSON.stringify(drop({ ...ext, callBackUrl: p.callbackUrl })) });
+            const d = await call("/api/v1/veo/extend", { main: true, method: "POST", body: JSON.stringify(drop({ ...ext, callBackUrl: p.callbackUrl })) });
             if (d.taskId) return { remoteId: "veo:" + d.taskId, sent: sentView(ext) };
-          } catch (e) { if ([401, 402].includes(e.status)) throw e; console.warn("Veo extend refused (" + String(e.message).slice(0, 160) + ") → a new video from the last frame"); }
+          } catch (e) { if (e.unsure || [401, 402].includes(e.status)) throw e; console.warn("Veo extend refused (" + String(e.message).slice(0, 160) + ") → a new video from the last frame"); }
         }
-        const d = await call("/api/v1/veo/generate", { method: "POST", body: JSON.stringify(drop({ prompt: fullPrompt(p), model: mo, aspect_ratio: VEO_RATIOS.has(p.aspect) ? p.aspect : p.aspect && AR(p.aspect) > 1.5 ? "16:9" : "Auto", imageUrls: img ? [img] : undefined, callBackUrl: p.callbackUrl, ...extraInputs(c, mo) })) });
+        const d = await call("/api/v1/veo/generate", { main: true, method: "POST", body: JSON.stringify(drop({ prompt: fullPrompt(p), model: mo, aspect_ratio: VEO_RATIOS.has(p.aspect) ? p.aspect : p.aspect && AR(p.aspect) > 1.5 ? "16:9" : "Auto", imageUrls: img ? [img] : undefined, callBackUrl: p.callbackUrl, ...extraInputs(c, mo) })) });
         return { remoteId: "veo:" + d.taskId, sent: sentView({ prompt: fullPrompt(p), aspect_ratio: VEO_RATIOS.has(p.aspect) ? p.aspect : "Auto", imageUrls: img ? [img] : undefined }) };
       }
       if (mo.startsWith("mj:")) {  // Midjourney through Kie: POST /api/v1/mj/generate, GET /api/v1/mj/record-info
         const ref = refImg(p), ar = p.aspect && /^\d+:\d+$/.test(p.aspect) ? p.aspect : "1:1";
-        const d = await call("/api/v1/mj/generate", { method: "POST", body: JSON.stringify(drop({ taskType: ref ? "mj_img2img" : "mj_txt2img", prompt: fullPrompt(p), speed: "fast", aspectRatio: ar, version: mo.slice(3) || "7", fileUrls: ref ? [ref] : undefined, callBackUrl: p.callbackUrl, ...extraInputs(c, mo) })) });
+        const d = await call("/api/v1/mj/generate", { main: true, method: "POST", body: JSON.stringify(drop({ taskType: ref ? "mj_img2img" : "mj_txt2img", prompt: fullPrompt(p), speed: "fast", aspectRatio: ar, version: mo.slice(3) || "7", fileUrls: ref ? [ref] : undefined, callBackUrl: p.callbackUrl, ...extraInputs(c, mo) })) });
         return { remoteId: "mj:" + d.taskId, sent: sentView({ prompt: fullPrompt(p), aspect_ratio: ar, image: ref }) };
       }
       // lip-sync from a typed script: make the voice with ElevenLabs on Kie first, then animate the face with it.
@@ -314,13 +317,13 @@ export const kie = (model) => {
       let apiModel = suno ? "ai-music-api/generate" : mo;
       if (/^elevenlabs\/sound-effect/.test(apiModel) && SFX357.ok) apiModel = SFX357.ok;   // (v357) the sound-effect name the engine took last
       const input = { ...kieInput(apiModel, p), ...(suno ? { model: mo.slice(5) || "V5" } : {}), ...extraInputs(c, mo) };
-      let d; try { d = await call("/api/v1/jobs/createTask", { method: "POST", body: JSON.stringify(drop({ model: apiModel, callBackUrl: p.callbackUrl, input })) }); }
+      let d; try { d = await call("/api/v1/jobs/createTask", { main: true, method: "POST", body: JSON.stringify(drop({ model: apiModel, callBackUrl: p.callbackUrl, input })) }); }
       catch (e) {
         // (v357) the engine renamed its ElevenLabs sound-effect model (v3 replaced v2 in Nov 2026): "the model name you specified is
         // not supported" → the other names, the one that works kept for the next job; none → a plain message (nothing charged)
         if (/^elevenlabs\/sound-effect/.test(apiModel) && e.status === 422 && /model name|not supported/i.test(e.message)) {
           for (const alt of SFX_NAMES357.filter((x) => x !== apiModel)) {
-            try { d = await call("/api/v1/jobs/createTask", { method: "POST", body: JSON.stringify(drop({ model: alt, callBackUrl: p.callbackUrl, input })) }); SFX357.ok = alt; break; }
+            try { d = await call("/api/v1/jobs/createTask", { main: true, method: "POST", body: JSON.stringify(drop({ model: alt, callBackUrl: p.callbackUrl, input })) }); SFX357.ok = alt; break; }
             catch (e2) { if (!(e2.status === 422 && /model name|not supported/i.test(e2.message))) throw e2; }
           }
           if (d) return { remoteId: "m:" + d.taskId, sent: sentView(input) };
@@ -330,7 +333,7 @@ export const kie = (model) => {
         const res = input.resolution != null && [400, 422].includes(e.status) && /resolution/i.test(e.message);
         if (!res && !(/^elevenlabs\/text-to-speech/.test(apiModel) && (input.stability != null || input.speed != null) && [400, 422].includes(e.status))) throw e;
         if (res) delete input.resolution; else for (const k of ["stability", "style", "speed"]) delete input[k];
-        d = await call("/api/v1/jobs/createTask", { method: "POST", body: JSON.stringify(drop({ model: apiModel, callBackUrl: p.callbackUrl, input })) });
+        d = await call("/api/v1/jobs/createTask", { main: true, method: "POST", body: JSON.stringify(drop({ model: apiModel, callBackUrl: p.callbackUrl, input })) });
       }
       return { remoteId: "m:" + d.taskId, sent: sentView(input) };
     },

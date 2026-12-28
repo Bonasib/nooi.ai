@@ -9,6 +9,8 @@
 name: Deploy
 on:
   workflow_dispatch:
+    inputs:
+      skip_checks: { description: "Emergency: go live without waiting for the checks", type: boolean, default: false }
   push:
     branches: [claude/festive-brahmagupta-08tfzr, main]
     paths-ignore: ['**.md', 'docs/**', 'tests/**', '.claude/**', '.github/workflows/ghidra-mirror.yml']
@@ -18,7 +20,14 @@ concurrency:
   group: deploy-nooi
   cancel-in-progress: false
 jobs:
+  # v387: nothing goes live before the server tests, the editor and the most-used journeys pass (before, a deploy finished while
+  # the same commit's checks were failing)
+  checks:
+    if: ${{ !inputs.skip_checks }}
+    uses: ./.github/workflows/checks.yml
   deploy:
+    needs: checks
+    if: ${{ !cancelled() && (needs.checks.result == 'success' || (needs.checks.result == 'skipped' && inputs.skip_checks)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

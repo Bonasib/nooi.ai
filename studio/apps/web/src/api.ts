@@ -125,7 +125,9 @@ class Api {
       }
     }
   }
-  startRender(body: Record<string, unknown>) { return this.req<RenderJob>("/render-api/renders", { json: body }); }
+  startRender(body: Record<string, unknown>) { // v387: one export = one render — the same key goes with a second try when the answer was lost on the way
+    const go = () => this.req<RenderJob>("/render-api/renders", { json: b }), b = { ...body, key: crypto.randomUUID?.() || "k" + Date.now() + Math.random().toString(36).slice(2) };
+    return go().catch(async (e) => { if ((e as { status?: number }).status || (e as Error).name === "AbortError") throw e; await new Promise((ok) => setTimeout(ok, 1500)); return go(); }); }
   cancelRender(id: string) { return this.req("/render-api/renders/" + id, { method: "DELETE" }).catch(() => null); }
   // live status: Server-Sent Events when signed in with a token, else a check every 1.5 s
   async watchRender(id: string, on: (r: RenderJob) => void, signal?: AbortSignal): Promise<RenderJob> {

@@ -5,6 +5,7 @@
 // too many requests · 2013 a bad input. The owner switches each use on or off in Admin → AI providers → MiniMax (S().minimax183);
 // a customer's picked ElevenLabs voice stays where it is. Admin's check (POST /v1/get_voice) costs nothing.
 // (v185: + videos — Hailuo on the same key, for MiniMax picks and whenever the AI engine can't take a job for its balance)
+import { sendOnce, readFetch } from "../lib/once387.js";
 import { inLine } from "../lib/line124.js";
 import { cfg, configured, S, mmOnly240 } from "../lib/settings.js";
 import { save } from "../lib/store.js";
@@ -33,7 +34,8 @@ async function music357(path, body, ms) { try { return await call(path, body, ms
 // the v124 line (fair between customers, a refused one goes back to the front) instead of failing. Limits: MMIMAGE_RATE / MMVIDEO_RATE.
 const call = (path, body, ms) => { const l = path === "/v1/image_generation" ? "mmimage" : /\/video_generation$/.test(path) ? "mmvideo" : null; return l ? inLine(l, () => send365(path, body, ms)) : send365(path, body, ms); };
 async function send365(path, body, ms = 180000) {
-  const r = await fetch(base() + path, { method: "POST", headers: { Authorization: "Bearer " + cfg("minimax").apiKey, "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(ms) });
+  const init = { method: "POST", headers: { Authorization: "Bearer " + cfg("minimax").apiKey, "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const r = await (/(video|image|music)_generation$/.test(path) ? sendOnce(base() + path, init, { ms, job: null }) : readFetch(base() + path, init, ms));   // (v387: paid pictures, videos and music are sent once)
   const t = await r.text(); let d = {}; try { d = JSON.parse(t); } catch {}
   const v2 = d.error && typeof d.error === "object" ? d.error : null, v2code = v2 && +((String(v2.message || "").match(/\((\d{3,5})\)\s*$/) || [])[1] || 0);   // (v271: the v2 API's errors)
   const code = d.base_resp ? +d.base_resp.status_code || 0 : r.ok && !v2 ? 0 : v2code || r.status;

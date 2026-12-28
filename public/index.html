@@ -30859,6 +30859,48 @@ document.addEventListener("click",e=>{const t=e.target;if(!t||t.type!=="file"||t
     if(now){try{now.files=files;now.dispatchEvent(new Event("change",{bubbles:true}));return}catch(err){}}
     t.style.display="none";document.body.appendChild(t);try{t.dispatchEvent(new Event("change",{bubbles:true}))}finally{t.remove()}})},true);
 
+/* ================= v387: LIVE MENU CARDS — a tool in the top menu shows what it makes =================
+   The owner: "the options at the top have beautiful live examples, the studios and the tools". The panels were an icon and two lines.
+   A tool with a clip of its own (lib/menu387.js: nooi's own clips, small copies) is a card: its still, and the film while the mouse or
+   the keyboard is on it. Tools without a clip keep their line under the cards — no tool borrows another's film. A film is asked for only
+   when it plays; with reduced motion the still stays. */
+const FILM387={at:0,m:{}};
+function filmLoad387(){if(API.mode!=="server"||(FILM387.at&&(Object.keys(FILM387.m).length||Date.now()-FILM387.at<20000)))return;FILM387.at=Date.now();
+  API.req("/v1/examples365").then(r=>{FILM387.m=(r&&r.menu)||{};if(!Object.keys(FILM387.m).length)return;const p=document.getElementById("tnp279"),id=TN279.open;
+    if(p&&!p.hidden&&id&&!p.contains(document.activeElement)){p.innerHTML=tnPanelHTML279(id);place387(p)}}).catch(()=>{FILM387.at=0})}
+function card387(v,en,ar,line,cur){const f=FILM387.m[v];return'<button type="button" class="tnt279 mc387" data-go="'+v+'" data-sec90="'+(SEC90[v]||(typeof sec90==="function"?sec90(v):"brand"))+'"'+(cur===v?' aria-current="page"':"")+'><span class="mf387"><img src="'+esc(f.poster)+'" alt="" decoding="async"><video data-src="'+esc(f.src)+'" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></span><span class="mt387"><b>'+esc(L(en,ar))+"</b>"+(line?"<small>"+esc(L(line[0],line[1]))+"</small>":"")+"</span></button>"}
+// tools → the cards, then the lines. One film alone among lines looks like a mistake: a panel needs two
+function cards387(list,cur){const a=list.filter(t=>FILM387.m[t[0]]);if(a.length<2)return null;const b=list.filter(t=>!FILM387.m[t[0]]),n=a.length;
+  return'<div class="mg387" data-n="'+Math.min(n,4)+'">'+a.map(t=>card387(t[0],t[1],t[2],t[3]||TOOLDESC[t[0]],cur)).join("")+"</div>"+(b.length?'<div class="tnpg279 ml387">'+b.map(t=>tnTool279(t,cur)).join("")+"</div>":"")}
+tnPanelHTML279=(o=>function(id){if(id==="__more"||id==="studios336")return o.apply(this,arguments);const s=tnSecs279().find(x=>x[0]===id);return(s&&cards387(s[4],ALIAS82[S.view]||S.view))||o.apply(this,arguments)})(tnPanelHTML279);
+studiosHTML336=(o=>function(){const h=o.apply(this,arguments),c=ST336().cat,l=STUDIOS336.filter(s=>on336(s[0])&&(c==="all"||s[1].split(" ").includes(c))).map(s=>{const t=tool82(s[0]);return[s[0],t[3],t[4],[s[2],s[3]]]}),g=cards387(l,ALIAS82[S.view]||S.view);
+  return g?h.replace(/<div class="stg336">[\s\S]*?<\/div>(?=<button type="button" class="stall336")/,()=>g):h})(studiosHTML336);
+// the panel is as wide as its cards, and stays inside the window (it is placed by the section it belongs to)
+function place387(p){const g=p.querySelector(".mg387");p.classList.toggle("films387",!!g);p.style.setProperty("--n387",g?g.dataset.n:"");const b=document.querySelector('#main>.topm [data-tn279][aria-expanded="true"]'),i=b&&(b.closest(".tni279")||b);if(!i)return;
+  const r=i.getBoundingClientRect(),w=p.offsetWidth,x=document.documentElement.dir==="rtl"?r.right-w:r.left;p.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+"px"}
+tnOpen279=(o=>function(id){const r=o.apply(this,arguments),p=document.getElementById("tnp279");if(id){filmLoad387();if(p)place387(p)}else if(p)stop387(p);return r})(tnOpen279);
+function stop387(root,but){root.querySelectorAll(".mc387.on387").forEach(c=>{if(c===but)return;c.classList.remove("on387");const v=c.querySelector("video");v.pause()})}
+function play387(c){if(RM118()||c.classList.contains("on387"))return;stop387(c.closest("#tnp279,#pop336")||document,c);const v=c.querySelector("video");c.classList.add("on387");v.onplaying=()=>v.classList.add("go387");v.onerror=()=>v.classList.remove("go387");if(!v.src)v.src=v.dataset.src;v.muted=true;try{v.currentTime=0}catch(e){}const p=v.play();if(p&&p.catch)p.catch(()=>{})}
+document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const c=e.target.closest&&e.target.closest(".mc387");if(c)play387(c)});
+document.addEventListener("pointerout",e=>{const c=e.target.closest&&e.target.closest(".mc387");if(c&&!(e.relatedTarget&&c.contains(e.relatedTarget)))stop387(c.parentNode)});
+document.addEventListener("focusin",e=>{const c=e.target.closest&&e.target.closest(".mc387");if(c&&c.matches(":focus-visible"))play387(c)});
+document.addEventListener("focusout",e=>{const c=e.target.closest&&e.target.closest(".mc387");if(c)stop387(c.parentNode)});
+if(matchMedia("(min-width:768px)").matches)setTimeout(filmLoad387,4000);   /* the list only (no film), after the page is up */
+(()=>{const st=document.createElement("style");st.textContent=`
+.tnp279.films387{width:min(calc(var(--n387)*186px + 22px),calc(100vw - 16px));min-width:min(420px,calc(100vw - 16px))}
+.mg387{display:grid;grid-template-columns:repeat(var(--n387,4),minmax(0,1fr));gap:4px}
+.mc387.tnt279{flex-direction:column;align-items:stretch;gap:8px;padding:6px 6px 10px}
+.mf387{position:relative;display:block!important;aspect-ratio:16/10;border-radius:9px;overflow:hidden;background:var(--panel3,var(--panel2));isolation:isolate}
+.mf387 img,.mf387 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease,opacity .2s}
+.mf387 video{opacity:0}.on387 .mf387 video.go387{opacity:1}
+.mc387:hover .mf387 :is(img,video),.mc387:focus-visible .mf387 :is(img,video){transform:scale(1.04)}
+.mf387::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);pointer-events:none}
+.mc387:hover .mf387::after,.mc387:focus-visible .mf387::after,.mc387[aria-current="page"] .mf387::after{box-shadow:inset 0 0 0 2px var(--lime)}
+.mt387{padding-inline:4px}.mg387+.ml387{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+@media (max-width:900px){.mg387{grid-template-columns:repeat(min(var(--n387,4),3),minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.mf387 img,.mf387 video{transition:none}.mc387 .mf387 :is(img,video){transform:none!important}}
+`;document.head.appendChild(st)})();
+
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){

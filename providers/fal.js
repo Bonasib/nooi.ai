@@ -4,6 +4,7 @@
 // status_url, response_url }; GET status_url → { status: IN_QUEUE | IN_PROGRESS | COMPLETED }; GET response_url → { video: { url } }.
 // The inputs follow fal's Seedance 2.0 reference-to-video schema (duration is a string "4"…"15", resolution 480p / 720p).
 import { cfg, configured } from "../lib/settings.js";
+import { sendOnce, readFetch } from "../lib/once387.js";
 import { seedanceSwapWords } from "./kie.js";
 
 export const FAL_SWAP = "bytedance/seedance-2.0/fast/reference-to-video";
@@ -30,15 +31,15 @@ export const falVideo = (model) => ({
   name: "fal.ai", configured: configured("fal"),
   async submit(p) {
     const input = model === FAL_LIPS ? lipsInput(p) : falInput(model, p);
-    const d = await json(await fetch(QUEUE() + "/" + model, { method: "POST", headers: head(), body: JSON.stringify(input) }));
+    const d = await json(await sendOnce(QUEUE() + "/" + model, { method: "POST", headers: head(), body: JSON.stringify(input) }));
     if (!d.request_id || !d.status_url || !d.response_url) throw new Error("AI engine: no request id");
     return { remoteId: "fal:" + JSON.stringify({ s: d.status_url, r: d.response_url }), sent: { model, input } };
   },
   async poll(rid) {
     const { s, r } = JSON.parse(String(rid).replace(/^fal:/, ""));
-    const st = await json(await fetch(s, { headers: head() }));
+    const st = await json(await readFetch(s, { headers: head() }));
     if (st.status !== "COMPLETED") return { status: st.status === "IN_QUEUE" ? "queued" : "rendering" };
-    const res = await fetch(r, { headers: head() }), t = await res.text(); let d; try { d = JSON.parse(t); } catch { d = {}; }
+    const res = await readFetch(r, { headers: head() }), t = await res.text(); let d; try { d = JSON.parse(t); } catch { d = {}; }
     if (!res.ok || !d.video?.url) { const m = Array.isArray(d.detail) ? d.detail.map((x) => x.msg || "").join("; ") : d.detail || d.error || t.slice(0, 200); return { status: "failed", error: String(m || "the engine made no video").slice(0, 300) }; }
     return { status: "done", url: d.video.url };
   },
