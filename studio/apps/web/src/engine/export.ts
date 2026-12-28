@@ -18,6 +18,8 @@ import { encodeGif } from "./gif";
 import { encodeWav } from "./wav";
 import { zipBlobs } from "../media/pack";
 import { fontFor292, fontReady, motionFonts383 } from "./text";
+import { MFONTS380 } from "../motion/templates380";
+import { fontWords } from "../motion/render";
 
 export interface ExportOpts extends ExportSettings { fine?: number; stills?: number[]; onStill?: (t: number, b: Blob) => void; range?: [number, number]; loud?: number | null; onProgress?: (k: number, note: string) => void; signal?: AbortSignal; width?: number; height?: number }
 // (v293) the video's bit rate comes from the platform preset (TikTok 8 Mb/s at 1080p …), scaled by quality, size and frame
@@ -88,6 +90,7 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
   // (v292) every title's font before the first frame (a font still downloading drew the first seconds in the device's font)
   if (p.tracks.some((t) => t.clips.some((c) => c.type === "text" && (c as { motion?: unknown }).motion))) await motionFonts383();
   { const fs: Promise<unknown>[] = []; for (const t of p.tracks) for (const c of t.clips) if (c.type === "text") for (const f of new Set([c.style.font, fontFor292(c.style.font, c.text, c.style.weight), ...(c.style.accentFont ? [fontFor292(c.style.accentFont, c.text, 400)] : [])])) fs.push(fontReady(f, c.text));
+    for (const t of p.tracks) for (const c of t.clips) if (c.type === "text" && c.motion) for (const f of MFONTS380[c.motion.tpl] || []) fs.push(fontReady(f, fontWords(c.motion.props)));
     await Promise.all(fs); }
   // (v318) an animated map's shapes before the first frame
   if (p.tracks.some((t) => t.clips.some((c) => c.type === "text" && String((c as { motion?: { tpl?: string } }).motion?.tpl || "").startsWith("mp-")))) await (await import("../motion/maps318")).mapReady318();   // (v247: the pictures in motion scenes, before the first frame)

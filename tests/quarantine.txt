@@ -1,22 +1,13 @@
 # v289/v290: steps of tests/run_all.sh known to fail — they still run every night and are reported, but they don't fail the run,
 # so a NEW failure stands out. Format: <text the step's name starts with> | why. Take a line off when its step passes.
 # Found by the first full run on GitHub (Dec 2026); most are tests that weren't updated when the site changed on purpose.
-prompt studio (tasks, models, stru | the old prompt studio (Advanced studio) — the test crashes reading an element that's gone
-3D engines (Tripo3D · Meshy · Sk | v272 removed the backup 3D engines; the test still expects Tripo/Meshy/Skybox fallbacks
+prompt studio (tasks, models, stru | the old prompt studio (Advanced studio) isn't on Home any more; the test drives it
 real web fonts × every script (Th | on GitHub the real web fonts are loaded: 810 clipped labels at stress length — to review page by page
 v82: one name, one door and one ti | the saved page pictures (visual82.json) are from this sandbox's fonts; GitHub's machine draws them differently
-v83: your own text AI first (Gemma | v272 removed the free backup voice; the test still expects Piper to speak
-v86: one 3D World (desktop + Arabi | to investigate — picking up and kicking the ball in the 3D World (the ball didn't move)
-v92: calm icons — an icon moves | to investigate — the test crashes reading an element (page changed, or a real fault)
-v122: everything in its place — | to investigate — Video from pictures / Edit tabs differ from v122 (v282 rebuilt the menu)
-v130: pictures with # names in the | to investigate — the Video page's # pictures (v136/v177/v187 changed the box)
-v131: the editor on a phone — a | to investigate — classic phone editor: the light copy is asked when the browser can't play it
-v133: every engine makes 1–2 min | v133 'second miss on an engine that keeps first frames' — v272 removed moving to another engine
-v136: films made faster and never | v136 Extend 'made again on an engine that keeps a first frame' — v272 removed moving to another engine
-v143: the editor in the CapCut / D | to investigate — classic editor (?classic=1): tabs covered by the top bar (Arabic, 1440 px)
-v147: AI extras — Auto reframe ( | to investigate — classic editor (?classic=1): tools covered by the top bar
-
-
-
+v92: calm icons — an icon moves | the agents are plush pictures now (no svg bots) and Home's crew moved; the test still looks for them
+v131: the editor on a phone — a | classic editor (?classic=1, hidden since v219)
+v143: the editor in the CapCut / D | classic editor (?classic=1, hidden since v219): a notice or the bar over a tab
+v147: AI extras — Auto reframe ( | classic editor (?classic=1, hidden since v219): a notice over a tab
 v130: Sketch checked line by line | GitHub only — passes in the sandbox, fails twice on GitHub's machines (timing); to investigate
 v245: For another editor (FCPXML/E | GitHub only — passes in the sandbox, fails twice on GitHub's machines (timing); to investigate
+v86: one 3D World (desktop + Arabi | GitHub only — passes in the sandbox; the 3D World's physics and WebGPU on GitHub's software graphics

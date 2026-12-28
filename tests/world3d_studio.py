@@ -1,6 +1,6 @@
 # 3D World Studio (v75) end to end: a fresh nooi server + mocked Tripo3D, Meshy, Blockade Labs Skybox and NVIDIA TRELLIS.
 # API: Tripo3D picture → upload → task → poll → .glb · Meshy text → .glb · Skybox → 360° picture + depth map (job segments)
-#      · NVIDIA TRELLIS failing → the same 3D job finishes on Tripo3D · 3D jobs pass without a GPU server when an engine is connected.
+#      · NVIDIA TRELLIS failing → the job fails with its reason (no backup engine, v272) · 3D jobs pass without a GPU server when an engine is connected.
 # Browser (phone + desktop, WebGL): /world3d/ opens the one 3D World inside the app; a handed-over photo → one thing in it becomes a
 #      real 3D object through the core (NVIDIA TRELLIS down → Tripo3D) and joins the world; the world exports as .glb.
 import asyncio, json, os, shutil, struct, subprocess, sys, tempfile, time, urllib.request
@@ -125,7 +125,8 @@ if __name__ == "__main__":
         ok(j["status"] == "done" and j["url"].endswith(".jpg") and j.get("segments") and j["segments"][0].endswith(".jpg"), f"Skybox → 360° picture + depth map ({j.get('status')} {j.get('error')})")
         ok(any(x["p"] == "/sky/skybox" and x["auth"] == "bl_test" and x["body"]["prompt"] == "a forest at dawn" for x in seen()), "Skybox request with x-api-key")
         j = job({"kind": "3d", "prompt": "a lamp", "meta": {"mode": "objects", "engine": "trellis"}, "inputs": {"s3dImg": photo}})
-        ok(j["status"] == "done" and j["url"].endswith(".glb") and any(x["p"] == "/nv/trellis" for x in seen()), f"NVIDIA TRELLIS down → finished on Tripo3D ({j.get('status')} {j.get('error')})")
+        ok(j["status"] == "failed" and j.get("error") and any(x["p"] == "/nv/trellis" for x in seen()), f"NVIDIA TRELLIS down → it says so, nothing else makes it (v272) ({j.get('status')} {j.get('error')})")
+        api("/v1/admin/providers/nvidia", {"trellisUrl": M + "/nv/trellis", "use": "text:off vision:off image:off edit:off 3d:off video:off"}, "PUT")   # the page below: 3D on Tripo
         os.environ["W3D_SHOT"] = os.environ.get("W3D_SHOT", tempfile.gettempdir())
         out = asyncio.run(main())
         print(json.dumps({"fails": fails, "results": out}, ensure_ascii=False, default=str))

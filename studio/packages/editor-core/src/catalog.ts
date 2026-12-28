@@ -318,6 +318,11 @@ TT("comicT", "Comic", "كوميكس", { font: "Bangers", weight: 400, size: 0.12
 TT("retroT", "Retro", "كلاسيكي", { font: "Righteous", weight: 400, size: 0.1, color: "#ff4fa3", extrude: { color: "#5b2a8e", depth: 0.14 } }, "swing", "fade");
 TT("minimal", "Minimal", "بسيط", { font: "Inter", weight: 300, size: 0.06, color: "#ffffff", letterSpacing: 0.3 }, "fade", "fade");
 TT("quoteBig", "Big quote", "اقتباس كبير", { font: "Playfair Display", weight: 700, size: 0.075, color: "#ffffff", italic: true }, "wordByWord", "fade");
+// (v380) letters as tall as the frame, a heavy line from edge to edge, words set apart across the picture, a small painted-film line
+TT("tall380", "Tall letters", "حروف طويلة", { font: "Anton", weight: 400, size: 0.3, color: "#7a0610", stretch: 2.1, fitW: 0.86, shadow: null }, "wordRise", "fade");
+TT("wall380", "Edge to edge", "من الحافة إلى الحافة", { font: "Archivo Black", weight: 400, size: 0.16, color: "#ffc4ea", letterSpacing: -0.07, fitW: 0.97, shadow: null }, "wordRise", "fade");
+TT("spread380", "Words apart", "كلمات متباعدة", { font: "Inter", weight: 800, size: 0.034, color: "#f4ff7a", spread: 0.8, shadow: { color: "rgba(0,0,0,0.5)", blur: 0.008, x: 0, y: 0.002 } }, "wordRise", "fade");
+TT("paint380", "Painted film line", "سطر فيلم مرسوم", { font: "Playfair Display", weight: 700, size: 0.05, color: "#ffd83d", shadow: { color: "rgba(0,0,0,0.55)", blur: 0.006, x: 0, y: 0.002 } }, "fade", "fade");
 TT("tiktok", "Short-video caption", "تعليق الفيديو القصير", { font: "Montserrat", weight: 900, size: 0.075, color: "#ffffff", stroke: { color: "#000000", width: 0.006 } }, "pop", "fade");
 
 // ================= (v278) phase 3: voices for a clip's sound (drawn by Web Audio nodes in the preview and the export)
