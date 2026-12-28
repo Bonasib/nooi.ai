@@ -62,7 +62,7 @@ PICS = """async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms)),out={};
   S.jobs=S.jobs.filter(j=>!/^jv88/.test(j.id));S.jobs.push({id:'jv88a',kind:'video',status:'complete',resultUrl:'/media/clip.webm',aspect:'9:16',dur:6,title:'Test clip',prompt:'a red car',created:Date.now()-50000});
   S.jobs.push({id:'jv88b',kind:'video',status:'complete',resultUrl:'/media/clip.webm',aspect:'9:16',dur:6,title:'Older clip',prompt:'a blue car',created:Date.now()-90000});
   S.lastVideo='jv88a';renderAll();await wait(900);const vids=[...document.querySelectorAll('#main video')].filter(v=>/clip\\.webm/.test(v.currentSrc||v.src||v.querySelector('source')?.src||'')),cards=[...document.querySelectorAll('#main .gc98[data-v98*="clip.webm"]')];   // (v98: a finished video in the gallery is its poster picture)
-  out.posters=[vids.filter(v=>/\\/v1\\/poster\\/clip\\.webm/.test(v.getAttribute('poster')||'')).length+cards.filter(c=>c.querySelector('img[src*="/v1/poster/clip.webm"]')).length,vids.length+cards.length];
+  out.posters=[vids.filter(v=>/\\/v1\\/(poster|small)\\/clip\\.webm/.test(v.getAttribute('poster')||'')).length+cards.filter(c=>c.querySelector('img[src*="/v1/poster/clip.webm"],img[src*="/v1/small/clip.webm"]')).length,vids.length+cards.length];
   const pr=await fetch('/v1/poster/clip.webm');out.posterResp=[pr.status,pr.headers.get('content-type'),(await pr.arrayBuffer()).byteLength>1000];
   const del=document.querySelector('.del88[data-id="jv88b"]');out.delBtn=!!del;
   if(del){del.click();await wait(250);const y=document.querySelector('#modalRoot [data-act="del88-yes"]');out.confirm=!!y&&!!document.querySelector('#modalRoot [data-act="close-sheet"]');out.stillThere=S.jobs.some(j=>j.id==='jv88b');y&&y.click();await wait(300)}
