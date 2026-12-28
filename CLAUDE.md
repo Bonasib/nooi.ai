@@ -2648,3 +2648,9 @@ The owner sent the target card (two columns; media with play · sound · length;
 - nooi Studio's player: while a clip arrives the last picture stays and "Loading…" shows (also while playing); on a slow connection it plays light copies (`lighten`, preview only — exports read the originals).
 - A tab in the background draws nothing: measure players only in a visible tab.
 - Test: `tests/v386.py` (port 8893; `ONLY=server,site,room,pro`).
+
+## v387 Live menu cards — a tool in the top menu shows what it makes
+- `lib/menu387.js` `MENU387`: view → [field, option] of `lib/ex365.json`. The server makes a small copy of each clip once (480×300, 4 s, silent, ~0.1 MB: `menu387-*.mp4` + `.jpg` in /media) and lists them as `menu` in `GET /v1/examples365`. A clip that is gone, or a tool not listed, stays a line of text. List a tool only with a clip that shows what it really makes.
+- Site: block v387 in index.html (`cards387`, `card387`, wraps `tnPanelHTML279` / `studiosHTML336`); editors: `ToolCard` in `SiteNav.tsx` (same measures). A section needs two films to get cards.
+- The film is asked for only when the mouse or keyboard focus is on its card, one at a time; none with reduced motion; a touch tablet shows the stills.
+- Test: `tests/v387.py` (port 8894; `CLIPS=` a folder with the real clips).
