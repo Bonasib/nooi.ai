@@ -96,7 +96,11 @@ export function textCanvas(c: TextClip, local: number, W: number, H: number, fps
   // (v292) a title never runs past the frame: the full text's widest line (measured once, not the typing-in part) must fit
   // 90 % of the width with its box — a tall 9:16 frame made sizes chosen on 16:9 overflow
   { const pad = s.box ? s.box.pad * 2 : 0, full = c.text.split("\n").map(plain), wid = Math.max(1, ...full.map((l) => ctx.measureText(l).width)) + pad * px;
-    if (wid > W * 0.9) { px = Math.max(4, px * (W * 0.9) / wid); setFont(); } }
+    // (v380) edge to edge: the line takes exactly this share of the width, bigger or smaller
+    const one = Math.max(1, ...full.map((l) => l.split(/\s+/).filter(Boolean).length)), sp380 = s.spread && one > 1;
+    if (s.fitW && !sp380) { px = Math.max(4, (px * W * Math.max(0.2, Math.min(1, s.fitW))) / wid); setFont(); }
+    else if (wid > W * 0.9) { px = Math.max(4, px * (W * 0.9) / wid); setFont(); } }
+  const st380 = Math.max(0.3, Math.min(4, s.stretch || 1)), tall380 = Math.abs(st380 - 1) > 0.01;
   if (look.track > 0 && !arabic) { trk = look.track; setFont(); }
   const lh = px * s.lineHeight;
   const widths = lines.map((l) => ctx.measureText(plain(l)).width), maxW = Math.max(1, ...widths);
@@ -109,12 +113,20 @@ export function textCanvas(c: TextClip, local: number, W: number, H: number, fps
   ctx.textAlign = al === "center" ? "center" : ((al === "start") === startIsLeft ? "left" : "right");
   const xFor = () => (al === "center" ? mid : ctx.textAlign === "left" ? left : right);
   if (look.blur > 0) ctx.filter = `blur(${look.blur * H}px)`;
+  if (tall380) { ctx.save(); ctx.translate(0, H / 2); ctx.scale(1, st380); ctx.translate(0, -H / 2); }   // (v380) taller letters, about the frame's middle
   lines.forEach((l, i) => {
     const y = top + i * lh, x = xFor(), w = widths[i];
     // (v332) the line as runs of plain / accent words, drawn one after another from the line's start edge (the right edge in RTL)
     const segs = mk332 && l.includes("*") ? l.split("*").map((t, k) => ({ t, acc: k % 2 === 1 })).filter((q) => q.t) : null;
     const runs = (fn: (t: string, xx: number, acc: boolean) => void) => {
       // (v334) words rise: the line drawn word by word from its start edge, each with its own rise, size and fade
+      // (v380) words apart: the line's words set evenly across this share of the frame, each coming in after the one before
+      const apart = s.spread && !segs ? plain(l).split(/\s+/).filter(Boolean) : [];
+      if (apart.length > 1) {
+        const al0 = ctx.textAlign, ga = ctx.globalAlpha, ws = apart.map((q) => ctx.measureText(q).width), sum = ws.reduce((a, b) => a + b, 0), room = Math.max(sum + px * 0.3 * (apart.length - 1), W * Math.min(0.95, s.spread!)), gap = (room - sum) / (apart.length - 1); let cur = rtl ? mid + room / 2 : mid - room / 2; ctx.textAlign = rtl ? "right" : "left";
+        apart.forEach((q, wi) => { const kw = look.words == null ? 1 : Math.min(1, Math.max(0, look.words * apart.length - wi)); if (kw > 0) { ctx.globalAlpha = ga * kw; fn(q, cur, false); } cur += (rtl ? -1 : 1) * (ws[wi] + gap); });
+        ctx.globalAlpha = ga; ctx.textAlign = al0; return;
+      }
       if (look.words != null && !segs && look.words < 1) {
         const toks = plain(l).split(/(\s+)/).filter((q) => q.length), n = Math.max(1, toks.filter((q) => q.trim()).length), al0 = ctx.textAlign, tw = ctx.measureText(plain(l)).width, ga = ctx.globalAlpha;
         let cur = rtl ? (al0 === "center" ? x + tw / 2 : al0 === "left" ? x + tw : x) : (al0 === "center" ? x - tw / 2 : al0 === "left" ? x : x - tw), wi = 0;
@@ -149,8 +161,9 @@ export function textCanvas(c: TextClip, local: number, W: number, H: number, fps
     if (s.gradient) { const g = ctx.createLinearGradient(0, y - px * 0.55, 0, y + px * 0.55); g.addColorStop(0, s.gradient[0]); g.addColorStop(1, s.gradient[1]); ctx.fillStyle = g; } else ctx.fillStyle = s.color;
     const fill0 = ctx.fillStyle; runs((t, xx, acc) => { ctx.fillStyle = acc ? s.accent! : fill0; ctx.fillText(t, xx, y); }); ctx.shadowColor = "transparent";
   });
+  if (tall380) ctx.restore();
   ctx.filter = "none";
-  if (rv && rk && units) reveal360(ctx, e.cv, lines.map(plain), rv, units, rk, { top, lh, px, rtl, xFor, widths, W, H });
+  if (rv && rk && units) reveal360(ctx, e.cv, lines.map(plain), rv, units, rk, { top: H / 2 + (top - H / 2) * st380, lh: lh * st380, px, rtl, xFor, widths, W, H });
   // (v359) written by hand: what the pen hasn't reached yet is taken away — line after line, from the line's start edge — with a
   // soft front (the ink still flowing) and a small dot of ink at the pen
   if (look.write != null && look.write < 1) {

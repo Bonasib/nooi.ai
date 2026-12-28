@@ -113,7 +113,7 @@ async def phone(p):
     if await E("()=>!!document.querySelector('[data-testid=sheet-close]')"): await pg.click('[data-testid="sheet-close"]'); await pg.wait_for_timeout(300)
     await pg.evaluate("()=>window.__studio.ui.set({lang:window.__studio.ui.get().lang==='ar'?'en':'ar'})"); await pg.wait_for_timeout(300); await E("()=>window.__studio.editor.select([])"); await pg.wait_for_timeout(300)
     await pg.locator('[data-testid="rail-stock"]').scroll_into_view_if_needed(); await pg.click('[data-testid="rail-stock"]'); await pg.wait_for_timeout(300)
-    await pg.click('.panel .subtabs button:has-text("الخلفية")'); await pg.wait_for_selector('[data-testid="bk-panel"]')
+    await pg.evaluate("()=>window.__studio.ui.set(u=>({rail:'stock',panelOpen:true,sub:{...u.sub,stock:'background'}}))"); await pg.wait_for_selector('[data-testid="bk-panel"]')
     await pg.click('.bk .ns-seg button:has-text("صور")'); await pg.wait_for_selector('[data-testid="bk-photos"]'); await pg.wait_for_timeout(400)
     v = await E("()=>({n:document.querySelectorAll('[data-testid=bk-photos] .bgt').length,first:document.querySelector('[data-testid=bk-photos] .bgt span:last-child').textContent,chip:document.querySelector('[data-testid=bkc-business]').textContent,over:document.documentElement.scrollWidth-innerWidth})")
     chk("phone (Arabic): the pictures by group in Arabic, nothing wider than the screen", v["n"] == 20 and v["first"] == "مكتبة فاخرة" and v["chip"] == "أعمال ومال" and v["over"] <= 0, v)

@@ -59,28 +59,29 @@ export function spread378(len: number, angles: string[], pauses: number[]): Seg3
   return out;
 }
 export const srcRange378 = (c: MediaClip, s: Seg378) => ({ from: r2(c.in + s.a * c.speed), to: r2(c.in + s.b * c.speed) });
-export interface Run378 { id: string; angle: string; k: number; state: "run" | "bad"; why?: string }
+export interface Run378 { id: string; angle: string; world?: string; stage?: string; k: number; state: "run" | "bad"; why?: string }
 export const runs378: { list: Run378[]; ls: Set<() => void> } = { list: [], ls: new Set() };
 const tell = () => runs378.ls.forEach((f) => f());
 const DONE = "nooi.ag378", doneIds = (): string[] => { try { return JSON.parse(localStorage.getItem(DONE) || "[]"); } catch { return []; } }, markDone = (id: string) => { try { localStorage.setItem(DONE, JSON.stringify([id, ...doneIds()].slice(0, 200))); } catch { /* private mode */ } };
-type JobA = Job & { url?: string; errorAr?: string; ag378?: { p: string; asset: string; from: number; to: number; angle: string } };
-const nameOf = (id: string) => { const a = ANGLES.find((x) => x.id === id); return a ? (i18n.language === "ar" ? a.ar : a.en) : id; };
+type JobA = Job & { url?: string; errorAr?: string; ag378?: { p: string; asset: string; from: number; to: number; angle: string; world?: string } };
+export const WNAME380: { of: (id: string, ar: boolean) => string } = { of: (id) => id };   // (v380) the names of scenes (scenes380.ts fills it)
+const nameOf = (id: string, world?: string) => { if (world) return WNAME380.of(world, i18n.language === "ar"); const a = ANGLES.find((x) => x.id === id); return a ? (i18n.language === "ar" ? a.ar : a.en) : id; };
 /** a finished angle put in its place: the piece of the original that shows those seconds is cut out and plays the new picture */
 export function place378(j: JobA): boolean {
   const g = j.ag378; if (!g || editor.project.id !== g.p || doneIds().includes(j.id)) return false; const url = j.url || j.resultUrl; if (!url) return false;
   const p0 = editor.project, from = g.from, to = g.to; let hit: MediaClip | null = null; for (const tr of p0.tracks) for (const c of tr.clips) if (c.type === "media" && c.asset === g.asset && !(c as MediaClip).reverse) { const m = c as MediaClip, a = m.in, b = m.in + m.dur * m.speed; if (Math.min(b, to) - Math.max(a, from) > Math.min(0.8, (to - from) * 0.5)) { hit = m; break; } }
-  const na = assetFromJob({ ...j, resultUrl: url, kind: "video", title: `${p0.assets[g.asset]?.name || "Video"} · ${nameOf(g.angle)}` }); if (!na) return false; markDone(j.id);
+  const na = assetFromJob({ ...j, resultUrl: url, kind: "video", title: `${p0.assets[g.asset]?.name || "Video"} · ${nameOf(g.angle, g.world)}` }); if (!na) return false; markDone(j.id);
   A.run("another angle", (p) => { const o = p.assets[g.asset]; p.assets[na.id] = { ...na, duration: o?.duration || na.duration, w: o?.w || na.w, h: o?.h || na.h, fps: o?.fps, hasAudio: o?.hasAudio ?? true }; if (!hit) return;
     let id = hit.id; const m0 = C.findClip(p, id)!.clip as MediaClip, t = (s: number) => m0.start + (s - m0.in) / m0.speed; const end = m0.start + m0.dur, t0 = t(from), t1 = t(to); if (t0 > m0.start + 0.04) { const s = C.split(p, id, t0); if (s) id = s.id; } if (t1 < end - 0.04) C.split(p, id, t1);
     const f = C.findClip(p, id); if (f && f.clip.type === "media") { const m = f.clip as MediaClip & { orig359?: string }; m.orig359 = m.orig359 || m.asset; m.asset = na.id; } });
-  toast(i18n.t(hit ? "ag378.placed" : "ag378.inLib", { name: nameOf(g.angle) }), "ok"); return true;
+  toast(i18n.t(hit ? "ag378.placed" : "ag378.inLib", { name: nameOf(g.angle, g.world) }), "ok"); return true;
 }
-async function follow(id: string, angle: string) {
-  if (runs378.list.some((x) => x.id === id && x.state === "run")) return; runs378.list = [...runs378.list.filter((x) => x.id !== id), { id, angle, k: 0.03, state: "run" }]; tell();
+export async function follow(id: string, angle: string, world?: string) {
+  if (runs378.list.some((x) => x.id === id && x.state === "run")) return; runs378.list = [...runs378.list.filter((x) => x.id !== id), { id, angle, world, k: 0.03, state: "run" }]; tell();
   const set = (p: Partial<Run378>) => { runs378.list = runs378.list.map((x) => (x.id === id ? { ...x, ...p } : x)); tell(); };
   for (let i = 0; i < 1500; i++) { const j = (await api.job(id).catch(() => null)) as JobA | null;
     if (j) { if (j.status === "done") { if (editor.project.id === j.ag378?.p) place378(j); runs378.list = runs378.list.filter((x) => x.id !== id); tell(); api.refresh(); return; }
-      if (j.status === "failed" || j.status === "cancelled") { set({ state: "bad", why: (i18n.language === "ar" && j.errorAr) || j.error || i18n.t("ai.failed") }); api.refresh(); return; } set({ k: j.progress || 0.05 }); }
+      if (j.status === "failed" || j.status === "cancelled") { set({ state: "bad", why: (i18n.language === "ar" && j.errorAr) || j.error || i18n.t("ai.failed") }); api.refresh(); return; } set({ k: j.progress || 0.05, stage: (j as { stage?: string }).stage }); }
     await new Promise((r) => setTimeout(r, i < 60 ? 3000 : 6000)); }
 }
 export async function startAngles378(c: MediaClip, segs: Seg378[], note: string, real: boolean): Promise<number> {
@@ -95,4 +96,4 @@ export async function priceAngles378(c: MediaClip, segs: Seg378[], real: boolean
 }
 /** angles asked for before the page was reloaded: the finished ones are put in place, the others followed again */
 let looked = ""; export async function resume378() { const p = editor.project.id; if (looked === p || !api.online || !api.me.signedIn) return; looked = p; const seen = doneIds();
-  for (const j of (await api.jobs()) as JobA[]) if (j.ag378?.p === p && !seen.includes(j.id)) { if (j.status === "done") { if (!editor.project.assets["j_" + j.id]) place378(j); } else if (j.status === "queued" || j.status === "rendering") void follow(j.id, j.ag378.angle); } }
+  for (const j of (await api.jobs()) as JobA[]) if (j.ag378?.p === p && !seen.includes(j.id)) { if (j.status === "done") { if (!editor.project.assets["j_" + j.id]) place378(j); } else if (j.status === "queued" || j.status === "rendering") void follow(j.id, j.ag378.angle, j.ag378.world); } }

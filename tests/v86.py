@@ -123,12 +123,11 @@ async def page_run(p, W, lang):
     r["tpl"] = await E("()=>[document.querySelectorAll('.tpl .frame.tplart86 svg,.tpl img.frame[src*=ex357]').length,document.querySelectorAll('.tpl .frame.tplcov').length,TEMPLATES.length]")
     ok(r["tpl"][0] == r["tpl"][2] and r["tpl"][1] == 0, f"{tag}: every template card shows its own drawing {r['tpl']}")
     await E("()=>go('video')"); await pg.wait_for_timeout(700)
-    for k, need in (("style", 8), ("move", 12)):
+    for k, need in (("style", 8),):   # (v354: the moves are in the Camera card)
         await E("()=>{document.getElementById('modalRoot').innerHTML=''}")
         await E("(k)=>{const c=document.querySelector('#main .pk84c[data-pk84=\"'+k+'\"]');c&&c.click()}", k); await pg.wait_for_timeout(500)
         n = await E("()=>document.querySelectorAll('#modalRoot .pk84s .pk86art svg, #modalRoot .pk84s .pk86art img.st353').length")
         ok(n >= need, f"{tag}: the {k} sheet shows a picture per choice ({n})")
-    ok(await E("()=>document.querySelectorAll('#modalRoot .pk86art .mvw86').length>=10"), f"{tag}: camera moves are moving diagrams")
     await E("()=>{document.getElementById('modalRoot').innerHTML='';go('home')}"); await pg.wait_for_timeout(600)
     r["icons"] = await E("()=>{const i=[...document.querySelectorAll('#main .tool .ico')];return [i.length,i.filter(x=>getComputedStyle(x).backgroundColor!=='rgba(0, 0, 0, 0)'&&x.querySelector('svg')).length]}")   # v90: a tinted square in the tool's section colour (tests/v90.py checks the colour)
     ok(r["icons"][0] >= 4 and r["icons"][1] == r["icons"][0], f"{tag}: tool cards have app icons {r['icons']}")

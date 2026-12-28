@@ -214,7 +214,7 @@ console.log(JSON.stringify({ a, okB, newC, r }));""".replace("@ROOT@", ROOT)], c
             and str(out["mix"]["durs"][0]) == "10" and int(out["mix"]["durs"][2]) == 12 and inp(reqs[2]).get("first_frame_url") and (r.get("seams133") or {}).get("n") == 2, out["mix"])
     else: chk("mix made", False, j)
 
-    # an engine that ignored the picture once → that part made again; twice → the third time on an engine that keeps first frames
+    # an engine that ignored the picture once → that part made again; twice → a third time, always on the engine that was picked (v272)
     for flag, want in (("IGNORE1", 2), ("IGNORE2", 3)):
         n0 = len(stats()["reqs"])
         j = api("/v1/jobs", {"kind": "video", "model": "wan30", "prompt": "A tram crosses a snowy square " + flag, "dur": 45, "aspect": "16:9"})
@@ -222,8 +222,8 @@ console.log(JSON.stringify({ a, okB, newC, r }));""".replace("@ROOT@", ROOT)], c
         r = waitjob(j["id"], 240); p3 = [x for x in sent(n0) if "(part 3 of" in str(inp(x).get("prompt", ""))]
         out[flag] = {"status": r.get("status"), "p3": [(model(x), "must begin EXACTLY" in str(inp(x).get("prompt", ""))) for x in p3], "seams": r.get("seams133")}
         ok = r.get("status") == "done" and len(p3) == want and not out[flag]["p3"][0][1] and all(x[1] for x in out[flag]["p3"][1:])
-        if want == 3: ok = ok and out[flag]["p3"][2][0] == "bytedance/seedance-2" and out[flag]["p3"][1][0] == "wan/3-0-video"
-        chk(("a part whose engine started a new scene is made again, told to begin on the frame" if want == 2 else "…and a second miss is made on an engine that keeps first frames (Seedance 2.0)"), ok, out[flag])
+        if want == 3: ok = ok and all(x[0] == "wan/3-0-video" for x in out[flag]["p3"])
+        chk(("a part whose engine started a new scene is made again, told to begin on the frame" if want == 2 else "…and a second miss is made again on the same engine — never on another one (v272)"), ok, out[flag])
         if want == 2 and r.get("seams133"): chk("…and the remade part joins without a dissolve (it started on the frame)", (r.get("seams133") or {}).get("matched") == 2, r.get("seams133"))
 
     # Extend from a clean frame (the engine faded the video out), joined seamlessly
@@ -258,7 +258,7 @@ async def page(b):
     chk("…in Arabic too", "8 أجزاء متصلة" in ar and "كل جزء 8 ث" in ar and "الوصلات" in ar, ar)
     hb = await E("()=>{go('home');S.hf=S.hf||{};S.hf.tab='video';S.hf.dur=120;const p=hfStudio('a fox runs through the snow',120);S.hf.vModel='veo31';return{n:p&&p.n,per:p&&p.per,models:p&&p.shots.map(s=>s.m),note:hfDurNote(120,120)}}")
     out["home"] = hb
-    chk("home box: nooi Auto plans 2 minutes in 8 parts of 15 s (it was cut at 6); a chosen engine's own parts", hb["n"] == 8 and hb["per"] == 15 and len(hb["models"]) == 8 and ("15 connected parts" in hb["note"] or "15 shots at the same time" in hb["note"]), hb)
+    chk("home box: nooi Auto plans 2 minutes in 16 scenes, each on the engine it needs (v272); a chosen engine's own parts", hb["n"] == 16 and hb["per"] == 8 and len(hb["models"]) == 16 and ("15 connected parts" in hb["note"] or "15 shots at the same time" in hb["note"]), hb)
     # a 30 s video on Veo from nooi Studio: 4 parts, its matched joins shown when opened
     await E("()=>{go('video');S.draft.model='veo31';S.draft.dur=30;S.draft.prompt='A paper boat drifts down a rainy street';renderView()}"); await pg.wait_for_timeout(400)
     await pg.locator('#main [data-act="gen-video"]').click(); await pg.wait_for_timeout(800)

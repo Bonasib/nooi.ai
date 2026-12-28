@@ -1,5 +1,7 @@
 // A nooi Motion clip drawn at one moment: its template's program runs on a frame-size canvas with the clip's props, the project's
 // frame rate and the sound playing at that moment. The same frame always gives the same picture (preview, tile and export match).
+import { MFONTS380 } from "./templates380";
+import { loadFont } from "../engine/text";
 import { clipEnd, sourceTime, srcLimit } from "@nooi/editor-core";
 import { picsVersion206 } from "./scenes206";
 import type { MediaClip, Project, TextClip } from "@nooi/editor-core";
@@ -51,9 +53,12 @@ export function drawTemplate(ctx: CanvasRenderingContext2D, id: string, props: P
 }
 
 /** the motion clip at `local` seconds, frame-size (the compositor moves/scales/turns it like any layer) */
+/** the words a graphic draws, so its fonts are asked for with them (Arabic comes as a piece of its own) */
+export const fontWords = (p: Record<string, unknown>) => Object.values(p).filter((v) => typeof v === "string" && !/^#/.test(v)).join(" ").slice(0, 200) || "Aa أب";
 export function motionCanvas(c: TextClip, local: number, W: number, H: number, p?: Project) {
   const id = c.motion!.tpl, tpl = templateOf(id), fps = p?.fps || 30, frame = Math.floor(Math.max(0, Math.min(c.dur, local)) * fps + 1e-6), at = c.start + frame / fps;
   const props = propsOf(c), sound = tpl && (tpl.group === "audio" || isCode(id)) ? Math.round((levelAt(p, at) ?? -1) * 200) + ":" + (tpl.group === "audio" ? barsAt(p, at, 8).map((v) => Math.round(v * 50)).join(",") : "") : "";
+  for (const f of MFONTS380[id] || []) void loadFont(f, fontWords(props));   // (v380)
   let e = cache.get(c.id); if (!e || e.cv.width !== W || e.cv.height !== H) { e = { cv: mk(W, H), key: "" }; cache.set(c.id, e); }
   const ctx = e.cv.getContext("2d") as CanvasRenderingContext2D;
   if (isCode(id)) {

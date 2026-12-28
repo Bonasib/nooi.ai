@@ -376,3 +376,4 @@ echo "▶ v386: small copies of pictures in tiles; Edit Room and nooi Studio whi
 echo "▶ v387: a picked file is never lost when the page draws itself again meanwhile"; python3 tests/v387.py
 echo "▶ v387: a paid task is sent once, the money journal survives a crash, a broken database is never replaced by an empty one"; node tests/v387.mjs
 echo "▶ v387: live cards in the top menu: the site, Edit Room and nooi Studio"; python3 tests/v387_menus.py
+echo "▶ v389: scenes from one take, six ready layouts, the AI tools in three groups, and the agents sentences for them"; python3 tests/v389.py 2>&1 | tail -80
