@@ -205,8 +205,9 @@ Apple developer accounts, plus a signed release build (`./gradlew bundleRelease`
     and that job's files on 127.0.0.1 with a random key. Frames come back as raw pixels, three at most on their way, into
     FFmpeg, which only encodes (`encodeArgs`). Files Chromium can't read (HEVC, ProRes, H.264 without the codecs) are made VP9
     first; sound from anything but WebM / MP3 / WAV / OGG / FLAC goes through FFmpeg.
-  - *Speed:* there is no graphics card, so the layer shader is built for exactly what each layer uses (`specialSrc`). On a busy
-    4-core machine: about 3–5 s for each second of plain 1080p, 10–15 s with lights, effects and titles; big blurs and 4K are
+  - *Speed:* there is no graphics card, so the layer shader is built for exactly what each layer uses (`specialSrc`). Processor time
+    for each second of 1080p video at 30 fps: about 9 s for plain clips, 25 s with lights, effects and a title. That was 3 s and
+    10 s of waiting on a 4-core machine with some free time, 15 s and 35 s on the same machine fully busy; big blurs and 4K are
     several times slower.
   - *3D product shots* need a graphics card: the studio draws them on the person's device first and sends them as a video; a
     request without that is refused.
