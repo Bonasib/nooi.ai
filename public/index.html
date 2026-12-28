@@ -26599,10 +26599,10 @@ function tnOpen279(id,trig){clearTimeout(TN279.tmr);let p=document.getElementByI
   const it=trig&&(trig.closest(".tni279")||trig),r=it?it.getBoundingClientRect():{left:20,right:20,bottom:64},w=Math.min(p.offsetWidth||560,innerWidth-16),rtl=document.documentElement.dir==="rtl";
   let x=rtl?r.right-w:r.left;x=Math.max(8,Math.min(x,innerWidth-w-8));p.style.left=x+"px";p.style.top=Math.round(r.bottom+6)+"px"}
 function tnLater279(){clearTimeout(TN279.tmr);TN279.tmr=setTimeout(()=>tnOpen279(""),220)}
-// what doesn't fit in the bar goes under "More" (the open section always stays in the bar)
+// what doesn't fit in the bar goes under "More" (the open section and Edit always stay in the bar)
 function tnFit279(){const nav=document.querySelector("#main>.topm .tn279");if(!nav||!nav.offsetParent)return;const row=nav.querySelector(".tnr279"),items=[...row.querySelectorAll(".tni279[data-tn279sec]")],more=row.querySelector(".more279");
   items.forEach(x=>x.hidden=false);more.hidden=true;if(row.scrollWidth<=row.clientWidth+1)return;more.hidden=false;
-  const cur=tnCur279();for(let i=items.length-1;i>=0&&row.scrollWidth>row.clientWidth+1;i--){if(items[i].dataset.tn279sec===cur||items[i].dataset.tn279sec==="home")continue;items[i].hidden=true}
+  const cur=tnCur279();for(let i=items.length-1;i>=0&&row.scrollWidth>row.clientWidth+1;i--){if(items[i].dataset.tn279sec===cur||/^(home|edit)$/.test(items[i].dataset.tn279sec))continue;items[i].hidden=true}   /* (Edit always stays, as in the editors' own bar) */
   const hm=items.find(x=>x.dataset.tn279sec==="home"),lg=nav.querySelector(".tnlogo279");if(hm&&cur!=="home"&&row.scrollWidth>row.clientWidth+1&&lg&&lg.offsetWidth)hm.hidden=true}
 function tn279(){const t=document.querySelector("#main>.topm");if(!t)return;const sig=[S.lang,ALIAS82[S.view]||S.view,typeof isAdmin==="function"&&isAdmin(),Object.keys(VIEWS).length].join("|");
   let n=t.querySelector(".tn279");if(n&&TN279.sig===sig)return;const moved=TN279.sig.split("|")[1]!==sig.split("|")[1];TN279.sig=sig;const h=tnNav279();

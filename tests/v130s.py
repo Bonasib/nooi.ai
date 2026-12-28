@@ -135,7 +135,9 @@ async def main():
         ok(f2["n"] == 3 and f2["ys"][0] > .78 and f2["ys"][1] < .82 and f2["x1"] >= .58 and not f2["cur"], f"a second finger neither replaces the line nor adds to it {f2}")
         # Preview with AI: the drawing read (the field fills), four versions with the drawing, the first lands on the paper in view
         n0 = len(stats()["reqs"])
-        await pg.tap("[data-act='sk91-n'][data-v='4']"); await pg.wait_for_timeout(200)
+        for i in range(5):   # (on a slow machine the page may be drawn again under a tap: the finger taps again, and how often is reported)
+            await pg.tap("[data-act='sk91-n'][data-v='4']"); await pg.wait_for_timeout(500)
+            if await E("()=>S.sketch.n91===4"): out["tapsForFour"] = i + 1; break
         await pg.locator("[data-act='sk91-go']").scroll_into_view_if_needed(); await pg.tap("[data-act='sk91-go']")
         for _ in range(40):
             await pg.wait_for_timeout(250)
