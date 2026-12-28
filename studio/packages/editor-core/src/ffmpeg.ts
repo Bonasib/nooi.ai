@@ -189,7 +189,7 @@ export function encodeArgs(o: { W: number; H: number; fps: number; seconds: numb
   if (o.format === "gif") return [...head, ...inp, "-filter_complex", ["[0:v]vflip[v0]", ...gifGraph("[v0]", o.W, o.fps)].join(";"), "-map", "[vgif]", ...enc, ...end];
   // Rec. 709 on purpose (and written in the file): left alone, FFmpeg turns RGB into Rec. 601 and players show other colours
   const at = enc.indexOf("-pix_fmt"), pix = at >= 0 ? enc[at + 1] : "yuv420p", tags = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"];
-  return [...head, ...inp, ...snd, "-map", "0:v", "-map", "1:a", "-vf", `vflip,scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=${pix}`, "-r", fps, ...enc, ...tags, ...end];
+  return [...head, ...inp, ...snd, "-map", "0:v", "-map", "1:a", "-vf", `vflip,scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=${pix},setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv`, "-r", fps, ...enc, ...tags, ...end];
 }
 
 // (v335) the transitions that pass through a colour: on the server they dip through it instead of a cross-fade
