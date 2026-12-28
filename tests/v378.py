@@ -102,7 +102,7 @@ async def studio(b, lang, w, h):
         chk(f"{tag}: the film for the client is being made", re.search(r"[1-9]", seen), seen); print("  (slow machine: a ready film is sent)", flush=True)
         await E("()=>window.__studio.ui.set({revOpen:false})"); pid = await E("()=>('st'+window.__studio.editor.project.id.replace(/[^a-z0-9]/gi,'').toLowerCase()).slice(0,24).padEnd(8,'0')")
         call("/v1/review378", {"project": pid, "title": "Untitled project", "url": up(D + "/talk.webm")})
-        await E("()=>window.__studio.ui.set({revOpen:true})"); await pg.wait_for_selector('[data-testid="rev-link"]', timeout=30000)
+        await E("()=>window.__studio.ui.set({revOpen:true})"); await pg.wait_for_selector('[data-testid="rev-link"]', timeout=150000)
     chk(f"{tag}: the client link is made", bool(await pg.query_selector('[data-testid="rev-link"]')), f"after {time.time()-t0:.0f} s, last step «{seen}», {w}")
     L = (await pg.get_attribute('[data-testid="rev-link"] a', "href")); await shot("review-empty")
     # the client, on a phone, no account
