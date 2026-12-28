@@ -22833,7 +22833,7 @@
            "maxLength": 5000
           },
           "font": {
-           "default": "Noto Kufi Arabic, Inter, sans-serif",
+           "default": "Geist, IBM Plex Sans Arabic, sans-serif",
            "type": "string",
            "maxLength": 200
           },

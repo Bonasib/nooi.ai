@@ -1,0 +1,8 @@
+// The page the export opens in a headless Chromium: it draws a frame and posts its numbers back. It talks to 127.0.0.1 and nothing else.
+import { type TimelineGraph } from "@forge/contracts"; import { Compositor, type RenderOptions } from "../compositor.ts"; import { BrowserMedia } from "../browser-media.ts";
+interface Init { timeline: TimelineGraph; comp: string; options: RenderOptions; alpha: boolean }
+let C: Compositor, M: BrowserMedia, I: Init, buf: Uint8Array | null = null; const w = window as unknown as Record<string, unknown>;
+w.forgeInit = async (i: Init) => { I = i; M = new BrowserMedia(i.timeline, { url: (s) => "/f/" + s.split("/").map(encodeURIComponent).join("/"), videoFrame: (a, f) => `/v/${encodeURIComponent(a)}/${f}`, keep: 24 }); C = new Compositor(new OffscreenCanvas(16, 16), M); C.opaque = !i.alpha; await M.fonts(); return (C.gl.getParameter(C.gl.RENDERER) as string) || ""; };
+w.forgeFrame = async (f: number, next: number) => { await M.ready(I.comp, f); if (next >= 0) void M.ready(I.comp, next).catch(() => {}); if (!C.render(I.timeline, I.comp, f, I.options)) throw new Error("missing files: " + [...C.missing].join(", ")); buf = C.pixels(buf && buf.length === C.canvas.width * C.canvas.height * 4 ? buf : undefined); // the next frame is drawn while this one is on its way (two at most)
+  const go = fetch("/frame/" + f, { method: "POST", body: buf as Uint8Array<ArrayBuffer>, headers: { "content-type": "application/octet-stream" } }).then(async (r) => { if (!r.ok) throw new Error("the frame wasn't taken: " + (await r.text())); }); go.catch(() => {}); sent.push(go); while (sent.length > (next < 0 ? 0 : 2)) await sent.shift(); return true; };
+const sent: Promise<void>[] = [];
