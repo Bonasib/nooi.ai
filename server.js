@@ -94,7 +94,7 @@ import { registerWorld } from "./lib/world.js";
 import { registerWorld287 } from "./lib/world287.js";   // v287: the 3D World's model library
 import { registerIngest } from "./lib/ingest.js";
 import { nvReady, nvCfg, nvOn, nvDown176, nvCheck176, nvI2v181 } from "./providers/nvidia.js";
-import { cbSig, findJob, pollOne, speedAdvice, setSwapRes, setSwapEngine, setLipsEngine, setHold154 } from "./lib/jobs.js";
+import { cbSig, engineCall387, findJob, pollOne, speedAdvice, setSwapRes, setSwapEngine, setLipsEngine, setHold154 } from "./lib/jobs.js";
 import { setPace } from "./lib/line124.js";
 import { safetyInfo, setSafety } from "./lib/safety126.js";
 import { labelInfo, setLabels, setAiMark, labelExport } from "./lib/label127.js";
@@ -427,7 +427,7 @@ app.put("/v1/admin/pricing", requireUser, (req, res) => { if (!isStaff(req.user)
   if (b.factor != null) { const f = +b.factor; if (f >= 1 && f <= 10) st.priceFactor = f; }
   save(); res.json({ rows: pricingRows(), factor: priceFactor(), floor: CREDIT_FLOOR_USD }); });
 // the engine calls back when a job is ready → check it now (the body is never trusted; we poll the job ourselves)
-app.post("/v1/engine/cb/:id/:sig", (req, res) => { if (req.params.sig === cbSig(req.params.id)) { const f = findJob(req.params.id); if (f) pollOne(f[0], f[1]); } res.json({ ok: true }); });
+app.post("/v1/engine/cb/:id/:sig", (req, res) => { if (req.params.sig === cbSig(req.params.id)) { const f = findJob(req.params.id); if (f) { engineCall387(f[1], req.body); pollOne(f[0], f[1]); } } res.json({ ok: true }); });
 registerScenes(app);
 registerLearn(app);
 registerVss(app);

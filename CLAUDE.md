@@ -2648,3 +2648,12 @@ The owner sent the target card (two columns; media with play · sound · length;
 - nooi Studio's player: while a clip arrives the last picture stays and "Loading…" shows (also while playing); on a slow connection it plays light copies (`lighten`, preview only — exports read the originals).
 - A tab in the background draws nothing: measure players only in a visible tab.
 - Test: `tests/v386.py` (port 8893; `ONLY=server,site,room,pro`).
+
+## v387 Money and jobs that survive bad moments (docs/HARDENING_PLAN.md)
+- **A paid task is sent once** (`lib/once387.js sendOnce`): a lost answer (502/504, a 5xx that isn't the engine's own JSON, a dropped connection, no answer in `SEND_TIMEOUT_MS`) is `unsure` — `withRetry` and `again138` don't send it again. On the AI engine (it calls back with the task's id) the job waits (`job.lost387`, `LOST_MS`: 4 min pictures, 12 min others) and `engineCall387` takes the task up; no call → asked once more, then failed with nothing charged. Other engines fail at once with the reason. A new provider's "create" POST goes through `sendOnce`, reads through `readFetch` (both have an end). After a restart a job that was being sent isn't sent again.
+- **Money journal** (`lib/store.js journal`, `data/db.json.wal`): every change of an account's credits is on the disk before going on, and is replayed at start; lines the saved file has (`db.walN`) are skipped. Change credits only through `lib/billing.js`. `reconcileHolds387` at start: held rows whose job is gone → given back. `trim387` never drops a held row.
+- **db.json** is never replaced by an empty database: unreadable → kept as `.broken-<time>`, the newest of `.stop.tmp` / `.tmp` / `.prev` (hourly) is used; none → the server refuses to start.
+- **Renders** (`render-api`): `beatAt` every 10 s; `reap` ends a render with no sign of life for `RENDER_LOST_MS` (3 min) or lost by the queue; `key` in `POST /renders` = one render (unique per owner). Migration `0002_beat_key` — the live service needs the "Render service" workflow run once after the merge.
+- **Deploy waits for Checks** (reusable workflow; `skip_checks` by hand for an emergency). Checks also run the editor and the render service on real PostgreSQL + Redis, and fail on a high / critical advisory.
+- `cheerio` is gone: `lib/site.js extract` reads a page as a stream with `htmlparser2`.
+- Tests: `tests/v387.mjs` (port 8387), render-api `test/api.test.ts` (10).

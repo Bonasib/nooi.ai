@@ -4,11 +4,12 @@ import { CFG } from "./config";
 
 export interface MediaRow { id: string; owner: string; name: string; path: string; url: string; mime: string; size: number; scanned: string; createdAt: Date }
 export interface RenderRow { id: string; owner: string; plan: string; status: "queued" | "running" | "done" | "failed" | "cancelled"; progress: number; format: string; width: number; height: number; fps: number; seconds: number;
-  outputPath: string | null; url: string | null; error: string | null; priority: number; createdAt: Date; startedAt: Date | null; finishedAt: Date | null; expiresAt: Date }
+  outputPath: string | null; url: string | null; error: string | null; priority: number; createdAt: Date; startedAt: Date | null; finishedAt: Date | null; expiresAt: Date; beatAt?: Date | null; reqKey?: string | null }
 export interface Store {
   addMedia(m: MediaRow): Promise<void>; getMedia(id: string): Promise<MediaRow | null>;
   addRender(r: RenderRow): Promise<void>; getRender(id: string): Promise<RenderRow | null>; updateRender(id: string, p: Partial<RenderRow>): Promise<RenderRow | null>;
   activeRenders(owner: string): Promise<number>; listRenders(o: { owner?: string; status?: string; limit?: number }): Promise<RenderRow[]>; expired(now: Date): Promise<RenderRow[]>; deleteRender(id: string): Promise<void>;
+  byKey(owner: string, key: string): Promise<RenderRow | null>; unfinished(): Promise<RenderRow[]>;
   log(owner: string, kind: string, o: { credits?: number; seconds?: number; meta?: unknown }): Promise<void>; usage(sinceDays: number): Promise<{ owner: string; renders: number; seconds: number }[]>;
 }
 export const events = new EventEmitter(); events.setMaxListeners(1000);   // "render:<id>" → the row (live status for WebSocket/SSE)
@@ -17,13 +18,15 @@ export class MemoryStore implements Store {
   media = new Map<string, MediaRow>(); renders = new Map<string, RenderRow>(); logs: { owner: string; kind: string; seconds: number; at: Date }[] = [];
   async addMedia(m: MediaRow) { this.media.set(m.id, m); }
   async getMedia(id: string) { return this.media.get(id) || null; }
-  async addRender(r: RenderRow) { this.renders.set(r.id, r); events.emit("render:" + r.id, r); }
+  async addRender(r: RenderRow) { if (r.reqKey && (await this.byKey(r.owner, r.reqKey))) throw new Error("the same request"); this.renders.set(r.id, r); events.emit("render:" + r.id, r); }
   async getRender(id: string) { return this.renders.get(id) || null; }
   async updateRender(id: string, p: Partial<RenderRow>) { const r = this.renders.get(id); if (!r) return null; Object.assign(r, p); events.emit("render:" + id, { ...r }); return r; }
   async activeRenders(owner: string) { return [...this.renders.values()].filter((r) => r.owner === owner && (r.status === "queued" || r.status === "running")).length; }
   async listRenders(o: { owner?: string; status?: string; limit?: number }) { return [...this.renders.values()].filter((r) => (!o.owner || r.owner === o.owner) && (!o.status || r.status === o.status)).sort((a, b) => +b.createdAt - +a.createdAt).slice(0, o.limit || 50); }
   async expired(now: Date) { return [...this.renders.values()].filter((r) => r.expiresAt <= now); }
   async deleteRender(id: string) { this.renders.delete(id); }
+  async byKey(owner: string, key: string) { return [...this.renders.values()].find((r) => r.owner === owner && r.reqKey === key) || null; }
+  async unfinished() { return [...this.renders.values()].filter((r) => r.status === "queued" || r.status === "running"); }
   async log(owner: string, kind: string, o: { seconds?: number }) { this.logs.push({ owner, kind, seconds: o.seconds || 0, at: new Date() }); }
   async usage(days: number) { const since = Date.now() - days * 864e5, m = new Map<string, { owner: string; renders: number; seconds: number }>();
     for (const l of this.logs) if (+l.at >= since && l.kind === "render") { const x = m.get(l.owner) || { owner: l.owner, renders: 0, seconds: 0 }; x.renders++; x.seconds += l.seconds; m.set(l.owner, x); }
@@ -46,6 +49,8 @@ export async function prismaStore(): Promise<Store> {
     listRenders: (o) => R.findMany({ where: { ...(o.owner ? { owner: o.owner } : {}), ...(o.status ? { status: o.status } : {}) }, orderBy: { createdAt: "desc" }, take: o.limit || 50 }),
     expired: (now) => R.findMany({ where: { expiresAt: { lte: now } } }),
     deleteRender: async (id) => { await R.delete({ where: { id } }).catch(() => undefined); },
+    byKey: (owner, key) => R.findFirst({ where: { owner, reqKey: key } }),
+    unfinished: () => R.findMany({ where: { status: { in: ["queued", "running"] } } }),
     log: async (owner, kind, o) => { await U.create({ data: { owner, kind, credits: o.credits || 0, seconds: o.seconds || 0, meta: (o.meta as object) ?? undefined } }); },
     usage: async (days) => { const rows = await U.groupBy({ by: ["owner"], where: { kind: "render", createdAt: { gte: new Date(Date.now() - days * 864e5) } }, _count: { _all: true }, _sum: { seconds: true } });
       return rows.map((r: { owner: string; _count: { _all: number }; _sum: { seconds: number | null } }) => ({ owner: r.owner, renders: r._count._all, seconds: r._sum.seconds || 0 })).sort((a: { seconds: number }, b: { seconds: number }) => b.seconds - a.seconds); },

@@ -20,8 +20,10 @@ async def main():
                 pg = await ctx.new_page(); errs = []
                 pg.on("pageerror", lambda e, errs=errs: errs.append(str(e)[:200]))
                 await pg.route("**/*", lambda r: r.continue_() if "localhost" in r.request.url else r.abort())
-                await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_timeout(1200)
-                E = pg.evaluate
+                await pg.goto(f"http://localhost:{PORT}/"); E = pg.evaluate
+                # (v387: the page has heard from the server before this test puts it in demo mode — a late answer on a slow machine turned it back)
+                await pg.wait_for_function("()=>typeof API!=='undefined'&&API.mode==='server'&&window.GO385&&typeof hfSend==='function'", timeout=60000); await pg.wait_for_timeout(1500)
+                made = lambda: pg.wait_for_function("()=>S.hf.out.length&&S.hf.out.every(id=>['complete','failed'].includes(S.jobs.find(j=>j.id===id)?.status))", timeout=60000)
                 await E("()=>{API.mode='demo';QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.credits=5000;S.hf.out=[];S.hf.n=2;S.hf.tab='image';go('home');renderAll()}")
                 row = await E("()=>[...document.querySelectorAll('.hfmrow .hfmi')].map(b=>b.dataset.act)")
                 await E("()=>document.querySelector('.hfmi[data-act=hf-model]').click()"); await pg.wait_for_timeout(200); await E("()=>document.querySelector('.hfmodel[data-v=nanopro]').click()"); await pg.wait_for_timeout(200)
@@ -29,14 +31,14 @@ async def main():
                 await E("()=>{document.querySelector('#hfq').value='a red fox in snow';document.querySelector('.hfsend').click()}")
                 await pg.wait_for_timeout(400)
                 stay = await E("()=>S.view"); cards = await E("()=>document.querySelectorAll('.hfres .hfrc').length")
-                await pg.wait_for_timeout(9000)
+                await made(); await pg.wait_for_timeout(400)
                 done = await E("()=>S.hf.out.map(id=>S.jobs.find(j=>j.id===id).status)")
                 await E("()=>document.querySelector('[data-act=hfr-ok]').click()"); await pg.wait_for_timeout(300)
                 img_view = await E("()=>S.view")
                 await E("()=>{go('home');S.hf.tab='video';S.hf.vModel='auto';renderView()}")
                 auto_first = await E("async()=>{const b=document.querySelector('.hfmi');const ok=b.classList.contains('eng171')&&b.dataset.act==='hf-model'&&/nooi/.test(b.textContent);b.click();await new Promise(r=>setTimeout(r,200));document.querySelector('.hfmodel[data-v=auto]').click();await new Promise(r=>setTimeout(r,200));return ok&&nooiOn()&&!!document.querySelector('.hfbots .botstrip')&&HF_DURS.filter(hfDurOK).includes(30)}")   # (v171: the nooi Auto chip holds the engines — it opens their list, nooi Auto first)
                 await E("()=>{document.querySelector('#hfq').value='waves at sunset';document.querySelector('.hfsend').click()}")
-                await pg.wait_for_timeout(14000)
+                await made(); await pg.wait_for_timeout(400)
                 await E("()=>document.querySelector('[data-act=hfr-ok]').click()"); await pg.wait_for_timeout(300)
                 vid_view = await E("()=>S.view")
                 # the bots keep the model the client picked (never switch back to nooi) and allow 30 s with it

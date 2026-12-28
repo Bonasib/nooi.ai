@@ -49,7 +49,10 @@ export async function buildApp(o: { store: Store; queue: RenderQueue; logger?: b
   // ---- renders
   app.post("/renders", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req, reply) => {
     const w = await who(req);
-    const b = (req.body || {}) as { project?: unknown; media?: Record<string, string>; texts?: Record<string, string>; motions?: Record<string, string>; format?: string; width?: number; height?: number; fps?: number; quality?: string; range?: [number, number]; codec?: string };
+    const b = (req.body || {}) as { project?: unknown; media?: Record<string, string>; texts?: Record<string, string>; motions?: Record<string, string>; format?: string; width?: number; height?: number; fps?: number; quality?: string; range?: [number, number]; codec?: string; key?: string };
+    // v387: the same request again (a double tap, an answer lost on the way) gets the render already made for it
+    const reqKey = /^[\w-]{8,64}$/.test(String(b.key || "")) ? String(b.key) : null;
+    if (reqKey) { const was = await store.byKey(w.uid, reqKey); if (was) return reply.code(200).send(pub(was)); }
     const tier = w.staff ? "staff" : w.plan, limit = CFG.planLimit[tier] ?? 1;
     if ((await store.activeRenders(w.uid)) >= limit) return reply.code(429).send({ error: `Your plan renders ${limit} at a time — wait for the one running.`, code: "busy" });
     const format = (FORMATS as readonly string[]).includes(String(b.format)) ? (b.format as Fmt) : "mp4";
@@ -86,7 +89,8 @@ export async function buildApp(o: { store: Store; queue: RenderQueue; logger?: b
     }
     const quality = (["high", "medium", "low"].includes(String(b.quality)) ? b.quality : "high") as "high" | "medium" | "low";
     const priority = CFG.planPriority[tier] ?? 5, now = new Date();
-    await store.addRender({ id, owner: w.uid, plan: tier, status: "queued", progress: 0, format, width, height, fps, seconds: secs, outputPath: null, url: null, error: null, priority, createdAt: now, startedAt: null, finishedAt: null, expiresAt: new Date(+now + CFG.keepDays * 864e5) });
+    try { await store.addRender({ id, owner: w.uid, plan: tier, status: "queued", progress: 0, format, width, height, fps, seconds: secs, outputPath: null, url: null, error: null, priority, createdAt: now, startedAt: null, finishedAt: null, expiresAt: new Date(+now + CFG.keepDays * 864e5), reqKey }); }
+    catch (e) { const was = reqKey ? await store.byKey(w.uid, reqKey) : null; if (!was) throw e; fs.rmSync(tdir, { recursive: true, force: true }); return reply.code(200).send(pub(was)); }   // (both arrived together)
     await queue.add({ id, owner: w.uid, project, media, texts, luts, motions, format: codec === "hevc" || codec === "hevc10" ? "mp4" : codec ? "mov" : format, width, height, fps, fpsX, codec, quality }, priority);
     return reply.code(202).send(pub((await store.getRender(id))!));
   });

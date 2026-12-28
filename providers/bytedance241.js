@@ -16,6 +16,7 @@ import fs from "fs";
 import path from "path";
 import { cfg, configured, S as settingsS } from "../lib/settings.js";
 import { kieInput, swapEngine, SWAP_MODELS } from "./kie.js";
+import { sendOnce, readFetch } from "../lib/once387.js";
 import { MEDIA_DIR } from "../lib/media.js";
 import { save as saveDb } from "../lib/store.js";
 
@@ -120,7 +121,7 @@ export function bdBody241(model, p) {
 }
 const FACES = /real (human )?(face|person|people)|portrait|PrivacyInformation|SensitiveContent.*(face|person)|face.*(not supported|detected)/i;
 async function call(pathName, init) {
-  const r = await fetch(base() + pathName, { ...init, headers: { Authorization: "Bearer " + cfg("seedance").apiKey, "Content-Type": "application/json", ...(init && init.headers) } });
+  const r = await (init && init.method === "POST" ? sendOnce : readFetch)(base() + pathName, { ...init, headers: { Authorization: "Bearer " + cfg("seedance").apiKey, "Content-Type": "application/json", ...(init && init.headers) } });
   const t = await r.text(); let d; try { d = JSON.parse(t); } catch { d = { raw: t }; }
   // v248: an answer with "OK" that is a web page, or carries an error of its own, says so (it was "no task id")
   if (r.ok && d.raw !== undefined) { const e = new Error(`Seedance (ByteDance): the address answered with a web page, not the API (${base()}) — check the Base URL in Admin → AI providers → Seedance (BytePlus: ${BD_DEFAULT241})`); e.status = 502; throw e; }

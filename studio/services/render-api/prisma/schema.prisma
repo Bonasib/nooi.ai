@@ -38,6 +38,9 @@ model RenderJob {
   startedAt  DateTime?
   finishedAt DateTime?
   expiresAt  DateTime
+  beatAt     DateTime? // v387: the worker says "still rendering" here every few seconds
+  reqKey     String? // v387: the caller's key for this request
+  @@unique([owner, reqKey])
   @@index([owner, createdAt])
   @@index([status])
 }

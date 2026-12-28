@@ -19,6 +19,8 @@ export const CFG = {
   ffmpeg: env.FFMPEG_PATH || "ffmpeg",
   concurrency: +(env.RENDER_CONCURRENCY || Math.max(1, Math.floor(os.cpus().length / 2))),
   keepDays: +(env.RENDER_KEEP_DAYS || 7),
+  beatMs: +(env.RENDER_BEAT_MS || 10_000),                 // a running render says it is alive this often…
+  lostMs: +(env.RENDER_LOST_MS || 180_000),                // …and is given up when it hasn't for this long (its worker died)
   maxSeconds: +(env.RENDER_MAX_SECONDS || 1800),
   // how many renders one account may have waiting or running, by plan; the top plan goes first in the queue
   planLimit: JSON.parse(env.RENDER_PLAN_LIMITS || '{"free":1,"creator":1,"pro":2,"studio":3,"staff":4}') as Record<string, number>,
