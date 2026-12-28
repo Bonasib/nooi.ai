@@ -10,7 +10,7 @@
 #    (after CSSgram) colour the picture; 10 banners and 36+ stickers in groups (Material Symbols) are added, styled and drawn — in Arabic too
 #  · Grok Imagine 1.5 (it starts from a picture) is offered only when a picture is attached
 # Run: python3 tests/v131.py
-import asyncio, json, os, subprocess, sys, tempfile, time, urllib.request
+import asyncio, json, os, subprocess, sys, tempfile, time, traceback, urllib.request
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT = 8360
 D = tempfile.mkdtemp(prefix="nooi-v131-"); os.makedirs(D + "/data"); os.makedirs(D + "/media"); os.symlink(ROOT + "/public", D + "/public"); os.symlink(ROOT + "/node_modules", D + "/node_modules")
@@ -82,12 +82,14 @@ async def spot(pg, sel, dx=None):
 async def setup(pg, lang):
     E = pg.evaluate
     await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=15000)
-    await E("(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;S.ed.clips=[];S.ed.texts=[];S.ed.infos=[];S.ed.safe=true;go('edit');renderAll()}", lang)
+    await E("(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;S.ed.clips=[];S.ed.texts=[];S.ed.infos=[];S.ed.safe=true;S.ed.pq198=1;go('edit');renderAll()}", lang)   # (pq198: the full-size preview — a slow machine lowers it, v207, and pixels are counted here)
     await E("async()=>{const f=async n=>new File([await (await fetch('/media/'+n)).blob()],n,{type:'video/webm'});edAddFiles([await f('a.webm'),await f('b.webm')]);renderView()}")
     await pg.wait_for_function("S.ed.clips.length===2&&S.ed.clips.every(c=>{const m=M['c_'+c.id];return m&&m.el&&m.el.readyState>=2})&&Math.abs(clipDur(S.ed.clips[0])-8)<.2", timeout=20000)
 
 async def phone(b):
     ctx = await b.new_context(viewport={"width": 412, "height": 915}, is_mobile=True, has_touch=True, device_scale_factor=2)
+    # (this part is about a browser that can't play the light copy: today's Chromium builds do play H.264, so it is made to say it can't)
+    await ctx.add_init_script("(o=>{HTMLMediaElement.prototype.canPlayType=function(t){return/avc1/i.test(t)?'':o.call(this,t)}})(HTMLMediaElement.prototype.canPlayType)")
     pg = await ctx.new_page(); errs, warns, scrubReqs = [], [], []
     pg.on("pageerror", lambda e: errs.append(str(e)[:300])); pg.on("console", lambda m: m.type in ("warning", "error") and "v131" in m.text and warns.append(m.text[:200]))
     pg.on("request", lambda r: "/v1/media/scrub" in r.url and scrubReqs.append(r.url))
@@ -189,6 +191,7 @@ async def phone(b):
     # (v151: the editor shows its transitions as picture tiles in the clip's panel — no picker sheet; what each does on the tile)
     nt = await E("()=>({n:document.querySelectorAll('#main [data-set=\"edclip.trans\"][data-val^=\"gl_\"]').length,desc:(document.querySelector('#main [data-set=\"edclip.trans\"][data-val=\"gl_circle\"]')||{}).title||'',chip:document.querySelectorAll('#main .pk84c').length})")
     chk("22 new transitions among the clip's transition tiles, each saying what it does", nt["n"] == 22 and "circle" in nt["desc"] and nt["chip"] == 0, nt)
+    await pg.evaluate("()=>{const t=document.querySelector('#main [data-set=\"edclip.trans\"][data-val=gl_circle]'),m=t.closest('.tiles').nextElementSibling;if(m&&m.matches('.more261'))m.click()}"); await pg.wait_for_timeout(250)   # (v261: a wall of tiles opens with Show all)
     await pg.locator('#main [data-set="edclip.trans"][data-val="gl_circle"]').first.scroll_into_view_if_needed(); await pg.locator('#main [data-set="edclip.trans"][data-val="gl_circle"]').first.tap(); await pg.wait_for_timeout(300)
     tr = await E("(id)=>S.ed.clips.find(c=>c.id===id).trans", c0); chk("tap a transition: it is the clip's", tr == "gl_circle", tr)
     comp = await E("()=>{if(!glCtx131())return'no webgl';return GLT131.map(x=>x[0]).filter(id=>!glProg131(id))}"); res["glCompile"] = comp
@@ -287,7 +290,14 @@ async def arabic(b):
 async def desktop(b):
     ctx = await b.new_context(viewport={"width": 1366, "height": 900}); pg = await ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)[:300])); E = pg.evaluate
+    asked = []; pg.on("request", lambda r: "/v1/media/scrub" in r.url and asked.append(r.post_data))
     await setup(pg, "en"); c0 = await E("()=>S.ed.clips[0].id")
+    # a browser that plays H.264 asks for each clip's light copy, once (one that can't: the phone above)
+    if await E("()=>H264_131"):
+        for _ in range(60):
+            if len(asked) >= 2: break
+            await pg.wait_for_timeout(250)
+        await pg.wait_for_timeout(1500); res["asked"] = asked; chk("a browser that plays H.264: one light copy asked per clip", len(asked) == 2 and len(set(asked)) == 2, asked)
     # right click on a clip: a menu next to the pointer
     await E("()=>{ED.playing=false;renderView()}"); await pg.wait_for_timeout(200)
     bb = await box(pg, f'#tlin .blk[data-clip="{c0}"]'); x, y = bb["x"] + 30, bb["y"] + bb["height"] / 2
@@ -320,7 +330,7 @@ async def main():
         b = await p.chromium.launch(args=["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"])
         for f in (phone, arabic, desktop):
             try: await f(b)
-            except Exception as e: fails.append(f.__name__ + " crashed: " + str(e)[:300])
+            except Exception as e: fails.append(f.__name__ + " crashed at " + " < ".join("line %d" % x.lineno for x in traceback.extract_tb(e.__traceback__) if x.filename == __file__) + ": " + str(e)[:300])
         await b.close()
 try:
     for _ in range(80):

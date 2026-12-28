@@ -1,8 +1,9 @@
 # 3D World Studio (v75) end to end: a fresh nooi server + mocked Tripo3D, Meshy, Blockade Labs Skybox and NVIDIA TRELLIS.
 # API: Tripo3D picture → upload → task → poll → .glb · Meshy text → .glb · Skybox → 360° picture + depth map (job segments)
-#      · NVIDIA TRELLIS failing → the same 3D job finishes on Tripo3D · 3D jobs pass without a GPU server when an engine is connected.
+#      · a job that names its engine is made on it, also while NVIDIA's 3D is on · NVIDIA TRELLIS failing → the job fails with its credits
+#      back and no other engine is asked (v272) · 3D jobs pass without a GPU server when an engine is connected.
 # Browser (phone + desktop, WebGL): /world3d/ opens the one 3D World inside the app; a handed-over photo → one thing in it becomes a
-#      real 3D object through the core (NVIDIA TRELLIS down → Tripo3D) and joins the world; the world exports as .glb.
+#      real 3D object through the core (NVIDIA's 3D switched off → Tripo3D) and joins the world; the world exports as .glb.
 import asyncio, json, os, shutil, struct, subprocess, sys, tempfile, time, urllib.request
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT, MPORT = 8072, 8071
@@ -81,7 +82,7 @@ async def run(p, w):
     ok(await wait_for(E, "()=>S.view==='world'&&!!document.getElementById('nwstage')", 20), f"{tag}: /world3d/ opens the 3D World")
     r["nav"] = await E("()=>[ALLNAV.some(x=>x[0]==='world'),ALLNAV.some(x=>['w3d','studio3d','l3d','w3ai','physics'].includes(x[0]))]"); ok(r["nav"] == [True, False], f"{tag}: one 3D entry {r['nav']}")
     ok(await wait_for(E, "()=>typeof NW!=='undefined'&&!!NW.E&&(!!NW.W||!!NW.empty87)&&!NW.busy", 40), f"{tag}: the 3D World is ready (empty until words)")
-    # a photo handed over → one thing in it becomes a real 3D object (engine auto: NVIDIA TRELLIS is down → Tripo3D) and joins the world
+    # a photo handed over → one thing in it becomes a real 3D object (engine auto, NVIDIA's 3D off → Tripo3D) and joins the world
     await E("async()=>{const b=await (await fetch('/media/photo.png')).blob();const u=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});await setS3dFromDataURL(u,'chair');go('studio3d')}")
     ok(await wait_for(E, "()=>S.view==='world'&&!!S.world.pic", 20), f"{tag}: the photo arrived in the 3D World")
     n0 = await E("()=>S.jobs.length")
@@ -124,8 +125,9 @@ if __name__ == "__main__":
         j = job({"kind": "world", "prompt": "a forest at dawn", "meta": {"engine": "skybox"}})
         ok(j["status"] == "done" and j["url"].endswith(".jpg") and j.get("segments") and j["segments"][0].endswith(".jpg"), f"Skybox → 360° picture + depth map ({j.get('status')} {j.get('error')})")
         ok(any(x["p"] == "/sky/skybox" and x["auth"] == "bl_test" and x["body"]["prompt"] == "a forest at dawn" for x in seen()), "Skybox request with x-api-key")
-        j = job({"kind": "3d", "prompt": "a lamp", "meta": {"mode": "objects", "engine": "trellis"}, "inputs": {"s3dImg": photo}})
-        ok(j["status"] == "done" and j["url"].endswith(".glb") and any(x["p"] == "/nv/trellis" for x in seen()), f"NVIDIA TRELLIS down → finished on Tripo3D ({j.get('status')} {j.get('error')})")
+        n0 = len(seen()); j = job({"kind": "3d", "prompt": "a lamp", "meta": {"mode": "objects", "engine": "trellis"}, "inputs": {"s3dImg": photo}}); new = [x["p"] for x in seen()[n0:]]
+        ok(j["status"] == "failed" and j.get("error") and "/nv/trellis" in new and not any(x.startswith(("/tripo", "/meshy")) for x in new), f"NVIDIA TRELLIS down → the job fails and says so, no other engine asked (v272) ({j.get('status')} {j.get('error')} {new})")
+        api("/v1/admin/providers/nvidia", {"use": "text:off vision:off image:off edit:off 3d:off video:off"}, "PUT")   # (the page's part: nooi picks the connected engine)
         os.environ["W3D_SHOT"] = os.environ.get("W3D_SHOT", tempfile.gettempdir())
         out = asyncio.run(main())
         print(json.dumps({"fails": fails, "results": out}, ensure_ascii=False, default=str))

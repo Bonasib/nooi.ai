@@ -7673,7 +7673,7 @@ VIEWS.home=(o=>()=>o().replace('<img class="hfmark" src="brand/nooi-logo-192.png
 /* the box already has a Reference slot (video, image, avatar) — drop the duplicate "+" chip everywhere */
 hfBox=(o=>function(){return o().replace(/<button class="hfchip" data-act="hf-attach"[^>]*>[\s\S]*?<\/button>/,"")})(hfBox);
 (()=>{const st=document.createElement("style");st.textContent=`
-.nstars{width:56px;height:56px;overflow:visible}
+.nstars{width:56px;height:56px;overflow:visible}.small>.nstars{width:20px!important;height:20px!important;vertical-align:middle}
 .nstars path{transform-box:fill-box;transform-origin:center}
 .nstars.load .ns1{animation:nsTw 1.8s ease-in-out infinite}
 .nstars.load .ns2{animation:nsTw 1.8s ease-in-out .3s infinite}
@@ -10939,11 +10939,10 @@ setInterval(async()=>{const R=S.rec83;if(!R||recBusy83||!(R.runs||[]).some(r=>r.
     else if(Date.now()-(last._recDone83||(last._recDone83=Date.now()))>120e3){run.status="stopped";run.msg=L("The next step didn't start. Open the recipe again to retry.","لم تبدأ الخطوة التالية. افتح الوصفة لإعادة المحاولة.");ch=true}}}
   finally{recBusy83=false;if(ch){persist();if(S.view==="recipes")renderView();else if(typeof renderShell==="function")renderShell()}}},3000);
 
-// ---- Admin → AI providers: your own text AI (Gemma …), the backup voice, and "Compare text AIs" on nooi's own tasks
+// ---- Admin → AI providers: your own text AI (Gemma …) and "Compare text AIs" on nooi's own tasks
 if(typeof AI_PROVIDERS!=="undefined"&&!AI_PROVIDERS.some(p=>p[0]==="localtext"))AI_PROVIDERS.push(
  ["gemma","Gemma 4 · Google AI Studio (text AI)","Gemma 4 · Google AI Studio (ذكاء نصي)","text — Google runs it, nothing on your server · runs nooi's text tasks first",[["apiKey","Google AI Studio API key (aistudio.google.com → Get API key)"],["model","Model (gemma-4-26b-a4b-it fast · gemma-4-31b-it strongest)"],["thinking","Thinking (empty · or high for harder tasks)"],["use","on | off"]],""],
- ["localtext","Your own text AI (Gemma … · OpenAI-compatible)","ذكاء نصي خاص بك (Gemma …)","text",[["baseUrl","API URL (e.g. http://127.0.0.1:11434/v1)"],["model","Model (e.g. gemma4:e4b)"],["apiKey","API key (only if it needs one)"]],"http://127.0.0.1:11434/v1"],
- ["piper","Backup voice (on your server)","صوت احتياطي على خادمك","voice",[["baseUrl","Voice servers (en=http://127.0.0.1:5310, ar=…)"]],""]);
+ ["localtext","Your own text AI (Gemma … · OpenAI-compatible)","ذكاء نصي خاص بك (Gemma …)","text",[["baseUrl","API URL (e.g. http://127.0.0.1:11434/v1)"],["model","Model (e.g. gemma4:e4b)"],["apiKey","API key (only if it needs one)"]],"http://127.0.0.1:11434/v1"]);
 const LLMC83={busy:false,res:null,err:""};
 function llmCheck83(){const R=LLMC83.res,col=(x,t)=>!x?"":x.error?'<div class="lc83c"><b>'+esc(t)+'</b><p class="small warn83">'+esc(x.error)+"</p></div>":
     '<div class="lc83c"><b>'+esc(t)+'</b><span class="small mute" dir="ltr">'+esc((x.model||x.provider||"")+"")+'</span><div class="lc83s">'+x.score+" / "+x.of+'</div><span class="small mute">'+L("Total time ","الوقت الكلي ")+Math.round((x.ms||0)/1000)+L(" s"," ث")+"</span>"+
@@ -12604,8 +12603,9 @@ function tabFade90(t){const max=t.scrollWidth-t.clientWidth,pos=Math.abs(t.scrol
 function look90(){const m=document.querySelector("#main");if(!m||!S.user){delete document.body.dataset.sec90;return}document.body.dataset.sec90=sec90(S.view);
   if(S.view!=="home"){const t=tool82(S.view),h=m.querySelector("h1");if(t&&h&&!h.querySelector(".tchip90"))h.insertAdjacentHTML("afterbegin",'<span class="tchip90" aria-hidden="true">'+ic(t[2])+"</span>")}
   m.querySelectorAll(".tool[data-go]").forEach(b=>{b.dataset.sec90=sec90(b.dataset.go)});
-  m.querySelectorAll(".hubtabs").forEach(t=>{const a=t.querySelector('[aria-selected="true"]');if(a&&t.scrollWidth>t.clientWidth+2){const tr=t.getBoundingClientRect(),ar=a.getBoundingClientRect();
-    if(ar.left<tr.left+8||ar.right>tr.right-8)t.scrollLeft+=(ar.left+ar.width/2)-(tr.left+tr.width/2)}tabFade90(t)})}
+  m.querySelectorAll(".hubtabs").forEach(t=>{tabView90(t);tabFade90(t)})}
+function tabView90(t){const a=t.querySelector('[aria-selected="true"]');if(a&&t.scrollWidth>t.clientWidth+2){const tr=t.getBoundingClientRect(),ar=a.getBoundingClientRect();
+    if(ar.left<tr.left+8||ar.right>tr.right-8)t.scrollLeft+=(ar.left+ar.width/2)-(tr.left+tr.width/2)}}
 function menu90(){document.querySelectorAll("#side .nav[data-go],#bottomnav [data-go]").forEach(b=>{b.dataset.sec90=secKey90(b.dataset.go)})}
 renderView=(o=>function(){const r=o.apply(this,arguments);try{look90()}catch(e){}return r})(renderView);
 renderShell=(o=>function(){const r=o.apply(this,arguments);try{menu90()}catch(e){}return r})(renderShell);
@@ -14272,7 +14272,9 @@ function fit118(){const s=document.querySelector("#main .tool118>.set118.pin118"
   s.style.maxHeight=Math.max(360,Math.min(innerHeight-96,innerHeight-y-16))+"px"}
 addEventListener("resize",()=>{try{fit118()}catch(e){}});
 // the pill glides from the tab you left to the one you picked
-function glide118(nav,on,from){if(!nav||!on||!from||RM118()||!nav.animate)return;const to=on.getBoundingClientRect(),nr=nav.getBoundingClientRect();if(!to.width||Math.abs(to.left-from.left)<2)return;
+// (a redraw of the same page is not a move: on a phone the row was measured before it was scrolled back to its open tab, so every
+// redraw slid the whole row aside and back)
+function glide118(nav,on,from){if(!nav||!on||!from||from.k&&from.k===on.dataset.go||RM118()||!nav.animate)return;if(nav.classList.contains("hubtabs"))tabView90(nav);const to=on.getBoundingClientRect(),nr=nav.getBoundingClientRect();if(!to.width||Math.abs(to.left-from.left)<2)return;
   const p=document.createElement("span");p.className="pill118";p.setAttribute("aria-hidden","true");
   p.style.cssText="left:"+(to.left-nr.left+nav.scrollLeft)+"px;top:"+(to.top-nr.top)+"px;width:"+to.width+"px;height:"+to.height+"px";nav.appendChild(p);nav.classList.add("glide118");
   const a=p.animate([{transform:"translateX("+(from.left-to.left)+"px)",width:from.width+"px"},{transform:"none",width:to.width+"px"}],{duration:280,easing:"cubic-bezier(.2,.7,.2,1)"});
@@ -14284,7 +14286,7 @@ let seen118=new Set(),page118=S.view;
 function rise118(){if(page118!==S.view){page118=S.view;seen118=new Set()}if(RM118())return;let i=0;
   document.querySelectorAll("#main .gc98,#main .preview-col .strip>[data-open-job]").forEach(c=>{const k=c.dataset.open98||c.dataset.openJob;if(!k||seen118.has(k))return;seen118.add(k);
     if(i>11)return;c.classList.add("rise118");c.style.animationDelay=(i++*45)+"ms";c.addEventListener("animationend",()=>{c.classList.remove("rise118");c.style.animationDelay=""},{once:true})})}
-renderView=(o=>function(){const from=TABS118.map(([n,a])=>{const x=document.querySelector(n),b=x&&x.querySelector(a);return b?b.getBoundingClientRect():null});
+renderView=(o=>function(){const from=TABS118.map(([n,a])=>{const x=document.querySelector(n),b=x&&x.querySelector(a);if(!b)return null;const q=b.getBoundingClientRect();q.k=b.dataset.go;return q});
   if(!from[1])from[1]=hf118;hf118=null;
   const os=document.querySelector("#main .tool118>.set118.pin118"),keep=os&&page118===S.view?os.scrollTop:0;   // (a redraw keeps the settings where you scrolled them)
   const r=o.apply(this,arguments);
@@ -21433,7 +21435,7 @@ const AIP_META184={engine:["all",null,"bolt",null,null,["video · image · music
   openai:["image","openai","image"],midjourney:["image","midjourney","image",["Midjourney","ميدجورني"],[["apiKey","API key"],["baseUrl","API URL"]],["image — artistic pictures","صور — صور فنية"]],
   realtime:["image",null,"brush"],fal:["image",null,"brush"],
   elevenlabs:["voice","eleven","voice",["ElevenLabs","ElevenLabs"],[["apiKey","API key"],["voiceId","Default voice id (optional)"],["baseUrl","API URL (optional)"]],["voice — natural voices, cloning, sound effects","صوت — أصوات طبيعية واستنساخ ومؤثرات"]],
-  tts:["voice",null,"voice"],piper:["voice",null,"voice"],
+  tts:["voice",null,"voice"],
   claude:["text","claude","pen"],gemma:["text","google","pen",null,null,["text — Google runs it, nothing on your server · runs nooi's text tasks first","نص — تشغّله جوجل دون شيء على خادمك · يقوم بمهام nooi النصية أولاً"]],qwentext:["text","qwen","pen"],localtext:["text",null,"pen"],
   worldlabs:["3d",null,"cam3d"],world:["3d",null,"cam3d"],tripo:["3d",null,"cam3d"],meshy:["3d",null,"cam3d"],blockade:["3d",null,"cam3d"],sam3d:["3d",null,"cam3d"],
   camb:["dub",null,"dub"],nvloc:["dub","nvidia","dub"],vss:["dub","nvidia","video"],email:["other",null,"mail"],
@@ -25116,10 +25118,14 @@ const LENS215=[0,14,18,24,35,50,85],ASP215=["16:9","4:5","1:1","9:16"];
 function hero215(){const W=NW.W;if(!W)return{R:2,H:2};const r=(W.info||[]).find(x=>x.idx===0)||(W.info||[]).find(x=>x.idx>=0);if(!r||!r.md||!r.md.size)return{R:2,H:2};return{R:Math.max(.6,Math.max(r.md.size[0],r.md.size[2])*r.s/2),H:Math.max(.5,r.md.size[1]*r.s)}}
 function shotOf215(k){const{R,H}=hero215();return{wide:{az:.62,el:.3,dist:R*3.4+3,h:H*.45},close:{az:.25,el:.1,dist:R*1.55+1.1,h:H*.55},top:{az:.01,el:1.38,dist:R*3+4,h:0},side:{az:Math.PI/2,el:.06,dist:R*2.6+2,h:H*.45},cine:{tour:1}}[k]}
 function shoot215(k){if(!NW.W)return;NW.shot215=k;try{NW.W.player.shot(shotOf215(k))}catch(e){}nwHud();nwRefresh()}
-async function thumbs215(){const W=NW.W;if(!W||!NW.E||NW.thumbing215)return;const seed=W.plan.seed;if(NW.thumbs215&&NW.thumbs215.seed===seed)return;NW.thumbing215=1;const prev=W.player.mode,out={seed,u:{}};
-  try{for(const[k]of SHOTS215){const sh=shotOf215(k==="cine"?"wide":k);W.player.shot(k==="cine"?Object.assign({},sh,{el:.14,az:-.5}):sh);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-      const b=await NW.E.snapshot(320,"image/jpeg",.8).catch(()=>null);if(b)out.u[k]=URL.createObjectURL(b);if(NW.W!==W)return}
-    NW.thumbs215=out}finally{NW.thumbing215=0;try{if(NW.W===W)W.player.setMode(prev==="orbit"?"orbit":prev||"walk")}catch(e){}if(NW.W===W)nwRefresh()}}
+async function thumbs215(){const W=NW.W;if(!W||!NW.E||NW.thumbing215)return;const seed=W.plan.seed;if(NW.thumbs215&&NW.thumbs215.seed===seed)return;NW.thumbing215=1;const out={seed,u:{}};
+  // each picture comes from a camera of its own: the visitor walking, flying or picking something up is never moved. (A photoreal
+  // splat world is sorted for one camera only: there the visitor's own camera goes round once, and hands off if they took it.)
+  const own=!W.splat,prev=W.player.mode;
+  try{for(const[k]of SHOTS215){const s0=shotOf215(k==="cine"?"wide":k),sh=k==="cine"?Object.assign({},s0,{el:.14,az:-.5}):s0;let cam=null;
+      if(own)cam=W.player.shotCam(sh);else{if(k!=="wide"&&W.player.mode!=="orbit")return;W.player.shot(sh);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}
+      const b=await NW.E.snapshot(320,"image/jpeg",.8,cam).catch(()=>null);if(b)out.u[k]=URL.createObjectURL(b);if(NW.W!==W)return}
+    NW.thumbs215=out}finally{NW.thumbing215=0;try{if(!own&&NW.W===W&&W.player.mode==="orbit")W.player.setMode(prev||"walk")}catch(e){}if(NW.W===W)nwRefresh()}}
 function camera215(){const has=!!NW.W,T=NW.thumbs215&&NW.W&&NW.thumbs215.seed===NW.W.plan.seed?NW.thumbs215.u:{};
   return'<section class="nw215cam"><div class="nw215sh"><h2>'+esc(L("Camera presets","زوايا الكاميرا"))+'</h2><span class="small mute">'+esc(has?L("Drawn from your world — tap one to frame it.","مرسومة من عالمك — اضغط واحدة لتأطيره."):L("Create a world first.","أنشئ عالماً أولاً."))+"</span></div>"+
     '<div class="nw215shots">'+SHOTS215.map(([k,en,ar])=>'<button class="nw215shot'+(k==="cine"?" cine":"")+'" data-act="nw215-shot" data-k="'+k+'" aria-pressed="'+(NW.shot215===k)+'" '+(has?"":"disabled")+'><span class="nw215th">'+(T[k]?'<img src="'+T[k]+'" alt="">':ic(k==="cine"?"rec":"cam3d"))+"</span><b>"+esc(L(en,ar))+"</b></button>").join("")+"</div>"+
@@ -25366,17 +25372,25 @@ function cmds216(){const C=[["split","Split at playhead","قص عند المؤش
 palItems=(o=>function(q){const base=o.apply(this,arguments);if(S.view!=="edit")return base;const s=String(q||"").trim().toLowerCase(),mine=cmds216().filter(x=>!s||(x.title+" "+x.sub).toLowerCase().includes(s));return mine.slice(0,s?24:10).concat(base).slice(0,s?40:20)})(palItems);
 palGo=(o=>function(i){const x=PAL.items[i];if(x&&x.act&&typeof x.act.ed216==="function"){$("#modalRoot").innerHTML="";x.act.ed216();return}return o.apply(this,arguments)})(palGo);
 // ---- 5b. a note in the workspace shows on the picture, just under the top bar (wherever that bar ends) — never over its buttons or the timeline
-toast=(o=>function(){const r=o.apply(this,arguments);try{const el=document.getElementById("toast");if(el){if(document.body.classList.contains("ws216")){const t=document.querySelector(".ed143.ws216>.e-top"),b=t&&t.getBoundingClientRect().bottom;el.style.setProperty("top",Math.round((b>0?b:76)+10)+"px","important")}else el.style.removeProperty("top")}}catch(e){}return r})(toast);
+toast=(o=>function(){const r=o.apply(this,arguments);try{over216()}catch(e){}return r})(toast);
+// …inside the picture's own column (centred on the window it lay over the panels' tabs beside a narrow picture), and the notices of
+// jobs being made (v253: they stay for minutes) at the picture's foot — in the window's corner they covered Export and the clip's tabs
+function over216(){const on=document.body.classList.contains("ws216"),t=document.getElementById("toast"),n=document.getElementById("nt253"),top=on&&document.querySelector(".ed143.ws216>.e-top"),st=on&&document.querySelector(".ed143.ws216 .edstage"),q=st&&st.getBoundingClientRect(),
+    set=(el,k,v)=>v==null?el.style.removeProperty(k):el.style.setProperty(k,Math.round(v)+"px","important"),ok=q&&q.width>60;
+  if(t){const b=top&&top.getBoundingClientRect().bottom;set(t,"top",on?(b>0?b:76)+10:null);set(t,"left",ok?q.left+6:null);set(t,"right",ok?document.documentElement.clientWidth-q.right+6:null)}
+  if(n){set(n,"left",ok?q.left+6:null);set(n,"right",ok?document.documentElement.clientWidth-q.right+6:null);set(n,"bottom",ok?innerHeight-q.bottom+8:null);
+    for(const k of["top","width"])ok?n.style.setProperty(k,"auto","important"):n.style.removeProperty(k)}}
 // ---- 6. faster: while you edit, the site's bar (hidden) isn't redrawn and measured on every change
 const SH216={k:""};
 renderShell=(o=>function(){const k=[S.view,S.lang,S.user&&S.user.name,S.credits,S.myPlan,document.documentElement.dataset.theme,(S.jobs||[]).length,(S.jobs||[]).filter(j=>j.status==="queued"||j.status==="rendering").length].join("|");
   if(ws216()&&document.body.classList.contains("ws216")&&k===SH216.k)return;SH216.k=k;return o.apply(this,arguments)})(renderShell);
-renderView=(o=>function(){const r=o.apply(this,arguments);try{document.body.classList.toggle("ws216",ws216());if(ws216()){tools216();heads216()}}catch(e){console.warn("v216",e)}return r})(renderView);
-addEventListener("resize",()=>{if(S.view==="edit"&&document.body.classList.contains("ws216")!==ws216())renderView()});
+renderView=(o=>function(){const r=o.apply(this,arguments);try{const was=document.body.classList.contains("ws216");document.body.classList.toggle("ws216",ws216());if(ws216()){tools216();heads216()}if(was||ws216())over216()}catch(e){console.warn("v216",e)}return r})(renderView);
+addEventListener("resize",()=>{if(S.view==="edit"&&document.body.classList.contains("ws216")!==ws216())renderView();if(document.body.classList.contains("ws216"))try{over216()}catch(e){}});
 (function(){const st=document.createElement("style");st.id="v216";st.textContent=`
 body.ws216 #main>.topm,body.ws216 #main>.appfoot,body.ws216 .ed143 .hubtabs,body.ws216 #bottomnav{display:none!important}
 /* a note never covers the timeline or the top bar's buttons: in the workspace it shows on the picture, under the top bar */
 body.ws216 .toast{top:84px!important;bottom:auto!important}
+body.ws216 .nt253{z-index:50}   /* under the prompt bar's own lists (60) and every sheet: they open over the picture */
 /* the workspace is the screen: the page never scrolls, the panels and the timeline scroll inside themselves */
 body.ws216 #main{overflow:hidden!important}
 .ed143.ws216{flex:none!important;height:calc(100dvh - 18px)!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;margin:0!important;display:flex!important;flex-direction:column;overflow:hidden}
@@ -25796,7 +25810,8 @@ function ntDraw253(id,j,state){const r=ntRoot253();let c=NT253.cards[id];if(!c){
     (state==="busy"?' <small class="mono">'+min+" "+esc(L("min","د"))+"</small>":"")+'</b><span dir="auto">'+esc(state==="bad"&&j.error?String(j.error).slice(0,120):w)+"</span></div>"+
     (state!=="busy"?'<button type="button" class="btn ghost sm" data-nt253="'+esc(id)+'" data-page="'+kindPage253(j)+'">'+esc(state==="ok"?L("Open","افتح"):L("See","اعرض"))+"</button>":"")+
     '<button type="button" class="ntx253" data-ntx253="'+esc(id)+'" aria-label="'+esc(L("Close","إغلاق"))+'">'+ic("x")+"</button>";
-  if(state!=="busy"&&!c.dataset.t){c.dataset.t="1";setTimeout(()=>ntClose253(id),12000)}}
+  if(state!=="busy"&&!c.dataset.t){c.dataset.t="1";setTimeout(()=>ntClose253(id),12000)}
+  try{over216()}catch(e){}}
 function ntClose253(id){const c=NT253.cards[id];if(c){c.remove();delete NT253.cards[id]}}
 function ntTick253(){if(!S.user||!Array.isArray(S.jobs))return;for(const j of S.jobs){if(!j||!j.id)continue;const st=j.status==="complete"?"ok":["failed","error"].includes(j.status)?"bad":"busy",was=NT253.seen[j.id];
     if(was===undefined){NT253.seen[j.id]=st;if(st==="busy")ntDraw253(j.id,j,"busy");continue}   // (a job already finished before this page opened isn't announced)
@@ -25825,7 +25840,7 @@ body.sb253fold{--sbw:68px}
 .sbnav253{flex:1;overflow-y:auto;overflow-x:hidden;padding:10px 8px 18px;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin}
 .sbi253,.sbh253{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:8px 10px;border:1px solid transparent;border-radius:10px;background:none;color:var(--mute);font:500 13.5px/1.2 var(--sans);text-align:start;cursor:pointer}
 .sbi253 svg,.sbh253 svg{width:17px;height:17px;flex:none}
-.sbi253 span,.sbh253 span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbi253 span,.sbh253 span{flex:1;min-width:0;overflow-wrap:anywhere}   /* (a long name in a long language goes on a second line, whole) */
 .sbi253:hover,.sbh253:hover{color:var(--text);background:var(--panel2)}
 .sbi253[aria-current="page"]{color:var(--text);background:color-mix(in srgb,var(--lime) 13%,transparent);border-color:color-mix(in srgb,var(--lime) 30%,transparent)}
 .sbi253[aria-current="page"]::before{content:"";position:absolute;inset-inline-start:-8px;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--lime)}
@@ -30858,6 +30873,25 @@ document.addEventListener("click",e=>{const t=e.target;if(!t||t.type!=="file"||t
   t.addEventListener("change",()=>{if(t.isConnected||!t.files||!t.files.length)return;const k=fileKey387(t),now=k&&[...document.querySelectorAll('input[type="file"]')].find(x=>fileKey387(x)===k),files=t.files;
     if(now){try{now.files=files;now.dispatchEvent(new Event("change",{bubbles:true}));return}catch(err){}}
     t.style.display="none";document.body.appendChild(t);try{t.dispatchEvent(new Event("change",{bubbles:true}))}finally{t.remove()}})},true);
+
+/* ================= LONG NAMES STAY WHOLE =================
+   Found by walking every page in every language's own font (tests/script_fonts.py): labels on one line were cut off with "…" or by the
+   edge of the page when a language's word is long. They go on a second line instead. */
+(()=>{const st=document.createElement("style");st.id="longnamescss";st.textContent=`
+#main .box93 .o93.cd355{height:auto;min-height:54px}
+#main .box93 .o93.cd355 :is(.o93t,.o93v){white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;min-width:0}
+#main .crewgrid .o93 .o93v{white-space:normal;overflow:visible;max-width:220px;overflow-wrap:anywhere}
+#main .rf136>.add98 small,#main .cz98m>.drop.add98 small,#main .ca364 b{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:center}
+#main .cz98 .rf136>.add98:not(:has(img,video)),#main .cz98m>.drop.add98:not(:has(img,video)),#main .cz98 .cx364 .ca364:not(.more){height:auto!important;min-height:54px}
+.seq148b span,.ed143.ws216 .e-tl .seq148b span{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2;text-align:start;overflow-wrap:anywhere}
+.btools2,.btools2 .btn{flex-wrap:wrap;max-width:100%;white-space:normal}
+.sk364{max-width:calc(100% - 16px)}.sk364 .stk345{height:auto;min-height:22px;white-space:normal;overflow-wrap:anywhere}
+.mkbtn348 .btn,.mbcount347{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.mbgrid347>*{min-width:0}@media (max-width:900px){.mbgrid347{grid-template-columns:minmax(0,1fr)}}
+.nw215tabs button{min-width:0}.nw215tabs button span{min-width:0;overflow-wrap:anywhere;line-height:1.2}
+.face348 span,.tyb348,.xpt200b>span:last-child{min-width:0}:is(.face348,.tyb348,.xpt200b) :is(b,small,span),.hd364{white-space:normal;overflow-wrap:anywhere}
+`;document.head.appendChild(st)})();
+try{document.fonts.addEventListener("loadingdone",()=>requestAnimationFrame(tnFit279))}catch(e){}   // (the menu is measured again in the font that has just arrived)
 
 /* ================= v387: LIVE MENU CARDS — a tool in the top menu shows what it makes =================
    The owner: "the options at the top have beautiful live examples, the studios and the tools". The panels were an icon and two lines.
