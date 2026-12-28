@@ -9,7 +9,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT = 8890;
 ONLY = os.environ.get("ONLY", "server,room,nav,type").split(","); D = tempfile.mkdtemp(prefix="nooi-v383-"); fails = []
 for x in ("data", "media"): os.makedirs(D + "/" + x)
 os.symlink(ROOT + "/public", D + "/public"); os.symlink(ROOT + "/node_modules", D + "/node_modules")
+WHY = []
 def chk(n, ok, info=None):
+    if not ok: WHY.append(json.dumps(info, ensure_ascii=False, default=str))
     print(("✓ " if ok else "✗ ") + n + ("" if ok or info is None else " · " + json.dumps(info, ensure_ascii=False, default=str)[:900]), flush=True)
     if not ok: fails.append(n)
 ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True)
@@ -154,5 +156,5 @@ try:
     if "server" in ONLY and not WRITE: server()
     asyncio.run(main())
 finally: srv.terminate()
-if not WRITE: print("v383:", "OK" if not fails else f"FAILED {len(fails)}: " + "; ".join(fails))
+if not WRITE: print("v383:", "OK" if not fails else f"FAILED {len(fails)}: " + "; ".join(fails) + " · " + " | ".join(WHY)[:1800])
 sys.exit(1 if fails else 0)

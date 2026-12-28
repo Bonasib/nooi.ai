@@ -149,6 +149,7 @@ async def main():
         new = [x["body"] for x in stats()["reqs"][n0:] if x["path"].endswith("createTask")]
         pv = await E("()=>{const p=document.querySelector('#main .skpaper').getBoundingClientRect();return{what:S.sketch.prompt,field:(document.getElementById('skwhat91')||{}).value,pic:!!document.querySelector('#main .skpic94'),inview:p.top>=0&&p.bottom<=innerHeight+1}}")
         out["preview"] = {**pv, "tasks": len(new), "pics": [len((x.get("input") or {}).get("image_input") or (x.get("input") or {}).get("image_urls") or []) for x in new], "subject": ["a house with a tree" in (x.get("input") or {}).get("prompt", "") for x in new], "vision": stats()["vision"]}
+        if len(new) != 4: out["preview"]["jobs"] = await E("()=>S.jobs.filter(j=>j.meta&&j.meta.sk91).map(j=>[j.status,!!j.remote,j.stage||'',String(j.error||'').slice(0,160),j.line124||null,j.model])")
         ok(len(new) == 4 and all(n == 1 for n in out["preview"]["pics"]) and all(out["preview"]["subject"]) and pv["pic"] and pv["inview"] and "house" in (pv["what"] or "") and "house" in (pv["field"] or ""),
            f"Preview with AI: the drawing read, four versions with the drawing, the first picture on the paper and the paper in view {out['preview']}")
         await pg.screenshot(path=D + "/phone.png")

@@ -85,5 +85,5 @@ try:
 finally:
     srv.kill()
 print(json.dumps({"fails": fails, "out": out}, ensure_ascii=False, indent=1, default=str)[:4000])
-print("v218 OK" if not fails else "v218 FAIL")
+print("v218 OK" if not fails else "v218 FAIL " + " || ".join(fails)[:1800])
 sys.exit(1 if fails else 0)
