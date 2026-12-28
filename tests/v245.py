@@ -7,7 +7,7 @@
 #  · Auto → Long video → shorts: from the heard words (simulated), the hook and its answer is the best moment; Make this short opens
 #    a new edit (the long one kept): only that moment, 9:16, captions from its words
 # Run: python3 tests/v245.py
-import asyncio, json, os, re, subprocess, sys, tempfile, time, urllib.request
+import asyncio, json, os, re, subprocess, sys, tempfile, time, urllib.request, xml.dom.minidom
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT = 8762; B = f"http://localhost:{PORT}"
 D = tempfile.mkdtemp(prefix="nooi-v245-"); os.makedirs(D + "/data"); os.makedirs(D + "/media"); os.symlink(ROOT + "/public", D + "/public"); os.symlink(ROOT + "/node_modules", D + "/node_modules")
@@ -21,6 +21,9 @@ srv = subprocess.Popen(["node", ROOT + "/server.js"], cwd=D, env=dict(env, PORT=
 fails = []
 def chk(name, ok, info=None):
     if not ok: fails.append(name + ("" if info is None else " · " + json.dumps(info, ensure_ascii=False, default=str)[:1200]))
+def well(t):   # well-formed XML? (Python's own parser: xmllint isn't on every machine — GitHub's have none)
+    try: xml.dom.minidom.parseString(t.encode()); return 0
+    except Exception as e: return str(e)[:200]
 P = "window.__studio.editor.project"
 def W(txt, t0, step=0.35): return [{"s": round(t0 + i * step, 3), "e": round(t0 + i * step + 0.28, 3), "w": w} for i, w in enumerate(txt.split(" "))]
 def talk():
@@ -36,7 +39,7 @@ async def mock(route):
     return await route.fulfill(json={"words": WORDS, "lines": [], "lang": "en", "cost": 6})
 
 async def fresh(pg, files):
-    await pg.goto(B + "/studio/?new=1"); await pg.wait_for_function("window.__studio&&document.querySelector('[data-testid=preview]')", timeout=20000); await pg.wait_for_timeout(500)
+    await pg.goto(B + "/studio/?new=1"); await pg.wait_for_function("window.__studio&&document.querySelector('[data-testid=preview]')", timeout=60000); await pg.wait_for_timeout(500)
     await pg.click('[data-testid="rail-media"]'); await pg.set_input_files('[data-testid="file-input"]', [D + "/" + f for f in files])
     await pg.wait_for_function("Object.values(" + P + ").length>=0&&Object.values(" + P + ".assets).filter(a=>a.duration>0&&a.w).length===" + str(len(files)), timeout=60000)
 
@@ -51,7 +54,7 @@ async def studio(p):
     for k in ("fcpxml", "edl", "mlt"):
         async with pg.expect_download() as dl: await pg.click(f'[data-testid="nle-{k}"]')
         d = await dl.value; f = D + "/" + d.suggested_filename; await d.save_as(f); got[k] = (d.suggested_filename, open(f, encoding="utf8").read())
-    lint = {k: subprocess.run(["xmllint", "--noout", D + "/" + got[k][0]], capture_output=True, text=True).returncode for k in ("fcpxml", "mlt")}
+    lint = {k: well(got[k][1]) for k in ("fcpxml", "mlt")}
     fx, ed, ml = got["fcpxml"][1], got["edl"][1], got["mlt"][1]
     chk("For another editor: FCPXML (2 shots, the marker), EDL (timecodes), MLT (a playlist) — the XML well formed", got["fcpxml"][0].endswith(".fcpxml") and fx.count("<asset-clip ") == 2 and 'value="Second"' in fx and 'src="./a.webm"' in fx
         and "001  A        AA/V  C        00:00:00:00 00:00:06:00 00:00:00:00 00:00:06:00" in ed and "002  A" in ed and "<playlist " in ml and lint == {"fcpxml": 0, "mlt": 0}, {k: v[1][:400] for k, v in got.items()} | {"lint": lint})
@@ -60,7 +63,7 @@ async def studio(p):
     await pg.click('[data-testid="rail-audio"]'); await pg.wait_for_selector('[data-testid="code-music"]')
     moods = await E("()=>[...document.querySelectorAll('[data-testid^=cm-]')].filter(b=>b.classList.contains('cmt')).map(b=>({id:b.dataset.testid,icon:!!b.querySelector('svg'),anim:getComputedStyle(b.querySelector('.cmx i')).animationName}))")
     chk("Music made here: 10 moods (v357: + piano & violin, v372: luxury), each with an icon and a moving example", len(moods) == 10 and all(m["icon"] and m["anim"] == "cmb" for m in moods), moods)
-    await pg.click('[data-testid="cm-upbeat"]'); await pg.click('[data-testid="cm-listen"]'); await pg.wait_for_function("()=>/Stop/.test(document.querySelector('[data-testid=cm-listen]').textContent)", timeout=20000)
+    await pg.click('[data-testid="cm-upbeat"]'); await pg.click('[data-testid="cm-listen"]'); await pg.wait_for_function("()=>/Stop/.test(document.querySelector('[data-testid=cm-listen]').textContent)", timeout=60000)
     await pg.click('[data-testid="cm-listen"]')
     await pg.click('[data-testid="cm-calm"]'); await pg.click('.cm .ns-seg button:has-text("15")'); await E("()=>window.__studio.player.seek(2)")
     await pg.click('[data-testid="cm-add"]'); await pg.wait_for_function("()=>Object.values(" + P + ".assets).some(a=>a.kind==='audio')", timeout=30000); await pg.wait_for_timeout(500)

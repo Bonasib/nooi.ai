@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Btn, Icon, Seg } from "@nooi/ui";
-import { CINE_CODECS, CINE_FPS, CINE_SIZES, exportFrame, PRESETS, PLATFORMS, rigUsed, checkProject, toEDL, toFCPXML, toMLT, duration, frameSize, aspectOf, emptyProject, COMMANDS } from "@nooi/editor-core";
+import { CINE_CODECS, CINE_FPS, CINE_SIZES, exportFrame, PRESETS, PLATFORMS, browserReasons, is3dShot, checkProject, toEDL, toFCPXML, toMLT, duration, frameSize, aspectOf, emptyProject, COMMANDS } from "@nooi/editor-core";
 import type { ExportSettings } from "@nooi/editor-core";
 import { editor, toast, toasts, ui, useProject, useUI, openProject, cloudId, autosave, playerRef } from "../state";
 import { exportProject, loudFor, videoBitrate } from "../engine/export";
-import { exportOnServer } from "../engine/server";
+import { exportOnServer, serverDraws } from "../engine/server";
 import { api } from "../api";
 import { getJSON } from "../media/idb";
 import * as A from "../actions";
@@ -14,7 +14,6 @@ import { exportDesktop, saveFile } from "../engine/native";
 import { sendTo } from "./Interchange355";
 import { Smooth120 } from "./Fps357";
 
-const DEV334 = new Set(["glowEdge", "aurora", "filmGate", "goldFrame", "slit", "styleCycle", "paintFlow", "blurSlideU", "blurSlideD", "focusPull", "passBy", "flareBurst", "filmFlash", "discFlip", "smokeT", "archUp", "filmStrip", "punchCut", "styleFlick", "glowWipe"]);
 export function Modal({ title, onClose, children, wide, cls }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean; cls?: string }) {
   const ref = useRef<HTMLDivElement>(null); const close = useRef(onClose); close.current = onClose;
   // focus moves in once, when the dialog opens (a field first) — never again while you type
@@ -31,17 +30,15 @@ export function ExportDialog() {
   const [res, setRes] = useState<{ url: string; name: string; blob: Blob; size: number } | null>(null); const [kept, setKept] = useState<{ k: number; url?: string } | null>(null); const [err, setErr] = useState(""); const ab = useRef<AbortController | null>(null);
   const close = () => { ab.current?.abort(); ui.set({ exportOpen: false }); };
   // where it is made: this device (no upload) or the nooi server (FFmpeg on the VPS — for long or 4K videos and weak devices)
-  const [loud, setLoud] = useState(true); const [srvOn, setSrvOn] = useState(false); const [where, setWhere] = useState<"device" | "server" | "ffmpeg">(TAURI ? "ffmpeg" : "device"); const [srv, setSrv] = useState<{ url: string; name: string } | null>(null);
+  const [loud, setLoud] = useState(true); const [srvInfo, setSrvInfo] = useState({ on: false, browser: false, work: 0 }); const srvOn = srvInfo.on; const [where, setWhere] = useState<"device" | "server" | "ffmpeg">(TAURI ? "ffmpeg" : "device"); const [srv, setSrv] = useState<{ url: string; name: string } | null>(null);
   // (v292) the status (progress, the file, an error) sits by the Export button and is scrolled into view — it used to appear
   // above a long checklist, out of sight, so a press looked like it did nothing
   const endRef = useRef<HTMLDivElement | null>(null); const shown = !!prog + "|" + !!res + "|" + !!err + "|" + !!srv;
   useEffect(() => { if (shown !== "false|false|false|false") endRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [shown]);
-  useEffect(() => { let live = true; const ask = () => void api.renderOn().then((x) => live && setSrvOn(x && api.me.signedIn)); ask(); const off = api.on(ask); return () => { live = false; off(); }; }, []);   // (v378: again when the site answers later than the window opened)
-  // (v228) nooi Motion graphics are drawn here frame by frame first; the nooi server / this computer's FFmpeg then lays them in
-  const moving = p.tracks.some((tr) => !tr.hidden && tr.clips.some((c) => c.type === "text" && !!c.motion)); const placeOf = where;
-  // (v277) motion blur, track mattes, colour masks, 360° and tracking are drawn by this device's compositor
-  const proUsed = p.tracks.some((tr) => tr.clips.some((c) => !!c.lay || (c.mblur || 0) > 0 || !!c.follow || Object.keys(c.keyframes).some((k) => k.includes(".")) || (c.type === "media" && (!!c.matte || !!c.cmask?.on || !!c.pano?.on || !!c.track?.lock || c.effects.some((e) => e.enabled && (e.type === "roundPic" || e.type === "dropShadow" || DEV334.has(e.type))) || rigUsed(c.rig)))))
-    || p.transitions.some((x) => DEV334.has(x.type));   // (v334) the new effects and cuts are drawn on the device only
+  useEffect(() => { let live = true; const ask = () => void api.renderInfo().then((x) => live && setSrvInfo({ ...x, on: x.on && api.me.signedIn })); ask(); const off = api.on(ask); return () => { live = false; off(); }; }, []);   // (v378: again when the site answers later than the window opened)
+  // what FFmpeg alone leaves out (editor-core needs.ts); (v390) the nooi server draws it all when the studio's engine runs there
+  const full = serverDraws(p, o, srvInfo), proUsed = browserReasons(p, o.format).some((x) => x !== "motion" && x !== "textAnim" && x !== "slowMotion") && !(where === "server" && full);
+  const bakes = p.tracks.some((tr) => !tr.hidden && tr.clips.some((c) => (where === "server" && full ? is3dShot(c) : c.type === "text" && !!c.motion))), placeOf = where;
   const preset = PRESETS.find((x) => x.id === o.preset); const { w, h } = exportFrame(p, o); const d = duration(p);
   const cine = CINE_CODECS.find((x) => x.id === o.codec) || null;   // (v355) a cinema codec
   const cineHere = !cine || cine.where === "both" || (cine.where === "device" ? placeOf === "device" : placeOf !== "device");
@@ -57,7 +54,7 @@ export function ExportDialog() {
     A.run("export settings", (q) => { q.export = { ...o }; });
     if (placeOf === "server") {
       try {
-        const r = await exportOnServer(editor.project, { ...o, signal: ab.current.signal, onProgress: (k, note) => setProg({ k, note }) });
+        const r = await exportOnServer(editor.project, { ...o, loud: loud && full ? loudFor(o.preset) : null, signal: ab.current.signal, onProgress: (k, note) => setProg({ k, note }) });
         setProg(null);
         if (r.status === "done" && r.url) setSrv({ url: r.url, name: (p.name || "nooi").replace(/[^\p{L}\p{N} _-]+/gu, "").trim().slice(0, 60) + "." + o.format });
         else if (r.status !== "cancelled") setErr(r.error || t("exp.srvFail"));
@@ -120,9 +117,10 @@ export function ExportDialog() {
           <p className="hint" dir="ltr">{!["mp3", "wav"].includes(o.format) ? `${w}×${h} · ` : ""}{d.toFixed(1)}s · ~{Math.max(1, est)} MB</p>
           {(srvOn || TAURI) && <><span className="ns-lbl">{t("exp.where")}</span><Seg label={t("exp.where")} value={placeOf} onChange={(v) => setWhere(v)} options={[...(TAURI ? [{ v: "ffmpeg" as const, label: t("exp.computer") }] : []), { v: "device" as const, label: TAURI ? t("exp.browser") : t("exp.device") }, ...(srvOn ? [{ v: "server" as const, label: t("exp.server") }] : [])]} /></>}
           <p className="hint">{placeOf === "server" ? t("exp.serverHint") : placeOf === "ffmpeg" ? t("exp.ffmpegHint") : t("exp.local")}</p>
-          {moving && placeOf !== "device" && <p className="hint motionnote" data-testid="exp-motion">{t("exp.motionFirst")}</p>}
+          {bakes && placeOf !== "device" && <p className="hint motionnote" data-testid="exp-motion">{t("exp.motionFirst")}</p>}
+          {placeOf === "server" && full && <p className="hint" data-testid="exp-full">{t("exp.serverFull")}</p>}
           {proUsed && placeOf !== "device" && <p className="hint motionnote" data-testid="exp-pro">{t("pro.expDevice")}</p>}
-          {placeOf === "device" && o.format !== "gif" && <label className="row" data-testid="exp-loud"><input type="checkbox" checked={loud} onChange={(e) => setLoud(e.target.checked)} /> {t("exp.loud", { n: loudFor(o.preset) })}</label>}
+          {(placeOf === "device" || (placeOf === "server" && full)) && o.format !== "gif" && <label className="row" data-testid="exp-loud"><input type="checkbox" checked={loud} onChange={(e) => setLoud(e.target.checked)} /> {t("exp.loud", { n: loudFor(o.preset) })}</label>}
           <div className="row wrap378 more378"><Btn icon="layers" onClick={() => ui.set({ exportOpen: false, verOpen: true })} disabled={!!prog} testid="exp-versions">{t("ver378.title")}</Btn><Btn icon="link" onClick={() => ui.set({ exportOpen: false, revOpen: true })} disabled={!!prog} testid="exp-review">{t("rev378.title")}</Btn></div>
           <BatchExport o={o} busy={!!prog} />
           {(() => { const pl = PLATFORMS.find((x) => x.id === o.preset); if (!pl) return null; const iss = checkProject(p, pl, { fps: o.fps }).filter((x) => x.level !== "ok");

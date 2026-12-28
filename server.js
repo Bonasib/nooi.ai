@@ -26,7 +26,7 @@ import { llmConfigured, llmJson, llm, llmInfo } from "./providers/anthropic.js";
 import { OAUTH, pkcePair } from "./social/oauth.js";
 import { runPost } from "./lib/scheduler.js";
 import { balance, charge, freeCredits, TEXT_PRICE, startCheckout, finishCheckout, findPayment, findByProviderId, checkRefund189, provider, providerName, enabledPayments, CATALOG } from "./lib/billing.js";
-import { registerAdmin } from "./lib/admin.js";
+import { roleOf, registerAdmin } from "./lib/admin.js";
 import { registerGuard200, stepGate200, secMiddleware200 } from "./lib/guard200.js";
 import { registerClientErrors289 } from "./lib/clienterr289.js";
 import { registerMonitor291, noteServerError, monitorMiddleware291, errorHandler291 } from "./lib/monitor291.js";   // v291: Admin → Monitor
@@ -50,9 +50,10 @@ import { editPlan135, editPrice135, EDIT_MAX135, EDIT_KEEP380, EDIT_VIDEO380 } f
 import { engineFor134 } from "./lib/engine134.js";
 import { createToken, listTokens, revokeToken, userFromToken, updateToken, tokenRules, tokenFor, tokenCtx } from "./lib/tokens.js";
 import { handleMcp } from "./lib/mcp.js";
-import { verify, canSendSignInLinks, signInLink, customTokenForEmail } from "./lib/auth.js";
+import { authHooks182, verify, canSendSignInLinks, signInLink, customTokenForEmail } from "./lib/auth.js";
 import { newCode, checkCode } from "./lib/otp.js";
 import { isStaff, requireAdmin, audit } from "./lib/admin.js";
+import { proxyForge388, proxyForgeUpgrade388 } from "./lib/forge388.js";
 import { registerStudio219, proxyRender219, proxyRenderUpgrade219 } from "./lib/studio219.js";
 import { registerShowcase } from "./lib/showcase.js";
 import { registerCastViews366 } from "./lib/castviews366.js";
@@ -84,7 +85,8 @@ import "./lib/isolate144.js";   // v144: the voice of an editor clip alone (its 
 // a stray error in some background task is logged — it never takes the whole site down (every request in flight would fail
 // with "Failed to fetch" while the service restarts)
 process.on("unhandledRejection", (e) => { console.error("unhandled rejection:", (e && (e.stack || e.message)) || e); noteServerError("rejection", e); });   // (v291: kept for Admin → Monitor too)
-process.on("uncaughtException", (e) => { console.error("uncaught exception:", (e && (e.stack || e.message)) || e); noteServerError("crash", e); });
+process.on("uncaughtException", (e) => { console.error("uncaught exception:", (e && (e.stack || e.message)) || e); noteServerError("crash", e); if (!UP388) setTimeout(() => process.exit(1), 300); });   // (v388: a mistake before the site listens ends the start — an update then rolls back at once instead of waiting on a server that never answers)
+let UP388 = false;
 import { registerSlideshow } from "./lib/slideshow.js";
 import { registerPhysics } from "./lib/physics.js";
 import "./lib/physicsdirector.js";   // video prompts get what really happens (MuJoCo), see the file
@@ -111,6 +113,7 @@ import { registerLaunch182, launchMode182, gate182 } from "./lib/launch182.js"; 
 import { registerDownload187 } from "./lib/download187.js";
 import { registerMoyasar190, hookSeen190 } from "./lib/moyasar190.js";   // v190: the Moyasar setup steps in Admin → Payments (webhook connected in one tap)
 import { checkHook191 } from "./lib/webhook191.js";   // v191: Stripe, Airwallex, PayPal (and Moyasar) webhook signatures
+import { bucketMedia, bucketFor, startBucket388 } from "./lib/bucket388.js";   // v388: the media files in an object store too (R2, S3…)
 import { registerSpace188 } from "./lib/space188.js";   // v188: what fills the disk (Admin), "Free space now", the site's old temporary files cleared
 import { mmOn183, mmState183, mmRegion183, mmAll237 } from "./providers/minimax183.js";
 import { bdOn241 } from "./providers/bytedance241.js";   // v241: Seedance on the owner's own ByteDance key   // v183: MiniMax voices, pictures and music (v185: + videos)
@@ -139,6 +142,7 @@ const APP_ORIGINS220 = (process.env.APP_ORIGINS || "tauri://localhost,http://tau
 const twin292 = (u) => { try { const x = new URL(u); x.hostname = x.hostname.startsWith("www.") ? x.hostname.slice(4) : "www." + x.hostname; return x.origin; } catch { return null; } };
 const BASE292 = (process.env.PUBLIC_BASE_URL || "").replace(/\/$/, "");
 app.use(cors({ origin: BASE292 ? [BASE292, twin292(BASE292), ...APP_ORIGINS220].filter(Boolean) : true, exposedHeaders: ["Location", "Upload-Offset", "Upload-Length", "Upload-Url", "Upload-Id", "Tus-Resumable"] }));
+proxyForge388(app, { requireUser, isOwner: (u) => roleOf(u) === "owner" });   // v388: SceneForge at /forge/, its server behind /forge-api/*
 proxyRender219(app);   // v219 S4: /render-api/* → the studio render service (raw bodies: before the JSON reader)
 app.use(express.json({ limit: "12mb", verify: (req, _res, buf) => { if (req.url.startsWith("/v1/billing/webhook/")) req.rawBody = buf; } }));   // (v191: payment notices keep their exact bytes for the signature check)
 // The browser never sees which AI provider runs the models: every JSON answer says "engine" instead
@@ -157,6 +161,7 @@ app.set("trust proxy", 1);   // behind Nginx on the VPS
 // v195: a file in /media is a picture, a sound, a video or a model — never a page: anything that a browser could run as a document
 // (html, svg, xml, scripts, styles) is answered as plain text inside a sandbox, so an uploaded file can't become a page on the site's own address
 const DOC195 = /\.(x?html?|shtml|xml|xsl|xslt|svgz?|mathml|js|mjs|cjs|css)$/i, TEXT195 = /\.(x?html?|shtml|xml|xsl|xslt|mathml|js|mjs|cjs|css)$/i;
+app.use("/media", bucketMedia);   // v388: a file only the bucket has comes back first
 app.use("/media", express.static(MEDIA_DIR, { maxAge: "7d", setHeaders: (res, f) => { if (DOC195.test(f)) { res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox"); if (TEXT195.test(f)) res.setHeader("Content-Type", "text/plain; charset=utf-8"); } } }));
 app.use(fastFiles("public"));
 // (v280) the page is minified and compressed AFTER the server listens — done before, it held the start for 4+ s on a 2-core
@@ -436,7 +441,7 @@ registerAgents(app);
 registerMotion(app);
 registerSketch(app);
 registerWorld(app); registerWorld287(app, requireUser);
-registerV88(app, requireUser); registerSmall386(app); startKeepMedia(); registerScrub131(app, requireUser); registerEdit145(app, requireUser); registerProxy196(app, requireUser); registerExport202(app);
+registerV88(app, requireUser); registerSmall386(app); startKeepMedia(); startBucket388(); authHooks182.files = bucketFor; registerScrub131(app, requireUser); registerEdit145(app, requireUser); registerProxy196(app, requireUser); registerExport202(app);
 registerEdit147(app, requireUser);
 registerEdit148(app, requireUser); registerStudio371(app, requireUser); registerStock378(app, requireUser); registerReview378(app, requireUser); registerRoom380(app, requireUser, ownFile380); registerSkills378(app); registerEdit149(app, requireUser, isStaff); registerCaptions169(app, requireUser, isStaff); registerMotion150(app, requireUser);
 registerIngest(app);
@@ -538,7 +543,7 @@ app.post("/mcp", async (req, res) => {
 app.get("/mcp", (_, res) => res.status(405).set("Allow", "POST").end());
 
 // Posts & scheduling
-app.get("/v1/posts", requireUser, (req, res) => res.json({ posts: Object.values(user(req.user.uid).posts || {}).map((p) => ({ id: p.id, clientId: p.clientId, status: p.status, error: p.error || "", at: p.at, ...(p.status === "awaiting" ? { caption: p.caption, platforms: p.platforms, mediaUrl: p.mediaUrl, via: p.via || "api" } : {}) })) }));
+app.get("/v1/posts", requireUser, (req, res) => res.json({ posts: Object.values(user(req.user.uid).posts || {}).map((p) => ({ id: p.id, clientId: p.clientId, status: p.status, error: p.error || "", ...(p.errorAr ? { errorAr: p.errorAr } : {}), at: p.at, ...(p.status === "awaiting" ? { caption: p.caption, platforms: p.platforms, mediaUrl: p.mediaUrl, via: p.via || "api" } : {}) })) }));
 // posts a connection (MCP / API token) scheduled wait for the owner: approve → scheduled, reject → removed. A connection can't approve.
 app.post("/v1/posts/:id/:op(approve|reject)", requireUser, (req, res) => { if (req.user.viaToken) return res.status(403).json({ error: "Only you can approve posts, from the app" }); const U = user(req.user.uid), p = U.posts[req.params.id];
   if (!p || p.status !== "awaiting") return res.status(404).json({ error: "Not waiting for approval" }); if (req.params.op === "reject") delete U.posts[p.id]; else { p.status = "scheduled"; p.approved = Date.now(); if (!p.at) p.at = new Date().toISOString(); } save(); res.json({ ok: true, status: req.params.op === "reject" ? "removed" : "scheduled" }); });
@@ -547,7 +552,7 @@ app.post("/v1/posts", requireUser, wrap(async (req, res) => {
   let post = Object.values(u.posts).find((p) => p.clientId === b.id);
   if (!post) { post = { id: uid(), clientId: b.id }; u.posts[post.id] = post; }
   const wait = req.user.viaToken && tokenRules(tokenFor(req.user)).approvePosts && b.status !== "draft";   // a connection's post waits for the owner
-  Object.assign(post, { title: b.title || "", caption: b.caption || "", hashtags: b.hashtags || "", platforms: b.platforms || [], format: b.format || "post", mediaUrl: b.mediaUrl || null, at: b.at || null, status: wait ? "awaiting" : b.publishNow ? "publishing" : b.status === "draft" ? "draft" : "scheduled", ...(wait ? { via: "api" } : {}), error: "" });
+  Object.assign(post, { title: b.title || "", caption: b.caption || "", hashtags: b.hashtags || "", platforms: b.platforms || [], format: b.format || "post", mediaUrl: b.mediaUrl || null, at: b.at || null, status: wait ? "awaiting" : b.publishNow ? "publishing" : b.status === "draft" ? "draft" : "scheduled", ...(wait ? { via: "api" } : {}), error: "", errorAr: "" });
   save(); if (b.publishNow && !wait) runPost(u, post).catch(() => {});
   res.json({ id: post.id, status: post.status });
 }));
@@ -575,7 +580,7 @@ app.delete("/v1/oauth/:p", requireUser, (req, res) => { delete user(req.user.uid
 app.use(errorHandler291);   // (v291: a route that throws is noted and answered as JSON — the last handler, after every route)
 const port = process.env.PORT || 8080;
 setInterval(refillPlans, 6 * 3600e3); refillPlans();
-proxyRenderUpgrade219(app.listen(port, () => console.log(`nooi.ai Studio server → http://localhost:${port}`)));
+const srv388 = app.listen(port, () => { UP388 = true; console.log(`nooi.ai Studio server → http://localhost:${port}`); }); proxyRenderUpgrade219(srv388); proxyForgeUpgrade388(srv388);
 // v177: the free NVIDIA check (empty requests — nothing made or spent) 10 minutes after start and every 6 hours, so an engine
 // NVIDIA closed to the key is known before a customer picks it
 if (process.env.NV_AUTOCHECK !== "false") { const nvAuto = () => { if (nvReady()) nvCheck176().catch((e) => console.warn("NVIDIA check:", e.message)); };

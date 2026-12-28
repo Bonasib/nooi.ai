@@ -1,0 +1,21 @@
+{
+ "name": "@forge/motion-engine",
+ "version": "0.1.0",
+ "private": true,
+ "type": "module",
+ "exports": {
+  ".": "./src/index.ts",
+  "./server": "./src/server/index.ts"
+ },
+ "scripts": {
+  "typecheck": "tsc --noEmit -p .",
+  "test": "vitest run",
+  "build": "esbuild src/server/page.ts --bundle --format=iife --target=chrome120 --minify --outfile=dist/page.js",
+  "speed": "tsx test/speed.ts"
+ },
+ "dependencies": {
+  "@forge/contracts": "workspace:*",
+  "playwright-core": "^1.56.0",
+  "esbuild": "^0.25.0"
+ }
+}

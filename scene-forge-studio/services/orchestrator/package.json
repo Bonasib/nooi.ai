@@ -1,0 +1,8 @@
+{
+  "name": "@forge/orchestrator", "version": "0.1.0", "private": true, "type": "module",
+  "description": "The studio's server: projects, uploads, a render queue with leases and an exact credit ledger (SQLite or PostgreSQL), webhooks, MCP",
+  "exports": { ".": "./src/index.ts", "./webhook-verify": "./src/sign.ts" },
+  "scripts": { "start": "tsx src/main.ts", "worker": "tsx src/worker-main.ts", "migrate": "tsx src/migrate-main.ts", "typecheck": "tsc --noEmit -p .", "test": "vitest run" },
+  "dependencies": { "@fastify/multipart": "10.1.10", "@fastify/rate-limit": "11.3.1", "@forge/ai-adapters": "workspace:*", "@forge/contracts": "workspace:*", "@forge/motion-engine": "workspace:*", "fastify": "5.12.10", "pg": "8.23.1", "playwright-core": "^1.56.0", "tsx": "^4.20.0", "ws": "8.23.4", "zod": "^4.1.0" },
+  "devDependencies": { "@types/pg": "8.23.1", "@types/ws": "8.18.2" }
+}

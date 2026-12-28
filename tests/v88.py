@@ -47,6 +47,7 @@ CREATE = """async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms)),out={};
   go('motion');renderAll();await wait(300);out.mc=[...document.querySelectorAll('[data-set="mc83.model"]')].map(b=>b.dataset.val);out.mcModel=mcModel93(Object.assign({},MC83(),{mode:'moves'}));out.mc26=/2\\.6/.test(document.querySelector('#main').innerText);out.kie=/\\bKie\\b/i.test(document.body.innerText);
   S.draft.ugc.name='Rose serum';S.draft.ugc.price='99 SAR';S.draft.ugc.desc='';go('ugcads');renderAll();await wait(300);
   out.ugc={name:!!document.querySelector('[data-bind="draft.ugc.name"]'),price:!!document.querySelector('[data-bind="draft.ugc.price"]'),about:!!document.querySelector('#ugcabout88'),desc:S.draft.ugc.desc,n:S.draft.ugc.name,p:S.draft.ugc.price};
+  for(let i=0;i<40&&!document.querySelector('.selbtn .sp88 img');i++)await wait(100);   // (the logo is put on the button a moment after it is drawn)
   const sb=document.querySelector('select#ugcmodel ~ .selbtn')||[...document.querySelectorAll('.selbtn')].find(b=>b._sel&&b._sel.id==='ugcmodel');out.engineBtnPic=!!(sb&&sb.querySelector('.sp88 img'));
   if(sb){sb.click();await wait(250);const o=[...document.querySelectorAll('#selRoot .selopt')];out.engineSheet=[o.filter(x=>x.querySelector('.sp88 img')).length,o.length];closeSel()}
   return out}"""

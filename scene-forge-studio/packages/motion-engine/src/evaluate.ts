@@ -1,0 +1,55 @@
+// What is on screen at a frame: every layer that shows, its matrix, its own time, its mask and its effects with their values at that
+// moment. No drawing here — the same list is drawn by the browser's preview and by the final export.
+import type { Animated, BlendMode, Composition, Effect, Layer, TimelineGraph } from "@forge/contracts";
+import { apply, ID, isAnimated, type Mat, move, mul, size, turn, valueAt } from "./math.ts";
+type Flat<T> = T extends { type: string } ? { [K in keyof T]: T[K] extends Animated<infer _V> | infer _ ? unknown : T[K] } : never;
+export type FlatEffect = { type: Effect["type"]; id: string } & Record<string, unknown>;
+export interface Draw { layer: Layer; frame: number; matrix: Mat; opacity: number; blend: BlendMode; effects: FlatEffect[]; mask: { draw: Draw; mode: "alpha" | "luma"; inverted: boolean } | null; source: number | null; sub: number; seconds: number }
+export type { Flat };
+export const compOf = (t: TimelineGraph, id: string): Composition => { const c = t.comps.find((x) => x.id === id); if (!c) throw new Error("no composition called " + id); return c; };
+
+/** A layer's own frame → the frame of what it plays (a video, numbered pictures, another composition). */
+export function sourceFrame(l: Layer, local: number, fps: number, of: { fps: number; frames: number }): number {
+  if (!("speed" in l)) return 0; let f: number;
+  if (l.freezeFrame !== undefined) f = l.freezeFrame; else if (l.timeRemap !== undefined) f = valueAt(l.timeRemap, local, fps); else f = (local / fps) * l.speed * of.fps;
+  f = Math.floor(f + 1e-6); if (l.loop && l.freezeFrame === undefined && of.frames > 0) f = ((f % of.frames) + of.frames) % of.frames; return Math.max(0, Math.min(of.frames - 1, f));
+}
+const flatten = (e: Effect, f: number, fps: number): FlatEffect => { const o: Record<string, unknown> = {}; for (const [k, v] of Object.entries(e)) o[k] = isAnimated(v) ? valueAt(v as Animated<number>, f, fps) : v; return o as FlatEffect; };
+
+/** The matrix of a layer's place in its composition, without its own size (its anchor is at 0,0 of it). `f` is the layer's own frame. */
+function place(l: Layer, comp: Composition, frameOf: (x: Layer) => number, opacity: { v: number }): Mat {
+  const f = frameOf(l), t = l.transform, v = <T>(a: Animated<T>) => valueAt(a, f, comp.fps), p = v(t.position as Animated<[number, number]>), s = v(t.scale as Animated<[number, number]>);
+  const own = mul(mul(move(p[0] * comp.width, p[1] * comp.height), turn(v(t.rotation))), size(s[0], s[1])); let m = own, up = l.parent, i = 0;
+  // a parent takes its children with it: a parent at the middle of the picture, unturned, at scale 1, changes nothing
+  while (up && i++ < 500) { const q = comp.layers.find((x) => x.id === up); if (!q) break; const g = frameOf(q), w = <T>(a: Animated<T>) => valueAt(a, g, comp.fps), pp = w(q.transform.position as Animated<[number, number]>), ps = w(q.transform.scale as Animated<[number, number]>);
+    m = mul(mul(mul(mul(move(pp[0] * comp.width, pp[1] * comp.height), turn(w(q.transform.rotation))), size(ps[0], ps[1])), move(-comp.width / 2, -comp.height / 2)), m); up = q.parent; }
+  opacity.v = Math.max(0, Math.min(1, v(t.opacity))); return m;
+}
+/**
+ * The layers to draw at `frame` (a whole number), bottom first. `sub` is a part of a frame for motion blur: what moves is taken at
+ * frame + sub, but what is on screen and which picture of a video plays stay those of the whole frame.
+ */
+export function evaluate(t: TimelineGraph, compId: string, frame: number, sub = 0): Draw[] {
+  const comp = compOf(t, compId), masks = new Set(comp.layers.filter((l) => l.enabled && l.mask).map((l) => l.mask!.layer));
+  const one = (l: Layer): Draw => { const s = l.motionBlur ? sub : 0, at = (x: Layer) => frame - x.start + (x.motionBlur ? sub : 0), o = { v: 1 }, matrix = place(l, comp, at, o), local = frame - l.start;
+    let source: number | null = null, inner = 0; if ("speed" in l) { const of = l.type === "precomp" ? (() => { const c = compOf(t, l.comp); return { fps: c.fps, frames: c.durationFrames }; })() : (() => { const a = t.assets.find((x) => x.id === l.asset) as { fps: number; frames: number }; return a; })();
+      source = sourceFrame(l, local, comp.fps, of); if (l.type === "precomp" && s && l.freezeFrame === undefined) { const step = l.timeRemap !== undefined ? valueAt(l.timeRemap, local + s, comp.fps) - valueAt(l.timeRemap, local, comp.fps) : (s / comp.fps) * l.speed * of.fps; inner = step; } }
+    const m = l.mask && comp.layers.find((x) => x.id === l.mask!.layer);
+    return { layer: l, frame: local + s, matrix, opacity: o.v, blend: l.blendMode, effects: l.effects.filter((e) => e.enabled).map((e) => flatten(e, local + s, comp.fps)), mask: m ? { draw: one(m), mode: l.mask!.mode, inverted: l.mask!.inverted } : null, source, sub: inner, seconds: (frame + (l.motionBlur ? sub : 0)) / comp.fps }; };
+  return comp.layers.filter((l) => l.enabled && !masks.has(l.id) && l.type !== "null" && frame >= l.inFrame && frame < l.outFrame).map(one).filter((d) => d.opacity > 0);
+}
+/** How fast a layer moves at a frame: pixels a second (and degrees, and scale), from its curve. */
+export function velocityAt(t: TimelineGraph, compId: string, layerId: string, frame: number): { x: number; y: number; speed: number; rotation: number; scale: number } {
+  const comp = compOf(t, compId), l = comp.layers.find((x) => x.id === layerId); if (!l) throw new Error("no layer called " + layerId); const h = 0.01, o = { v: 1 };
+  const at = (f: number) => place(l, comp, (x) => f - x.start, o), a = at(frame - h), b = at(frame + h), k = comp.fps / (2 * h), x = (b[4] - a[4]) * k, y = (b[5] - a[5]) * k, ang = (m: Mat) => (Math.atan2(m[1], m[0]) * 180) / Math.PI, len = (m: Mat) => Math.hypot(m[0], m[1]);
+  let r = ang(b) - ang(a); r -= Math.round(r / 360) * 360; return { x, y, speed: Math.hypot(x, y), rotation: r * k, scale: (len(b) - len(a)) * k };
+}
+/** Which frames of which files the frames from…to need (the export reads only those). */
+export function neededFrames(t: TimelineGraph, compId: string, from: number, to: number): Map<string, Set<number>> {
+  const out = new Map<string, Set<number>>(), add = (a: string, f: number) => { let s = out.get(a); if (!s) out.set(a, (s = new Set())); s.add(f); }, seen = new Set<string>();
+  const walk = (c: string, f: number) => { const k = c + "@" + f; if (seen.has(k)) return; seen.add(k); const see = (d: Draw) => { if (d.mask) see(d.mask.draw); const l = d.layer; if (l.type === "precomp") walk(l.comp, d.source!); else if ("asset" in l) add(l.asset, d.source ?? 0); }; for (const d of evaluate(t, c, f)) see(d); };
+  for (let f = from; f < to; f++) walk(compId, f); for (const c of t.comps) for (const l of c.layers) for (const e of l.effects) if (e.type === "lut") add(e.asset, 0); return out;
+}
+/** Two corners of a layer drawn at w×h, for the editor's box. */
+export const corners = (m: Mat, anchor: readonly [number, number], w: number, h: number): [number, number][] => { const n = mul(m, move(-anchor[0] * w, -anchor[1] * h)); return ([[0, 0], [w, 0], [w, h], [0, h]] as const).map((p) => apply(n, p)); };
+export { ID };

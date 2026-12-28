@@ -1,0 +1,59 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "at": {
+   "type": "integer",
+   "minimum": -9007199254740991,
+   "maximum": 9007199254740991
+  },
+  "commit": {
+   "anyOf": [
+    {
+     "type": "string",
+     "maxLength": 60
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "items": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "state": {
+      "type": "string",
+      "enum": [
+       "done",
+       "missing",
+       "different",
+       "fragile"
+      ]
+     },
+     "title": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "proof": {
+      "type": "string",
+      "maxLength": 1000
+     }
+    },
+    "required": [
+     "state",
+     "title",
+     "proof"
+    ],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": [
+  "at",
+  "commit",
+  "items"
+ ],
+ "additionalProperties": false
+}

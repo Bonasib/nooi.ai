@@ -1,5 +1,6 @@
 // Titles drawn with the browser's own text engine (correct Arabic shaping, right-to-left, mixed scripts), one canvas per text clip.
 import { revealAt, revealUnits } from "@nooi/editor-core";
+import { gfont } from "./fonthost";
 import type { Reveal360 } from "@nooi/editor-core";
 import type { TextClip } from "@nooi/editor-core";
 import { FONTS } from "@nooi/editor-core";
@@ -217,7 +218,7 @@ export function loadFont(name: string, text = "Aa أب"): Promise<boolean> {
   const key = name + "|" + text; if (typeof document === "undefined") return Promise.resolve(false); const was = loaded.get(key); if (was) return was;
   const fam = encodeURIComponent(name).replace(/%20/g, "+"), fresh = !sheets.has(name);
   // (v226) Google refuses the whole request when a font lacks one of these weights (Pacifico, Lobster…): then it is asked for as it is
-  if (fresh) sheets.set(name, (async () => { if (!(await sheet333("https://fonts.googleapis.com/css2?family=" + fam + ":wght@400;700;900&display=swap"))) await sheet333("https://fonts.googleapis.com/css2?family=" + fam + "&display=swap"); })());
+  if (fresh) sheets.set(name, (async () => { if (!(await sheet333(gfont("css2?family=" + fam + ":wght@400;700;900&display=swap")))) await sheet333(gfont("css2?family=" + fam + "&display=swap")); })());
   const ready = (async () => {
     await sheets.get(name); const w = [400, 700, 900], miss = w.some((x) => { try { return !document.fonts.check(`${x} 32px "${name}"`, text); } catch { return true; } });
     if (miss) await Promise.all(w.map((x) => document.fonts.load(`${x} 32px "${name}"`, text).catch(() => []))); return miss || fresh;

@@ -4,18 +4,20 @@ The other layout tests block the network, so they only ever measure the fallback
 English/Arabic strings. Live, other languages are AI-translated and rendered in Noto/Plex
 fonts whose metrics (tall Thai/Tamil/Ethiopic glyphs, stacked diacritics, wider CJK) differ.
 
-This test loads Google Fonts, switches the UI language, replaces every visible text node in
+This test loads the real fonts (nooi's own Latin / Arabic type from public/fonts since v383, Google Fonts for the other scripts), switches the UI language, replaces every visible text node in
 the page with a sample in that language's script, at a typical translation length for it
 (EXPANSION: CJK shorter, Latin/Cyrillic about 30 % longer), waits for the fonts, then reports:
   overlap  - two text boxes covering each other (same rule as tests/overlap.py)
   clipped  - text cut off by its own box or an ancestor with overflow:hidden
   fallback - characters rendered in a font the page did not ask for (missing web font)
-Usage: python3 tests/script_fonts.py [lang ...]     (exit 1 if anything is found)
+Usage: python3 tests/script_fonts.py [phone-390|desktop-1440] [lang ...]     (exit 1 if anything is found; FONT_DETAIL=1 lists every page,
+FONT_JOBS = how many languages side by side)
 """
-import asyncio, json, os, pathlib, sys, urllib.request
+import asyncio, itertools, json, os, pathlib, sys, time, urllib.request
 from playwright.async_api import async_playwright
 
-PAGE = os.environ.get("NOOI_URL") or pathlib.Path(__file__).resolve().parent.parent.joinpath("public/index.html").as_uri()
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+PAGE = os.environ.get("NOOI_URL") or ROOT.joinpath("public/index.html").as_uri()
 
 SAMPLES = {
     "ar": "إنشاء فيديو احترافي بالذكاء الاصطناعي",
@@ -40,6 +42,12 @@ SAMPLES = {
     "uk": "Створюйте професійне відео зі штучним інтелектом",
     "bn": "কৃত্রিম বুদ্ধিমত্তা দিয়ে পেশাদার ভিডিও তৈরি করুন",
 }
+# Languages drawn in the same font with the same translation length are walked once, with the words of all of them mixed (French, Vietnamese,
+# Polish… are one walk in Geist, not five); each still opens Home by itself, which is where its own font is checked.
+WITH = {"fr": ["id", "vi", "pl", "yo"], "ru": ["uk"], "fa": ["ckb", "ur"], "am": ["ti"]}
+def words(lang):
+    ls = [SAMPLES[l].split(" ") for l in [lang] + WITH.get(lang, [])]
+    return " ".join(w for t in itertools.zip_longest(*ls) for w in t if w)
 RTL = {"ar", "fa", "ckb", "ur"}
 # Typical length of a translation relative to the English source, in characters. CJK needs far fewer
 # (each character is about twice as wide), Latin and Cyrillic languages run longer.
@@ -50,6 +58,9 @@ _font_cache = {}
 
 async def route(r):
     url = r.request.url
+    if url.startswith("file:///fonts/"):   # (v383: nooi's own type is served by the site from /fonts — from a file:// page that is public/fonts)
+        f = ROOT / "public" / url[8:].split("?")[0].lstrip("/")
+        return await (r.fulfill(path=str(f), content_type="text/css" if f.suffix == ".css" else "font/woff2", headers={"Access-Control-Allow-Origin": "*"}) if f.exists() else r.abort())
     if url.startswith("file:"):
         return await r.continue_()
     if not url.startswith(FONT_HOSTS):
@@ -66,13 +77,14 @@ async def route(r):
 JS_FILL = r"""([lang,sample,view,grow])=>{S.user={name:'G',method:'google'};S.myPlan='studio';S.view=view;if(S.lang!==lang)setUILang(lang);else renderAll();$('#modalRoot').innerHTML='';
  const w=[...sample.split(' ')];let k=0;
  const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
-   const p=n.parentElement;if(!p||!n.textContent.trim())return 2;
+   const p=n.parentElement;if(!p||!n.textContent.trim()||(window.__done=window.__done||new WeakMap()).get(n)===n.textContent)return 2;   // (a menu that stays from page to page is lengthened once — again on every page, it grew 1.3× each time until the layout took minutes)
    if(p.closest('script,style,svg,canvas,code,pre,kbd,.mono,[translate=no],[dir=ltr] .tl,.tlwrap,.brand,.nbrand,.av,.crpill,.kbd,.gl .tx,.selbtn .sv'))return 2;
-   if(/^[\d\s.,:%/$+\-×·|•→←]+$/.test(n.textContent))return 2;return 1}});
+   if(/^[\d\s.,:%/$+\-×−·|•→←↑↓]+$/.test(n.textContent))return 2;return 1}});
  const nodes=[];while(walk.nextNode())nodes.push(walk.currentNode);
  for(const n of nodes){const len=Math.max(1,Math.round(n.textContent.trim().length*grow));let out='';
    while(out.length<len){out+=(out?' ':'')+w[k++%w.length]}
-   n.textContent=n.textContent.replace(n.textContent.trim(),out)}
+   if(/^(zh|ja|th)$/.test(lang))out=out.slice(0,len);   // (written without spaces: a sample is one long string, and "Export" would be given a whole sentence)
+   n.textContent=n.textContent.replace(n.textContent.trim(),out);__done.set(n,n.textContent)}
  return nodes.length}"""
 
 JS_MEASURE = r"""()=>{
@@ -102,44 +114,58 @@ JS_MEASURE = r"""()=>{
   if(own||anc)clipped.push(lab(e)+(anc?' in '+lab(anc):'')+(own?' (own box)':''))}
  return {overlap:[...new Set(overlap)].slice(0,10),clipped:[...new Set(clipped)].slice(0,10)}}"""
 
-async def main(langs):
-    out, totals = {}, {"overlap": 0, "clipped": 0, "fallback": 0}
+DEVICES = {"phone-390": ({"width": 390, "height": 844}, True), "desktop-1440": ({"width": 1440, "height": 900}, False)}
+
+async def one(p, dev, lang, out, totals):   # one language on one device, in a browser of its own (several run side by side)
+    vp, mob = DEVICES[dev]; b = await p.chromium.launch()
+    try:
+        ctx = await b.new_context(viewport=vp, is_mobile=mob, has_touch=mob, reduced_motion="reduce"); pg = await ctx.new_page()   # (words of a title rise into place: measured where they end)
+        # local file + nooi's own fonts + Google Fonts only; everything else (APIs, CDNs, analytics) is blocked
+        await pg.route("**/*", route)
+        await pg.goto(PAGE); await pg.wait_for_function("typeof VIEWS==='object'&&typeof renderAll==='function'&&typeof setUILang==='function'"); await pg.wait_for_timeout(500)
+        views = await pg.evaluate("Object.keys(VIEWS)")
+        cdp = await ctx.new_cdp_session(pg); await cdp.send("DOM.enable"); await cdp.send("CSS.enable"); missing = set()
+        for v in views if not any(lang in w for w in WITH.values()) else ["home"]:
+            try:
+                await pg.evaluate(JS_FILL, [lang, words(lang), v, EXPANSION.get(lang, 1.3)])
+                await pg.evaluate("document.fonts.ready.then(()=>{tnFit279()})"); await pg.wait_for_timeout(120)
+                res = await pg.evaluate(JS_MEASURE)
+            except Exception as e:
+                res = {"overlap": [], "clipped": [], "error": str(e)[:200]}
+            if v == views[0] or v in ("home", "account"):
+                # which fonts actually render the sample text (CDP reports the used font per node)
+                doc = await cdp.send("DOM.getDocument", {"depth": 1})
+                q = await cdp.send("DOM.querySelector", {"nodeId": doc["root"]["nodeId"], "selector": "#main h1, #main h2, #main h3, #main button, #main p"})
+                if q.get("nodeId"):
+                    fonts = await cdp.send("CSS.getPlatformFontsForNode", {"nodeId": q["nodeId"]})
+                    for f in fonts["fonts"]:
+                        if not f["isCustomFont"]: missing.add(f["familyName"])
+            if res["overlap"] or res["clipped"] or res.get("error"):
+                out[f"{dev}:{lang}:{v}"] = res
+                for k in ("overlap", "clipped"): totals[k] += bool(res[k])
+                totals["errors"] += bool(res.get("error"))
+        if missing:
+            out[f"{dev}:{lang}:fonts"] = {"systemFallback": sorted(missing)}; totals["fallback"] += 1
+    finally: await b.close()
+
+async def main(langs, devs):
+    out, totals = {}, {"overlap": 0, "clipped": 0, "fallback": 0, "errors": 0}
     async with async_playwright() as p:
-        b = await p.chromium.launch()
-        for dev, vp, mob in [("phone-390", {"width": 390, "height": 844}, True), ("desktop-1440", {"width": 1440, "height": 900}, False)]:
-            ctx = await b.new_context(viewport=vp, is_mobile=mob, has_touch=mob)
-            pg = await ctx.new_page()
-            # local file + Google Fonts only; everything else (APIs, CDNs, analytics) is blocked
-            await pg.route("**/*", route)
-            await pg.goto(PAGE); await pg.wait_for_timeout(500)
-            views = await pg.evaluate("Object.keys(VIEWS)")
-            cdp = await ctx.new_cdp_session(pg); await cdp.send("DOM.enable"); await cdp.send("CSS.enable")
-            for lang in langs:
-                missing = set()
-                for v in views:
-                    try:
-                        await pg.evaluate(JS_FILL, [lang, SAMPLES[lang], v, EXPANSION.get(lang, 1.3)])
-                        await pg.evaluate("document.fonts.ready.then(()=>1)"); await pg.wait_for_timeout(120)
-                        res = await pg.evaluate(JS_MEASURE)
-                    except Exception as e:
-                        res = {"overlap": [], "clipped": [], "error": str(e)[:120]}
-                    if v == views[0] or v in ("home", "account"):
-                        # which fonts actually render the sample text (CDP reports the used font per node)
-                        doc = await cdp.send("DOM.getDocument", {"depth": 1})
-                        q = await cdp.send("DOM.querySelector", {"nodeId": doc["root"]["nodeId"], "selector": "#main h1, #main h2, #main h3, #main button, #main p"})
-                        if q.get("nodeId"):
-                            fonts = await cdp.send("CSS.getPlatformFontsForNode", {"nodeId": q["nodeId"]})
-                            for f in fonts["fonts"]:
-                                if not f["isCustomFont"]: missing.add(f["familyName"])
-                    if res["overlap"] or res["clipped"] or res.get("error"):
-                        out[f"{dev}:{lang}:{v}"] = res
-                        totals["overlap"] += bool(res["overlap"]); totals["clipped"] += bool(res["clipped"])
-                if missing:
-                    out[f"{dev}:{lang}:fonts"] = {"systemFallback": sorted(missing)}; totals["fallback"] += 1
-            await ctx.close()
-        await b.close()
-    print(json.dumps({"totals": totals, "detail": out}, ensure_ascii=False, indent=1))
+        gate = asyncio.Semaphore(int(os.environ.get("FONT_JOBS") or max(2, min(4, os.cpu_count() or 2))))
+        async def job(d, l):
+            async with gate: t = time.time(); await one(p, d, l, out, totals); print(f"· {d} {l} {time.time() - t:.0f}s", file=sys.stderr, flush=True)
+        await asyncio.gather(*(job(d, l) for d in devs for l in langs))
+    # the findings by cause: which label, on how many pages and in which languages (one CSS rule usually answers a whole line)
+    why = {}
+    for k, r in out.items():
+        dev, lang, v = k.split(":")
+        for kind in ("overlap", "clipped"):
+            for x in r.get(kind, []): c = why.setdefault(f"{kind} · {x}", [0, set(), set(), set()]); c[0] += 1; c[1].add(dev.split("-")[0]); c[2].add(lang); c[3].add(v)
+    causes = [f"{n}× {k} — {'/'.join(sorted(d))} · {','.join(sorted(l))[:60]} · {','.join(sorted(v))[:80]}" for k, (n, d, l, v) in sorted(why.items(), key=lambda t: -t[1][0])]
+    if os.environ.get("FONT_DETAIL"): print(json.dumps(out, ensure_ascii=False, indent=1))
+    print("\n".join(causes[:60])); print(json.dumps({"totals": totals, "fallback": {k: r["systemFallback"] for k, r in out.items() if "systemFallback" in r}, "errors": {k: r["error"] for k, r in out.items() if r.get("error")}}, ensure_ascii=False))
     return 1 if any(totals.values()) else 0
 
 if __name__ == "__main__":
-    sys.exit(asyncio.run(main(sys.argv[1:] or list(SAMPLES))))
+    args = sys.argv[1:]; devs = [d for d in DEVICES if d in args] or list(DEVICES)
+    sys.exit(asyncio.run(main([a for a in args if a in SAMPLES] or list(SAMPLES), devs)))

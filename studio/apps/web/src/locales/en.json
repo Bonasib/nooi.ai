@@ -1,5 +1,16 @@
 {
- "m380": {"light": "Light", "pro": "Pro", "mode": "Editor mode", "lightD": "Quick AI edits, one moment at a time", "proD": "The full timeline editor", "examples": "Examples", "examplesD": "Real edits made on nooi. Tap one to open it as a new project.", "opened": "The example opened as a new project. Yours is saved.", "back": "Back to mine", "openLight": "Edit it in Light mode"},
+ "m380": {
+  "light": "Light",
+  "pro": "Pro",
+  "mode": "Editor mode",
+  "lightD": "Quick AI edits, one moment at a time",
+  "proD": "The full timeline editor",
+  "examples": "Examples",
+  "examplesD": "Real edits made on nooi. Tap one to open it as a new project.",
+  "opened": "The example opened as a new project. Yours is saved.",
+  "back": "Back to mine",
+  "openLight": "Edit it in Light mode"
+ },
  "ag371": {
   "did": "Your AI agent: {{what}}",
   "edit": "changed the project",
@@ -492,6 +503,7 @@
   "where": "Made on",
   "device": "This device",
   "server": "nooi server",
+  "serverFull": "The server draws this video exactly as this device would, with every effect. Allow about 5–15 seconds for each second of video.",
   "serverHint": "Made on the nooi server — best for long or 4K videos. Files only on this device are uploaded first (it resumes after a dropped connection). No credits are used.",
   "srvFail": "The server couldn't make this video.",
   "srvBusy": "Your plan makes one server video at a time — wait for the one running.",
@@ -1154,7 +1166,8 @@
    "noWords": "No words were heard.",
    "captions": "{{n}} captions placed.",
    "wordSafe": "{{n}} cut(s) moved to the beat before, so no word is clipped.",
-   "noScript": "No AI voice-over with its words on the timeline."
+   "noScript": "No AI voice-over with its words on the timeline.",
+   "locked": "The main track is locked: unlock it first."
   },
   "smart": "Smart cut by the words",
   "smartD": "The words are heard once; the long pauses, the um and uh, and the retakes are listed for a look — then cut, never inside a word, with the music still playing.",
@@ -1175,7 +1188,21 @@
   },
   "capSign": "Sign in to make captions",
   "capNoStt": "Speech-to-text isn't connected yet",
-  "capScript": "From the voice-over's words · free"
+  "capScript": "From the voice-over's words · free",
+  "rev": {
+   "title": "What changed · {{n}}",
+   "added": "added",
+   "removed": "taken out",
+   "trimmed": "trimmed",
+   "moved": "moved",
+   "framed": "reframed",
+   "coloured": "colour",
+   "loudness": "loudness",
+   "cuts": "transitions",
+   "keep": "Keep",
+   "reject": "Reject all",
+   "back": "Nothing was changed: the edit is as it was."
+  }
  },
  "isec": {
   "transform": "Position & size",
@@ -1461,7 +1488,7 @@
   "cmShow": "Show the mask",
   "cmOff": "Remove the colour mask",
   "cancel": "Cancel",
-  "expDevice": "Motion blur, track mattes, colour masks, 360° and tracking are drawn on this device — choose This device to keep them.",
+  "expDevice": "Some of this video's effects (moving keyframes, lights, motion blur, many effects and transitions) are drawn only on this device — choose This device to keep them.",
   "batch": "Batch export — several platforms at once",
   "batchGo": "Export {{n}} sizes",
   "batchRun": "{{i}} of {{n}} · {{name}}",

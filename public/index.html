@@ -3076,7 +3076,7 @@ function publishPost(p){
   p.status="published";p.err="";p.publishedAt=Date.now();
 }
 async function serverPost(p,now){if(API.mode!=="server")return;try{const j=p.media&&S.jobs.find(x=>x.id===p.media);const r=await API.req("/v1/posts",{json:Object.assign({},p,{mediaUrl:mediaUrl(j)||null,publishNow:!!now,at:new Date(p.date+"T"+p.time+":00").toISOString()})});p.remote=r.id;p.status=r.status||p.status;persist()}catch(e){p.status="failed";p.err=String(e.message||e);persist();statusChanged()}}
-async function syncPosts(){if(API.mode!=="server")return;try{const ac=await API.req("/v1/accounts");const na={};Object.keys(ac.accounts||{}).forEach(k=>na[k]=true);if(JSON.stringify(na)!==JSON.stringify(S.pub.accounts)){S.pub.accounts=na;persist();if(S.view==="calendar")statusChanged()}}catch(e){}try{const r=await API.req("/v1/posts");let ch=false;(r.posts||[]).forEach(sp=>{const p=S.pub.posts.find(x=>x.remote===sp.id);if(p&&(p.status!==sp.status||p.err!==sp.error)){p.status=sp.status;p.err=sp.error||"";ch=true}});if(ch){persist();statusChanged()}}catch(e){}}
+async function syncPosts(){if(API.mode!=="server")return;try{const ac=await API.req("/v1/accounts");const na={};Object.keys(ac.accounts||{}).forEach(k=>na[k]=true);if(JSON.stringify(na)!==JSON.stringify(S.pub.accounts)){S.pub.accounts=na;persist();if(S.view==="calendar")statusChanged()}}catch(e){}try{const r=await API.req("/v1/posts");let ch=false;(r.posts||[]).forEach(sp=>{const p=S.pub.posts.find(x=>x.remote===sp.id);if(p&&(p.status!==sp.status||p.err!==((S.lang==="ar"&&sp.errorAr)||sp.error||""))){p.status=sp.status;p.err=(S.lang==="ar"&&sp.errorAr)||sp.error||"";ch=true}});if(ch){persist();statusChanged()}}catch(e){}}
 setInterval(()=>{if(API.mode==="server"){syncPosts();return}let ch=false;const now=new Date();S.pub.posts.forEach(p=>{if(p.status==="scheduled"&&new Date(p.date+"T"+p.time+":00")<=now){publishPost(p);ch=true}});if(ch){persist();if(S.view==="calendar")statusChanged()}},15000);
 
 /* ================= CONNECTIONS & APIs ================= */
@@ -4478,6 +4478,7 @@ const AI_PROVIDERS=[
  ["kling","Kling AI","كلينغ","video",[["accessKey","Access key"],["secretKey","Secret key"],["baseUrl","Base URL"]],"https://api.klingai.com"],
  ["qwen","Qwen · DashScope (Alibaba)","كوين · علي بابا","video · image · text · 3D",[["apiKey","DashScope API key"],["videoModel","Video model"],["imageModel","Image model"],["baseUrl","Base URL"],["model3d","3D model (Model Studio · empty = Tripo/Tripo-P1.0 · off = not used)"],["url3d","3D API URL (empty = Base URL; another region)"]],"https://dashscope-intl.aliyuncs.com/api/v1"],
  ["qwentext","Qwen text (Anthropic-compatible)","كوين للنصوص","text",[["apiKey","API key"],["model","Model"],["baseUrl","Base URL"]],"https://token-plan.maas.qwencloudapi.com/apps/anthropic"],
+ ["bucket","File storage (Cloudflare R2 · Amazon S3)","تخزين الملفات (Cloudflare R2 · Amazon S3)","files",[["baseUrl","S3 address (https://<account>.r2.cloudflarestorage.com)"],["bucket","Bucket name"],["accessKey","Access key id"],["secretKey","Secret access key"],["region","Region (empty = auto)"],["keepDays","Days a file stays on this server too (empty = always)"]],""],
  ["pexels","Pexels","Pexels","stock",[["apiKey","API key (free — pexels.com/api)"]],""],
  ["pixabay","Pixabay","Pixabay","stock",[["apiKey","API key (free — pixabay.com/api/docs)"]],""],
  ["wan","WAN 3.0","WAN 3.0","video",[["apiKey","API key"],["baseUrl","API URL"]],""],
@@ -7673,7 +7674,7 @@ VIEWS.home=(o=>()=>o().replace('<img class="hfmark" src="brand/nooi-logo-192.png
 /* the box already has a Reference slot (video, image, avatar) — drop the duplicate "+" chip everywhere */
 hfBox=(o=>function(){return o().replace(/<button class="hfchip" data-act="hf-attach"[^>]*>[\s\S]*?<\/button>/,"")})(hfBox);
 (()=>{const st=document.createElement("style");st.textContent=`
-.nstars{width:56px;height:56px;overflow:visible}
+.nstars{width:56px;height:56px;overflow:visible}.small>.nstars{width:20px!important;height:20px!important;vertical-align:middle}
 .nstars path{transform-box:fill-box;transform-origin:center}
 .nstars.load .ns1{animation:nsTw 1.8s ease-in-out infinite}
 .nstars.load .ns2{animation:nsTw 1.8s ease-in-out .3s infinite}
@@ -10939,11 +10940,10 @@ setInterval(async()=>{const R=S.rec83;if(!R||recBusy83||!(R.runs||[]).some(r=>r.
     else if(Date.now()-(last._recDone83||(last._recDone83=Date.now()))>120e3){run.status="stopped";run.msg=L("The next step didn't start. Open the recipe again to retry.","لم تبدأ الخطوة التالية. افتح الوصفة لإعادة المحاولة.");ch=true}}}
   finally{recBusy83=false;if(ch){persist();if(S.view==="recipes")renderView();else if(typeof renderShell==="function")renderShell()}}},3000);
 
-// ---- Admin → AI providers: your own text AI (Gemma …), the backup voice, and "Compare text AIs" on nooi's own tasks
+// ---- Admin → AI providers: your own text AI (Gemma …) and "Compare text AIs" on nooi's own tasks
 if(typeof AI_PROVIDERS!=="undefined"&&!AI_PROVIDERS.some(p=>p[0]==="localtext"))AI_PROVIDERS.push(
  ["gemma","Gemma 4 · Google AI Studio (text AI)","Gemma 4 · Google AI Studio (ذكاء نصي)","text — Google runs it, nothing on your server · runs nooi's text tasks first",[["apiKey","Google AI Studio API key (aistudio.google.com → Get API key)"],["model","Model (gemma-4-26b-a4b-it fast · gemma-4-31b-it strongest)"],["thinking","Thinking (empty · or high for harder tasks)"],["use","on | off"]],""],
- ["localtext","Your own text AI (Gemma … · OpenAI-compatible)","ذكاء نصي خاص بك (Gemma …)","text",[["baseUrl","API URL (e.g. http://127.0.0.1:11434/v1)"],["model","Model (e.g. gemma4:e4b)"],["apiKey","API key (only if it needs one)"]],"http://127.0.0.1:11434/v1"],
- ["piper","Backup voice (on your server)","صوت احتياطي على خادمك","voice",[["baseUrl","Voice servers (en=http://127.0.0.1:5310, ar=…)"]],""]);
+ ["localtext","Your own text AI (Gemma … · OpenAI-compatible)","ذكاء نصي خاص بك (Gemma …)","text",[["baseUrl","API URL (e.g. http://127.0.0.1:11434/v1)"],["model","Model (e.g. gemma4:e4b)"],["apiKey","API key (only if it needs one)"]],"http://127.0.0.1:11434/v1"]);
 const LLMC83={busy:false,res:null,err:""};
 function llmCheck83(){const R=LLMC83.res,col=(x,t)=>!x?"":x.error?'<div class="lc83c"><b>'+esc(t)+'</b><p class="small warn83">'+esc(x.error)+"</p></div>":
     '<div class="lc83c"><b>'+esc(t)+'</b><span class="small mute" dir="ltr">'+esc((x.model||x.provider||"")+"")+'</span><div class="lc83s">'+x.score+" / "+x.of+'</div><span class="small mute">'+L("Total time ","الوقت الكلي ")+Math.round((x.ms||0)/1000)+L(" s"," ث")+"</span>"+
@@ -12604,8 +12604,9 @@ function tabFade90(t){const max=t.scrollWidth-t.clientWidth,pos=Math.abs(t.scrol
 function look90(){const m=document.querySelector("#main");if(!m||!S.user){delete document.body.dataset.sec90;return}document.body.dataset.sec90=sec90(S.view);
   if(S.view!=="home"){const t=tool82(S.view),h=m.querySelector("h1");if(t&&h&&!h.querySelector(".tchip90"))h.insertAdjacentHTML("afterbegin",'<span class="tchip90" aria-hidden="true">'+ic(t[2])+"</span>")}
   m.querySelectorAll(".tool[data-go]").forEach(b=>{b.dataset.sec90=sec90(b.dataset.go)});
-  m.querySelectorAll(".hubtabs").forEach(t=>{const a=t.querySelector('[aria-selected="true"]');if(a&&t.scrollWidth>t.clientWidth+2){const tr=t.getBoundingClientRect(),ar=a.getBoundingClientRect();
-    if(ar.left<tr.left+8||ar.right>tr.right-8)t.scrollLeft+=(ar.left+ar.width/2)-(tr.left+tr.width/2)}tabFade90(t)})}
+  m.querySelectorAll(".hubtabs").forEach(t=>{tabView90(t);tabFade90(t)})}
+function tabView90(t){const a=t.querySelector('[aria-selected="true"]');if(a&&t.scrollWidth>t.clientWidth+2){const tr=t.getBoundingClientRect(),ar=a.getBoundingClientRect();
+    if(ar.left<tr.left+8||ar.right>tr.right-8)t.scrollLeft+=(ar.left+ar.width/2)-(tr.left+tr.width/2)}}
 function menu90(){document.querySelectorAll("#side .nav[data-go],#bottomnav [data-go]").forEach(b=>{b.dataset.sec90=secKey90(b.dataset.go)})}
 renderView=(o=>function(){const r=o.apply(this,arguments);try{look90()}catch(e){}return r})(renderView);
 renderShell=(o=>function(){const r=o.apply(this,arguments);try{menu90()}catch(e){}return r})(renderShell);
@@ -14272,7 +14273,9 @@ function fit118(){const s=document.querySelector("#main .tool118>.set118.pin118"
   s.style.maxHeight=Math.max(360,Math.min(innerHeight-96,innerHeight-y-16))+"px"}
 addEventListener("resize",()=>{try{fit118()}catch(e){}});
 // the pill glides from the tab you left to the one you picked
-function glide118(nav,on,from){if(!nav||!on||!from||RM118()||!nav.animate)return;const to=on.getBoundingClientRect(),nr=nav.getBoundingClientRect();if(!to.width||Math.abs(to.left-from.left)<2)return;
+// (a redraw of the same page is not a move: on a phone the row was measured before it was scrolled back to its open tab, so every
+// redraw slid the whole row aside and back)
+function glide118(nav,on,from){if(!nav||!on||!from||from.k&&from.k===on.dataset.go||RM118()||!nav.animate)return;if(nav.classList.contains("hubtabs"))tabView90(nav);const to=on.getBoundingClientRect(),nr=nav.getBoundingClientRect();if(!to.width||Math.abs(to.left-from.left)<2)return;
   const p=document.createElement("span");p.className="pill118";p.setAttribute("aria-hidden","true");
   p.style.cssText="left:"+(to.left-nr.left+nav.scrollLeft)+"px;top:"+(to.top-nr.top)+"px;width:"+to.width+"px;height:"+to.height+"px";nav.appendChild(p);nav.classList.add("glide118");
   const a=p.animate([{transform:"translateX("+(from.left-to.left)+"px)",width:from.width+"px"},{transform:"none",width:to.width+"px"}],{duration:280,easing:"cubic-bezier(.2,.7,.2,1)"});
@@ -14284,7 +14287,7 @@ let seen118=new Set(),page118=S.view;
 function rise118(){if(page118!==S.view){page118=S.view;seen118=new Set()}if(RM118())return;let i=0;
   document.querySelectorAll("#main .gc98,#main .preview-col .strip>[data-open-job]").forEach(c=>{const k=c.dataset.open98||c.dataset.openJob;if(!k||seen118.has(k))return;seen118.add(k);
     if(i>11)return;c.classList.add("rise118");c.style.animationDelay=(i++*45)+"ms";c.addEventListener("animationend",()=>{c.classList.remove("rise118");c.style.animationDelay=""},{once:true})})}
-renderView=(o=>function(){const from=TABS118.map(([n,a])=>{const x=document.querySelector(n),b=x&&x.querySelector(a);return b?b.getBoundingClientRect():null});
+renderView=(o=>function(){const from=TABS118.map(([n,a])=>{const x=document.querySelector(n),b=x&&x.querySelector(a);if(!b)return null;const q=b.getBoundingClientRect();q.k=b.dataset.go;return q});
   if(!from[1])from[1]=hf118;hf118=null;
   const os=document.querySelector("#main .tool118>.set118.pin118"),keep=os&&page118===S.view?os.scrollTop:0;   // (a redraw keeps the settings where you scrolled them)
   const r=o.apply(this,arguments);
@@ -21433,10 +21436,11 @@ const AIP_META184={engine:["all",null,"bolt",null,null,["video · image · music
   openai:["image","openai","image"],midjourney:["image","midjourney","image",["Midjourney","ميدجورني"],[["apiKey","API key"],["baseUrl","API URL"]],["image — artistic pictures","صور — صور فنية"]],
   realtime:["image",null,"brush"],fal:["image",null,"brush"],
   elevenlabs:["voice","eleven","voice",["ElevenLabs","ElevenLabs"],[["apiKey","API key"],["voiceId","Default voice id (optional)"],["baseUrl","API URL (optional)"]],["voice — natural voices, cloning, sound effects","صوت — أصوات طبيعية واستنساخ ومؤثرات"]],
-  tts:["voice",null,"voice"],piper:["voice",null,"voice"],
+  tts:["voice",null,"voice"],
   claude:["text","claude","pen"],gemma:["text","google","pen",null,null,["text — Google runs it, nothing on your server · runs nooi's text tasks first","نص — تشغّله جوجل دون شيء على خادمك · يقوم بمهام nooi النصية أولاً"]],qwentext:["text","qwen","pen"],localtext:["text",null,"pen"],
   worldlabs:["3d",null,"cam3d"],world:["3d",null,"cam3d"],tripo:["3d",null,"cam3d"],meshy:["3d",null,"cam3d"],blockade:["3d",null,"cam3d"],sam3d:["3d",null,"cam3d"],
   camb:["dub",null,"dub"],nvloc:["dub","nvidia","dub"],vss:["dub","nvidia","video"],email:["other",null,"mail"],
+  bucket:["other",null,"box",null,null,["A second home for every picture and video, so this server's disk never fills up. Addresses don't change","مكان ثانٍ لكل الصور والفيديوهات، فلا يمتلئ قرص الخادم. العناوين لا تتغيّر"]],
   pexels:["other",null,"video",null,null,["Stock library in nooi Studio — free videos and pictures. The key is free","المكتبة الجاهزة في nooi Studio — فيديو وصور مجانية. المفتاح مجاني"]],pixabay:["other",null,"video",null,null,["Stock library in nooi Studio — free videos and pictures. The key is free","المكتبة الجاهزة في nooi Studio — فيديو وصور مجانية. المفتاح مجاني"]]};
 function aipItems184(){const seen=new Set(),out=[];
   const add=(k,p)=>{if(seen.has(k))return;seen.add(k);const m=AIP_META184[k]||["other",null,"key"];out.push({k,g:m[0],logo:m[1],icon:m[2],name:p?L(p[1],p[2]):L(m[3][0],m[3][1]),what:m[5]?L(m[5][0],m[5][1]):aipWhat184(p?p[3]:""),fields:p?p[4]:(m[4]||[]),def:p?p[5]:""})};
@@ -25116,10 +25120,14 @@ const LENS215=[0,14,18,24,35,50,85],ASP215=["16:9","4:5","1:1","9:16"];
 function hero215(){const W=NW.W;if(!W)return{R:2,H:2};const r=(W.info||[]).find(x=>x.idx===0)||(W.info||[]).find(x=>x.idx>=0);if(!r||!r.md||!r.md.size)return{R:2,H:2};return{R:Math.max(.6,Math.max(r.md.size[0],r.md.size[2])*r.s/2),H:Math.max(.5,r.md.size[1]*r.s)}}
 function shotOf215(k){const{R,H}=hero215();return{wide:{az:.62,el:.3,dist:R*3.4+3,h:H*.45},close:{az:.25,el:.1,dist:R*1.55+1.1,h:H*.55},top:{az:.01,el:1.38,dist:R*3+4,h:0},side:{az:Math.PI/2,el:.06,dist:R*2.6+2,h:H*.45},cine:{tour:1}}[k]}
 function shoot215(k){if(!NW.W)return;NW.shot215=k;try{NW.W.player.shot(shotOf215(k))}catch(e){}nwHud();nwRefresh()}
-async function thumbs215(){const W=NW.W;if(!W||!NW.E||NW.thumbing215)return;const seed=W.plan.seed;if(NW.thumbs215&&NW.thumbs215.seed===seed)return;NW.thumbing215=1;const prev=W.player.mode,out={seed,u:{}};
-  try{for(const[k]of SHOTS215){const sh=shotOf215(k==="cine"?"wide":k);W.player.shot(k==="cine"?Object.assign({},sh,{el:.14,az:-.5}):sh);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-      const b=await NW.E.snapshot(320,"image/jpeg",.8).catch(()=>null);if(b)out.u[k]=URL.createObjectURL(b);if(NW.W!==W)return}
-    NW.thumbs215=out}finally{NW.thumbing215=0;try{if(NW.W===W)W.player.setMode(prev==="orbit"?"orbit":prev||"walk")}catch(e){}if(NW.W===W)nwRefresh()}}
+async function thumbs215(){const W=NW.W;if(!W||!NW.E||NW.thumbing215)return;const seed=W.plan.seed;if(NW.thumbs215&&NW.thumbs215.seed===seed)return;NW.thumbing215=1;const out={seed,u:{}};
+  // each picture comes from a camera of its own: the visitor walking, flying or picking something up is never moved. (A photoreal
+  // splat world is sorted for one camera only: there the visitor's own camera goes round once, and hands off if they took it.)
+  const own=!W.splat,prev=W.player.mode;
+  try{for(const[k]of SHOTS215){const s0=shotOf215(k==="cine"?"wide":k),sh=k==="cine"?Object.assign({},s0,{el:.14,az:-.5}):s0;let cam=null;
+      if(own)cam=W.player.shotCam(sh);else{if(k!=="wide"&&W.player.mode!=="orbit")return;W.player.shot(sh);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}
+      const b=await NW.E.snapshot(320,"image/jpeg",.8,cam).catch(()=>null);if(b)out.u[k]=URL.createObjectURL(b);if(NW.W!==W)return}
+    NW.thumbs215=out}finally{NW.thumbing215=0;try{if(!own&&NW.W===W&&W.player.mode==="orbit")W.player.setMode(prev||"walk")}catch(e){}if(NW.W===W)nwRefresh()}}
 function camera215(){const has=!!NW.W,T=NW.thumbs215&&NW.W&&NW.thumbs215.seed===NW.W.plan.seed?NW.thumbs215.u:{};
   return'<section class="nw215cam"><div class="nw215sh"><h2>'+esc(L("Camera presets","زوايا الكاميرا"))+'</h2><span class="small mute">'+esc(has?L("Drawn from your world — tap one to frame it.","مرسومة من عالمك — اضغط واحدة لتأطيره."):L("Create a world first.","أنشئ عالماً أولاً."))+"</span></div>"+
     '<div class="nw215shots">'+SHOTS215.map(([k,en,ar])=>'<button class="nw215shot'+(k==="cine"?" cine":"")+'" data-act="nw215-shot" data-k="'+k+'" aria-pressed="'+(NW.shot215===k)+'" '+(has?"":"disabled")+'><span class="nw215th">'+(T[k]?'<img src="'+T[k]+'" alt="">':ic(k==="cine"?"rec":"cam3d"))+"</span><b>"+esc(L(en,ar))+"</b></button>").join("")+"</div>"+
@@ -25366,17 +25374,25 @@ function cmds216(){const C=[["split","Split at playhead","قص عند المؤش
 palItems=(o=>function(q){const base=o.apply(this,arguments);if(S.view!=="edit")return base;const s=String(q||"").trim().toLowerCase(),mine=cmds216().filter(x=>!s||(x.title+" "+x.sub).toLowerCase().includes(s));return mine.slice(0,s?24:10).concat(base).slice(0,s?40:20)})(palItems);
 palGo=(o=>function(i){const x=PAL.items[i];if(x&&x.act&&typeof x.act.ed216==="function"){$("#modalRoot").innerHTML="";x.act.ed216();return}return o.apply(this,arguments)})(palGo);
 // ---- 5b. a note in the workspace shows on the picture, just under the top bar (wherever that bar ends) — never over its buttons or the timeline
-toast=(o=>function(){const r=o.apply(this,arguments);try{const el=document.getElementById("toast");if(el){if(document.body.classList.contains("ws216")){const t=document.querySelector(".ed143.ws216>.e-top"),b=t&&t.getBoundingClientRect().bottom;el.style.setProperty("top",Math.round((b>0?b:76)+10)+"px","important")}else el.style.removeProperty("top")}}catch(e){}return r})(toast);
+toast=(o=>function(){const r=o.apply(this,arguments);try{over216()}catch(e){}return r})(toast);
+// …inside the picture's own column (centred on the window it lay over the panels' tabs beside a narrow picture), and the notices of
+// jobs being made (v253: they stay for minutes) at the picture's foot — in the window's corner they covered Export and the clip's tabs
+function over216(){const on=document.body.classList.contains("ws216"),t=document.getElementById("toast"),n=document.getElementById("nt253"),top=on&&document.querySelector(".ed143.ws216>.e-top"),st=on&&document.querySelector(".ed143.ws216 .edstage"),q=st&&st.getBoundingClientRect(),
+    set=(el,k,v)=>v==null?el.style.removeProperty(k):el.style.setProperty(k,Math.round(v)+"px","important"),ok=q&&q.width>60;
+  if(t){const b=top&&top.getBoundingClientRect().bottom;set(t,"top",on?(b>0?b:76)+10:null);set(t,"left",ok?q.left+6:null);set(t,"right",ok?document.documentElement.clientWidth-q.right+6:null)}
+  if(n){set(n,"left",ok?q.left+6:null);set(n,"right",ok?document.documentElement.clientWidth-q.right+6:null);set(n,"bottom",ok?innerHeight-q.bottom+8:null);
+    for(const k of["top","width"])ok?n.style.setProperty(k,"auto","important"):n.style.removeProperty(k)}}
 // ---- 6. faster: while you edit, the site's bar (hidden) isn't redrawn and measured on every change
 const SH216={k:""};
 renderShell=(o=>function(){const k=[S.view,S.lang,S.user&&S.user.name,S.credits,S.myPlan,document.documentElement.dataset.theme,(S.jobs||[]).length,(S.jobs||[]).filter(j=>j.status==="queued"||j.status==="rendering").length].join("|");
   if(ws216()&&document.body.classList.contains("ws216")&&k===SH216.k)return;SH216.k=k;return o.apply(this,arguments)})(renderShell);
-renderView=(o=>function(){const r=o.apply(this,arguments);try{document.body.classList.toggle("ws216",ws216());if(ws216()){tools216();heads216()}}catch(e){console.warn("v216",e)}return r})(renderView);
-addEventListener("resize",()=>{if(S.view==="edit"&&document.body.classList.contains("ws216")!==ws216())renderView()});
+renderView=(o=>function(){const r=o.apply(this,arguments);try{const was=document.body.classList.contains("ws216");document.body.classList.toggle("ws216",ws216());if(ws216()){tools216();heads216()}if(was||ws216())over216()}catch(e){console.warn("v216",e)}return r})(renderView);
+addEventListener("resize",()=>{if(S.view==="edit"&&document.body.classList.contains("ws216")!==ws216())renderView();if(document.body.classList.contains("ws216"))try{over216()}catch(e){}});
 (function(){const st=document.createElement("style");st.id="v216";st.textContent=`
 body.ws216 #main>.topm,body.ws216 #main>.appfoot,body.ws216 .ed143 .hubtabs,body.ws216 #bottomnav{display:none!important}
 /* a note never covers the timeline or the top bar's buttons: in the workspace it shows on the picture, under the top bar */
 body.ws216 .toast{top:84px!important;bottom:auto!important}
+body.ws216 .nt253{z-index:50}   /* under the prompt bar's own lists (60) and every sheet: they open over the picture */
 /* the workspace is the screen: the page never scrolls, the panels and the timeline scroll inside themselves */
 body.ws216 #main{overflow:hidden!important}
 .ed143.ws216{flex:none!important;height:calc(100dvh - 18px)!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;margin:0!important;display:flex!important;flex-direction:column;overflow:hidden}
@@ -25796,7 +25812,8 @@ function ntDraw253(id,j,state){const r=ntRoot253();let c=NT253.cards[id];if(!c){
     (state==="busy"?' <small class="mono">'+min+" "+esc(L("min","د"))+"</small>":"")+'</b><span dir="auto">'+esc(state==="bad"&&j.error?String(j.error).slice(0,120):w)+"</span></div>"+
     (state!=="busy"?'<button type="button" class="btn ghost sm" data-nt253="'+esc(id)+'" data-page="'+kindPage253(j)+'">'+esc(state==="ok"?L("Open","افتح"):L("See","اعرض"))+"</button>":"")+
     '<button type="button" class="ntx253" data-ntx253="'+esc(id)+'" aria-label="'+esc(L("Close","إغلاق"))+'">'+ic("x")+"</button>";
-  if(state!=="busy"&&!c.dataset.t){c.dataset.t="1";setTimeout(()=>ntClose253(id),12000)}}
+  if(state!=="busy"&&!c.dataset.t){c.dataset.t="1";setTimeout(()=>ntClose253(id),12000)}
+  try{over216()}catch(e){}}
 function ntClose253(id){const c=NT253.cards[id];if(c){c.remove();delete NT253.cards[id]}}
 function ntTick253(){if(!S.user||!Array.isArray(S.jobs))return;for(const j of S.jobs){if(!j||!j.id)continue;const st=j.status==="complete"?"ok":["failed","error"].includes(j.status)?"bad":"busy",was=NT253.seen[j.id];
     if(was===undefined){NT253.seen[j.id]=st;if(st==="busy")ntDraw253(j.id,j,"busy");continue}   // (a job already finished before this page opened isn't announced)
@@ -25825,7 +25842,7 @@ body.sb253fold{--sbw:68px}
 .sbnav253{flex:1;overflow-y:auto;overflow-x:hidden;padding:10px 8px 18px;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin}
 .sbi253,.sbh253{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:8px 10px;border:1px solid transparent;border-radius:10px;background:none;color:var(--mute);font:500 13.5px/1.2 var(--sans);text-align:start;cursor:pointer}
 .sbi253 svg,.sbh253 svg{width:17px;height:17px;flex:none}
-.sbi253 span,.sbh253 span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbi253 span,.sbh253 span{flex:1;min-width:0;overflow-wrap:anywhere}   /* (a long name in a long language goes on a second line, whole) */
 .sbi253:hover,.sbh253:hover{color:var(--text);background:var(--panel2)}
 .sbi253[aria-current="page"]{color:var(--text);background:color-mix(in srgb,var(--lime) 13%,transparent);border-color:color-mix(in srgb,var(--lime) 30%,transparent)}
 .sbi253[aria-current="page"]::before{content:"";position:absolute;inset-inline-start:-8px;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--lime)}
@@ -26582,10 +26599,10 @@ function tnOpen279(id,trig){clearTimeout(TN279.tmr);let p=document.getElementByI
   const it=trig&&(trig.closest(".tni279")||trig),r=it?it.getBoundingClientRect():{left:20,right:20,bottom:64},w=Math.min(p.offsetWidth||560,innerWidth-16),rtl=document.documentElement.dir==="rtl";
   let x=rtl?r.right-w:r.left;x=Math.max(8,Math.min(x,innerWidth-w-8));p.style.left=x+"px";p.style.top=Math.round(r.bottom+6)+"px"}
 function tnLater279(){clearTimeout(TN279.tmr);TN279.tmr=setTimeout(()=>tnOpen279(""),220)}
-// what doesn't fit in the bar goes under "More" (the open section always stays in the bar)
+// what doesn't fit in the bar goes under "More" (the open section and Edit always stay in the bar)
 function tnFit279(){const nav=document.querySelector("#main>.topm .tn279");if(!nav||!nav.offsetParent)return;const row=nav.querySelector(".tnr279"),items=[...row.querySelectorAll(".tni279[data-tn279sec]")],more=row.querySelector(".more279");
   items.forEach(x=>x.hidden=false);more.hidden=true;if(row.scrollWidth<=row.clientWidth+1)return;more.hidden=false;
-  const cur=tnCur279();for(let i=items.length-1;i>=0&&row.scrollWidth>row.clientWidth+1;i--){if(items[i].dataset.tn279sec===cur||items[i].dataset.tn279sec==="home")continue;items[i].hidden=true}
+  const cur=tnCur279();for(let i=items.length-1;i>=0&&row.scrollWidth>row.clientWidth+1;i--){if(items[i].dataset.tn279sec===cur||/^(home|edit)$/.test(items[i].dataset.tn279sec))continue;items[i].hidden=true}   /* (Edit always stays, as in the editors' own bar) */
   const hm=items.find(x=>x.dataset.tn279sec==="home"),lg=nav.querySelector(".tnlogo279");if(hm&&cur!=="home"&&row.scrollWidth>row.clientWidth+1&&lg&&lg.offsetWidth)hm.hidden=true}
 function tn279(){const t=document.querySelector("#main>.topm");if(!t)return;const sig=[S.lang,ALIAS82[S.view]||S.view,typeof isAdmin==="function"&&isAdmin(),Object.keys(VIEWS).length].join("|");
   let n=t.querySelector(".tn279");if(n&&TN279.sig===sig)return;const moved=TN279.sig.split("|")[1]!==sig.split("|")[1];TN279.sig=sig;const h=tnNav279();
@@ -27235,7 +27252,7 @@ const ago291=t=>{if(!t)return L("never","لم يحدث");const s=Math.max(0,(Dat
 const fmt291=t=>new Intl.DateTimeFormat(locale(),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(t));
 const size291=b=>b>=1e9?(b/1e9).toFixed(1)+" GB":b>=1e6?(b/1e6).toFixed(1)+" MB":b>=1e3?Math.round(b/1e3)+" KB":(b||0)+" B";
 const LT291={server:["Server errors","أخطاء الخادم","srv291"],disk:["Disk","القرص","hdd291"],load:["Processor & memory","المعالج والذاكرة","chip291"],engines:["AI services","خدمات الذكاء","ai291"],
-  visitors:["Visitors' screens","شاشات الزوّار","users"],jobs:["Jobs (24 h)","الأعمال (24 ساعة)","jobs291"],code:["The code (GitHub)","الكود (GitHub)","branch"],backup:["Backups","النسخ الاحتياطية","cloud"]};
+  visitors:["Visitors' screens","شاشات الزوّار","users"],jobs:["Jobs (24 h)","الأعمال (24 ساعة)","jobs291"],code:["The code (GitHub)","الكود (GitHub)","branch"],backup:["Backups","النسخ الاحتياطية","cloud"],data:["Data & files","البيانات والملفات","hdd291"]};
 const ST291={ok:["Working","يعمل"],warn:["Look at it","يحتاج نظرة"],bad:["Needs you","يحتاجك"]};
 const gh291=(d,path)=>"https://github.com/"+(d.repo||"Bonasib/nooi.ai")+path;
 const a291=(href,txt)=>'<a href="'+esc(href)+'" target="_blank" rel="noopener" class="mo291a">'+txt+ic("ext291")+"</a>";
@@ -30861,6 +30878,25 @@ document.addEventListener("click",e=>{const t=e.target;if(!t||t.type!=="file"||t
     if(now){try{now.files=files;now.dispatchEvent(new Event("change",{bubbles:true}));return}catch(err){}}
     t.style.display="none";document.body.appendChild(t);try{t.dispatchEvent(new Event("change",{bubbles:true}))}finally{t.remove()}})},true);
 
+/* ================= LONG NAMES STAY WHOLE =================
+   Found by walking every page in every language's own font (tests/script_fonts.py): labels on one line were cut off with "…" or by the
+   edge of the page when a language's word is long. They go on a second line instead. */
+(()=>{const st=document.createElement("style");st.id="longnamescss";st.textContent=`
+#main .box93 .o93.cd355{height:auto;min-height:54px}
+#main .box93 .o93.cd355 :is(.o93t,.o93v){white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;min-width:0}
+#main .crewgrid .o93 .o93v{white-space:normal;overflow:visible;max-width:220px;overflow-wrap:anywhere}
+#main .rf136>.add98 small,#main .cz98m>.drop.add98 small,#main .ca364 b{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:center}
+#main .cz98 .rf136>.add98:not(:has(img,video)),#main .cz98m>.drop.add98:not(:has(img,video)),#main .cz98 .cx364 .ca364:not(.more){height:auto!important;min-height:54px}
+.seq148b span,.ed143.ws216 .e-tl .seq148b span{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2;text-align:start;overflow-wrap:anywhere}
+.btools2,.btools2 .btn{flex-wrap:wrap;max-width:100%;white-space:normal}
+.sk364{max-width:calc(100% - 16px)}.sk364 .stk345{height:auto;min-height:22px;white-space:normal;overflow-wrap:anywhere}
+.mkbtn348 .btn,.mbcount347{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.mbgrid347>*{min-width:0}@media (max-width:900px){.mbgrid347{grid-template-columns:minmax(0,1fr)}}
+.nw215tabs button{min-width:0}.nw215tabs button span{min-width:0;overflow-wrap:anywhere;line-height:1.2}
+.face348 span,.tyb348,.xpt200b>span:last-child{min-width:0}:is(.face348,.tyb348,.xpt200b) :is(b,small,span),.hd364{white-space:normal;overflow-wrap:anywhere}
+`;document.head.appendChild(st)})();
+try{document.fonts.addEventListener("loadingdone",()=>requestAnimationFrame(tnFit279))}catch(e){}   // (the menu is measured again in the font that has just arrived)
+
 /* ================= v387: LIVE MENU CARDS — a tool in the top menu shows what it makes =================
    The owner: "the options at the top have beautiful live examples, the studios and the tools". The panels were an icon and two lines.
    A tool with a clip of its own (lib/menu387.js: nooi's own clips, small copies) is a card: its still, and the film while the mouse or
@@ -30901,6 +30937,81 @@ if(matchMedia("(min-width:768px)").matches)setTimeout(filmLoad387,4000);   /* th
 .mg387+.ml387{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){.mf387 img,.mf387 video{transition:none}.mc387 .mf387 :is(img,video){transform:none!important}}
 `;document.head.appendChild(st)})();
+
+/* ================= v388: SCENEFORGE — the motion studio (/forge/, its own app: scene-forge-studio/). One entry in the Video section, the
+   Studios menu and New drops; a tap opens the app (the page is saved first, as for the video editor). On a file:// page it says where it is. */
+ICONS.forge388='<path d="M4 18 12 5l8 13z"/><path d="M12 5v13M8 18l4-5 4 5"/>';
+MOV364.forge388="up";
+(()=>{const N=["Motion studio","استوديو الموشن"],at=(l,f)=>{const k=l.findIndex(f);return k>=0?k+1:l.length};
+  if(!TOOLS82.some(t=>t[1]==="forge388"))TOOLS82.splice(at(TOOLS82,t=>t[1]==="drama346"),0,["video","forge388","forge388",...N]);
+  const vh=HUBS.find(h=>h[0]==="video");if(vh&&!vh[4].some(t=>t[0]==="forge388"))vh[4].splice(at(vh[4],t=>t[0]==="drama346"),0,["forge388",...N]);
+  if(!ALLNAV.some(x=>x[0]==="forge388"))ALLNAV.push(["forge388","forge388",...N]);
+  TOOLDESC.forge388=["Titles, layers, keyframes, 3D scenes and mixed-media styles — every part stays editable.","عناوين وطبقات وإطارات مفتاحية ومشاهد ثلاثية الأبعاد وأساليب مختلطة — كل جزء يبقى قابلاً للتعديل."];
+  if(typeof FEATURE_OF_VIEW!=="undefined")FEATURE_OF_VIEW.forge388="video";
+  if(!STUDIOS336.some(x=>x[0]==="forge388"))STUDIOS336.splice(1,0,["forge388","mkt film social","Motion graphics, 3D and mixed media in one editable project.","موشن جرافيك وثلاثي أبعاد ووسائط مختلطة في مشروع واحد قابل للتعديل."]);
+  if(!DROPS336.some(x=>x[0]==="forge388"))DROPS336.unshift(["forge388",0,...N,"Motion graphics, 3D scenes and mixed media — made and exported in your browser.","موشن جرافيك ومشاهد ثلاثية الأبعاد ووسائط مختلطة — تُصنع وتُصدَّر في متصفحك."])})();
+VIEWS.forge388=()=>'<div class="view"><h1>'+L("Motion studio","استوديو الموشن")+'</h1><p class="lede">'+L("Titles, layers, keyframes, 3D scenes and mixed-media styles — every part stays editable. It works on this device; nothing is uploaded until you render on the server.","عناوين وطبقات وإطارات مفتاحية ومشاهد ثلاثية الأبعاد وأساليب مختلطة — كل جزء يبقى قابلاً للتعديل. يعمل على جهازك، ولا يُرفع شيء حتى تصدّر على الخادم.")+'</p><p><a class="btn primary" href="/forge/" data-testid="forge388">'+ic("forge388")+L("Open the studio","افتح الاستوديو")+"</a></p></div>";
+
+/* ================= v388: THE REST OF THE QUALITY PLAN (N20–N22, N25, N26, N29, N32) =================
+   Storyboard: only the frames that need a clip are made and priced · a chapter's start frame, and what a new render changes after it ·
+   music for "Video from pictures" comes back to it · where each sound tool works · a post says its accounts, its time zone and its crop,
+   and asks before it goes out · the coloring book's pages with their edges and margins. */
+const ask388=o=>{ask388.go=o.go;hfSheet(o.title,'<p class="small" style="margin:0 0 16px;color:var(--mute)">'+esc(o.text)+'</p><div class="row"><button class="btn primary" data-act="ask388">'+esc(o.yes)+'</button><button class="btn" data-act="close-sheet">'+esc(L("Cancel","إلغاء"))+"</button></div>")};
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="ask388"]');if(!a)return;const f=ask388.go;ask388.go=null;$("#modalRoot").innerHTML="";if(f)f()});
+const clipOf388=f=>{const l=S.jobs.filter(j=>j.kind==="video"&&j.meta&&j.meta.frame===f.id);return l.find(j=>["queued","rendering"].includes(j.status))||l.filter(j=>j.status==="complete").pop()||l.pop()||null},
+  busy388=j=>j&&["queued","rendering"].includes(j.status),dur388=f=>f.dur<=5?5:8,
+  board388=()=>{const F=S.board.frames,r={ready:[],busy:[],failed:[],missing:[]};F.forEach((f,i)=>{const j=clipOf388(f);(!j?r.missing:busy388(j)?r.busy:j.status==="complete"?r.ready:r.failed).push(i+1)});r.todo=F.filter((f,i)=>r.failed.includes(i+1)||r.missing.includes(i+1));r.cost=r.todo.reduce((a,f)=>a+vcost("wan22",dur388(f)),0);return r};
+VIEWS.board=(o=>function(){const h=o.apply(this,arguments);if(!S.board.frames.length)return h;const t=document.createElement("template");t.innerHTML=h;const b=t.content.querySelector('[data-act="board-render"]');if(!b)return h;
+  const r=board388(),n=r.todo.length,all=S.board.frames.length,bits=[[r.ready,L("ready","جاهز")],[r.busy,L("being made","قيد الصنع")],[r.failed,L("failed","فشل")],[r.missing,L("not made yet","لم يُصنع بعد")]].filter(x=>x[0].length).map(x=>x[0].length+" "+x[1]).join(" · ");
+  b.dataset.act="board388";b.disabled=!n;b.innerHTML=ic("video")+(n?(n===all?L("Render every frame as a clip","ولّد كل إطار كمقطع فيديو"):r.failed.length&&!r.missing.length?L("Make the failed ones again","أعد صنع ما فشل"):L("Make the missing clips","اصنع المقاطع الناقصة"))+" · "+n+'<span class="cost">'+r.cost+" cr</span>":r.busy.length?L("The clips are being made","المقاطع قيد الصنع"):L("Every frame has its clip","لكل إطار مقطعه"));
+  const ok=r.ready.length===all;b.insertAdjacentHTML("afterend",'<p class="small mute bd388" role="status">'+esc(bits)+(r.failed.length?" · "+L("failed: frame ","فشل: الإطار ")+r.failed.join(L(", ","، ")):"")+'</p><button class="btn" data-act="board388-edit"'+(ok?"":" disabled")+">"+ic("edit")+L("Put the clips in the editor, in order","ضع المقاطع في المحرر بالترتيب")+"</button>"+(ok?"":'<p class="small mute">'+L("Needs every frame's clip first — "+(all-r.ready.length)+" to go.","يحتاج مقاطع كل الإطارات أولاً — بقي "+(all-r.ready.length)+".")+"</p>"));return t.innerHTML})(VIEWS.board);
+window.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="board388"],[data-act="board388-edit"]');if(!a||a.disabled)return;e.preventDefault();e.stopImmediatePropagation();
+  if(a.dataset.act==="board388"){let n=0;for(const f of board388().todo){const j=addJob({kind:"video",prompt:f.action||L("Frame ","إطار ")+(S.board.frames.indexOf(f)+1),model:"wan22",dur:dur388(f),aspect:S.story.aspect,cost:vcost("wan22",dur388(f)),seed:f.seed,pal:S.story.palette,meta:{frame:f.id}});if(!j)break;n++}if(n){toast(n+L(" clips added to the queue"," مقاطع أُضيفت إلى القائمة"));renderAll()}return}
+  const l=S.board.frames.map(clipOf388);if(l.some(j=>!j||j.status!=="complete"))return;(async()=>{for(const j of l)await edUseJob(j,{stay:true});go("edit")})().catch(x=>toast(x.message,{type:"warn"}))},true);
+
+/* a chapter starts on the last frame of the one before: seen, and said before credits are spent */
+const next388=()=>{const C=S.story.chapters,out=[];for(let i=S.focus+1;i<C.length;i++){if(C[i].status!=="complete")break;out.push(i)}return out};
+VIEWS.story=(o=>function(){const h=o.apply(this,arguments),C=S.story.chapters,p=C[S.focus-1];if(!C[S.focus]||!p)return h;const t=document.createElement("template");t.innerHTML=h;const b=t.content.querySelector('[data-act="render-ch"]');if(!b)return h;const u=p.status==="complete"&&mediaUrl(p);
+  (b.closest("div")||b).insertAdjacentHTML("beforebegin",'<div class="prev388">'+(u&&!u.startsWith("blob:")?'<video src="'+esc(u)+"#t="+Math.max(0,(+p.dur||5)-.1)+'" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video>':"")+"<p>"+(u?L("Starts on the last frame of chapter "+S.focus+".","يبدأ من آخر إطار في الفصل "+S.focus+"."):L("Chapter "+S.focus+" isn't made yet: this one will start on its own picture.","الفصل "+S.focus+" لم يُصنع بعد: سيبدأ هذا بصورته الخاصة."))+"</p></div>");return t.innerHTML})(VIEWS.story);
+let ok388=false;window.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="render-ch"]');if(!a||ok388||a.disabled)return;const C=S.story.chapters,c=C[S.focus],nx=next388();if(!c||c.status!=="complete"||!nx.length)return;e.preventDefault();e.stopImmediatePropagation();
+  const price=nx.reduce((s,i)=>s+vcost(C[i].model,C[i].dur),0),names=nx.map(i=>i+1).join(L(", ","، "));
+  ask388({title:L("Render chapter "+(S.focus+1)+" again?","إعادة توليد الفصل "+(S.focus+1)+"؟"),text:L("Chapter "+names+" starts from this chapter's end. It stays as it is and may no longer match; rendering it again too costs "+price+" credits. The chapters before are not touched.","الفصل "+names+" يبدأ من نهاية هذا الفصل. يبقى كما هو وقد لا يطابق النهاية الجديدة؛ إعادة توليده أيضاً تكلف "+price+" رصيداً. الفصول السابقة لا تتغير."),yes:L("Render this one only","ولّد هذا فقط"),go:()=>{ok388=true;try{a.isConnected?a.click():document.querySelector('[data-act="render-ch"]')?.click()}finally{ok388=false}}})},true);
+
+/* music made for the slideshow goes back to it */
+VIEWS.slideshow=(o=>function(){const h=o.apply(this,arguments),t=document.createElement("template");t.innerHTML=h;const s=t.content.querySelector("#ss83m");if(!s)return h;const n=s.nextElementSibling;if(n&&n.matches("p.small.mute"))n.remove();s.insertAdjacentHTML("afterend",'<button class="btn sm" data-act="ss388-music" style="margin-top:8px">'+ic("music")+L("Make music for it","اصنع موسيقى له")+"</button>");return t.innerHTML})(VIEWS.slideshow);
+VIEWS.voice=(o=>function(){const h=o.apply(this,arguments);if(!S.ss388)return h;const t=document.createElement("template");t.innerHTML=h;const v=t.content.querySelector(".view");if(!v)return h;const m=S.jobs.filter(j=>j.kind==="music"&&(j.created||0)>=S.ss388).pop(),ready=m&&m.status==="complete"&&mediaUrl(m);
+  v.insertAdjacentHTML("afterbegin",'<div class="panel pad back388" role="status">'+ic("music")+"<p>"+(ready?L("Your music is ready.","موسيقاك جاهزة."):m?L("Your music is being made. You can go back; it will be put in by itself.","موسيقاك قيد الصنع. يمكنك العودة؛ ستُضاف من تلقاء نفسها."):L("Making music for your video from pictures. Your pictures and captions are kept.","تصنع موسيقى لفيديو الصور. صورك وتعليقاتها محفوظة."))+'</p><button class="btn sm primary" data-act="ss388-back">'+(ready?L("Use it and go back","استخدمها وارجع"):L("Go back","ارجع"))+"</button></div>");return t.innerHTML})(VIEWS.voice);
+const put388=()=>{if(!S.ss388)return;const m=S.jobs.filter(j=>j.kind==="music"&&(j.created||0)>=S.ss388&&j.status==="complete"&&mediaUrl(j)).pop();if(m){SS83().music=mediaUrl(m);S.ss388=0;persist();return true}};
+window.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="ss388-music"],[data-act="ss388-back"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();if(a.dataset.act==="ss388-music"){S.ss388=Date.now();persist();go("voice")}else{put388();go("slideshow")}},true);
+setInterval(()=>{if(S.ss388&&S.view==="slideshow"&&put388()){toast(L("Your music is in.","أُضيفت موسيقاك."),{type:"ok"});renderView()}},2500);
+
+/* where each sound tool works: on this device, or on the server with the price on its button */
+const where388=(dev)=>'<p class="where388'+(dev?" dev":"")+'">'+ic(dev?"shield":"cloud")+(dev?L("On this device · free · the recording isn't uploaded","على جهازك · مجاني · لا يُرفع التسجيل"):L("On the server · the price is on the button","على الخادم · السعر على الزر"))+"</p>";
+VIEWS.voice=(o=>function(){const h=o.apply(this,arguments),t=document.createElement("template");t.innerHTML=h;const lab=t.content.querySelector("#alab h2"),nd=t.content.querySelector("#ndlg h2,#ndlg h3,#ndlg .lbl");if(lab)lab.insertAdjacentHTML("afterend",where388(true));if(nd)nd.insertAdjacentHTML("afterend",where388(false));return t.innerHTML})(VIEWS.voice);
+
+/* a post: which accounts, which clock, what shape — and a question before it goes out */
+const SHAPE388={tiktok:["9:16"],instagram:["9:16","4:5","1:1"],youtube:["16:9","9:16"],snapchat:["9:16"],facebook:["16:9","1:1","4:5","9:16"],x:["16:9","1:1","9:16"],linkedin:["16:9","1:1","4:5","9:16"]},
+  acct388=k=>{const a=S.pub.accounts[k];return a?(typeof a==="object"&&(a.name||a.handle||a.username))||L("connected","مرتبط"):""};
+postComposer=(o=>function(p){const h=o(p),t=document.createElement("template");t.innerHTML=h;const b=t.content.querySelector('[data-act="post-schedule"]');if(!b)return h;let tz="";try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(e){}
+  const j=p.media&&S.jobs.find(x=>x.id===p.media),ar=j&&j.aspect,bad=ar?p.platforms.filter(k=>SHAPE388[k]&&!SHAPE388[k].includes(ar)):[],un=p.platforms.filter(k=>!S.pub.accounts[k]);
+  b.closest(".row").insertAdjacentHTML("beforebegin",'<div class="sum388">'+(p.platforms.length?"<p>"+ic("send")+L("Goes to: ","يُنشر على: ")+esc(p.platforms.map(k=>plat(k)[1]+(acct388(k)?" ("+acct388(k)+")":"")).join(L(", ","، ")))+"</p>":"")+"<p>"+ic("calendar")+esc(fmtDay(p.date)+" · "+p.time)+(tz?" · <bdi>"+esc(tz.replace(/_/g," "))+"</bdi>":"")+"</p>"+(bad.length?'<p class="warn388">'+L("This is "+ar+". "+bad.map(k=>plat(k)[1]).join(", ")+" will crop it or add bars.","المقاس "+ar+". سيقصّه أو يضيف أشرطة: "+bad.map(k=>plat(k)[1]).join("، ")+".")+"</p>":"")+(un.length?'<p class="warn388">'+L("Not connected yet: ","غير مرتبط بعد: ")+esc(un.map(k=>plat(k)[1]).join(L(", ","، ")))+"</p>":"")+"</div>");return t.innerHTML})(postComposer);
+let post388=false;window.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="post-now"]');if(!a||post388)return;const p=S.pub.posts.find(x=>x.id===S.pub.sel);if(!p||!p.platforms.length||p.platforms.some(k=>!S.pub.accounts[k]))return;e.preventDefault();e.stopImmediatePropagation();
+  ask388({title:L("Publish now?","النشر الآن؟"),text:L("It becomes public on ","سيصبح عاماً على ")+p.platforms.map(k=>plat(k)[1]).join(L(", ","، "))+".",yes:L("Publish","انشر"),go:()=>{post388=true;try{document.querySelector('[data-act="post-now"]')?.click()}finally{post388=false}}})},true);
+
+/* the coloring book as it prints: the paper's edge and the 12 mm margin; a page never runs past them */
+VIEWS.coloring=(o=>function(){const h=o.apply(this,arguments);if(!CB.pages.length)return h;const t=document.createElement("template");t.innerHTML=h;const g=t.content.querySelector(".cbpages"),z=S.cb.size==="post"?[1080,1350,45]:S.cb.size==="letter"?[216,279,12]:[210,297,12];if(!g)return h;g.classList.add("sheet388");g.style.setProperty("--ar388",z[0]+"/"+z[1]);g.style.setProperty("--mg388",(z[2]/z[0]*100).toFixed(2)+"%");
+  g.querySelectorAll("figure").forEach((f,i)=>{const p=CB.pages[i],im=f.querySelector("img"),s=document.createElement("div");s.className="pp388";im.before(s);s.append(im);if(p&&p.cap)s.insertAdjacentHTML("beforeend",'<span dir="auto">'+esc(p.cap)+"</span>")});g.insertAdjacentHTML("beforebegin",'<p class="small mute">'+L("As it prints: the page's edge, and a 12 mm margin nothing crosses (dashed).","كما ستُطبع: حافة الصفحة، وهامش ١٢ مم لا يتجاوزه شيء (متقطع).")+"</p>");return t.innerHTML})(VIEWS.coloring);
+cbPrintHTML=(o=>function(){return o.apply(this,arguments).replace("</style>",'#cbprint .pg{box-sizing:border-box;height:95vh;min-height:0;overflow:hidden;break-inside:avoid}#cbprint .pg:last-child{page-break-after:auto}#cbprint .pg img{min-height:0;flex:0 1 auto;object-fit:contain}#cbprint .pg p{overflow-wrap:anywhere;flex:none}</style>')})(cbPrintHTML);
+
+document.head.insertAdjacentHTML("beforeend",`<style>
+/* v388: the rest of the quality plan */
+.bd388{margin:8px 0 10px}.prev388{display:flex;gap:10px;align-items:center;margin-top:12px}.prev388 video{width:96px;border-radius:8px;background:#000;flex:none}.prev388 p{margin:0;font-size:13px;color:var(--mute)}
+.back388{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.back388 p{margin:0;flex:1;min-width:180px}.back388>svg{width:20px;height:20px;flex:none}
+.where388{display:flex;gap:6px;align-items:center;margin:4px 0 10px;font-size:13px;color:var(--mute)}.where388 svg,.sum388 svg{width:16px;height:16px;flex:none}.where388.dev{color:var(--lime-ink)}
+.sum388{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px}.sum388 p{margin:0;display:flex;gap:8px;align-items:flex-start;font-size:13px;overflow-wrap:anywhere}.warn388{color:var(--amber,#b7791f)}
+.sheet388 .pp388{position:relative;aspect-ratio:var(--ar388);background:#fff;border:1px solid var(--line2);box-shadow:0 2px 8px #0002;padding:var(--mg388);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow:hidden}.sheet388 .pp388::after{content:"";position:absolute;inset:0;margin:var(--mg388);border:1px dashed #9aa5b1;pointer-events:none}.sheet388 .pp388 img{max-width:100%;min-height:0;flex:0 1 auto;object-fit:contain}.sheet388 .pp388 span{color:#222;font-size:11px;text-align:center;line-height:1.4;overflow-wrap:anywhere}
+.nd347>header{counter-increment:n388}.nd347>header::before{content:counter(n388);width:20px;height:20px;border-radius:50%;background:var(--lime);color:#0b0d08;font-size:12px;font-weight:700;display:inline-grid;place-items:center;flex:none}:has(>.nd347){counter-reset:n388}
+</style>`);
 
 /* ================= v389: SMALLER FILMS, FACES WHOLE =================
    The owner: "make the videos smaller, and the faces must be clear". The menu's films are small, beside their words (v387's CSS), each with its

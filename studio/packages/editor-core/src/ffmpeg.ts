@@ -151,26 +151,45 @@ export function compile(R: RenderInput): Compiled {
   const graph: string[] = [...(R.format === "mp3" || R.format === "wav" ? [] : fv)];
   const vout = R.format === "gif" ? "vgif" : "vout";
   if (R.format !== "mp3" && R.format !== "wav") {
-    if (R.format === "gif") graph.push(`[${base}]fps=${Math.min(15, fpsN)},scale=${Math.min(W, 480)}:-2:flags=lanczos,split[g1][g2]`, `[g1]palettegen=stats_mode=diff[pal]`, `[g2][pal]paletteuse=dither=bayer:bayer_scale=3[${vout}]`);
+    if (R.format === "gif") graph.push(...gifGraph(`[${base}]`, W, fpsN, vout));
     else graph.push(`[${base}]format=yuv420p[${vout}]`);
   }
   graph.push(...fa);
   if (sounds.length) graph.push(`${sounds.join("")}amix=inputs=${sounds.length}:duration=longest:normalize=0,apad,atrim=duration=${n(secs)}[aout]`);
   else if (R.format === "mp3" || R.format === "wav" || R.format !== "gif") { graph.push(`anullsrc=r=48000:cl=stereo,atrim=duration=${n(secs)}[aout]`); }
   args.push("-filter_complex", graph.join(";"));
-  const crf = { high: [18, 30], medium: [21, 33], low: [26, 38] }[R.quality || "high"];
-  if (R.format === "gif") args.push("-map", `[${vout}]`, "-loop", "0");
-  else if (R.format === "mp3") args.push("-map", "[aout]", "-c:a", "libmp3lame", "-b:a", "192k");
-  else if (R.format === "wav") args.push("-map", "[aout]", "-c:a", "pcm_s16le");
-  else {
-    args.push("-map", `[${vout}]`, "-map", "[aout]", "-r", String(fps));
-    if (R.format === "webm") args.push("-c:v", "libvpx-vp9", "-b:v", "0", "-crf", String(crf[1]), "-deadline", "good", "-cpu-used", "4", "-row-mt", "1", "-c:a", "libopus", "-b:a", "128k");
-    else if (R.codec && CINE_ARGS[R.codec]) args.push(...CINE_ARGS[R.codec](crf[0]));
-    else if (R.format === "mov") args.push("-c:v", "prores_ks", "-profile:v", "2", "-pix_fmt", "yuv422p10le", "-c:a", "pcm_s16le");
-    else args.push("-c:v", "libx264", "-preset", "veryfast", "-crf", String(crf[0]), "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-c:a", "aac", "-b:a", "160k");
-  }
+  if (R.format === "gif") args.push("-map", `[${vout}]`);
+  else if (R.format === "mp3" || R.format === "wav") args.push("-map", "[aout]");
+  else args.push("-map", `[${vout}]`, "-map", "[aout]", "-r", String(fps));
+  args.push(...outputArgs(R.format, R.quality, R.codec));
   args.push("-t", n(secs), R.out);
   return { args, seconds: secs, inputs };
+}
+
+/** the encoder's settings for a format and quality (or a cinema codec) — the same for a graph drawn by FFmpeg and for frames drawn by the
+ *  studio's engine on the server */
+export function outputArgs(format: RenderInput["format"], quality?: RenderInput["quality"], codec?: string | null): string[] {
+  const crf = { high: [18, 30], medium: [21, 33], low: [26, 38] }[quality || "high"];
+  if (format === "gif") return ["-loop", "0"];
+  if (format === "mp3") return ["-c:a", "libmp3lame", "-b:a", "192k"];
+  if (format === "wav") return ["-c:a", "pcm_s16le"];
+  if (format === "webm") return ["-c:v", "libvpx-vp9", "-b:v", "0", "-crf", String(crf[1]), "-deadline", "good", "-cpu-used", "4", "-row-mt", "1", "-c:a", "libopus", "-b:a", "128k"];
+  if (codec && CINE_ARGS[codec]) return CINE_ARGS[codec](crf[0]);
+  if (format === "mov") return ["-c:v", "prores_ks", "-profile:v", "2", "-pix_fmt", "yuv422p10le", "-c:a", "pcm_s16le"];
+  return ["-c:v", "libx264", "-preset", "veryfast", "-crf", String(crf[0]), "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-c:a", "aac", "-b:a", "160k"];
+}
+/** a small looping GIF with a palette of its own, from the video labelled `from` */
+export const gifGraph = (from: string, W: number, fps: number, to = "vgif") => [`${from}fps=${Math.min(15, fps)},scale=${Math.min(W, 480)}:-2:flags=lanczos,split[g1][g2]`, "[g1]palettegen=stats_mode=diff[pal]", `[g2][pal]paletteuse=dither=bayer:bayer_scale=3[${to}]`];
+/** frames drawn by the studio's engine (raw RGBA on stdin, rows bottom → top as WebGL reads them) and the mixed sound → the file */
+export function encodeArgs(o: { W: number; H: number; fps: number; seconds: number; sound: string | null; out: string; format: RenderInput["format"]; quality?: RenderInput["quality"]; codec?: string | null }): string[] {
+  const fps = fpsRational(o.fps), head = ["-y", "-hide_banner", "-loglevel", "error"], snd = o.sound ? ["-f", "f32le", "-ar", "48000", "-ac", "2", "-i", o.sound] : ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"];
+  const enc = outputArgs(o.format, o.quality, o.codec), end = ["-t", n(o.seconds), o.out];
+  if (o.format === "mp3" || o.format === "wav") return [...head, "-nostdin", ...snd, ...enc, ...end];
+  const inp = ["-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${o.W}x${o.H}`, "-r", fps, "-i", "pipe:0"];
+  if (o.format === "gif") return [...head, ...inp, "-filter_complex", ["[0:v]vflip[v0]", ...gifGraph("[v0]", o.W, o.fps)].join(";"), "-map", "[vgif]", ...enc, ...end];
+  // Rec. 709 on purpose (and written in the file): left alone, FFmpeg turns RGB into Rec. 601 and players show other colours
+  const at = enc.indexOf("-pix_fmt"), pix = at >= 0 ? enc[at + 1] : "yuv420p", tags = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"];
+  return [...head, ...inp, ...snd, "-map", "0:v", "-map", "1:a", "-vf", `vflip,scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=${pix},setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv`, "-r", fps, ...enc, ...tags, ...end];
 }
 
 // (v335) the transitions that pass through a colour: on the server they dip through it instead of a cross-fade

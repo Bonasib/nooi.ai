@@ -17,6 +17,15 @@ export const CFG = {
   maxUpload: +(env.MAX_UPLOAD_MB || 4096) * 1024 * 1024,
   clamHost: env.CLAMAV_HOST || "", clamPort: +(env.CLAMAV_PORT || 3310),
   ffmpeg: env.FFMPEG_PATH || "ffmpeg",
+  // the studio's engine in a browser without a window (browser.ts), for what the FFmpeg graph can't draw
+  browser: env.RENDER_BROWSER !== "0",
+  chromium: env.CHROMIUM_PATH || "",                       // empty → the usual places
+  publicDir: path.resolve(env.PUBLIC_DIR || path.join(import.meta.dirname, "../../../../public")),   // the site's public folder (studio/render.html and its scripts, fonts)
+  browserSandbox: env.RENDER_BROWSER_SANDBOX || "auto",    // auto: Chromium's sandbox when the machine allows it · require: never without · off
+  browsers: Math.max(1, +(env.RENDER_BROWSERS || 1)),      // at the same time in one worker (each uses every core and ~1.5 GB at 1080p)
+  browserMaxWork: +(env.RENDER_BROWSER_MAX_SECONDS || 600),   // the longest video, in seconds of 1080p at 30 fps (4K at 30 counts four times)
+  browserSlow: +(env.RENDER_BROWSER_SLOW || 90),           // given up after this many seconds for each of those
+  browserStallMs: +(env.RENDER_BROWSER_STALL_MS || 200_000),   // …or when no frame came for this long (one 3D frame may take 90 s)
   concurrency: +(env.RENDER_CONCURRENCY || Math.max(1, Math.floor(os.cpus().length / 2))),
   keepDays: +(env.RENDER_KEEP_DAYS || 7),
   beatMs: +(env.RENDER_BEAT_MS || 10_000),                 // a running render says it is alive this often…

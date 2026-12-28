@@ -91,7 +91,7 @@ async def apps(p):
         b = await p.chromium.launch(); ctx = await b.new_context(viewport={"width": 1440, "height": 900}); pg = await ctx.new_page(); errs = []; E = pg.evaluate
         pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
         await pg.route("**/v1/uploads", lambda r: r.abort())
-        await pg.goto(AO + "/index.html"); await pg.wait_for_function("window.__studio&&document.querySelector('[data-testid=preview]')", timeout=30000); await pg.wait_for_timeout(1500)
+        await pg.goto(AO + "/index.html?new=1"); await pg.wait_for_function("window.__studio&&document.querySelector('[data-testid=preview]')", timeout=30000); await pg.wait_for_timeout(1500)
         on = await E("()=>window.__studio.api.online"); chk("the app reaches the site across origins", on is True, on)
         await pg.set_input_files('[data-testid="file-input"]', [D + "/b.webm"]); await pg.wait_for_function("Object.keys(" + P + ".assets).length===1", timeout=30000); await pg.wait_for_timeout(300)
         await pg.click('[data-testid="asset"]', position={"x": 30, "y": 25}); await pg.wait_for_timeout(300)

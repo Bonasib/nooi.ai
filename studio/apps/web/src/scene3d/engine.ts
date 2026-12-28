@@ -103,7 +103,7 @@ export class Studio {
       { tC: { value: N }, tB: { value: N }, px: { value: new T.Vector2() }, ex: { value: 1 }, bl: { value: 0.1 }, vig: { value: 0 }, gr: { value: 0 }, seed: { value: 0 }, sat: { value: 1 }, asp: { value: 1 } });
   }
   /** another scene on the same studio (each piece of code has its own) */
-  use(scene: T.Scene, camera: T.PerspectiveCamera, radius: number, env: EnvSpec) { if (this.scene !== scene) { this.scene.remove(this.key, this.key.target); this.scene = scene; scene.add(this.key, this.key.target); this.key.target.position.set(0, 0, 0); } this.camera = camera; this.radius = radius; this.env = env; }
+  apply(scene: T.Scene, camera: T.PerspectiveCamera, radius: number, env: EnvSpec) { if (this.scene !== scene) { this.scene.remove(this.key, this.key.target); this.scene = scene; scene.add(this.key, this.key.target); this.key.target.position.set(0, 0, 0); } this.camera = camera; this.radius = radius; this.env = env; }
   setEnv(e: string | EnvSpec) { this.env = typeof e === "string" ? ENVS[e] || ENVS.studio : e; }
   private envTex() { const k = JSON.stringify(this.env); let t = this.envs.get(k); if (!t) { setCards(this.envMat.uniforms as ReturnType<typeof cardUniforms>, this.env); t = this.pm.fromScene(this.envScene, 0, 0.1, 100, { size: 256 }).texture; this.envs.set(k, t); if (this.envs.size > 6) { const f = this.envs.keys().next().value!; this.envs.get(f)!.dispose(); this.envs.delete(f); } } return t; }
   size(W: number, H: number) {
