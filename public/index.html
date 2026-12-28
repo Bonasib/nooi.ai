@@ -28160,7 +28160,7 @@ function open345(btn){close345();const k=btn.dataset.k,list=opts345(k);if(!list.
   const p=document.createElement("div");p.id="pop345";p.setAttribute("role","listbox");p.dir=document.documentElement.dir||"ltr";
   p.innerHTML=list.map(([v,lab,on,raw])=>'<button type="button" role="option" aria-selected="'+!!on+'" data-act="hf345-pick" data-k="'+k+'" data-v="'+esc(String(v))+'">'+(raw?lab:esc(String(lab)))+(on?ic("check"):"")+"</button>").join("");
   document.body.appendChild(p);btn.setAttribute("aria-expanded","true");
-  const r=btn.getBoundingClientRect(),pw=p.offsetWidth,ph=p.offsetHeight,W=innerWidth;let x=document.documentElement.dir==="rtl"?r.right-pw:r.left;x=Math.max(8,Math.min(W-pw-8,x));
+  p.dataset.k=k;p.dataset.y=btn.getBoundingClientRect().top;const r=btn.getBoundingClientRect(),pw=p.offsetWidth,ph=p.offsetHeight,W=innerWidth;let x=document.documentElement.dir==="rtl"?r.right-pw:r.left;x=Math.max(8,Math.min(W-pw-8,x));
   const y=r.top-ph-6>8?r.top-ph-6:Math.min(innerHeight-ph-8,r.bottom+6);p.style.left=x+"px";p.style.top=y+"px";
   const f=p.querySelector('[aria-selected="true"]')||p.querySelector("button");if(f)f.focus({preventScroll:true})}
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="hf345-q"],[data-act="hf345-pick"]');
@@ -28174,7 +28174,10 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
 document.addEventListener("keydown",e=>{const p=document.getElementById("pop345");if(!p)return;
   if(e.key==="Escape"){const k=p.querySelector("button")?.dataset.k;close345();const b=k&&document.querySelector('.q345[data-k="'+k+'"]');if(b)b.focus();e.stopPropagation();return}
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const bs=[...p.querySelectorAll("button")],i=bs.indexOf(document.activeElement);bs[(i+(e.key==="ArrowDown"?1:bs.length-1))%bs.length].focus()}},true);
-addEventListener("scroll",e=>{if(!document.getElementById("pop345"))return;const q=document.querySelector('.q345[aria-expanded="true"]'),t=e.target;if(!q||(t&&t.contains&&t.contains(q)))close345()},true);   /* v387: only when its own chip moves — a row of cards that turns by itself elsewhere closed the list under the finger */
+/* v387: a list closes only when its own chip has gone or moved away. Before, any scroll on the page (a row of cards that turns by itself)
+   and every redraw (a job's progress) closed it under the finger; after a redraw the new chip takes over as the open one. */
+function keep345(){const p=document.getElementById("pop345");if(!p)return;const q=document.querySelector('.q345[data-k="'+p.dataset.k+'"]');if(!q||Math.abs(q.getBoundingClientRect().top-p.dataset.y)>24)return close345();q.setAttribute("aria-expanded","true")}
+addEventListener("scroll",keep345,true);
 addEventListener("resize",close345);
 
 // ---- 2. stickers on the agents' stage, and banner cards under the box
@@ -28239,7 +28242,7 @@ function marks345(){document.querySelectorAll(".hfav[data-v]").forEach(b=>{const
     el.addEventListener("pointerleave",()=>{const v=el.querySelector(".hv345");if(v){v.pause();v.remove()}})})}
 castCard=(o=>function(c){const h=o.apply(this,arguments);return typeof h==="string"&&c&&c.id?h.replace('<button type="button" class="cc273"','<button type="button" class="cc273" data-cid345="'+esc(c.id)+'"'):h})(castCard);
 document.addEventListener("keydown",e=>{const a=e.target.closest&&e.target.closest(".avp345");if(a&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.stopPropagation();avTalk345(a.dataset.v)}},true);
-renderView=(o=>function(){const r=o.apply(this,arguments);try{close345();if(S.view==="home")stage345();marks345()}catch(e){console.warn("v345",e)}return r})(renderView);
+renderView=(o=>function(){const r=o.apply(this,arguments);try{keep345();if(S.view==="home")stage345();marks345()}catch(e){console.warn("v345",e)}return r})(renderView);
 
 (()=>{const st=document.createElement("style");st.textContent=`
 /* the box: words with + beside them, quick chips under them, a tall Generate beside both */
