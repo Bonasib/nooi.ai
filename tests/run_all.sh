@@ -369,3 +369,4 @@ echo "▶ v378: camera angles from one take, stock library, sizes and languages,
 echo "▶ v379: a whole video understood, translated with its scene and dialect, dubbed in the speakers own voices, and by itself for every upload"; python3 tests/v379.py 2>&1 | tail -40
 echo "▶ v380: Edit Room, the Light mode of the editor: tools, stacked edits, versions, export, examples; Light and Pro"; python3 tests/v380.py 2>&1 | tail -70
 echo "▶ v383: one main row (site, Edit Room, nooi Studio), one type, Edit Room on a slow or breaking connection"; python3 tests/v383.py 2>&1 | tail -80
+echo "▶ v385: Edit Room fits every phone; Home asks for a film once"; python3 tests/v385.py

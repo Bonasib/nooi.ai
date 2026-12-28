@@ -2635,3 +2635,8 @@ The owner sent the target card (two columns; media with play · sound · length;
 - `/v1/examples365` is `no-cache` and the example films are ready before the tools' tiles after an update.
 - Test: `tests/v383.py` (ports 8890/8891; `ONLY=server,room,nav,type`).
 - v384: the timeline's small pictures use the light copy too (`liteSoon` in net383.ts): on a slow connection nothing but the player may take megabytes, and never the original.
+
+## v385 Edit Room fits every phone · Home asks for a film once
+- Edit Room: the player's row must fit 360 px. A new button there goes through `tests/v385.py` (no control off the screen, the page never slides sideways).
+- A film on a card is `<video data-p385 preload="none">`: its still is the poster (`posters88`), it is asked for when it plays, and a draw keeps the films already in the page. Never `preload="metadata"` on a card: Home is drawn ~20 times while it opens, one film was asked for 27 times and small requests waited 18 s behind them. On a slow connection (`slow385()`) cards play under the mouse or on a tap.
+- Nothing is drawn while the page's parts are still loading (`GO385`): the boot draws it once.
