@@ -47,7 +47,7 @@ try:
             pg.goto(B + "/"); pg.wait_for_function("typeof API!=='undefined'&&API.mode==='server'", timeout=30000)
             pg.evaluate("l=>{S.langAsked=true;S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';S.gr342=null;S.credits=5000;go('greet342')}", lang); pg.wait_for_timeout(1200)
             pre = f"{w}/{lang}: "
-            r = pg.evaluate("()=>({h1:document.querySelector('#main .view h1').textContent,occ:document.querySelectorAll('.gocc342t').length,sty:document.querySelectorAll('.gsty342t svg').length,make:document.querySelector('[data-act=gr342-make]').disabled,empty:!!document.querySelector('.gempty342')})")
+            r = pg.evaluate("()=>({h1:document.querySelector('#main .view h1').textContent,occ:document.querySelectorAll('.gocc342t').length,sty:[...document.querySelectorAll('.gsty342t')].filter(x=>x.querySelector('svg,img,canvas,video')).length,make:document.querySelector('[data-act=gr342-make]').disabled,empty:!!document.querySelector('.gempty342')})")
             ok(r["h1"] in ("Animated greeting", "تهنئة متحركة") and r["occ"] == 10 and r["sty"] == 7 and r["make"] and r["empty"], pre + f"the page: title, 10 occasions, 7 drawn looks, Make waits for a photo {r}")
             # the tool is in the menus, the Studios list and New drops
             r = pg.evaluate("()=>[!!TOOLS82.find(t=>t[1]==='greet342'&&t[0]==='video'),!!HUBS.find(h=>h[0]==='video')[4].find(t=>t[0]==='greet342'),!!STUDIOS336.find(x=>x[0]==='greet342'),DROPS336.some(x=>x[0]==='greet342')?'greet342':'']")

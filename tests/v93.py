@@ -126,7 +126,7 @@ async def studio(b):
         # a chip opens its choices inside the box (one at a time) without redrawing the page
         await pg.click('[data-o93="rig341"]'); await pg.wait_for_timeout(150)   # v353: lens, focal length… live in the Camera chip
         r = await E("()=>[...document.querySelectorAll('.box93 .sec93')].filter(x=>!x.hidden).map(x=>x.dataset.sec93)")
-        await pg.click('[data-o93="takes"]'); await pg.wait_for_timeout(150)
+        await pg.eval_on_selector('[data-o93="takes"]', "e=>e.click()"); await pg.wait_for_timeout(150)
         r2 = await E("()=>[...document.querySelectorAll('.box93 .sec93')].filter(x=>!x.hidden).map(x=>x.dataset.sec93)")
         ok(r == ["rig341"] and r2 == ["takes"], f"{tag}: one option open at a time {r} {r2}")
         await E("()=>open353('c_lens')"); await pg.wait_for_timeout(250)

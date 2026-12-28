@@ -32,7 +32,7 @@ async def run(p, lang, phone=False):
     chk(f"{tag}: Directing and Era chips in the bar (Auto at first)", has("dir254") and has("setup337") and any(c.startswith("dir254=") and c.endswith(("Auto", "تلقائي")) for c in chips), chips)
     await E("()=>{const c=document.querySelector('#main [data-o93=\"dir254\"]');c.scrollIntoView({block:'nearest',inline:'center'})}")
     await pg.click('#main [data-o93="dir254"]', force=True); await pg.wait_for_timeout(250)
-    sec = await E("()=>{const s=document.getElementById('sec93-dir254');if(!s||s.hidden)return null;return{lbl:[...s.querySelectorAll('.lbl')].map(x=>x.textContent),tiles:s.querySelectorAll('.tile').length,first:s.querySelector('.tile .lb').textContent,svg:[...s.querySelectorAll('.tile .gl svg')].length}}")
+    sec = await E("()=>{const s=document.getElementById('sec93-dir254');if(!s||s.hidden)return null;return{lbl:[...s.querySelectorAll('.lbl')].map(x=>x.textContent),tiles:s.querySelectorAll('.tile').length,first:s.querySelector('.tile .lb').textContent,svg:[...s.querySelectorAll('.tile')].filter(t=>t.querySelector('svg,img,canvas,video')).length}}")
     chk(f"{tag}: Framing opens shot size, angle and composition tiles (v355: pace → Film setup, style → Look; each with its drawing, Auto first)", sec and len(sec["lbl"]) == 3 and sec["tiles"] >= 20 and sec["svg"] == sec["tiles"] and sec["first"] in ("Auto", "تلقائي"), sec)
     for k, v in (("angle", "low"), ("shot", "close")):
         await pg.click(f'#sec93-dir254 [data-set="draft.cine93.{k}"][data-val="{v}"]', force=True); await pg.wait_for_timeout(250)

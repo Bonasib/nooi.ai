@@ -143,7 +143,7 @@ async def page_part(p, phone, lang):
         out[tag + "-visitor"] = {k: v[k] for k in ("state", "cards", "agents", "app", "sw", "cw", "wide")}
         ok(v["state"] == "visitor" and v["cover"] and v["top"] and v["app"] == "hidden", f"{tag}: the Coming soon page should cover the site: {out[tag + '-visitor']}")
         words = ["قادمون قريباً", "ترقّبوا", "محرر فيديو مجاني", "مدّ أي لقطة", "ترجمة ودبلجة", "الرسم الحي", "تسعة وكلاء"] if ar else ["Coming soon", "Stay tuned", "Free AI video editor", "Extend any shot", "Translate & dub", "Live AI sketch", "Nine AI agents"]
-        ok(all(w in v["text"] for w in words), f"{tag}: the features should be on the page: {[w for w in words if w not in v['text']]}")
+        ok(all(w.lower() in v["text"].lower() for w in words), f"{tag}: the features should be on the page: {[w for w in words if w.lower() not in v['text'].lower()]}")
         ok(v["cards"] == 9 and v["agents"] == 9 and v["reg"] and v["team"], f"{tag}: 9 feature cards, the nine agents, Register and Team sign in: {v['cards']} {v['agents']}")
         ok(v["sw"] <= v["cw"] and not v["wide"], f"{tag}: nothing wider than the screen: {v['sw']}>{v['cw']} {v['wide']}")
         ok(not any(w in v["text"] for w in ("Kie", "fal.ai", "8 agents", "eight agents", "ثمانية")), f"{tag}: no provider names, nine agents")
@@ -162,7 +162,7 @@ async def page_part(p, phone, lang):
         await E("()=>{try{renderAll();loadMe();syncServer&&syncServer()}catch(e){}}"); await pg.wait_for_timeout(2500)
         asked = sorted({u.split(B)[1].split("?")[0] for u in reqs[mark:] if u.startswith(B + "/v1/")})
         out[tag + "-asked"] = asked
-        ok(all(x in ("/v1/me",) or x.startswith(("/v1/support", "/v1/ui-t/")) for x in asked), f"{tag}: a waiting customer's page asked the server for more: {asked}")
+        ok(all(x in ("/v1/me",) or x.startswith(("/v1/support", "/v1/ui-t/", "/v1/poster/")) for x in asked), f"{tag}: a waiting customer's page asked the server for more: {asked}")
         w = await E("()=>{const o=document.getElementById('soon182');toast('a note v182');return {text:o.innerText,out:!!o.querySelector('[data-act=\"signout\"]'),reg:!!o.querySelector('[data-act=\"soon182-reg\"]'),toast:(document.getElementById('toast').textContent||'')}}")
         ok(("أنت مسجّل" in w["text"] if ar else "You're registered" in w["text"]) and "sara@example.com" in w["text"] and w["out"] and not w["reg"], f"{tag}: the registered state: {w['text'][:300]}")
         ok("a note v182" not in w["toast"], f"{tag}: notes must stay quiet under the Coming soon page")

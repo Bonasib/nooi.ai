@@ -8,7 +8,7 @@ async def main():
         b=await p.chromium.launch();ctx=await b.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True,device_scale_factor=2,color_scheme="dark");pg=await ctx.new_page();errs=[]
         pg.on("pageerror",lambda e: errs.append(str(e)[:200]))
         await pg.route("**/*", lambda r: r.abort() if not r.request.url.startswith("file:") else r.continue_())
-        await pg.goto(PAGE);await pg.wait_for_timeout(500)
+        await pg.goto(PAGE);await pg.wait_for_timeout(500);await pg.evaluate("()=>{QK361.pin=true}")
         r={}
         await pg.evaluate("()=>{S.user={name:'G',method:'google'};S.lang='ar';S.theme='dark';applyTheme();S.myPlan='studio';S.view='crew';S.crew.run=null;renderAll()}");await pg.wait_for_timeout(400)
         r["agents"]=await pg.evaluate("BOTS.map(b=>b.name[0]+' · '+b.role[0])")

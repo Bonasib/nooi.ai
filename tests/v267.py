@@ -12,7 +12,7 @@ srv = subprocess.Popen(["node", ROOT + "/server.js"], cwd=D, env=dict(env, PORT=
 fails = []
 def chk(name, ok, info=None):
     if not ok: fails.append(name + ("" if info is None else " · " + json.dumps(info, ensure_ascii=False, default=str)[:1400]))
-SETUP = "()=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;renderAll()}"
+SETUP = "()=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;renderAll()}"
 async def main():
     for _ in range(60):
         try: urllib.request.urlopen(B + "/v1/health", timeout=2); break

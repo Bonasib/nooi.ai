@@ -82,7 +82,9 @@ async def run(p, w):
     r["keepRef"] = await E("()=>M.iRef&&M.iRef.name"); ok(r["keepRef"] == "mine.png", f"{tag}: the user's reference was replaced ({r['keepRef']})")
     # character from a photo → looks keep the face
     await E("()=>{go('chars');renderAll()}"); await pg.wait_for_timeout(500); n0 = await E("()=>S.chars.length")
-    await pg.set_input_files('input[data-chphoto=new]', K + "photo.jpg"); await pg.wait_for_timeout(1500)
+    
+    async with pg.expect_file_chooser() as fc: await E("()=>document.querySelector('input[data-chphoto=new]').click()")   # (v387: as a visitor picks it — the page may draw itself again meanwhile)
+    await (await fc.value).set_files(K + "photo.jpg"); await wait_for(E, "()=>S.chars.length>%d&&!!(S.chars[S.charSel]||{}).photo&&!!document.querySelector('.charrow[aria-current=true] img')" % n0)
     r["char"] = await E("()=>[S.chars.length,!!S.chars[S.charSel].photo,!!document.querySelector('.charrow[aria-current=true] img')]")
     ok(r["char"][0] == n0 + 1 and r["char"][1] and r["char"][2], f"{tag}: character from photo {r['char']}")
     await E("()=>document.querySelector('[data-act=gen-looks]').click()")

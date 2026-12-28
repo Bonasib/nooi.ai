@@ -7,7 +7,7 @@ async def main():
         b=await p.chromium.launch();ctx=await b.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True,device_scale_factor=2,color_scheme="dark");pg=await ctx.new_page();errs=[]
         pg.on("pageerror",lambda e: errs.append(str(e)[:200]))
         await pg.route("**/*", lambda r: r.abort() if not r.request.url.startswith("file:") else r.continue_())
-        await pg.goto(PAGE);await pg.wait_for_timeout(500)
+        await pg.goto(PAGE);await pg.wait_for_timeout(500);await pg.evaluate("()=>{QK361.pin=true}")
         r={}
         await pg.evaluate("()=>{S.user={name:'G',method:'google'};S.lang='en';S.credits=5000;S.myPlan='basic';S.view='voice';renderAll()}");await pg.wait_for_timeout(300)
         await pg.click('[data-act="veng"][data-v="elevenlabs"]');await pg.wait_for_timeout(200)
