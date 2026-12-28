@@ -4478,6 +4478,7 @@ const AI_PROVIDERS=[
  ["kling","Kling AI","كلينغ","video",[["accessKey","Access key"],["secretKey","Secret key"],["baseUrl","Base URL"]],"https://api.klingai.com"],
  ["qwen","Qwen · DashScope (Alibaba)","كوين · علي بابا","video · image · text · 3D",[["apiKey","DashScope API key"],["videoModel","Video model"],["imageModel","Image model"],["baseUrl","Base URL"],["model3d","3D model (Model Studio · empty = Tripo/Tripo-P1.0 · off = not used)"],["url3d","3D API URL (empty = Base URL; another region)"]],"https://dashscope-intl.aliyuncs.com/api/v1"],
  ["qwentext","Qwen text (Anthropic-compatible)","كوين للنصوص","text",[["apiKey","API key"],["model","Model"],["baseUrl","Base URL"]],"https://token-plan.maas.qwencloudapi.com/apps/anthropic"],
+ ["bucket","File storage (Cloudflare R2 · Amazon S3)","تخزين الملفات (Cloudflare R2 · Amazon S3)","files",[["baseUrl","S3 address (https://<account>.r2.cloudflarestorage.com)"],["bucket","Bucket name"],["accessKey","Access key id"],["secretKey","Secret access key"],["region","Region (empty = auto)"],["keepDays","Days a file stays on this server too (empty = always)"]],""],
  ["pexels","Pexels","Pexels","stock",[["apiKey","API key (free — pexels.com/api)"]],""],
  ["pixabay","Pixabay","Pixabay","stock",[["apiKey","API key (free — pixabay.com/api/docs)"]],""],
  ["wan","WAN 3.0","WAN 3.0","video",[["apiKey","API key"],["baseUrl","API URL"]],""],
@@ -21437,6 +21438,7 @@ const AIP_META184={engine:["all",null,"bolt",null,null,["video · image · music
   claude:["text","claude","pen"],gemma:["text","google","pen",null,null,["text — Google runs it, nothing on your server · runs nooi's text tasks first","نص — تشغّله جوجل دون شيء على خادمك · يقوم بمهام nooi النصية أولاً"]],qwentext:["text","qwen","pen"],localtext:["text",null,"pen"],
   worldlabs:["3d",null,"cam3d"],world:["3d",null,"cam3d"],tripo:["3d",null,"cam3d"],meshy:["3d",null,"cam3d"],blockade:["3d",null,"cam3d"],sam3d:["3d",null,"cam3d"],
   camb:["dub",null,"dub"],nvloc:["dub","nvidia","dub"],vss:["dub","nvidia","video"],email:["other",null,"mail"],
+  bucket:["other",null,"box",null,null,["A second home for every picture and video, so this server's disk never fills up. Addresses don't change","مكان ثانٍ لكل الصور والفيديوهات، فلا يمتلئ قرص الخادم. العناوين لا تتغيّر"]],
   pexels:["other",null,"video",null,null,["Stock library in nooi Studio — free videos and pictures. The key is free","المكتبة الجاهزة في nooi Studio — فيديو وصور مجانية. المفتاح مجاني"]],pixabay:["other",null,"video",null,null,["Stock library in nooi Studio — free videos and pictures. The key is free","المكتبة الجاهزة في nooi Studio — فيديو وصور مجانية. المفتاح مجاني"]]};
 function aipItems184(){const seen=new Set(),out=[];
   const add=(k,p)=>{if(seen.has(k))return;seen.add(k);const m=AIP_META184[k]||["other",null,"key"];out.push({k,g:m[0],logo:m[1],icon:m[2],name:p?L(p[1],p[2]):L(m[3][0],m[3][1]),what:m[5]?L(m[5][0],m[5][1]):aipWhat184(p?p[3]:""),fields:p?p[4]:(m[4]||[]),def:p?p[5]:""})};
@@ -27235,7 +27237,7 @@ const ago291=t=>{if(!t)return L("never","لم يحدث");const s=Math.max(0,(Dat
 const fmt291=t=>new Intl.DateTimeFormat(locale(),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(t));
 const size291=b=>b>=1e9?(b/1e9).toFixed(1)+" GB":b>=1e6?(b/1e6).toFixed(1)+" MB":b>=1e3?Math.round(b/1e3)+" KB":(b||0)+" B";
 const LT291={server:["Server errors","أخطاء الخادم","srv291"],disk:["Disk","القرص","hdd291"],load:["Processor & memory","المعالج والذاكرة","chip291"],engines:["AI services","خدمات الذكاء","ai291"],
-  visitors:["Visitors' screens","شاشات الزوّار","users"],jobs:["Jobs (24 h)","الأعمال (24 ساعة)","jobs291"],code:["The code (GitHub)","الكود (GitHub)","branch"],backup:["Backups","النسخ الاحتياطية","cloud"]};
+  visitors:["Visitors' screens","شاشات الزوّار","users"],jobs:["Jobs (24 h)","الأعمال (24 ساعة)","jobs291"],code:["The code (GitHub)","الكود (GitHub)","branch"],backup:["Backups","النسخ الاحتياطية","cloud"],data:["Data & files","البيانات والملفات","hdd291"]};
 const ST291={ok:["Working","يعمل"],warn:["Look at it","يحتاج نظرة"],bad:["Needs you","يحتاجك"]};
 const gh291=(d,path)=>"https://github.com/"+(d.repo||"Bonasib/nooi.ai")+path;
 const a291=(href,txt)=>'<a href="'+esc(href)+'" target="_blank" rel="noopener" class="mo291a">'+txt+ic("ext291")+"</a>";

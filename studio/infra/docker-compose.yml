@@ -28,6 +28,7 @@ services:
     mem_limit: 512m
     restart: unless-stopped
     environment: { POSTGRES_USER: nooi, POSTGRES_PASSWORD: "${PG_PASSWORD:?set PG_PASSWORD in the .env}", POSTGRES_DB: nooi_studio }
+    ports: [ "127.0.0.1:5433:5432" ]                       # v388: only this VPS — the site's own database (deploy/database.sh)
     volumes: [ "pg:/var/lib/postgresql/data" ]
     healthcheck: { test: [ "CMD-SHELL", "pg_isready -U nooi -d nooi_studio" ], interval: 5s, timeout: 3s, retries: 20 }
   redis:

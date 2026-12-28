@@ -58,7 +58,7 @@ const base = (x: Item375 | Sound375): Record<string, unknown> => { const i = x a
 // ---- the versions of a clip. off = where a version's second 0 sits in the original's own seconds
 type Ver = NonNullable<MediaClip["vers375"]>[number];
 const offOf = (c: MediaClip) => c.vers375?.find((v) => v.asset === c.asset)?.off ?? 0;
-export function use375(clipId: string, asset: string) {
+export function switch375(clipId: string, asset: string) {
   A.run("another version", (p) => { const f = C.findClip(p, clipId); if (!f || f.clip.type !== "media") return; put(p.assets[asset], f.clip, asset); });
   redraw();
 }

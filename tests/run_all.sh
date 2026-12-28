@@ -375,4 +375,7 @@ echo "▶ v385: Edit Room fits every phone; Home asks for a film once"; python3 
 echo "▶ v386: small copies of pictures in tiles; Edit Room and nooi Studio while a video is still on its way"; python3 tests/v386.py
 echo "▶ v387: a picked file is never lost when the page draws itself again meanwhile"; python3 tests/v387.py
 echo "▶ v387: a paid task is sent once, the money journal survives a crash, a broken database is never replaced by an empty one"; node tests/v387.mjs
+echo "▶ v388: the site's data in PostgreSQL — the same in both, a crash loses nothing, a second server takes over, back to the file"; node tests/v388_db.mjs
+echo "▶ v388: media files in an object store (R2, S3) — sent, checked, brought back, deleted with the account"; node tests/v388_files.mjs
+echo "▶ v388: 50 customers, 200 pictures, the server killed in the middle — nothing lost, nothing doubled"; node tests/v388_load.mjs
 echo "▶ v387: live cards in the top menu: the site, Edit Room and nooi Studio"; python3 tests/v387_menus.py

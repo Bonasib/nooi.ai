@@ -1,0 +1,43 @@
+# v388: the site's data in PostgreSQL — switched from GitHub (Actions → Site database → Run workflow). Runs deploy/database.sh on the VPS.
+#   status → only a report · mirror → db.json stays first, PostgreSQL gets the same at every save (start here)
+#   main   → PostgreSQL first (after a few days of "the same" in Admin → Monitor) · off → back to db.json alone, nothing lost
+name: Site database
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do
+        type: choice
+        options: [status, mirror, main, "off"]
+        default: status
+permissions:
+  contents: read
+concurrency:
+  group: deploy-nooi
+  cancel-in-progress: false
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER || 'root' }}
+      VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      ACT: ${{ inputs.action }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secrets present?
+        run: |
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_PASSWORD$VPS_SSH_KEY" ]; then echo "::error::No VPS secrets"; exit 1; fi
+      - uses: ./.github/actions/vps-connect
+        with: { host: "${{ secrets.VPS_HOST }}", password: "${{ secrets.VPS_PASSWORD }}", key: "${{ secrets.VPS_SSH_KEY }}" }
+      - name: Run database.sh
+        run: |
+          set -euo pipefail
+          SUDO=""; [ "$VPS_USER" = root ] || SUDO="sudo"
+          case "$ACT" in status|mirror|main|off) ;; *) exit 1;; esac
+          $SSH_WRAP ssh $SSH_OPTS "$VPS_USER@$HOST" "$SUDO bash /opt/nooi/deploy/database.sh $ACT" < /dev/null
+      - name: The site after
+        if: always()
+        run: curl -s --max-time 20 -o /dev/null -w "site %{http_code}\n" https://nooi.ai/v1/health
