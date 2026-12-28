@@ -28,6 +28,15 @@ with sync_playwright() as p:
                 except Exception: pass
                 pg.wait_for_timeout(500); got = pg.evaluate(count) - n0
                 ok(f"{l} {w}: {name} arrives once{' although the page was drawn again meanwhile' if redraw else ''}", got == n, got)
+        # a list stays open while a row of cards elsewhere on the page turns by itself, and closes when the page moves
+        pg.evaluate("()=>{QK361.pin=true;S.hf.tab='video';go('home');renderAll()}"); pg.wait_for_timeout(700)
+        if pg.evaluate("()=>{const q=document.querySelector('.q345[data-k=dur]');if(!q)return false;q.click();return !!document.getElementById('pop345')}"):
+            pg.evaluate("()=>{const c=document.querySelector('#agc201s');c.dispatchEvent(new Event('scroll'))}"); ok(f"{l} {w}: the length list stays open while the agents' row turns", pg.evaluate("!!document.getElementById('pop345')"))
+            pg.evaluate("()=>document.querySelector('#main').dispatchEvent(new Event('scroll'))"); ok(f"{l} {w}: …and closes when the page itself moves", not pg.evaluate("!!document.getElementById('pop345')"))
+        else: ok(f"{l} {w}: the length list opens", False)
+        if w > 800:
+            pg.evaluate("()=>{const c=document.querySelector('.tnc279');c.click()}"); pg.wait_for_timeout(200); o = pg.evaluate("TN279.open"); pg.evaluate("()=>document.querySelector('#agc201s').dispatchEvent(new Event('scroll'))")
+            ok(f"{l} {w}: the top menu stays open too", bool(o) and pg.evaluate("TN279.open") == o, o)
         ok(f"{l} {w}: no page errors", not [e for e in errs if "tainted" not in e], errs[:2]); pg.close()
     b.close()
 print("v387: " + ("ALL GOOD" if not bad else f"{len(bad)} FAILED")); sys.exit(1 if bad else 0)

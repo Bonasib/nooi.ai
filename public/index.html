@@ -26604,7 +26604,7 @@ document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&TN279.open){const b=document.querySelector('#main>.topm [data-tn279="'+TN279.open+'"]');tnOpen279("");if(b)b.focus();return}
   const b=e.target.closest&&e.target.closest("#main>.topm .tni279");if(b&&e.key==="ArrowDown"){const c=b.querySelector("[data-tn279]");if(c){e.preventDefault();tnOpen279(c.dataset.tn279,c);const f=document.querySelector("#tnp279 .tnt279");if(f)f.focus()}}
   const p=e.target.closest&&e.target.closest("#tnp279");if(p&&(e.key==="ArrowDown"||e.key==="ArrowUp")){const all=[...p.querySelectorAll(".tnt279")],i=all.indexOf(document.activeElement);e.preventDefault();(all[(i+(e.key==="ArrowDown"?1:-1)+all.length)%all.length]||all[0]).focus()}});
-addEventListener("scroll",()=>{if(TN279.open)tnOpen279("")},true);addEventListener("resize",()=>{if(TN279.open)tnOpen279("")});
+addEventListener("scroll",e=>{const t=e.target,b=document.querySelector("#main>.topm");if(TN279.open&&(!b||(t&&t.contains&&t.contains(b))))tnOpen279("")},true);   /* v387: the page, not a row of cards on it */addEventListener("resize",()=>{if(TN279.open)tnOpen279("")});
 (()=>{const st=document.createElement("style");st.textContent=`
 .tn279{display:none}
 @media (min-width:768px){
@@ -28174,7 +28174,7 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
 document.addEventListener("keydown",e=>{const p=document.getElementById("pop345");if(!p)return;
   if(e.key==="Escape"){const k=p.querySelector("button")?.dataset.k;close345();const b=k&&document.querySelector('.q345[data-k="'+k+'"]');if(b)b.focus();e.stopPropagation();return}
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const bs=[...p.querySelectorAll("button")],i=bs.indexOf(document.activeElement);bs[(i+(e.key==="ArrowDown"?1:bs.length-1))%bs.length].focus()}},true);
-addEventListener("scroll",e=>{if(document.getElementById("pop345")&&!(e.target&&e.target.closest&&e.target.closest("#pop345")))close345()},true);
+addEventListener("scroll",e=>{if(!document.getElementById("pop345"))return;const q=document.querySelector('.q345[aria-expanded="true"]'),t=e.target;if(!q||(t&&t.contains&&t.contains(q)))close345()},true);   /* v387: only when its own chip moves — a row of cards that turns by itself elsewhere closed the list under the finger */
 addEventListener("resize",close345);
 
 // ---- 2. stickers on the agents' stage, and banner cards under the box
