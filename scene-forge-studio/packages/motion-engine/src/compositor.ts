@@ -9,7 +9,7 @@ export type Picture = { image: TexImageSource; width: number; height: number; /*
 export interface Media { get(asset: string, frame: number): Picture | null; load(asset: string, frame: number): Promise<unknown>; text(asset: string): string | null }
 interface Tex { t: WebGLTexture; f: WebGLFramebuffer; w: number; h: number; mips?: boolean }
 const BLEND = ["normal", "multiply", "screen", "overlay", "darken", "lighten", "difference", "add"];
-export interface RenderOptions { /** size of the picture drawn, against the composition's own (0.5 = half) */ scale?: number; /** export only: how many pictures are averaged, and over how much of a frame */ motionBlur?: { samples: number; shutterAngle: number } | null; opaque?: boolean }
+export interface RenderOptions { /** size of the picture drawn, against the composition's own (0.5 = half) */ scale?: number; /** export only: how many pictures are averaged, and over how much of a frame */ motionBlur?: { samples: number; shutterAngle: number } | null; opaque?: boolean; /** only `pixels` is wanted: the canvas itself is left alone */ unseen?: boolean }
 export class Compositor {
   readonly gl: WebGL2RenderingContext; private prog = new Map<string, { p: WebGLProgram; u: Map<string, WebGLUniformLocation | null> }>(); private pool: Tex[] = []; private pics = new Map<string, Tex & { used: number }>(); private luts = new Map<string, { t: WebGLTexture; n: number; lo: number[]; hi: number[] }>(); private tick = 0; private vao: WebGLVertexArrayObject; private W = 0; private H = 0; private scale = 1;
   /** Files that weren't there while drawing the last frame. */ missing = new Set<string>();
@@ -94,7 +94,7 @@ export class Compositor {
     const c = compOf(t, compId), gl = this.gl; this.scale = o.scale ?? 1; this.tick++; this.missing.clear(); const w = Math.max(1, Math.round(c.width * this.scale)), h = Math.max(1, Math.round(c.height * this.scale)); if (this.canvas.width !== w) this.canvas.width = w; if (this.canvas.height !== h) this.canvas.height = h; this.W = w; this.H = h;
     let r: Tex; const mb = o.motionBlur; if (mb && mb.samples > 1 && mb.shutterAngle > 0) { r = this.take(); this.into(r); const span = mb.shutterAngle / 360; for (let i = 0; i < mb.samples; i++) { const x = this.comp(t, c, frame, ((i + 0.5) / mb.samples - 0.5) * span); this.W = w; this.H = h; this.into(r, false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); const u = this.use("copy"); u.f("k", 1 / mb.samples); this.bind(0, x); this.full(); gl.disable(gl.BLEND); this.give(x); } } else r = this.comp(t, c, frame, 0);
     // the canvas has its first row at the bottom: drawn upside down into a texture, so that the canvas shows it the right way up
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); const u = this.use("present"); u.v2("res", w, h); u.i("opaque", o.opaque ? 1 : 0); this.bind(0, r); this.full(); this.last = r; this.give(r); this.tidy(); return this.missing.size === 0;
+    if (!o.unseen) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); const u = this.use("present"); u.v2("res", w, h); u.i("opaque", o.opaque ? 1 : 0); this.bind(0, r); this.full(); } this.last = r; this.give(r); this.tidy(); return this.missing.size === 0;
   }
   private last: Tex | null = null;
   /** The numbers of the last frame: RGBA, 8 bits, straight alpha, the top row first. */
