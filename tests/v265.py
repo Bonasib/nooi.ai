@@ -11,7 +11,7 @@ srv = subprocess.Popen(["node", ROOT + "/server.js"], cwd=D, env=dict(env, PORT=
 fails = []
 def chk(name, ok, info=None):
     if not ok: fails.append(name + ("" if info is None else " · " + json.dumps(info, ensure_ascii=False, default=str)[:1400]))
-SETUP = "(v)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;go(v);renderAll()}"
+SETUP = "(v)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;go(v);renderAll()}"
 FR = "()=>{const b=document.querySelector('#main>.view>.f265');if(!b)return null;const R=e=>e.getBoundingClientRect(),s=b.querySelector(':scope>.set265'),r=b.querySelector(':scope>.res265');return{set:[Math.round(R(s).left),Math.round(R(s).width)],res:[Math.round(R(r).left),Math.round(R(r).width)],resH:Math.round(R(r).height),same:Math.abs(R(s).top-R(r).top)<2,page:document.documentElement.scrollWidth-innerWidth}}"
 async def main():
     for _ in range(60):

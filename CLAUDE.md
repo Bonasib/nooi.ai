@@ -2648,3 +2648,9 @@ The owner sent the target card (two columns; media with play · sound · length;
 - nooi Studio's player: while a clip arrives the last picture stays and "Loading…" shows (also while playing); on a slow connection it plays light copies (`lighten`, preview only — exports read the originals).
 - A tab in the background draws nothing: measure players only in a visible tab.
 - Test: `tests/v386.py` (port 8893; `ONLY=server,site,room,pro`).
+
+## v387 A picked file is never lost · the old checks brought up to date
+- While a file chooser is open the page goes on drawing itself; the `<input type=file>` that opened it was then gone and its "change" reached nobody. One listener (block v387) gives the files to the same input as drawn now (same data-* names). Nothing is needed in a new upload button; its input needs a data-* name of its own.
+- A test that sends the same request twice within 15 s gets the first job back (the same file has the same address since v357): give each a `cid`.
+- A small list or menu closes on a scroll only when what scrolled holds the button that opened it (`t.contains(button)`): the rows of cards on Home turn by themselves.
+- Test: `tests/v387.py`.

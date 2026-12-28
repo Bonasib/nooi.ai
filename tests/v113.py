@@ -108,6 +108,7 @@ async def page_checks():
         vis = "()=>{const k=document.querySelector('.kfbox');if(!k)return false;const r=k.getBoundingClientRect();return r.height>0&&k.offsetParent!==null}"
         note = await E("()=>document.querySelector('.fr113')?.textContent||''"); out["note"] = note
         ok(await E(vis) and "The video starts on this picture and keeps its place, subject and look" in note and "Style choice is left out" in note, f"the frames panel says what the first frame does {note}")
+        await E("()=>document.querySelector('[data-act=x357]')?.click()"); await pg.wait_for_timeout(300)   # (v366: on a phone an option is a sheet over the page)
         await pg.fill("#dprompt", "the camera flies slowly toward the house"); await pg.focus("#dprompt")
         await pg.click('[data-act="gen-video"]'); await pg.wait_for_timeout(2500)
         st = await E("()=>({open:ST93().open,ta:document.querySelector('#dprompt')?.value,focus:document.activeElement&&document.activeElement.tagName})"); st["visible"] = await E(vis); out["after"] = st

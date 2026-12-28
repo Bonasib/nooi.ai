@@ -26604,7 +26604,7 @@ document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&TN279.open){const b=document.querySelector('#main>.topm [data-tn279="'+TN279.open+'"]');tnOpen279("");if(b)b.focus();return}
   const b=e.target.closest&&e.target.closest("#main>.topm .tni279");if(b&&e.key==="ArrowDown"){const c=b.querySelector("[data-tn279]");if(c){e.preventDefault();tnOpen279(c.dataset.tn279,c);const f=document.querySelector("#tnp279 .tnt279");if(f)f.focus()}}
   const p=e.target.closest&&e.target.closest("#tnp279");if(p&&(e.key==="ArrowDown"||e.key==="ArrowUp")){const all=[...p.querySelectorAll(".tnt279")],i=all.indexOf(document.activeElement);e.preventDefault();(all[(i+(e.key==="ArrowDown"?1:-1)+all.length)%all.length]||all[0]).focus()}});
-addEventListener("scroll",()=>{if(TN279.open)tnOpen279("")},true);addEventListener("resize",()=>{if(TN279.open)tnOpen279("")});
+addEventListener("scroll",e=>{const t=e.target,b=document.querySelector("#main>.topm");if(TN279.open&&(!b||(t&&t.contains&&t.contains(b))))tnOpen279("")},true);   /* v387: the page, not a row of cards on it */addEventListener("resize",()=>{if(TN279.open)tnOpen279("")});
 (()=>{const st=document.createElement("style");st.textContent=`
 .tn279{display:none}
 @media (min-width:768px){
@@ -28160,7 +28160,7 @@ function open345(btn){close345();const k=btn.dataset.k,list=opts345(k);if(!list.
   const p=document.createElement("div");p.id="pop345";p.setAttribute("role","listbox");p.dir=document.documentElement.dir||"ltr";
   p.innerHTML=list.map(([v,lab,on,raw])=>'<button type="button" role="option" aria-selected="'+!!on+'" data-act="hf345-pick" data-k="'+k+'" data-v="'+esc(String(v))+'">'+(raw?lab:esc(String(lab)))+(on?ic("check"):"")+"</button>").join("");
   document.body.appendChild(p);btn.setAttribute("aria-expanded","true");
-  const r=btn.getBoundingClientRect(),pw=p.offsetWidth,ph=p.offsetHeight,W=innerWidth;let x=document.documentElement.dir==="rtl"?r.right-pw:r.left;x=Math.max(8,Math.min(W-pw-8,x));
+  p.dataset.k=k;p.dataset.y=btn.getBoundingClientRect().top;const r=btn.getBoundingClientRect(),pw=p.offsetWidth,ph=p.offsetHeight,W=innerWidth;let x=document.documentElement.dir==="rtl"?r.right-pw:r.left;x=Math.max(8,Math.min(W-pw-8,x));
   const y=r.top-ph-6>8?r.top-ph-6:Math.min(innerHeight-ph-8,r.bottom+6);p.style.left=x+"px";p.style.top=y+"px";
   const f=p.querySelector('[aria-selected="true"]')||p.querySelector("button");if(f)f.focus({preventScroll:true})}
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="hf345-q"],[data-act="hf345-pick"]');
@@ -28174,7 +28174,10 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
 document.addEventListener("keydown",e=>{const p=document.getElementById("pop345");if(!p)return;
   if(e.key==="Escape"){const k=p.querySelector("button")?.dataset.k;close345();const b=k&&document.querySelector('.q345[data-k="'+k+'"]');if(b)b.focus();e.stopPropagation();return}
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const bs=[...p.querySelectorAll("button")],i=bs.indexOf(document.activeElement);bs[(i+(e.key==="ArrowDown"?1:bs.length-1))%bs.length].focus()}},true);
-addEventListener("scroll",e=>{if(document.getElementById("pop345")&&!(e.target&&e.target.closest&&e.target.closest("#pop345")))close345()},true);
+/* v387: a list closes only when its own chip has gone or moved away. Before, any scroll on the page (a row of cards that turns by itself)
+   and every redraw (a job's progress) closed it under the finger; after a redraw the new chip takes over as the open one. */
+function keep345(){const p=document.getElementById("pop345");if(!p)return;const q=document.querySelector('.q345[data-k="'+p.dataset.k+'"]');if(!q||Math.abs(q.getBoundingClientRect().top-p.dataset.y)>24)return close345();q.setAttribute("aria-expanded","true")}
+addEventListener("scroll",keep345,true);
 addEventListener("resize",close345);
 
 // ---- 2. stickers on the agents' stage, and banner cards under the box
@@ -28239,7 +28242,7 @@ function marks345(){document.querySelectorAll(".hfav[data-v]").forEach(b=>{const
     el.addEventListener("pointerleave",()=>{const v=el.querySelector(".hv345");if(v){v.pause();v.remove()}})})}
 castCard=(o=>function(c){const h=o.apply(this,arguments);return typeof h==="string"&&c&&c.id?h.replace('<button type="button" class="cc273"','<button type="button" class="cc273" data-cid345="'+esc(c.id)+'"'):h})(castCard);
 document.addEventListener("keydown",e=>{const a=e.target.closest&&e.target.closest(".avp345");if(a&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.stopPropagation();avTalk345(a.dataset.v)}},true);
-renderView=(o=>function(){const r=o.apply(this,arguments);try{close345();if(S.view==="home")stage345();marks345()}catch(e){console.warn("v345",e)}return r})(renderView);
+renderView=(o=>function(){const r=o.apply(this,arguments);try{if(document.getElementById("pop345"))requestAnimationFrame(keep345);if(S.view==="home")stage345();marks345()}catch(e){console.warn("v345",e)}return r})(renderView);
 
 (()=>{const st=document.createElement("style");st.textContent=`
 /* the box: words with + beside them, quick chips under them, a tall Generate beside both */
@@ -30844,6 +30847,17 @@ document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse"||!slow385
 thumb=(o=>function(ref,opt){const h=o.apply(this,arguments);if(typeof h!=="string"||!/^j:/.test(String(ref)))return h;
   return h.replace(/(<img class="frame"[^>]*?) src="([^"]+)"/,(m,a,u)=>{const q=u.replace(/&amp;/g,"&"),n=small386(q,640);return n===q||a.indexOf("data-f386")>=0?m:a+' src="'+esc(n)+'"'+back386(q)})})(thumb);
 (()=>{const st=document.createElement("style");st.textContent='.nw215empty h3,.nw215empty p{background:rgba(14,16,20,.66);border-radius:12px;padding:6px 14px;text-shadow:none!important;width:fit-content;max-width:92%}.nw215empty h3{padding:8px 16px}';document.head.appendChild(st)})();
+
+/* ================= v387: a picked file is never lost =================
+   Choosing a file takes seconds, and the page goes on drawing itself meanwhile (a job's progress, a balance, coming back from the
+   phone's gallery). The box that opened the chooser was then gone from the page: its "change" reached nobody and the file was lost
+   without a word. The box itself is listened to: when it is no longer in the page, the file goes to the same box as drawn now (the
+   same data-* names), else to the old box put back out of sight for that moment. */
+function fileKey387(n){return[...n.attributes].filter(a=>a.name.startsWith("data-")||a.name==="id"||a.name==="name").map(a=>a.name+"="+a.value).sort().join("|")}
+document.addEventListener("click",e=>{const t=e.target;if(!t||t.type!=="file"||t.tagName!=="INPUT"||t.__k387)return;t.__k387=true;
+  t.addEventListener("change",()=>{if(t.isConnected||!t.files||!t.files.length)return;const k=fileKey387(t),now=k&&[...document.querySelectorAll('input[type="file"]')].find(x=>fileKey387(x)===k),files=t.files;
+    if(now){try{now.files=files;now.dispatchEvent(new Event("change",{bubbles:true}));return}catch(err){}}
+    t.style.display="none";document.body.appendChild(t);try{t.dispatchEvent(new Event("change",{bubbles:true}))}finally{t.remove()}})},true);
 
 /* ================= LOOP + BOOT ================= */
 let playing=true;

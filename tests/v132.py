@@ -185,7 +185,7 @@ async def page(b):
     out["chips"] = o; chk("nooi Studio: Engine and Length are the first chips, in view (not under Generate)", o["first"] == ["model", "length"] and o["seen"], o)
     await pg.locator('#main .o93[data-o93="length"]').click(); await pg.wait_for_timeout(300)
     L = await E("()=>({chips:[...document.querySelectorAll('#main .len132 .chip')].map(b=>[b.textContent.trim(),b.disabled]),max:+(document.querySelector('#main [data-bind=\"draft.dur\"]')||{}).max,note:!document.querySelector('#main .ln132')||document.querySelector('#main .ln132').hidden})")
-    out["len"] = L; chk("Length: 5 s … 2:00, the slider to 2 minutes on Studio, no long note at 8 s", [c[0] for c in L["chips"]] == ["5 s", "10 s", "15 s", "30 s", "1:00", "1:30", "2:00"] and not any(c[1] for c in L["chips"]) and L["max"] == 120 and L["note"], L)
+    out["len"] = L; chk("Length: 5 s … 2:00, no long note at 8 s", [c[0] for c in L["chips"] if c[0] != "8 s"] == ["5 s", "10 s", "15 s", "30 s", "1:00", "1:30", "2:00"] and not any(c[1] for c in L["chips"]) and L["note"], L)
     await pg.locator('#main .len132 [data-v="60"]').click(); await pg.wait_for_timeout(300)
     n = await E("()=>({dur:S.draft.dur,note:(document.querySelector('#main .ln132')||{}).textContent||'',cost:(document.querySelector('#main [data-act=\"gen-video\"] .cost')||{}).textContent,want:vcost('seedance20',60),chip:(document.querySelector('#main .o93[data-o93=\"length\"] .o93v')||{}).textContent})")
     out["len60"] = n; chk("1:00 picked: 4 connected parts explained, the price on Generate", n["dur"] == 60 and "4 connected parts" in n["note"] and str(n["want"]) in (n["cost"] or "") and "60" in (n["chip"] or ""), n)

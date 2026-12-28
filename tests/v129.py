@@ -80,7 +80,7 @@ def upload(path):
     return json.loads(urllib.request.urlopen(urllib.request.Request(f"http://localhost:{PORT}/v1/uploads", data=body, headers={"content-type": "multipart/form-data; boundary=B"}, method="POST"), timeout=30).read())["url"]
 def swap(wait=180):
     face = upload(F + "/face.png"); mv = upload(F + "/move.mp4")
-    st, r = api("/v1/jobs", {"kind": "video", "model": "mcswap", "prompt": "", "dur": 4, "aspect": "9:16", "inputs": {"mcChar": face, "mcMove": mv}, "meta": {"consent": True, "lips115": False}})
+    st, r = api("/v1/jobs", {"cid": "v129-%d" % time.time_ns(), "kind": "video", "model": "mcswap", "prompt": "", "dur": 4, "aspect": "9:16", "inputs": {"mcChar": face, "mcMove": mv}, "meta": {"consent": True, "lips115": False}})
     if st != 200: return {"status": "refused", "error": r.get("error")}
     t0 = time.time()
     while time.time() - t0 < wait:

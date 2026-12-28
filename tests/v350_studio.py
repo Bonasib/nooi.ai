@@ -98,6 +98,7 @@ def main():
                     pg.evaluate("()=>{const s=window.__studio,as=Object.values(s.editor.project.assets);as.forEach(a=>{try{s.actions.addAsset(a)}catch(e){}});s.editor.select([])}"); pg.wait_for_timeout(600)
                 except Exception as e: rep[lang + ":setup"] = {"crash": str(e)[:200]}; fails += 1
                 todo = [(r, "[data-testid=panel],.panel,aside") for r in rails] + [("clip", None), ("top", "header,.topbar,.sitebar")]
+                if "/" in os.environ.get("AUDIT_PART", ""): i, n = map(int, os.environ["AUDIT_PART"].split("/")); todo = todo[(i - 1) * len(todo) // n:i * len(todo) // n]   # (v387: 20 minutes were not enough on GitHub)
                 for name, scope in todo:
                     lbl = f"{lang}:{name}"
                     try:

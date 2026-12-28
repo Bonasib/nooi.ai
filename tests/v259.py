@@ -24,7 +24,7 @@ async def main():
         b = await p.chromium.launch(); pg = await (await b.new_context(viewport={"width": 1440, "height": 900})).new_page(); errs = []; E = pg.evaluate; pg.on("pageerror", lambda e: errs.append(str(e)[:300])); posts = []
         pg.on("request", lambda r: posts.append(json.loads(r.post_data or "{}")) if r.method == "POST" and r.url.endswith("/v1/jobs") else None)
         await pg.goto(B + "/"); await pg.wait_for_timeout(1500)
-        await E("()=>{S.langAsked=true;S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.credits=9000;const c=S.chars[0];c.name='Layla';c.face='/media/face.png';S.charSel=0;go('chars');renderAll()}"); await pg.wait_for_timeout(600)
+        await E("()=>{QK361.pin=true;S.langAsked=true;S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.credits=9000;const c=S.chars[0];c.name='Layla';c.face='/media/face.png';S.charSel=0;go('chars');renderAll()}"); await pg.wait_for_timeout(600)
         n0 = len(posts); await pg.click('[data-act="gen-sheet"]'); await pg.wait_for_timeout(1500)
         sh = posts[n0] if len(posts) > n0 else {}
         chk("Character sheet on a character with a face is drawn from the face: front, side and back", sh.get("kind") == "sheet" and (sh.get("inputs") or {}).get("chRef", "").endswith("/media/face.png") and "Front, side and back views" in sh.get("prompt", "") and (sh.get("meta") or {}).get("face87"), {"post": sh})

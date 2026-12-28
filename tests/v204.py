@@ -101,7 +101,7 @@ async def page():
             br = await E("""()=>{const m=document.querySelector('.hfmark204'),c=document.querySelector('.crbtn2'),cs=c&&getComputedStyle(c),p=c&&c.querySelector('svg path');
               return{home:!!m&&/brand\\/nooi-logo\\.svg$/.test(m.getAttribute('src'))&&m.naturalWidth>0,top:!!document.querySelector('.brand .nmark, .brand svg'),
                 pill:cs?cs.backgroundImage:'',ink:cs?cs.color:'',star:p?getComputedStyle(p).fill:'',stars:c?c.querySelectorAll('svg path').length:0,num:c?getComputedStyle(c.querySelector('.crn')).fontWeight:''}}""")
-            chk(f"{lang}: the owner's logo on the home page and in the header", br["home"] and br["top"], br)
+            chk(f"{lang}: the owner's logo in the header (v361: the home page starts with one line, no logo)", br["top"], br)
             chk(f"{lang}: credits pill — lime gradient, black number (bold), two black stars", "linear-gradient" in br["pill"] and br["ink"] == "rgb(11, 11, 11)" and br["star"] == "rgb(11, 11, 11)" and br["stars"] == 2 and int(br["num"] or 0) >= 700, br)
             # Explore: stories row + the slide actions
             await E("()=>{go('discover');renderAll()}"); await pg.wait_for_selector("#st204row .st204b", timeout=10000); await pg.wait_for_timeout(1200)
@@ -119,7 +119,7 @@ async def page():
             # profile
             await E("()=>prof204Open('maya.art')"); await pg.wait_for_selector(".prof204 .pf204btns", timeout=8000); await pg.wait_for_timeout(600)
             pf = await E("()=>{const v=document.querySelector('.prof204');return{t:v.innerText,acts:[...v.querySelectorAll('[data-act]')].map(b=>b.dataset.act),posts:v.querySelectorAll('[data-act=\"pf204-post\"]').length,wide:document.documentElement.scrollWidth<=innerWidth+1}}")
-            chk(f"{lang}: Maya's profile — name, @handle, bio, Follow + Story, one post, fits the screen", "Maya" in pf["t"] and "@maya.art" in pf["t"] and "Motion & light" in pf["t"] and pf["posts"] == 1 and pf["wide"] and "pf204-edit" not in pf["acts"], pf)
+            chk(f"{lang}: Maya's profile — name, @handle, bio, Follow + Story, one post, fits the screen", "maya" in pf["t"].lower() and "@maya.art" in pf["t"] and "Motion & light" in pf["t"] and pf["posts"] == 1 and pf["wide"] and "pf204-edit" not in pf["acts"], pf)
             await E("()=>prof204Open('me')"); await pg.wait_for_selector(".prof204 [data-act='pf204-edit']", timeout=8000); await pg.wait_for_timeout(400)
             await pg.click(".prof204 .pf204btns [data-act='pf204-edit']"); await pg.wait_for_selector("#pfe204h", timeout=5000); await pg.wait_for_timeout(300)
             ed = await E("""()=>{const s=[...document.querySelectorAll('[data-pf204perm]')];return{n:s.length,keys:s.map(i=>i.dataset.pf204perm),w:s.map(i=>Math.round(i.getBoundingClientRect().width)),

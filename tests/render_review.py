@@ -53,7 +53,7 @@ async def run(p, w):
     ctx = await b.new_context(viewport={"width": w, "height": 900}, is_mobile=mob, has_touch=mob, accept_downloads=True)
     pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:300])); E = pg.evaluate
     await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_timeout(1200)
-    await E("(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;S.credits=500;go('home');renderAll()}", lang); await pg.wait_for_timeout(500)
+    await E("(l)=>{QK361.pin=true;S.langAsked=true;document.getElementById('langsug')?.remove();S.lang=l;S.user={name:'T',method:'google'};AU.showAuth=false;S.credits=500;go('home');renderAll()}", lang); await pg.wait_for_timeout(500)
     # brand name order in the bots card (video tab)
     await E("()=>document.querySelector('[data-act=hf-tab][data-v=video]')?.click()"); await pg.wait_for_timeout(400)
     r["brand"] = await E("()=>{const n=document.querySelector('.nst');if(!n)return null;const w=n.querySelector('.nstw').getBoundingClientRect(),e=n.querySelector('em').getBoundingClientRect();return [Math.round(w.right),Math.round(e.left),getComputedStyle(n).direction]}")

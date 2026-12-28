@@ -334,7 +334,9 @@ echo "▶ v350: the whole-site audit (English computer, 3 of 3)"; AUDIT_DEV=en A
 echo "▶ v350: the whole-site audit (Arabic phone, 1 of 3)"; AUDIT_DEV=ar AUDIT_PART=1/3 python3 tests/v350_audit.py | tail -1
 echo "▶ v350: the whole-site audit (Arabic phone, 2 of 3)"; AUDIT_DEV=ar AUDIT_PART=2/3 python3 tests/v350_audit.py | tail -1
 echo "▶ v350: the whole-site audit (Arabic phone, 3 of 3)"; AUDIT_DEV=ar AUDIT_PART=3/3 python3 tests/v350_audit.py | tail -1
-echo "▶ v350: nooi Studio audit — every rail section, every tab, every button, the clip's settings, the top bar (English computer)"; AUDIT_DEV=en python3 tests/v350_studio.py | tail -1
+echo "▶ v350: nooi Studio audit — every rail section, every tab, every button, the clip's settings, the top bar (English computer, 1 of 3)"; AUDIT_DEV=en AUDIT_PART=1/3 python3 tests/v350_studio.py | tail -1
+echo "▶ v350: nooi Studio audit — every rail section, every tab, every button, the clip's settings, the top bar (English computer, 2 of 3)"; AUDIT_DEV=en AUDIT_PART=2/3 python3 tests/v350_studio.py | tail -1
+echo "▶ v350: nooi Studio audit — every rail section, every tab, every button, the clip's settings, the top bar (English computer, 3 of 3)"; AUDIT_DEV=en AUDIT_PART=3/3 python3 tests/v350_studio.py | tail -1
 echo "▶ v350: nooi Studio audit (Arabic phone)"; AUDIT_DEV=ar python3 tests/v350_studio.py | tail -1
 echo "▶ v352: the page sent in parts (kept a year, an update changes one part) · the crew scene above the home box (the agents come out of the door and go to their places)"; python3 tests/v352.py
 echo "▶ v353: nooi Studio's box grouped — Camera (Setup wheels · Lens & body cards with pictures · Movement with pictures) and Film setup (Genre & tempo · Era dial with pictures); the owner's pictures on the styles"; python3 tests/v353.py
@@ -371,3 +373,4 @@ echo "▶ v380: Edit Room, the Light mode of the editor: tools, stacked edits, v
 echo "▶ v383: one main row (site, Edit Room, nooi Studio), one type, Edit Room on a slow or breaking connection"; python3 tests/v383.py 2>&1 | tail -80
 echo "▶ v385: Edit Room fits every phone; Home asks for a film once"; python3 tests/v385.py
 echo "▶ v386: small copies of pictures in tiles; Edit Room and nooi Studio while a video is still on its way"; python3 tests/v386.py
+echo "▶ v387: a picked file is never lost when the page draws itself again meanwhile"; python3 tests/v387.py
