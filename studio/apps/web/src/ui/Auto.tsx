@@ -13,11 +13,13 @@ import * as A from "../actions";
 import { quietRanges } from "../mate";
 import { decodeSound, fileOf, monoOf, urlOf } from "../media/library";
 import { mixSound } from "../engine/export";
+import { tc360 } from "../time360";
 import { encodeWav } from "../engine/wav";
 import { CheckPost, Shorts, SmartCut, followPerson, setWords243, words243 } from "./Smart";
 
 type Say = (k: string, o?: Record<string, unknown>) => string;
-const media = (p: Project) => p.tracks.flatMap((t) => t.clips.map((c) => ({ t, c }))).filter((x) => x.c.type === "media") as { t: Track; c: MediaClip }[];
+/** (v388) a locked track is never edited by a tool that works by itself */
+const media = (p: Project) => p.tracks.filter((t) => !t.locked).flatMap((t) => t.clips.map((c) => ({ t, c }))).filter((x) => x.c.type === "media") as { t: Track; c: MediaClip }[];
 export const mainTrack = (p: Project) => C.spineOf(p) || p.tracks.filter((t) => t.kind === "video").slice(-1)[0] || null;
 const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -25,21 +27,21 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 // ---- the tools (each returns what it did, in words)
 /** the pauses (quiet for over half a second) taken out of the main track's clips */
 export async function autoPauses(t: Say): Promise<string> {
-  const r = await quietRanges(0.5); if (!r.length) return t("auto.r.noPauses");
+  if (mainTrack(editor.project)?.locked) return t("auto.r.locked"); const r = await quietRanges(0.5); if (!r.length) return t("auto.r.noPauses");
   A.run("auto: remove pauses", (p) => { for (const [x, y] of r) C.cutRange(p, x, y); }); return t("auto.r.pauses", { n: r.length, s: r.reduce((s, [x, y]) => s + y - x, 0).toFixed(1) });
 }
 /** the music's beats found (v294: its tempo, then one beat per period on the kicks), and the main track's clips cut on that grid:
  *  "step" — every clip lasts one grid step (a beat, a bar or an 8th), the beat montage of the trends; "fit" — every clip ends
  *  on the last grid line inside it (it only gets shorter). Never inside a word: a clip with speech runs on to the next safe line. */
 export async function autoBeat(t: Say, grid: C.Grid = "beats", each: "step" | "fit" = "step"): Promise<string> {
-  const p = editor.project; const music = media(p).filter((x) => x.t.kind === "audio" && p.assets[x.c.asset]?.kind === "audio").sort((a, b) => b.c.dur - a.c.dur)[0];
+  const p = editor.project; const music = (p.tracks.flatMap((tk) => tk.clips.map((c) => ({ t: tk, c }))).filter((x) => x.c.type === "media") as { t: Track; c: MediaClip }[]).filter((x) => x.t.kind === "audio" && p.assets[x.c.asset]?.kind === "audio").sort((a, b) => b.c.dur - a.c.dur)[0];
   if (!music) return t("auto.r.noMusic");
   const a = p.assets[music.c.asset], f = await fileOf(a), ab = f && (await decodeSound(f)); if (!ab) return t("auto.r.noMusic");
   const tr0 = C.beatTrack(monoOf(ab), ab.sampleRate), m = music.c;
   const all = tr0.beats.map((b) => m.start + (b - m.in) / m.speed); const keep = all.map((x) => x >= m.start - 1e-3 && x <= C.clipEnd(m) + 1e-3);
   const times = C.beatGrid(all.filter((_, i) => keep[i]), grid, tr0.strength.filter((_, i) => keep[i]));
   if (times.length < 2) return t("auto.r.noBeats");
-  const tr = mainTrack(p); const n = tr ? tr.clips.filter((c) => c.type === "media").length : 0; if (!n) return t("auto.r.noClips");
+  const tr = mainTrack(p); const n = tr ? tr.clips.filter((c) => c.type === "media").length : 0; if (!n) return t("auto.r.noClips"); if (tr!.locked) return t("auto.r.locked");
   const words = words243() || []; let cuts = 0, held = 0;
   A.run("auto: cut to the beat", (q) => {
     q.beats = times.map((x) => Math.round(x * 1000) / 1000); const tk = q.tracks.find((x) => x.id === tr!.id); if (!tk) return;
@@ -54,7 +56,7 @@ export async function autoBeat(t: Say, grid: C.Grid = "beats", each: "step" | "f
       c.start = Math.round(at * 1000) / 1000; if (end != null) { c.dur = Math.max(0.2, Math.round((end - c.start) * 1000) / 1000); cuts++; } at = c.start + c.dur;   // to the millisecond: the cut lands on the beat
     }
   });
-  return t("auto.r.beat", { n: cuts, b: times.length, bpm: tr0.bpm }) + (held ? " " + t("auto.r.wordSafe", { n: held }) : "");
+  return t("auto.r.beat", { n: cuts, b: times.length, bpm: tr0.tempos ? tr0.tempos.map((x) => Math.round(x.bpm)).join(" → ") : tr0.bpm }) + (held ? " " + t("auto.r.wordSafe", { n: held }) : "");
 }
 /** every picture filled to the frame in a new shape (the middle kept) */
 export function autoReframe(t: Say, aspect: Aspect): string {
@@ -157,27 +159,40 @@ export async function scriptCaptions(t: Say, only?: string): Promise<string> {
 
 // ---- the panel
 const TOOLS = ["smart", "shorts", "pauses", "beat", "captions", "reframe", "check", "color", "loud", "duck", "trans"] as const;
+/** (v388) what a tool changed, clip by clip: read before it is kept */
+export interface Change388 { id: string; name: string; at: number; what: string[] }
+export function changes388(a: Project, b: Project): Change388[] {
+  const all = (p: Project) => new Map(p.tracks.flatMap((t) => t.clips.map((c) => [c.id, c] as const))), A0 = all(a), B0 = all(b), out: Change388[] = [], name = (p: Project, c: C.Clip) => (c.type === "text" ? c.text.split("\n")[0].slice(0, 40) : p.assets[(c as MediaClip).asset]?.name || c.type), same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
+  for (const [id, c] of B0) { const o = A0.get(id); if (!o) { out.push({ id, name: name(b, c), at: c.start, what: ["added"] }); continue; } const w: string[] = [], m = c as MediaClip, n = o as MediaClip; if (Math.abs(c.dur - o.dur) > 1e-3 || (c.type === "media" && Math.abs((m.in || 0) - (n.in || 0)) > 1e-3)) w.push("trimmed"); if (Math.abs(c.start - o.start) > 1e-3) w.push("moved"); if (!same(m.transform, n.transform) || !same(m.keyframes, n.keyframes)) w.push("framed"); if (!same(m.color, n.color)) w.push("coloured"); if (m.volume !== n.volume) w.push("loudness"); if (w.length) out.push({ id, name: name(b, c), at: c.start, what: w }); }
+  for (const [id, o] of A0) if (!B0.has(id)) out.push({ id, name: name(a, o), at: o.start, what: ["removed"] });
+  const tr = JSON.stringify((b as unknown as { transitions?: unknown }).transitions ?? null) !== JSON.stringify((a as unknown as { transitions?: unknown }).transitions ?? null); if (tr) out.push({ id: "tr", name: "", at: 0, what: ["cuts"] });
+  return out.sort((x, y) => x.at - y.at);
+}
 type Tool = (typeof TOOLS)[number];
 const ICON: Record<Tool, string> = { smart: "words", shorts: "shorts", check: "checklist", pauses: "cut", beat: "beat", captions: "captions", reframe: "crop", color: "color", loud: "volume", duck: "audio", trans: "transitions" };
 export function AutoPanel() {
-  const { t } = useTranslation(); const p = useProject(); const lang = useUI((s) => s.lang); const [busy, setBusy] = useState<string>(""); const [done, setDone] = useState<Record<string, string>>({});
+  const { t } = useTranslation(); const p = useProject(); const lang = useUI((s) => s.lang); const [busy, setBusy] = useState<string>(""); const [done, setDone] = useState<Record<string, string>>({}); const [seen, setSeen] = useState<{ k: string; before: Project; after: Project; list: Change388[] } | null>(null);
   const [aspect, setAspect] = useState<Aspect>("9:16"); const [follow, setFollow] = useState<"middle" | "follow">("follow"); const [grid, setGrid] = useState<C.Grid>("beats"); const [each, setEach] = useState<"step" | "fit">("step"); const [prog, setProg] = useState(0); const [capCost, setCapCost] = useState<number | null | undefined>(undefined); const d = C.duration(p); const scripted = scriptClips(p).length > 0;
   useEffect(() => { let live = true; if (!api.online || !api.me.signedIn || !d) { setCapCost(null); return; } void captionsPrice(d).then((c) => live && setCapCost(c)); return () => { live = false; }; }, [Math.ceil(d), api.online, api.me.signedIn]);   // (v378) also when the site answers after the panel opened: it kept saying "Sign in" to someone signed in
   const run = async (k: Tool | "all") => {
-    setBusy(k); setProg(0);
+    setBusy(k); setProg(0); setSeen(null); const before = editor.project;
     try {
       const say: Say = (key, o) => t(key, o);
       const one = async (x: Tool) => x === "pauses" ? autoPauses(say) : x === "beat" ? autoBeat(say, grid, each) : x === "captions" ? (capCost == null && scripted ? scriptCaptions(say) : autoCaptions(say, lang)) : x === "reframe" ? (follow === "follow" ? followPerson(say, aspect, setProg) : autoReframe(say, aspect)) : x === "color" ? autoColor(say) : x === "loud" ? autoLoud(say) : x === "duck" ? autoDuck(say) : autoTransitions(say);
       if (k === "all") { const out: Record<string, string> = {}; for (const x of ["pauses", "loud", "color", "duck", "trans"] as Tool[]) out[x] = await one(x); setDone((s) => ({ ...s, ...out })); toast(t("auto.allDone"), "ok"); }
       else { const m = await one(k); setDone((s) => ({ ...s, [k]: m })); toast(m, "ok"); }
+      if (editor.project !== before) setSeen({ k, before, after: editor.project, list: changes388(before, editor.project) });
     } catch (e) { const er = e as { message?: string; errorAr?: string }; toast((lang === "ar" && er.errorAr) || er.message || t("ai.failed"), "warn"); }
     finally { setBusy(""); }
   };
+  // thrown away: every step the tool made is taken back; edited since → it stays, Undo is still there
+  const reject = () => { if (!seen || editor.project !== seen.after) return; for (let i = 0; i < 20 && editor.project !== seen.before && editor.canUndo; i++) A.undo(); setSeen(null); setDone({}); toast(t("auto.rev.back"), "ok"); };
+  const review = (k: string) => seen && seen.k === k && seen.after === p && !!seen.list.length && <div className="rev388" data-testid="auto-review"><b>{t("auto.rev.title", { n: seen.list.length })}</b><ul>{seen.list.slice(0, 40).map((c) => <li key={c.id + c.what[0]}><time dir="ltr">{tc360(c.at, p.fps)}</time><span dir="auto">{c.name}</span><em>{c.what.map((w) => t("auto.rev." + w)).join(" · ")}</em></li>)}</ul><div className="row"><Btn primary icon="check" onClick={() => setSeen(null)} testid="auto-keep">{t("auto.rev.keep")}</Btn><Btn icon="undo" onClick={reject} testid="auto-reject">{t("auto.rev.reject")}</Btn></div></div>;
   const empty = !media(p).length;
   return (<div className="autop" data-testid="auto-panel">
     <p className="hint">{t("auto.hint")}</p>
     {empty && <p className="hint warnline">{t("auto.empty")}</p>}
-    <div className="autoall"><Btn icon="wand" primary disabled={!!busy || empty} onClick={() => void run("all")} testid="auto-all">{busy === "all" ? t("auto.working") : t("auto.all")}</Btn><small>{t("auto.allSays")}</small></div>
+    <div className="autoall"><Btn icon="wand" primary disabled={!!busy || empty} onClick={() => void run("all")} testid="auto-all">{busy === "all" ? t("auto.working") : t("auto.all")}</Btn><small>{t("auto.allSays")}</small></div>{review("all")}
     <div className="autogrid">{TOOLS.map((k) => <div key={k} className="autoc" data-testid={"auto-" + k}>
       <div className={"autodemo ad-" + k} aria-hidden="true"><i /><i /><i /><i /><i /><b /></div>
       <div className="autot"><Icon name={ICON[k]} size={16} /><b>{t("auto." + k)}</b></div>
@@ -188,7 +203,7 @@ export function AutoPanel() {
         <Seg label={t("auto.each")} value={each} onChange={(v) => setEach(v as "step" | "fit")} options={[{ v: "step", label: t("auto.e.step") }, { v: "fit", label: t("auto.e.fit") }]} /></>}
       {k === "smart" ? <SmartCut price={capCost} /> : k === "shorts" ? <Shorts price={capCost} /> : k === "check" ? <CheckPost /> : <Btn icon={ICON[k]} disabled={!!busy || empty || (k === "captions" && !scripted && (capCost === null || !api.online))} onClick={() => void run(k)} testid={"auto-go-" + k}>
         {busy === k ? t("auto.working") + (prog ? " " + Math.round(prog * 100) + "%" : "") : k === "captions" ? (capCost == null ? (scripted ? t("auto.capScript") : !api.online ? t("auto.capOff") : api.me.signedIn ? t("auto.capNoStt") : t("auto.capSign")) : capCost ? t("auto.goPrice", { n: capCost }) : t("auto.goFree")) : t("auto.go")}</Btn>}
-      {done[k] && <p className="hint okline" data-testid={"auto-done-" + k}>{done[k]} · <button type="button" className="linkbtn" onClick={() => A.undo()}>{t("auto.undo")}</button></p>}
+      {review(k)}{done[k] && <p className="hint okline" data-testid={"auto-done-" + k}>{done[k]} · <button type="button" className="linkbtn" onClick={() => A.undo()}>{t("auto.undo")}</button></p>}
     </div>)}</div>
   </div>);
 }
