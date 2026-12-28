@@ -30864,8 +30864,10 @@ document.addEventListener("click",e=>{const t=e.target;if(!t||t.type!=="file"||t
 /* ================= v387: LIVE MENU CARDS — a tool in the top menu shows what it makes =================
    The owner: "the options at the top have beautiful live examples, the studios and the tools". The panels were an icon and two lines.
    A tool with a clip of its own (lib/menu387.js: nooi's own clips, small copies) is a card: its still, and the film while the mouse or
-   the keyboard is on it. Tools without a clip keep their line under the cards — no tool borrows another's film. A film is asked for only
+   the keyboard is on it. A tool that works on several clips or on words
+   has a film put together from them under a drawing of how it works (v390: lib/menu390.js); one without a film keeps its line. A film is asked for only
    when it plays; with reduced motion the still stays. */
+TOOLDESC.community204=TOOLDESC.community204||["The most used, liked and watched works, and nooi's picks.","أكثر الأعمال استخداماً وإعجاباً ومشاهدة، واختيارات nooi."];
 const FILM387={at:0,m:{}};
 function filmLoad387(){if(API.mode!=="server"||(FILM387.at&&(Object.keys(FILM387.m).length||Date.now()-FILM387.at<20000)))return;FILM387.at=Date.now();
   API.req("/v1/examples365").then(r=>{FILM387.m=(r&&r.menu)||{};if(!Object.keys(FILM387.m).length)return;const p=document.getElementById("tnp279"),id=TN279.open;
