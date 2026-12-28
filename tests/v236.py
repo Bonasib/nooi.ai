@@ -44,7 +44,7 @@ async def studio(p, role):
     await pg.click('[data-testid="rail-media"]'); await pg.set_input_files('[data-testid="file-input"]', D + "/a.webm")
     await pg.wait_for_function("Object.values(window.__studio.editor.project.assets).some(a=>a.w&&a.duration)", timeout=30000)
     await E("()=>{const s=window.__studio,a=Object.values(s.editor.project.assets)[0];s.actions.addAsset(a);s.editor.select([s.editor.project.tracks.flatMap(t=>t.clips)[0].id])}"); await pg.wait_for_timeout(300)
-    await pg.click('[data-testid="rail-stock"]'); await pg.wait_for_timeout(200); await pg.click('.panel .subtabs button:has-text("Replace")'); await pg.wait_for_selector('[data-testid="rp-look"]', timeout=15000)
+    await pg.click('[data-testid="rail-stock"]'); await pg.wait_for_timeout(200); await pg.evaluate("()=>window.__studio.ui.set(u=>({rail:'stock',panelOpen:true,sub:{...u.sub,stock:'replace'}}))"); await pg.wait_for_selector('[data-testid="rp-look"]', timeout=15000)
     await pg.click('[data-testid="rp-look"]'); await pg.wait_for_selector('[data-testid="rp-p1"]', timeout=15000); await pg.click('[data-testid="rp-p1"]')
     await pg.click('[data-testid="rp-form"] .ns-seg button:has-text("Words")'); await pg.fill('[data-testid="rp-to"]', "a robot")
     await pg.wait_for_function("/42/.test(document.querySelector('[data-testid=rp-price]').textContent)", timeout=15000); await pg.wait_for_timeout(300)

@@ -5,6 +5,8 @@ import type { Asset, Clip, MediaClip, Project, TextClip } from "@nooi/editor-cor
 import i18n from "./i18n";
 import { autosave, editor, playerRef, toast, ui, markPick } from "./state";
 import { importFiles } from "./media/library";
+import { libList } from "./media/lib368";
+import { SFX } from "./media/sfx";
 import { defaultsOf, templateOf } from "./motion/templates";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o) as string;
@@ -160,10 +162,10 @@ export function pictureBox(p: Project, c: Clip, local = 0): { cx: number; cy: nu
   let x = C.propAt(c, "x", local), y = C.propAt(c, "y", local), s = C.propAt(c, "scale", local);
   const pl = c.lay && local > 0 ? C.place369(p, c, c.start + local, { x, y, scale: s, rotation: 0 }, p.width / p.height) : null; if (pl) { x = pl.x; y = pl.y; s = pl.scale; }   // (v369) where the scene's camera shows it
   if (c.type === "text" && c.motion) return { cx: 0.5 + x, cy: 0.5 + y, w: s, h: s };   // (v227) a motion graphic is drawn on the whole frame
-  if (c.type === "text") { const n = Math.max(1, ...c.text.replace(c.style.accent ? /\*/g : /$^/, "").split("\n").map((l) => l.length)), lines = c.text.split("\n").length, w = Math.min(1, c.style.size * 0.55 * n * (p.height / p.width)) * s;
+  if (c.type === "text") { const n = Math.max(1, ...c.text.replace(c.style.accent ? /\*/g : /$^/, "").split("\n").map((l) => l.length)), lines = c.text.split("\n").length, fw = c.style.fitW && !c.style.spread ? Math.max(0.2, Math.min(1, c.style.fitW)) : 0, w = (fw || Math.min(1, c.style.size * 0.55 * n * (p.height / p.width))) * s;
     // (v332) a text anchored by its start / end edge has its middle half a width away from its place (mirrored for Arabic)
     const an = c.style.anchor, sh = an === "start" || an === "end" ? ((an === "start") !== /[\u0590-\u08ff]/.test(c.text) ? 1 : -1) * w / 2 : 0;
-    return { cx: 0.5 + x + sh, cy: 0.5 + y, w, h: Math.min(1, c.style.size * 1.3 * lines) * s }; }
+    return { cx: 0.5 + x + sh, cy: 0.5 + y, w, h: Math.min(1, c.style.size * 1.3 * lines * (c.style.stretch || 1) * (fw ? fw / Math.max(0.05, c.style.size * 0.5 * n * (p.height / p.width)) : 1)) * s }; }
   const a = p.assets[c.asset]; const aw = a?.w || p.width, ah = a?.h || p.height, cr = c.transform.crop;
   const cw = aw * Math.max(0.05, 1 - cr[0] - cr[2]), ch = ah * Math.max(0.05, 1 - cr[1] - cr[3]), k = Math.min(p.width / cw, p.height / ch);
   return { cx: 0.5 + x, cy: 0.5 + y, w: ((cw * k) / p.width) * s, h: ((ch * k) / p.height) * s };
@@ -171,6 +173,11 @@ export function pictureBox(p: Project, c: Clip, local = 0): { cx: number; cy: nu
 
 // a file made in the studio (sticker, logo, sound effect) → the library, then onto the overlay video track (V2) or the second
 // sound track (A2) at the playhead, with a size / place / length of its own
+/** (v380) a sound from the library shows its own name on the timeline, not the file's (snd-m-whoosh-hard) */
+function soundName380(file: string, ar: boolean): string {
+  const m = /^(snd|sfx)-(.+)\.\w+$/.exec(file); if (!m) return "";
+  const x = m[1] === "snd" ? libList().find((s) => s.id === m[2]) : SFX.find((s) => s.id === m[2]); return x ? (ar ? x.ar : x.en) : "";
+}
 export async function addMade(file: File, o: { kind: "overlay" | "sound"; dur?: number; scale?: number; x?: number; y?: number; at?: number }) {
   const r = await importFiles([file]); const a = r.assets[0]; if (!a) return null;
   const c = run(o.kind === "sound" ? "sound effect" : "sticker", (p) => {
@@ -182,6 +189,7 @@ export async function addMade(file: File, o: { kind: "overlay" | "sound"; dur?: 
     const pool = o.kind === "sound" ? [...auds.filter((t) => t.name === "A2"), ...auds.filter((t) => t.name !== "A2").reverse()] : [...vids.filter((t) => t.name === "V2"), ...vids.filter((t) => t.name !== "V2" && t !== main)];
     const tr = pool.find((t) => !t.locked && !C.overlaps(t, at, at + len)) || (o.kind === "sound" ? C.addTrack(p, "audio") : C.addTrack(p, "video", 0));
     const clip = C.addAssetClip(p, p.assets[a.id], at, tr.id);
+    const nm = soundName380(file.name, ui.get().lang === "ar"); if (nm) clip.name = nm;
     if (o.dur) clip.dur = o.dur; if (o.scale != null) clip.transform.scale = o.scale; if (o.x != null) clip.transform.x = o.x; if (o.y != null) clip.transform.y = o.y;
     return clip;
   });
@@ -259,7 +267,7 @@ export function barClips(p = editor.project, t: number | null = null): string[] 
   const out: string[] = [];
   const vis = p.tracks.filter((tr) => tr.kind === "video" && !tr.hidden);
   for (const tr of vis) for (const c of tr.clips) {
-    if (c.type !== "media" || c.fillBg || c.adjust || c.lay) continue; const a = p.assets[c.asset]; if (!a || a.kind === "audio" || !a.w || !a.h) continue;
+    if (c.type !== "media" || c.fillBg || c.adjust || c.lay || c.placed) continue; const a = p.assets[c.asset]; if (!a || a.kind === "audio" || !a.w || !a.h) continue;
     if (t != null && (t < c.start || t > c.start + c.dur)) continue;
     if (c.pano?.on) continue;
     // (v309) a clip that moves (a slow zoom, a pan) is checked across its length: bars at any moment count — a zoom from 1× leaves them

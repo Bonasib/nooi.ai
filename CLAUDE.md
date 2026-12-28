@@ -2665,7 +2665,7 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Tests: `tests/v387.mjs` (port 8387), render-api `test/api.test.ts` (10).
 
 ## v387 Live menu cards — a tool in the top menu shows what it makes
-- `lib/menu387.js` `MENU387`: view → [field, option] of `lib/ex365.json`. The server makes a small copy of each clip once (480×300, 4 s, silent, ~0.1 MB: `menu387-*.mp4` + `.jpg` in /media) and lists them as `menu` in `GET /v1/examples365`. A clip that is gone, or a tool not listed, stays a line of text. List a tool only with a clip that shows what it really makes.
+- `lib/menu387.js` `MENU387`: view → [field, option] of `lib/ex365.json`. The server makes a small copy of each clip once (360×270, 4 s, silent, ~0.1 MB: `menu387-*.mp4` + `.jpg` in /media) and lists them as `menu` in `GET /v1/examples365`. A clip that is gone, or a tool not listed, stays a line of text. List a tool only with a clip that shows what it really makes.
 - Site: block v387 in index.html (`cards387`, `card387`, wraps `tnPanelHTML279` / `studiosHTML336`); editors: `ToolCard` in `SiteNav.tsx` (same measures). A section needs two films to get cards.
 - The film is asked for only when the mouse or keyboard focus is on its card, one at a time; none with reduced motion; a touch tablet shows the stills.
 - Test: `tests/v387_menus.py` (port 8894; `CLIPS=` a folder with the real clips).
@@ -2680,3 +2680,11 @@ The owner sent the target card (two columns; media with play · sound · length;
 - `scene-forge-studio/` = its own pnpm workspace, free licences only (docs/THIRD_PARTY.md): `packages/contracts` (Zod is the source; after a change run its `build` and change `workers/blender-headless/scene_model.py` too), `packages/motion-engine` (one compositor for preview, browser export and server render: a look is checked by its golden frames), `packages/ai-adapters`, `apps/web-studio`, `services/orchestrator`, `workers/*`, `infra/`.
 - In the site: `/forge/` (built into `public/forge`: `pnpm --filter @forge/web-studio build:site` after changing the web studio or the engine) and `/forge-api/*` (`lib/forge388.js`: signs the customer's id with `FORGE_PROXY_SECRET`; keys and credit grants never pass). Without `FORGE_API_URL` the studio works on the device only, and says so.
 - Tests: `tests/v388_*.mjs`; in `scene-forge-studio`: `pnpm -r test`.
+
+## v389 Scenes from one take · ready layouts · the AI tools in three groups
+- A scene is Edit with words (v135) with `meta.edit135.scene` = names from the lists in `lib/scene380.js` (the page's lists in `scenes380.ts` must match) + `like` = an earlier job in the same place, whose frame is sent so the place matches (its job waits: stage `wait`). Landing on the timeline is v378's `place378` / `follow` / `resume378` (now also run when the editor opens).
+- `editor-core/layouts380.ts` = the arranging (pure): before/after reel (a NEW project), speaker with pictures, laptop (`pin360`), video in words; web `layouts380.ts` adds the person: `person380` finds them twice with the person finder, then EfficientSAM (`pick370`, everything in shares 0–1) draws the outline. `clip.placed` = the room around it is on purpose (no black-bars note).
+- Text: `stretch`, `fitW`, `spread`; Arabic letters are never pulled tall. Graphics in `templates380.ts` need their fonts in `MFONTS380`.
+- Stock & AI tabs are grouped in `STOCK380` (Panels.tsx): a new AI tool goes in one group. MCP edit `layout` (laptop, words, speaker).
+- Test: `tests/v389.py` (ports 8896/8897; `ONLY=server,en,ar`, `LAY=wall`).
+- (v389) Films are small and faces whole: `MENU387` has a crop around the face for each menu film ([middle x, middle y, width], start, still; 4:3, 360×270) — a new clip needs its own; the card is the film beside its words, on the site and in both editors. On Home words never lie over a picture: a tool is a small picture beside them, a template a square above them (block v389); pictures are cut from the bottom (`object-position:50% 22%`).

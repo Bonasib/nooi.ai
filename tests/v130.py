@@ -223,7 +223,7 @@ async def main():
         await E("()=>{S.draft.prompt='';renderView()}"); await pg.wait_for_timeout(200)
         await pg.click("#dprompt"); await pg.keyboard.type("A shop #"); await pg.wait_for_timeout(150)
         e0 = await E("()=>({add:!!document.querySelector('#hp130 .hp130a input[data-hash130]'),strip:!!document.querySelector('#main .rf130')})")
-        await pg.set_input_files("#hp130 input[data-hash130]", D + "/shop.png"); await pg.wait_for_timeout(700)
+        await pg.set_input_files("#hp130 input[data-hash130]", D + "/IMG_2043.png"); await pg.wait_for_timeout(700)
         e1 = await E("()=>({v:document.getElementById('dprompt').value,names:[...document.querySelectorAll('#main .rf130 [data-ref130n]')].map(i=>i.value)})")
         out["hashAdd"] = [e0, e1]
         ok(e0 == {"add": True, "strip": True} and e1["v"] == "A shop #shop " and e1["names"] == ["shop"], f"'#' with no pictures: add one, its name goes in the words (v251: shop.png is #shop) {out['hashAdd']}")

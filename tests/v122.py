@@ -1,8 +1,6 @@
 # v122 in a real browser with a real nooi server (computer, Arabic phone) — everything in its place:
 #  · Video from pictures is in Video (after UGC ads), in Video's colour; Edit keeps Video editor · Visual effects · Enhance ·
 #    Video intelligence; All tools lists it under Video
-#  · Home's tools: one card per tool in the header's order, no two with the same name, Motion Control · Voice & audio ·
-#    Schedule & publish among them
 #  · Account & plan: Plan · Top-up & usage (v123: not "Credits", the name of the page beside it) · Brand · Preferences ·
 #    Sign-in & data, in that order, with the bar of its parts under the
 #    title (English, Arabic); a tap goes to the part and marks it; the moved blocks still work

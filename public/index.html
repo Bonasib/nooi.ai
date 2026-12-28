@@ -27384,6 +27384,8 @@ vAuth=(o=>function(){let h=o();if(!AU.showAuth||AU.legal)return h;
    (`tnPanelHTML279("studios336")`), whose content here is the category tabs + cards; on narrow headers it folds into "More"
    like the other sections. */
 const DROPS336=[ // [view, days ago, English title, Arabic title, English line, Arabic line]
+ ["edit",0,"Scenes from one take","مشاهد من لقطة واحدة","Film yourself once; every part becomes a scene in another place, with your voice and performance.","صوّر نفسك مرة واحدة، وكل جزء يصبح مشهداً في مكان آخر بصوتك وأدائك."],
+ ["edit",0,"Ready layouts in the editor","تصاميم جاهزة في المحرر","Before and after, speaker with pictures, laptop, video inside words, wall of poses, outfits.","قبل وبعد، متحدث مع صور، لابتوب، فيديو داخل الكلمات، جدار وضعيات، إطلالات."],
  ["edit",2,"Cinematic edit from one sentence","مونتاج سينمائي من جملة واحدة","Drone from the sky, zoom and orbit shots, transitions and real sounds.","لقطة درون من السماء وزوم ولقطات دائرية مع تنقلات وأصوات حقيقية."],
  ["edit",1,"Classic & cinema shapes","أشكال كلاسيكية وسينمائية","4:3, 3:2 and 21:9 projects keep their own shape when exported.","مشاريع 4:3 و3:2 و21:9 تحتفظ بشكلها عند التصدير."],
  ["edit",1,"13 transitions with their own sound","13 تنقلاً لكل منها صوته","Blur slide, focus pull, pass-by, dips — each cut with a matching sound.","انزلاق ضبابي وسحب تركيز ومرور أمام الكاميرا — لكل قطع صوت يناسبه."],
@@ -29837,7 +29839,7 @@ function home361(){const more=(v,t)=>'<button type="button" class="btn ghost sm"
   let last="";try{last=localStorage.getItem("nooi-studio-last")||""}catch(e){}
   const made=last||(S.jobs||[]).some(j=>j.status==="complete"),busy=(S.jobs||[]).filter(j=>!["complete","failed"].includes(j.status)).length;
   let com=[];try{com=xpList().filter(x=>x.kind!=="audio").slice(0,8)}catch(e){}
-  const tpl=["t1","t3","t4","t8"].map(i=>TEMPLATES.find(t=>t.id===i)).filter(Boolean);
+  const tpl=["t1","t8","t4","t3","t5","t7"].map(i=>TEMPLATES.find(t=>t.id===i)).filter(Boolean);
   return'<div class="view home361"><section class="hero361"><h1>'+head361(L("What do you want to create?","ماذا تريد أن تصنع؟"))+"</h1>"+line361()+
     '<div class="hl361"><a href="/studio/" data-testid="'+(made?"resume360":"import360")+'">'+ic(made?"video":"upload")+esc(made?L("Resume your last edit","تابع آخر تعديل"):L("Bring your media","أحضر ملفاتك"))+"</a>"+
     (busy?'<button type="button" data-go="library">'+ic("library")+esc(L("In progress: ","قيد الإنشاء: ")+busy)+"</button>":"")+"</div></section>"+
@@ -30907,7 +30909,7 @@ function filmLoad387(){if(API.mode!=="server"||(FILM387.at&&(Object.keys(FILM387
 function card387(v,en,ar,line,cur){const f=FILM387.m[v];return'<button type="button" class="tnt279 mc387" data-go="'+v+'" data-sec90="'+(SEC90[v]||(typeof sec90==="function"?sec90(v):"brand"))+'"'+(cur===v?' aria-current="page"':"")+'><span class="mf387"><img src="'+esc(f.poster)+'" alt="" decoding="async"><video data-src="'+esc(f.src)+'" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></span><span class="mt387"><b>'+esc(L(en,ar))+"</b>"+(line?"<small>"+esc(L(line[0],line[1]))+"</small>":"")+"</span></button>"}
 // tools → the cards, then the lines. One film alone among lines looks like a mistake: a panel needs two
 function cards387(list,cur){const a=list.filter(t=>FILM387.m[t[0]]);if(a.length<2)return null;const b=list.filter(t=>!FILM387.m[t[0]]),n=a.length;
-  return'<div class="mg387" data-n="'+Math.min(n,4)+'">'+a.map(t=>card387(t[0],t[1],t[2],t[3]||TOOLDESC[t[0]],cur)).join("")+"</div>"+(b.length?'<div class="tnpg279 ml387">'+b.map(t=>tnTool279(t,cur)).join("")+"</div>":"")}
+  return'<div class="mg387" data-n="'+(n>5?3:2)+'">'+a.map(t=>card387(t[0],t[1],t[2],t[3]||TOOLDESC[t[0]],cur)).join("")+"</div>"+(b.length?'<div class="tnpg279 ml387">'+b.map(t=>tnTool279(t,cur)).join("")+"</div>":"")}
 tnPanelHTML279=(o=>function(id){if(id==="__more"||id==="studios336")return o.apply(this,arguments);const s=tnSecs279().find(x=>x[0]===id);return(s&&cards387(s[4],ALIAS82[S.view]||S.view))||o.apply(this,arguments)})(tnPanelHTML279);
 studiosHTML336=(o=>function(){const h=o.apply(this,arguments),c=ST336().cat,l=STUDIOS336.filter(s=>on336(s[0])&&(c==="all"||s[1].split(" ").includes(c))).map(s=>{const t=tool82(s[0]);return[s[0],t[3],t[4],[s[2],s[3]]]}),g=cards387(l,ALIAS82[S.view]||S.view);
   return g?h.replace(/<div class="stg336">[\s\S]*?<\/div>(?=<button type="button" class="stall336")/,()=>g):h})(studiosHTML336);
@@ -30923,17 +30925,16 @@ document.addEventListener("focusin",e=>{const c=e.target.closest&&e.target.close
 document.addEventListener("focusout",e=>{const c=e.target.closest&&e.target.closest(".mc387");if(c)stop387(c.parentNode)});
 if(matchMedia("(min-width:768px)").matches)setTimeout(filmLoad387,4000);   /* the list only (no film), after the page is up */
 (()=>{const st=document.createElement("style");st.textContent=`
-.tnp279.films387{width:min(calc(var(--n387)*186px + 22px),calc(100vw - 16px));min-width:min(420px,calc(100vw - 16px))}
-.mg387{display:grid;grid-template-columns:repeat(var(--n387,4),minmax(0,1fr));gap:4px}
-.mc387.tnt279{flex-direction:column;align-items:stretch;gap:8px;padding:6px 6px 10px}
-.mf387{position:relative;display:block!important;aspect-ratio:16/10;border-radius:9px;overflow:hidden;background:var(--panel3,var(--panel2));isolation:isolate}
+.tnp279.films387{width:min(calc(var(--n387)*262px + 26px),calc(100vw - 16px))}
+.mg387{display:grid;grid-template-columns:repeat(var(--n387,2),minmax(0,1fr));gap:4px}
+.mc387.tnt279{align-items:center;gap:11px;padding:6px}   /* (v389: a small film beside its words; it was a wide one above them) */
+.mf387{position:relative;display:block!important;flex:none;width:100px;aspect-ratio:4/3;border-radius:9px;overflow:hidden;background:var(--panel3,var(--panel2));isolation:isolate}
 .mf387 img,.mf387 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease,opacity .2s}
 .mf387 video{opacity:0}.on387 .mf387 video.go387{opacity:1}
 .mc387:hover .mf387 :is(img,video),.mc387:focus-visible .mf387 :is(img,video){transform:scale(1.04)}
 .mf387::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);pointer-events:none}
 .mc387:hover .mf387::after,.mc387:focus-visible .mf387::after,.mc387[aria-current="page"] .mf387::after{box-shadow:inset 0 0 0 2px var(--lime)}
-.mt387{padding-inline:4px}.mg387+.ml387{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
-@media (max-width:900px){.mg387{grid-template-columns:repeat(min(var(--n387,4),3),minmax(0,1fr))}}
+.mg387+.ml387{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){.mf387 img,.mf387 video{transition:none}.mc387 .mf387 :is(img,video){transform:none!important}}
 `;document.head.appendChild(st)})();
 
@@ -31011,6 +31012,28 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 .sheet388 .pp388{position:relative;aspect-ratio:var(--ar388);background:#fff;border:1px solid var(--line2);box-shadow:0 2px 8px #0002;padding:var(--mg388);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow:hidden}.sheet388 .pp388::after{content:"";position:absolute;inset:0;margin:var(--mg388);border:1px dashed #9aa5b1;pointer-events:none}.sheet388 .pp388 img{max-width:100%;min-height:0;flex:0 1 auto;object-fit:contain}.sheet388 .pp388 span{color:#222;font-size:11px;text-align:center;line-height:1.4;overflow-wrap:anywhere}
 .nd347>header{counter-increment:n388}.nd347>header::before{content:counter(n388);width:20px;height:20px;border-radius:50%;background:var(--lime);color:#0b0d08;font-size:12px;font-weight:700;display:inline-grid;place-items:center;flex:none}:has(>.nd347){counter-reset:n388}
 </style>`);
+
+/* ================= v389: SMALLER FILMS, FACES WHOLE =================
+   The owner: "make the videos smaller, and the faces must be clear". The menu's films are small, beside their words (v387's CSS), each with its
+   own crop around the face (lib/menu387.js). On Home the rows are lower, so more of the page is in view; what must be cut from a tall
+   picture is cut from its bottom: a face is in its upper part. */
+(()=>{const st=document.createElement("style");st.textContent=`
+#main .mwc365{--mh:210px}
+.home361 :is(.tp361,.cg361) :is(img,video){object-position:50% 22%}
+/* a tool: a small picture beside its words; a template: a square with its words under it (the words lay over the faces) */
+#main .home361 .tc361{aspect-ratio:auto;display:flex;align-items:center;gap:12px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:16px;color:var(--text)}
+#main .home361 .tc361 img{position:static;flex:none;width:96px;height:96px;border-radius:12px;object-position:50% 12%}#main .home361 .tc361:hover img{transform:none}#main .home361 .tc361:hover{border-color:var(--lime)}
+#main .home361 .tc361>span{position:static;padding:0;background:none;min-width:0}#main .home361 .tc361 b{font:700 16px/1.3 var(--sans)}#main .home361 .tc361 small{color:var(--mute)}
+#main .home361 .tp361 .tpl2{aspect-ratio:auto;display:flex;flex-direction:column;background:var(--panel)}
+#main .home361 .tp361 .tpl2>.thumb{position:relative;inset:auto;height:auto!important;aspect-ratio:1!important}
+#main .home361 .tp361 .tpl2 :is(.zoom80,.thumb>.t){display:none}
+#main .home361 .tp361 .cv253{position:static;padding:9px 11px 11px;background:none;color:var(--text)}#main .home361 .tp361 .cv253 .tpd{display:none!important}#main .home361 .tp361 .cv253 .ti{color:var(--text)!important;font-size:13.5px;white-space:normal;-webkit-line-clamp:3;line-clamp:3;text-overflow:clip}
+:root[data-theme="light"] #main .home361 .tp361 .cat253{color:var(--lime-ink)}
+.home361 .cg361 .xpcard>:first-child,.home361 .cg361 .xpcard .xpm,.home361 .cg361 .xpcard .thumb{aspect-ratio:1!important}
+@media (min-width:901px){#main .home361 :is(.cg361,.tp361){grid-template-columns:repeat(6,minmax(0,1fr))}.home361 .cg361>:nth-child(n+7){display:none}}
+@media (min-width:561px) and (max-width:900px){#main .home361 .tp361{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){#main .mwc365{--mh:180px}#main .home361 .tp361>:nth-child(n+5){display:none}#main .home361 .tc361 img{width:60px;height:60px}#main .home361 .tc361 b{font-size:14.5px}}
+`;document.head.appendChild(st)})();
 
 /* ================= LOOP + BOOT ================= */
 let playing=true;

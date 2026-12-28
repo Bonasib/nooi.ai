@@ -26,7 +26,7 @@ async def run(b, w, lang):
     chk(T + " an old saved 'avatars' tab under Audio falls back to the first tab", await E("()=>!document.querySelector('[data-testid=avatars-panel]')"), "")
     await E("()=>window.__studio.ui.set({rail:'stock',panelOpen:true})"); await pg.wait_for_timeout(300)
     st = await E("()=>[...document.querySelectorAll('.panel .subtabs button')].map(b=>[b.textContent,b.getAttribute('aria-selected')])")
-    chk(T + " Stock & AI keeps the making tools only (11 tabs, first selected)", len(st) == 11 and st[0][1] == "true" and not await E("()=>!!document.querySelector('[data-testid=recast-panel]')"), st)
+    chk(T + " Stock & AI keeps the making tools only (three groups since v380, the first group's first tab selected)", len(st) >= 3 and await E("()=>document.querySelectorAll('.stk380 button').length") == 3 and st[0][1] == "true" and not await E("()=>!!document.querySelector('[data-testid=recast-panel]')"), st)
     # the section itself, by a real tap on the rail
     btn = pg.locator('[data-testid="rail-people"]'); await btn.scroll_into_view_if_needed()
     await (btn.tap() if w < 500 else btn.click()); await pg.wait_for_timeout(300)

@@ -11,7 +11,7 @@ def chk(n, ok, info=None):
     print(("✓ " if ok else "✗ ") + n + ("" if ok or info is None else " · " + json.dumps(info, ensure_ascii=False, default=str)[:900]), flush=True)
     if not ok: fails.append(n)
 ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True)
-EX = json.load(open(ROOT + "/lib/ex365.json")); WANT = {m[0]: EX[m[1]][m[2]] for m in re.findall(r'(\w+): \["(\w+)", "(\w+)"\]', open(ROOT + "/lib/menu387.js").read())}
+EX = json.load(open(ROOT + "/lib/ex365.json")); WANT = {m[0]: EX[m[1]][m[2]] for m in re.findall(r'(\w+): \["(\w+)", "(\w+)"[,\]]', open(ROOT + "/lib/menu387.js").read())}
 GONE = "greet342"   # a clip that is not on the server: its tool must stay a line
 for i, (v, f) in enumerate(WANT.items()):
     if v == GONE: continue
@@ -27,7 +27,7 @@ for _ in range(400):
     if len(menu) >= len(WANT) - 1: break
     time.sleep(.3)
 SETUP = "()=>{S.langAsked=true;S.lang='%s';S.user={name:'T',method:'google'};AU.showAuth=false;setUILang('%s');document.getElementById('modalRoot').innerHTML='';document.getElementById('langsug')?.remove();TN279.sig='';renderAll()}"
-CARDS = "()=>{const p=document.getElementById('tnp279'),r=p.getBoundingClientRect();return{cards:[...p.querySelectorAll('.mc387')].map(c=>c.dataset.go),lines:[...p.querySelectorAll('.tnt279:not(.mc387)')].map(c=>c.dataset.go),in:r.left>=0&&r.right<=innerWidth&&p.scrollWidth<=p.clientWidth+1,stills:[...p.querySelectorAll('.mf387 img')].every(i=>i.naturalWidth===480),w:r.width,playing:[...p.querySelectorAll('.mc387.on387')].map(c=>c.dataset.go),shown:[...p.querySelectorAll('video.go387')].filter(v=>getComputedStyle(v).opacity>.5).length}}"
+CARDS = "()=>{const p=document.getElementById('tnp279'),r=p.getBoundingClientRect();return{cards:[...p.querySelectorAll('.mc387')].map(c=>c.dataset.go),lines:[...p.querySelectorAll('.tnt279:not(.mc387)')].map(c=>c.dataset.go),in:r.left>=0&&r.right<=innerWidth&&p.scrollWidth<=p.clientWidth+1,stills:[...p.querySelectorAll('.mf387 img')].every(i=>i.naturalWidth===360),w:r.width,playing:[...p.querySelectorAll('.mc387.on387')].map(c=>c.dataset.go),shown:[...p.querySelectorAll('video.go387')].filter(v=>getComputedStyle(v).opacity>.5).length}}"
 async def page(b, lang, w, h, **k):
     c = await b.new_context(viewport={"width": w, "height": h}, **k); pg = await c.new_page(); pg.errs = []; pg.films = []
     await pg.add_init_script("window.__tn279=true;window.__tn282=true"); pg.on("pageerror", lambda e: pg.errs.append(str(e)))

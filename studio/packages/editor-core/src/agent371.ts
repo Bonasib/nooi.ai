@@ -17,6 +17,7 @@ import { RAMPS, speedRamp } from "./ramps";
 import { BLEND_MODES, KF_PROPS, PARAM_COLORS } from "./schema";
 import type { TextClip, Asset, Clip, Easing, Id, Keyframe, Keyframes, MediaClip, Project, TextStyle, Track, TrackKind } from "./schema";
 import * as T from "./timeline";
+import { onLaptop, talkBroll, videoInWords } from "./layouts380";
 
 export type Edit371 = { do: string } & Record<string, unknown>;
 export interface Op371 { n: number; seed: string; edits: Edit371[]; label?: string; at: number; by?: string }
@@ -87,6 +88,7 @@ const colour = (v: unknown, what: string) => (COL.test(String(v)) ? String(v) : 
 function styleOf(o: unknown): Partial<TextStyle> {
   if (!o || typeof o !== "object") return {}; const s = o as Record<string, unknown>, out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(s)) switch (k) {
+    case "stretch": out.stretch = num(v, 0.3, 4, "stretch"); break; case "fitWidth": out.fitW = v ? num(v, 0.2, 1, "fitWidth") : 0; break;
     case "font": out.font = str(v, 60).replace(/["'\\;{}]/g, ""); break;
     case "size": out.size = num(v, 0.01, 1, "size"); break; case "weight": out.weight = num(v, 100, 900, "weight"); break; case "italic": out.italic = !!v; break;
     case "color": out.color = colour(v, "color"); break; case "accent": out.accent = v == null ? null : colour(v, "accent"); break; case "accentFont": out.accentFont = v == null ? null : str(v, 60).replace(/["'\\;{}]/g, ""); break;
@@ -223,6 +225,13 @@ function one(p: Project, e: Edit371): { ids?: Id[]; note?: string } {
     case "track": { const t = refTrack(p, e.track); if (e.muted != null) t.muted = !!e.muted; if (e.hidden != null) t.hidden = !!e.hidden; if (e.name) t.name = str(e.name, 20); if (e.duck != null) t.duck = num(e.duck, 0, 1, "duck"); return {}; }
     case "ducking": {   // the music goes down while a voice speaks
       const v = (Array.isArray(e.voice_tracks) ? e.voice_tracks : e.voice_tracks != null ? [e.voice_tracks] : []).map((r) => refTrack(p, r).id); p.ducking = { enabled: e.on !== false, amount: opt(e.amount, 0, 1, "amount", p.ducking.amount || 0.7), voiceTracks: v.length ? v : p.ducking.voiceTracks }; return {};
+    }
+    case "layout": {   // (v380) a whole arrangement in one edit
+      const f = e.clip != null ? refClip371(p, e.clip) : null, c = f?.clip || (mainTrack371(p)?.clips || []).find((x) => x.type === "media" && p.assets[x.asset]?.kind !== "audio"); if (!c || c.type !== "media") fail("layout: put a video on the main track first"); if (f) open(f.track);
+      const k = String(e.layout || ""), had = new Set(p.tracks.flatMap((t) => t.clips.map((x) => x.id)));
+      if (k === "laptop") onLaptop(p); else if (k === "words") videoInWords(p, c!.id, str(e.text, 40) || "NOOI", e.color ? colour(e.color, "color") : undefined);
+      else if (k === "speaker") { const pics = (Array.isArray(e.media) ? e.media : []).map(String).filter((i) => p.assets[i] && i !== (c as MediaClip).asset); if (!pics.length) fail("layout speaker: media is a list of the pictures or videos to show (ids from nooi_studio_read)"); if (!talkBroll(p, c!.id, pics, Array.isArray(e.cuts) ? e.cuts.map(Number).filter(Number.isFinite) : [])) fail("layout speaker: the clip is too short"); }
+      else fail("layout: laptop, words or speaker"); return { ids: p.tracks.flatMap((t) => t.clips.map((x) => x.id)).filter((i) => !had.has(i)) };
     }
     case "captions": {
       if (!Array.isArray(e.lines) || !e.lines.length) fail("captions: lines is a list of {text, start, end}"); const t = pick(TEXT_TEMPLATES, e.template ?? "caption", "text template"), look = styleOf(e.style), y = opt(e.y, -0.5, 0.5, "y", 0.3);

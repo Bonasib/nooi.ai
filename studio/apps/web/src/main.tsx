@@ -89,6 +89,8 @@ async function syncLocal357() {
   } finally { sending357 = false; }
 }
 let sync357T = 0; editor.subscribe(() => { clearTimeout(sync357T); sync357T = window.setTimeout(() => void syncLocal357(), 4000); });
+// (v380) scenes and angles that finished while the editor was closed go to their place as soon as it opens
+const back380 = () => { if (api.online && api.me.signedIn) void import("./angles378").then((m) => m.resume378()); }; api.on(back380); editor.subscribe(back380);
 api.on(() => { clearTimeout(sync357T); sync357T = window.setTimeout(() => void syncLocal357(), 4000); });
 installShortcuts();
 watchChunks360();

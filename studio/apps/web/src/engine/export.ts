@@ -18,6 +18,8 @@ import { encodeGif } from "./gif";
 import { encodeWav } from "./wav";
 import { zipBlobs } from "../media/pack";
 import { fontFor292, fontReady, motionFonts383 } from "./text";
+import { MFONTS380 } from "../motion/templates380";
+import { fontWords } from "../motion/render";
 
 /** a file for the export from somewhere else than the editor's own store: its bytes or a source read in parts; `from` = the second of the
  *  original its sound begins at (a long file cut to what the edit uses) */
@@ -97,6 +99,7 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
   // (v292) every title's font before the first frame (a font still downloading drew the first seconds in the device's font)
   if (p.tracks.some((t) => t.clips.some((c) => c.type === "text" && (c as { motion?: unknown }).motion))) await motionFonts383();
   { const fs: Promise<unknown>[] = []; for (const t of p.tracks) for (const c of t.clips) if (c.type === "text") for (const f of new Set([c.style.font, fontFor292(c.style.font, c.text, c.style.weight), ...(c.style.accentFont ? [fontFor292(c.style.accentFont, c.text, 400)] : [])])) fs.push(fontReady(f, c.text));
+    for (const t of p.tracks) for (const c of t.clips) if (c.type === "text" && c.motion) for (const f of MFONTS380[c.motion.tpl] || []) fs.push(fontReady(f, fontWords(c.motion.props)));
     await Promise.all(fs); }
   // (v318) an animated map's shapes before the first frame
   if (p.tracks.some((t) => t.clips.some((c) => c.type === "text" && String((c as { motion?: { tpl?: string } }).motion?.tpl || "").startsWith("mp-")))) await (await import("../motion/maps318")).mapReady318();   // (v247: the pictures in motion scenes, before the first frame)

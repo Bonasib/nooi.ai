@@ -1,6 +1,7 @@
 // The panels the classic editor had that the studio adds in v222: stickers & graphics, logo, sound effects, effect groups
 // (weather & light, erase & blur) and motion presets.
 import { Examples380 } from "./Light380";
+import { compareReel380, fashion380, laptop380, talk380, words380 } from "../layouts380";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Btn, Icon, Seg } from "@nooi/ui";
@@ -222,8 +223,14 @@ export const LAYOUTS: { id: string; cols: number; rows: number; en: string; ar: 
 ];
 export function TemplatesPanel() {
   const { t } = useTranslation(); const lang = useUI((s) => s.lang);
+  const [busy, setBusy] = useState<{ id: string; k: number } | null>(null); const go = async (id: string, f: (k: (x: number) => void) => unknown) => { setBusy({ id, k: 0 }); try { await f((k) => setBusy({ id, k })); } catch (e) { console.warn("layout", e); toast(t("lay380.failed"), "warn"); } setBusy(null); };
+  // (v380) whole layouts, drawn small: before and after, a person with pictures, a laptop, the video in letters, poses, outfits
+  const LAY: [string, string, (k: (x: number) => void) => unknown][] = [["reel", "M7 2h10v20H7zM7 12h10M10 7h4M10 17h4", () => compareReel380()], ["talk", "M7 2h10v20H7zM7 11h10M12 14a1.6 1.6 0 1 1 0 3.2a1.6 1.6 0 0 1 0-3.2M9 21q3-4 6 0M9.5 8l2-3l1.5 2l1-1l1 2", () => talk380()], ["laptop", "M5 5l13 1l1 9l-13 1zM6 16l13-1l3 4l-14 2z", () => laptop380()],
+    ["words", "M4 6h6M7 6v12M13 18V6h4a3 3 0 0 1 0 6h-4M3 3h18v18H3z", () => words380()], ["wall", "M7 4a1.5 1.5 0 1 1 0 3a1.5 1.5 0 0 1 0-3M5 11q2-3 4 0M17 4a1.5 1.5 0 1 1 0 3a1.5 1.5 0 0 1 0-3M15 11q2-3 4 0M7 14a1.5 1.5 0 1 1 0 3a1.5 1.5 0 0 1 0-3M5 21q2-3 4 0M17 14a1.5 1.5 0 1 1 0 3a1.5 1.5 0 0 1 0-3M15 21q2-3 4 0", (k) => fashion380("wall", k)], ["outfit", "M9 3l3 2l3-2l4 3l-2 3l-1.500-1v7h-7V8L7 9L5 6zM4 21a8 4 0 0 1 16 0M12 21v-3", (k) => fashion380("outfit", k)]];
   return (<>
     <Examples380 title />
+    <span className="ns-lbl">{t("lay380.title")}</span>
+    <div className="lay380">{LAY.map(([id, d, f]) => <button key={id} type="button" disabled={!!busy} onClick={() => void go(id, f)} data-testid={"lay-" + id}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg><span><b>{t("lay380." + id)}</b><small>{busy?.id === id ? `${t("auto.working")} ${Math.round(busy.k * 100)}%` : t("lay380." + id + "D")}</small></span></button>)}</div>
     <span className="ns-lbl">{t("tpl.split")}</span>
     <p className="hint">{t("tpl.splitHint")}</p>
     <div className="ns-grid lay">{LAYOUTS.map((l) => (
