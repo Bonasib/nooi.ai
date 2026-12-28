@@ -2669,3 +2669,12 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Site: block v387 in index.html (`cards387`, `card387`, wraps `tnPanelHTML279` / `studiosHTML336`); editors: `ToolCard` in `SiteNav.tsx` (same measures). A section needs two films to get cards.
 - The film is asked for only when the mouse or keyboard focus is on its card, one at a time; none with reduced motion; a touch tablet shows the stills.
 - Test: `tests/v387_menus.py` (port 8894; `CLIPS=` a folder with the real clips).
+
+## v388 Site data in PostgreSQL · media in R2 / S3 · posting everywhere · SceneForge (the motion studio)
+- `lib/pg388.js`: `SITE_DB_URL` + `SITE_DB_MODE` = `mirror` (written to both, compared by itself, `pgState388` in the Monitor) or `main`. The newest of file and database is used at start; one server at a time works (advisory lock), a second one takes over when it dies. `deploy/database.sh` / Actions → Site database (status · mirror · main · off). Jobs are journaled too (`journalJob`): change a job's `status` / `remoteId` only where that is called.
+- `lib/bucket388.js`: /media in an object store (Admin → AI providers → storage, or `S3_*`); a file gone from the disk is brought back when asked for. Pages keep the /media address.
+- `social/publish388.js`, `send388.js`: X, LinkedIn, Snapchat beside the others. The one request that makes a post visible goes through `sendOnce`; a post that may already be out is never sent again by itself. Needs each platform's developer app (env names in `social/oauth.js`).
+- `npm run lint` is part of `scripts/check.mjs`. In the studio, a function named `use…` that isn't a hook fails it.
+- `scene-forge-studio/` = its own pnpm workspace, free licences only (docs/THIRD_PARTY.md): `packages/contracts` (Zod is the source; after a change run its `build` and change `workers/blender-headless/scene_model.py` too), `packages/motion-engine` (one compositor for preview, browser export and server render: a look is checked by its golden frames), `packages/ai-adapters`, `apps/web-studio`, `services/orchestrator`, `workers/*`, `infra/`.
+- In the site: `/forge/` (built into `public/forge`: `pnpm --filter @forge/web-studio build:site` after changing the web studio or the engine) and `/forge-api/*` (`lib/forge388.js`: signs the customer's id with `FORGE_PROXY_SECRET`; keys and credit grants never pass). Without `FORGE_API_URL` the studio works on the device only, and says so.
+- Tests: `tests/v388_*.mjs`; in `scene-forge-studio`: `pnpm -r test`.
