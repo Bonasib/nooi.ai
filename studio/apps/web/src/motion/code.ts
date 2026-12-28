@@ -5,6 +5,7 @@ import { layersAt } from "@nooi/editor-core";
 import runtimeUrl from "./sandbox.ts?worker&url";
 import runtime3dUrl from "../scene3d/sandbox3d.ts?worker&url";
 import { at as siteAt } from "../site";
+import { gfont } from "../engine/fonthost";
 
 export const CODE_EXAMPLE = `// m: frame, fps, t (seconds), dur, W, H, u (shorter side), p (props), audio(), bars(n), ctx (the canvas)
 // M: nooi Motion — spring, interpolate, Easing, interpolateColors, noise2, random, shapes, toPath, evolve, loop, stagger
@@ -79,7 +80,7 @@ const FLAT = new Host(runtimeUrl, bootOf(2000, "")), SOLID = new Host(runtime3dU
 /** the fonts a drawing asks for ("Cairo 800"): Google's file with only the letters its words use */
 async function font(host: Host, spec: string, words: string): Promise<string> {
   const m = /^\s*(.+?)(?:[\s:]+(\d{3}))?\s*$/.exec(spec); if (!m) return ""; const name = m[1].replace(/["'\\;{}]/g, "").slice(0, 60), weight = m[2] || "400", text = [...new Set(words)].sort().join("").slice(0, 600);
-  return host.give("font|" + name + weight + text, async () => { const css = await fetch(`https://fonts.googleapis.com/css2?family=${encodeURIComponent(name).replace(/%20/g, "+")}:wght@${weight}&text=${encodeURIComponent(text)}`).then((r) => (r.ok ? r.text() : "")).catch(() => ""), u = /url\(["']?([^"')]+)/.exec(css)?.[1]; if (!u) return null; const b = await fetch(u).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); return b && { type: "font", name, weight, buf: b }; });
+  return host.give("font|" + name + weight + text, async () => { const css = await fetch(gfont(`css2?family=${encodeURIComponent(name).replace(/%20/g, "+")}:wght@${weight}&text=${encodeURIComponent(text)}`)).then((r) => (r.ok ? r.text() : "")).catch(() => ""), u = /url\(["']?([^"')]+)/.exec(css)?.[1]; if (!u) return null; const b = await fetch(u).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); return b && { type: "font", name, weight, buf: b }; });
 }
 const wordsIn = (code: string, p: Record<string, unknown>) => (code.match(/"[^"\n]*"|'[^'\n]*'|`[^`]*`/g) || []).join("") + Object.values(p).filter((v) => typeof v === "string" && (v as string).length < 200).join("") + "0123456789٠١٢٣٤٥٦٧٨٩ ,.%:";
 const PRINT3D = ["Cinzel 600", "Cairo 500", "Cairo 700"];

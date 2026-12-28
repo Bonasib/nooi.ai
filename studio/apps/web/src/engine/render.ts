@@ -44,7 +44,7 @@ export function drawMoment(comp: Compositor, p: Project, t: number, frameFor: Fr
       const lq = c.choppy && c.choppy > 0 ? Math.floor(local0 * c.choppy + 1e-6) / c.choppy : local0, f = frameFor(c, a, sourceTime(c, lq, srcLimit(p, c))); if (!f) return null;   // (v317) stop motion holds each picture
       if (c.track?.lock) { const lk = lockOffset(c, a, at, comp.W, comp.H); base.x += lk.dx; base.y += lk.dy; base.scale *= lk.zoom; }
       const lut = c.lut ? lutFor(c.lut.asset) : null; const pa = panoAt(c, at); const r = Math.PI / 180;
-      return { ...f, ...base, opacity: opacity * layOp, blend: c.blend, color: c.color, effects: fxs, lut: lut ? { ...lut, amount: c.lut!.amount } : null, fit: pa ? "frame" : "contain", stacked: a.alpha === "stacked" && a.kind === "video",
+      return { ...f, ...base, opacity: opacity * layOp, blend: c.blend, color: c.color, effects: fxs, lut: lut ? { ...lut, amount: c.lut!.amount } : null, fit: pa ? "frame" : "contain", stacked: a.alpha === "stacked" && a.kind === "video", premul: !!(a as Asset & { premul?: boolean }).premul,   // (premul: a baked motion graphic, its colour over black)
         cmask: c.cmask || null, rig: rigAt(c.rig, at), pano: pa ? { yaw: pa.yaw * r, pitch: pa.pitch * r, roll: pa.roll * r, fov: Math.max(10, Math.min(170, pa.fov)) * r } : null };
     }
     const rr = c.motion ? motionCanvas(c, local0, comp.W, comp.H, p) : textCanvas(c, local0, comp.W, comp.H, p.fps || comp.fps || 30);
