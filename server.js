@@ -26,7 +26,7 @@ import { llmConfigured, llmJson, llm, llmInfo } from "./providers/anthropic.js";
 import { OAUTH, pkcePair } from "./social/oauth.js";
 import { runPost } from "./lib/scheduler.js";
 import { balance, charge, freeCredits, TEXT_PRICE, startCheckout, finishCheckout, findPayment, findByProviderId, checkRefund189, provider, providerName, enabledPayments, CATALOG } from "./lib/billing.js";
-import { registerAdmin } from "./lib/admin.js";
+import { roleOf, registerAdmin } from "./lib/admin.js";
 import { registerGuard200, stepGate200, secMiddleware200 } from "./lib/guard200.js";
 import { registerClientErrors289 } from "./lib/clienterr289.js";
 import { registerMonitor291, noteServerError, monitorMiddleware291, errorHandler291 } from "./lib/monitor291.js";   // v291: Admin → Monitor
@@ -53,6 +53,7 @@ import { handleMcp } from "./lib/mcp.js";
 import { authHooks182, verify, canSendSignInLinks, signInLink, customTokenForEmail } from "./lib/auth.js";
 import { newCode, checkCode } from "./lib/otp.js";
 import { isStaff, requireAdmin, audit } from "./lib/admin.js";
+import { proxyForge388, proxyForgeUpgrade388 } from "./lib/forge388.js";
 import { registerStudio219, proxyRender219, proxyRenderUpgrade219 } from "./lib/studio219.js";
 import { registerShowcase } from "./lib/showcase.js";
 import { registerCastViews366 } from "./lib/castviews366.js";
@@ -141,6 +142,7 @@ const APP_ORIGINS220 = (process.env.APP_ORIGINS || "tauri://localhost,http://tau
 const twin292 = (u) => { try { const x = new URL(u); x.hostname = x.hostname.startsWith("www.") ? x.hostname.slice(4) : "www." + x.hostname; return x.origin; } catch { return null; } };
 const BASE292 = (process.env.PUBLIC_BASE_URL || "").replace(/\/$/, "");
 app.use(cors({ origin: BASE292 ? [BASE292, twin292(BASE292), ...APP_ORIGINS220].filter(Boolean) : true, exposedHeaders: ["Location", "Upload-Offset", "Upload-Length", "Upload-Url", "Upload-Id", "Tus-Resumable"] }));
+proxyForge388(app, { requireUser, isOwner: (u) => roleOf(u) === "owner" });   // v388: SceneForge at /forge/, its server behind /forge-api/*
 proxyRender219(app);   // v219 S4: /render-api/* → the studio render service (raw bodies: before the JSON reader)
 app.use(express.json({ limit: "12mb", verify: (req, _res, buf) => { if (req.url.startsWith("/v1/billing/webhook/")) req.rawBody = buf; } }));   // (v191: payment notices keep their exact bytes for the signature check)
 // The browser never sees which AI provider runs the models: every JSON answer says "engine" instead
@@ -578,7 +580,7 @@ app.delete("/v1/oauth/:p", requireUser, (req, res) => { delete user(req.user.uid
 app.use(errorHandler291);   // (v291: a route that throws is noted and answered as JSON — the last handler, after every route)
 const port = process.env.PORT || 8080;
 setInterval(refillPlans, 6 * 3600e3); refillPlans();
-proxyRenderUpgrade219(app.listen(port, () => { UP388 = true; console.log(`nooi.ai Studio server → http://localhost:${port}`); }));
+const srv388 = app.listen(port, () => { UP388 = true; console.log(`nooi.ai Studio server → http://localhost:${port}`); }); proxyRenderUpgrade219(srv388); proxyForgeUpgrade388(srv388);
 // v177: the free NVIDIA check (empty requests — nothing made or spent) 10 minutes after start and every 6 hours, so an engine
 // NVIDIA closed to the key is known before a customer picks it
 if (process.env.NV_AUTOCHECK !== "false") { const nvAuto = () => { if (nvReady()) nvCheck176().catch((e) => console.warn("NVIDIA check:", e.message)); };

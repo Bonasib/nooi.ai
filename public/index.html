@@ -30903,6 +30903,20 @@ if(matchMedia("(min-width:768px)").matches)setTimeout(filmLoad387,4000);   /* th
 @media (prefers-reduced-motion:reduce){.mf387 img,.mf387 video{transition:none}.mc387 .mf387 :is(img,video){transform:none!important}}
 `;document.head.appendChild(st)})();
 
+/* ================= v388: SCENEFORGE — the motion studio (/forge/, its own app: scene-forge-studio/). One entry in the Video section, the
+   Studios menu and New drops; a tap opens the app (the page is saved first, as for the video editor). On a file:// page it says where it is. */
+ICONS.forge388='<path d="M4 18 12 5l8 13z"/><path d="M12 5v13M8 18l4-5 4 5"/>';
+MOV364.forge388="up";
+(()=>{const N=["Motion studio","استوديو الموشن"],at=(l,f)=>{const k=l.findIndex(f);return k>=0?k+1:l.length};
+  if(!TOOLS82.some(t=>t[1]==="forge388"))TOOLS82.splice(at(TOOLS82,t=>t[1]==="drama346"),0,["video","forge388","forge388",...N]);
+  const vh=HUBS.find(h=>h[0]==="video");if(vh&&!vh[4].some(t=>t[0]==="forge388"))vh[4].splice(at(vh[4],t=>t[0]==="drama346"),0,["forge388",...N]);
+  if(!ALLNAV.some(x=>x[0]==="forge388"))ALLNAV.push(["forge388","forge388",...N]);
+  TOOLDESC.forge388=["Titles, layers, keyframes, 3D scenes and mixed-media styles — every part stays editable.","عناوين وطبقات وإطارات مفتاحية ومشاهد ثلاثية الأبعاد وأساليب مختلطة — كل جزء يبقى قابلاً للتعديل."];
+  if(typeof FEATURE_OF_VIEW!=="undefined")FEATURE_OF_VIEW.forge388="video";
+  if(!STUDIOS336.some(x=>x[0]==="forge388"))STUDIOS336.splice(1,0,["forge388","mkt film social","Motion graphics, 3D and mixed media in one editable project.","موشن جرافيك وثلاثي أبعاد ووسائط مختلطة في مشروع واحد قابل للتعديل."]);
+  if(!DROPS336.some(x=>x[0]==="forge388"))DROPS336.unshift(["forge388",0,...N,"Motion graphics, 3D scenes and mixed media — made and exported in your browser.","موشن جرافيك ومشاهد ثلاثية الأبعاد ووسائط مختلطة — تُصنع وتُصدَّر في متصفحك."])})();
+VIEWS.forge388=()=>'<div class="view"><h1>'+L("Motion studio","استوديو الموشن")+'</h1><p class="lede">'+L("Titles, layers, keyframes, 3D scenes and mixed-media styles — every part stays editable. It works on this device; nothing is uploaded until you render on the server.","عناوين وطبقات وإطارات مفتاحية ومشاهد ثلاثية الأبعاد وأساليب مختلطة — كل جزء يبقى قابلاً للتعديل. يعمل على جهازك، ولا يُرفع شيء حتى تصدّر على الخادم.")+'</p><p><a class="btn primary" href="/forge/" data-testid="forge388">'+ic("forge388")+L("Open the studio","افتح الاستوديو")+"</a></p></div>";
+
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){

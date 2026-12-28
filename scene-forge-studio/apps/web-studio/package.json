@@ -7,7 +7,8 @@
   "dev": "vite",
   "build": "vite build",
   "typecheck": "tsc --noEmit -p .",
-  "test": "vitest run"
+  "test": "vitest run",
+  "build:site": "FORGE_BASE=/forge/ VITE_FORGE_API=/forge-api vite build --outDir ../../../public/forge --emptyOutDir"
  },
  "dependencies": {
   "@forge/contracts": "workspace:*",
