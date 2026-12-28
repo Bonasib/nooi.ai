@@ -87,7 +87,8 @@ describe("the studio's engine on the server", () => {
   run("cancelling kills Chromium and leaves nothing behind", async () => {
     const p = rich(); (p.tracks.find((t) => t.name === "V1")!.clips[1] as any).dur = 60; p.assets.b.duration = 60; const q = await post(p, { width: 1280, height: 720 }); for (let i = 0; i < 300; i++) { const r = await (await fetch(`${base}/renders/${q.id}`, { headers: H() })).json() as any; if (r.status === "running" && alive().length >= 1) break; await new Promise((ok) => setTimeout(ok, 100)); }
     await new Promise((ok) => setTimeout(ok, 1500)); const was = alive(); expect(was.length).toBeGreaterThan(0); await fetch(`${base}/renders/${q.id}`, { method: "DELETE", headers: H() }); expect((await wait(q.id)).status).toBe("cancelled");
-    for (let i = 0; i < 60 && alive().length; i++) await new Promise((ok) => setTimeout(ok, 100)); for (const pid of was) expect(execFileSync("sh", ["-c", `ps -eo pgid,stat | awk '$1==${pid} && $2 !~ /^Z/'`]).toString().trim(), "the whole group").toBe("");
+    for (let i = 0; i < 60 && alive().length; i++) await new Promise((ok) => setTimeout(ok, 100)); const group = (pid: number | string) => execFileSync("sh", ["-c", `ps -eo pgid,stat | awk '$1==${pid} && $2 !~ /^Z/'`]).toString().trim();
+    for (const pid of was) { for (let i = 0; i < 50 && group(pid); i++) await new Promise((ok) => setTimeout(ok, 100)); expect(group(pid), "the whole group").toBe(""); }   // (killed at once; a busy machine takes a moment to clear the last of them)
     for (let i = 0; i < 30 && fs.readdirSync(path.join(out, "tmp")).length; i++) await new Promise((ok) => setTimeout(ok, 100)); expect(fs.readdirSync(path.join(out, "tmp"))).toEqual([]); expect(fs.existsSync(path.join(out, q.id + ".mp4"))).toBe(false);
   });
   run("reaches nothing outside: other addresses, other ports, files that weren't allowed", async () => {

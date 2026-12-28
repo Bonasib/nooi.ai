@@ -265,4 +265,4 @@ try:
     asyncio.run(main())
 except Exception as e: fails.append("run: " + repr(e)[:1500])
 finally: srv.kill(); mk.kill()
-print(json.dumps({"fails": fails, "out": out, "dir": D}, ensure_ascii=False, indent=1)[:9000])
+print(json.dumps({"fails": fails, "out": out, "dir": D}, ensure_ascii=False, indent=1))
