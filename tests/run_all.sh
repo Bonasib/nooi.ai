@@ -379,6 +379,7 @@ echo "▶ v388: the site's data in PostgreSQL — the same in both, a crash lose
 echo "▶ v388: media files in an object store (R2, S3) — sent, checked, brought back, deleted with the account"; node tests/v388_files.mjs
 echo "▶ v388: SceneForge inside the site: its page, the signed way to its server, forged headers dropped"; node tests/v388_forge.mjs
 echo "▶ v388: the quality plan: storyboard clips, chapters, slideshow music, posts, the coloring book on paper"; python3 tests/v388_quality.py
+echo "▶ v388: SceneForge whole: the site, its server, a real MP4, a phone as the camera"; python3 tests/v388_forge_e2e.py
 echo "▶ v388: 50 customers, 200 pictures, the server killed in the middle — nothing lost, nothing doubled"; node tests/v388_load.mjs
 echo "▶ v388: X, LinkedIn and Snapchat; a post is never sent twice after a crash or a lost answer"; node tests/v388_social.mjs
 echo "▶ v387: live cards in the top menu: the site, Edit Room and nooi Studio"; python3 tests/v387_menus.py
