@@ -1,0 +1,5 @@
+# the worker's own packages (Blender itself: see Dockerfile). Python 3.13, the version Blender 5.3 is built for.
+pydantic==2.14.4
+uharfbuzz==0.57.0
+fonttools==4.69.1
+skia-pathops==0.9.2
