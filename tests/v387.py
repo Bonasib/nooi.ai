@@ -32,7 +32,7 @@ with sync_playwright() as p:
         pg.evaluate("()=>{QK361.pin=true;S.hf.tab='video';go('home');renderAll()}"); pg.wait_for_timeout(700)
         if pg.evaluate("()=>{const q=document.querySelector('.q345[data-k=dur]');if(!q)return false;q.click();return !!document.getElementById('pop345')}"):
             pg.evaluate("()=>{const c=document.querySelector('#agc201s');c.dispatchEvent(new Event('scroll'))}"); ok(f"{l} {w}: the length list stays open while the agents' row turns", pg.evaluate("!!document.getElementById('pop345')"))
-            pg.evaluate("()=>{renderView();document.querySelector('#agc201s').dispatchEvent(new Event('scroll'))}"); ok(f"{l} {w}: …also after the page was drawn again", pg.evaluate("!!document.getElementById('pop345')"))
+            pg.evaluate("()=>renderView()"); pg.wait_for_timeout(400); pg.evaluate("()=>document.querySelector('#agc201s').dispatchEvent(new Event('scroll'))"); ok(f"{l} {w}: …also after the page was drawn again", pg.evaluate("!!document.getElementById('pop345')&&document.querySelector('.q345[data-k=dur]').getAttribute('aria-expanded')==='true'"))
             pg.evaluate("()=>{const m=document.querySelector('#main');m.style.scrollBehavior='auto';m.scrollTop+=m.scrollTop>200?-160:160}"); pg.wait_for_timeout(300); ok(f"{l} {w}: …and closes when the page itself moves", not pg.evaluate("!!document.getElementById('pop345')"))
         else: ok(f"{l} {w}: the length list opens", False)
         if w > 800:

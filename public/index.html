@@ -28242,7 +28242,7 @@ function marks345(){document.querySelectorAll(".hfav[data-v]").forEach(b=>{const
     el.addEventListener("pointerleave",()=>{const v=el.querySelector(".hv345");if(v){v.pause();v.remove()}})})}
 castCard=(o=>function(c){const h=o.apply(this,arguments);return typeof h==="string"&&c&&c.id?h.replace('<button type="button" class="cc273"','<button type="button" class="cc273" data-cid345="'+esc(c.id)+'"'):h})(castCard);
 document.addEventListener("keydown",e=>{const a=e.target.closest&&e.target.closest(".avp345");if(a&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.stopPropagation();avTalk345(a.dataset.v)}},true);
-renderView=(o=>function(){const r=o.apply(this,arguments);try{keep345();if(S.view==="home")stage345();marks345()}catch(e){console.warn("v345",e)}return r})(renderView);
+renderView=(o=>function(){const r=o.apply(this,arguments);try{if(document.getElementById("pop345"))requestAnimationFrame(keep345);if(S.view==="home")stage345();marks345()}catch(e){console.warn("v345",e)}return r})(renderView);
 
 (()=>{const st=document.createElement("style");st.textContent=`
 /* the box: words with + beside them, quick chips under them, a tall Generate beside both */
