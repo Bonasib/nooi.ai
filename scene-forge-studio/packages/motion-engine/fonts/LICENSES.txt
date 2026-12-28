@@ -1,0 +1,7 @@
+Fonts in this folder, unmodified, from the npm packages of fontsource.org. SIL Open Font License, Version 1.1 — https://openfontlicense.org
+
+Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
+Copyright 2015 The Lalezar Project Authors (https://github.com/BornaIz/Lalezar)
+Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
+Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
+Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
