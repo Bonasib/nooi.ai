@@ -10,3 +10,4 @@ v143: the editor in the CapCut / D | classic editor (?classic=1, hidden since v2
 v147: AI extras — Auto reframe ( | classic editor (?classic=1, hidden since v219): a notice over a tab
 v130: Sketch checked line by line | GitHub only — passes in the sandbox, fails twice on GitHub's machines (timing); to investigate
 v245: For another editor (FCPXML/E | GitHub only — passes in the sandbox, fails twice on GitHub's machines (timing); to investigate
+v86: one 3D World (desktop + Arabi | GitHub only — passes in the sandbox; the 3D World's physics and WebGPU on GitHub's software graphics
