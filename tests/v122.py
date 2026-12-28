@@ -30,8 +30,8 @@ async def run(b, W, H, lang, tag):
       go('apps');renderAll();r.apps=Object.fromEntries([...document.querySelectorAll('#main .apps90s')].map(s=>[s.dataset.sec90,[...s.querySelectorAll('[data-go]')].map(x=>x.dataset.go)]));
       go('home');renderAll();const cards=[...document.querySelectorAll('#main .toolgrid [data-go]')];r.home=cards.map(c=>c.dataset.go);r.names=cards.map(c=>(c.querySelector('b')||c).textContent.trim());return r}""")
     out[tag]["places"] = t
-    ok("slideshow" in t["video"] and "ugcads" in t["video"] and t["video"].index("slideshow") > t["video"].index("ugcads") and t["video"][:2] == ["video", "motion"] and t["slide"] == t["video"], f"{tag}: Video from pictures is in Video, after UGC ads {t['video']} {t['slide']}")
-    ok(t["edit"] == ["edit", "fx", "finish"], f"{tag}: Edit keeps what works on a video you have {t['edit']}")
+    ok("slideshow" in t["video"] and "ugcads" in t["video"] and t["video"].index("slideshow") > t["video"].index("ugcads") and t["video"][:3] == ["video", "editroom", "motion"] and t["slide"] == t["video"], f"{tag}: Video from pictures is in Video, after UGC ads {t['video']} {t['slide']}")
+    ok(t["edit"] == ["edit", "editroom", "fx", "finish"], f"{tag}: Edit keeps what works on a video you have {t['edit']}")
     ok(t["sec"] == t["secVideo"] and "slideshow" in t["apps"].get(t["secVideo"], []) and not any("slideshow" in v for k, v in t["apps"].items() if k != t["secVideo"]), f"{tag}: in Video's colour, listed under Video on All tools {t['sec']} {t['apps']}")
     # Account & plan: five parts in order, the bar under the title
     a = await E("""()=>{go('account');renderAll();const V=document.querySelector('#main>.view'),k=[...V.children],ix=s=>k.findIndex(c=>c.matches(s)||!!c.querySelector(s)),bar=V.querySelector('.secbar122');
