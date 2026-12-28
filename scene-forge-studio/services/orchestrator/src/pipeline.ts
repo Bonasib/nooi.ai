@@ -1,0 +1,53 @@
+// One job from its files to its result: prep → ai_mask → blender_render → motion_composite → audio_mix → upload.
+import fs from "node:fs"; import path from "node:path"; import { createHash } from "node:crypto"; import type { Stage } from "@forge/contracts"; import type { Config, Mockable } from "./config.ts"; import { StageError } from "./errors.ts"; import { inside } from "./ids.ts"; import type { Log } from "./log.ts"; import { mimeOf } from "./media.ts"; import { filesOf, price, pruned, sequenceOf, size, type Done } from "./plan.ts"; import type { RotoscopeProvider } from "./providers/ai.ts"; import type { Compositor } from "./providers/compositor.ts"; import type { GPUProvider } from "./providers/gpu.ts"; import type { StorageProvider } from "./providers/storage.ts"; import type { Job, OutFile, StoredResult } from "./store.ts";
+export interface Parts { gpu: GPUProvider; roto: RotoscopeProvider; compositor: Compositor; storage: StorageProvider }
+export interface Report { stage(s: Stage, ms: Job["stageMs"]): Promise<void>; progress(p: number): void; mocked(stage: Stage): Promise<void>; say(stage: Stage | null, m: string): Promise<void> }
+const WEIGHT: Record<Stage, number> = { prep: 2, ai_mask: 18, blender_render: 40, motion_composite: 32, audio_mix: 4, upload: 4 };
+/** Again is only worth it when the reason may be gone. */
+const RETRY_TIMEOUT: Stage[] = ["prep", "ai_mask", "upload"];
+export const numbered = (pattern: string, n: number) => pattern.replace(/%0([1-9])d/, (_m, w: string) => String(n).padStart(+w, "0"));
+const hash = async (f: string) => { const h = createHash("sha256"); for await (const b of fs.createReadStream(f)) h.update(b); return h.digest("hex"); };
+
+export async function runPipeline(cfg: Config, parts: Parts, job: Job, tag: string, dir: string, stopSignal: AbortSignal, report: Report, log: Log): Promise<{ result: StoredResult; chargeM: number }> {
+  const r = job.request, ms: Job["stageMs"] = {}, assets = path.join(dir, "assets"), out = path.join(dir, "out"), done: Done = { composite: 0, scenes: [], masks: [] };
+  const steps = (["prep", ...(r.masks.length ? ["ai_mask"] : []), ...(r.scenes.length ? ["blender_render"] : []), "motion_composite", "audio_mix", "upload"] as Stage[]), all = steps.reduce((a, s) => a + WEIGHT[s], 0), before = (s: Stage) => steps.slice(0, steps.indexOf(s)).reduce((a, x) => a + WEIGHT[x], 0);
+  const part = (s: Stage, p: number) => report.progress((before(s) + WEIGHT[s] * Math.max(0, Math.min(1, p))) / all * 0.999);
+  const mock = (s: Mockable) => cfg.mocked.has(s);
+  /** With its own time limit; its time is written down also when it fails. */
+  const stage = async <T>(s: Stage, run: (signal: AbortSignal) => Promise<T>): Promise<T> => {
+    stopSignal.throwIfAborted(); const t0 = Date.now(), late = new AbortController(), timer = setTimeout(() => late.abort(new StageError("stage_timeout", `This step took longer than ${Math.round(cfg.timeouts[s] / 60_000 * 10) / 10} minutes (${s})`, RETRY_TIMEOUT.includes(s))), cfg.timeouts[s]), signal = AbortSignal.any([stopSignal, late.signal]);
+    await report.stage(s, ms); part(s, 0); log.info("stage started", { stage: s }); if (mock(s as Mockable)) { log.warn("MOCK: this stage is a stand-in, nothing real is made", { stage: s }); await report.say(s, "MOCK: a stand-in, nothing real is made"); }
+    try { const v = await run(signal); signal.throwIfAborted(); return v; } catch (e) { signal.throwIfAborted(); throw e; } finally { clearTimeout(timer); ms[s] = Math.max(0, Date.now() - t0 - (s === "motion_composite" ? ms.audio_mix ?? 0 : 0)); await report.stage(s === "motion_composite" && ms.audio_mix ? "audio_mix" : s, ms); log.info("stage ended", { stage: s, ms: ms[s] }); }
+  };
+  /** Numbered pictures take the names the timeline knows them by. (rename: a project's own file that is linked here is never written into.) */
+  const adopt = async (assetId: string, from: string, names: string[]) => { const a = sequenceOf(r, assetId); if (names.length < a.frames) throw new StageError("frames_missing", `${assetId}: ${names.length} of ${a.frames} frames were made`, true);
+    for (let i = 0; i < a.frames; i++) { const src = inside(from, names[i]!), to = path.join(assets, numbered(a.src, a.first + i)); if (!src) throw new StageError("frames_missing", `${assetId}: frame ${i} isn't there`, true); await fs.promises.mkdir(path.dirname(to), { recursive: true }); await fs.promises.rename(src, to); } };
+
+  await stage("prep", async (signal) => {
+    const s = fs.statfsSync(dir); if (s.bavail * s.bsize < cfg.minFree) throw new StageError("disk_full", "The server has too little free space right now", true); fs.mkdirSync(assets, { recursive: true }); fs.mkdirSync(out, { recursive: true });
+    const files = filesOf(r); for (const [i, f] of files.entries()) { signal.throwIfAborted(); const to = path.join(assets, f); if (!to.startsWith(assets + path.sep)) throw new StageError("bad_file", "A file's name leads out of the project");
+      try { await parts.storage.fetch(`assets/${r.projectId}/${f}`, to, signal); } catch (e) { signal.throwIfAborted(); if ((e as { code?: string }).code === "ENOENT") throw new StageError("file_gone", `The file ${f} isn't in the project any more`); throw new StageError("storage_away", "The file storage doesn't answer", true, { cause: e }); } part("prep", (i + 1) / files.length); }
+  });
+  if (r.masks.length) await stage("ai_mask", async (signal) => { for (const [i, m] of r.masks.entries()) {
+    const to = path.join(dir, "masks", String(i)); fs.mkdirSync(to, { recursive: true }); const input = inside(assets, m.input); if (!input) throw new StageError("file_gone", `The clip ${m.input} isn't there`);
+    const g = await parts.roto.mask({ id: `${job.id}.${job.attempts}.${i}`, traceId: job.traceId, request: m, input, outDir: to, want: sequenceOf(r, m.assetId).frames, signal, onProgress: (p) => part("ai_mask", (i + p) / r.masks.length) }), base = path.basename(g.pattern), hit = /^(.*)%0([1-9])d(.*)$/.exec(base); if (!hit) throw new StageError("mask_failed", "The AI worker gave frames without numbers");
+    const names = fs.readdirSync(to).filter((f) => f.startsWith(hit[1]!) && f.endsWith(hit[3]!) && /^\d+$/.test(f.slice(hit[1]!.length, f.length - hit[3]!.length))).sort((a, b) => parseInt(a.slice(hit[1]!.length), 10) - parseInt(b.slice(hit[1]!.length), 10)), want = sequenceOf(r, m.assetId);
+    if (g.fps && Math.abs(g.fps - want.fps) > 0.01) await report.say("ai_mask", `${m.assetId}: the clip has ${g.fps} fps, the sequence says ${want.fps}`); await adopt(m.assetId, to, names); done.masks[i] = g.mocked ? 0 : want.frames; if (g.mocked) { log.warn("MOCK: the AI worker runs with LOCAL_MOCK, this mask is a drawing"); await report.mocked("ai_mask"); await report.say("ai_mask", "MOCK: the AI worker is a stand-in, this mask is a drawing"); } await report.say("ai_mask", `mask ${i + 1} of ${r.masks.length} is ready (${want.frames} frames)`); } });
+  if (r.scenes.length) await stage("blender_render", async (signal) => { for (const [i, s] of r.scenes.entries()) {
+    const a = sequenceOf(r, s.assetId), work = path.join(dir, "blender", String(i)); fs.mkdirSync(work, { recursive: true });
+    const g = await parts.gpu.renderScene({ jobId: job.id, scene: s.scene, engine: s.engine, samples: s.samples, fps: a.fps, frames: a.frames, assetsDir: assets, outDir: path.join(work, "out"), workDir: work, signal, onProgress: (n, of) => part("blender_render", (i + n / Math.max(1, of)) / r.scenes.length), say: (m) => void report.say("blender_render", m).catch(() => {}) });
+    await adopt(s.assetId, g.framesDir, fs.readdirSync(g.framesDir).filter((f) => /\.png$/i.test(f)).sort()); done.scenes[i] = a.frames; await report.say("blender_render", `scene ${i + 1} of ${r.scenes.length} is ready (${a.frames} frames)`); } });
+
+  // the sound is mixed by the same renderer; its part of the time is counted from the moment it says so
+  let audioAt = 0, audioTimer: NodeJS.Timeout | undefined; const slow = new AbortController(), target = r.output.format === "png" ? path.join(out, "frames") : path.join(out, `video.${r.output.format}`); if (r.output.format === "png") fs.mkdirSync(target, { recursive: true });
+  const made = await stage("motion_composite", async (own) => { const signal = AbortSignal.any([own, slow.signal]); fs.mkdirSync(path.join(dir, "composite"), { recursive: true });
+    try { return await parts.compositor.render({ timeline: pruned(r.timeline), comp: r.comp, assetsDir: assets, out: target, format: r.output.format, scale: r.output.scale, crf: r.output.crf, fromFrame: r.output.fromFrame, toFrame: r.output.toFrame, alpha: r.output.alpha, motionBlur: r.timeline.motionBlur.enabled, signal, workDir: path.join(dir, "composite"), onProgress: (p) => { if (p.stage === "audio_mix" && !audioAt) { audioAt = Date.now(); audioTimer = setTimeout(() => slow.abort(new StageError("stage_timeout", "Mixing the sound took too long (audio_mix)")), cfg.timeouts.audio_mix); void report.stage("audio_mix", ms).catch(() => {}); } part(p.stage, p.done / Math.max(1, p.of)); } }); }
+    catch (e) { signal.throwIfAborted(); if (e instanceof StageError) throw e; throw new StageError("composite_failed", "The video couldn't be put together", true, { cause: e }); } finally { clearTimeout(audioTimer); ms.audio_mix = audioAt ? Date.now() - audioAt : 0; } });
+  done.composite = made.frames;
+  const files = await stage("upload", async (signal) => {
+    const list: OutFile[] = []; if (!made.files.length) throw new StageError("composite_failed", "The renderer made no file", true);
+    for (const [i, f] of made.files.entries()) { signal.throwIfAborted(); const real = inside(out, path.relative(out, path.resolve(out, f))); if (!real || !fs.statSync(real).size) throw new StageError("composite_failed", "The renderer's file isn't there or is empty", true); const name = path.basename(real).replace(/[^A-Za-z0-9_.-]/g, "_"), key = `outputs/${job.id}/${tag}/${name}`, mime = mimeOf(name);
+      const file = { name, key, bytes: fs.statSync(real).size, sha256: await hash(real), mime }; try { await parts.storage.put(key, real, mime, signal); } catch (e) { signal.throwIfAborted(); throw new StageError("storage_away", "The finished file couldn't be stored", true, { cause: e }); } list.push(file); part("upload", (i + 1) / made.files.length); } return list; });
+  const { width, height, fps, frames, seconds, loudness } = made; if (frames < size(r).frames) await report.say(null, `${frames} of ${size(r).frames} frames were made; only these are charged`);
+  return { result: { files, width, height, fps, frames, seconds, loudness }, chargeM: price(cfg, r, done) };
+}
