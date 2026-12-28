@@ -3,8 +3,9 @@
 // so meanwhile. Used by Edit Room's player; the full editor uses `mend` for its own video elements.
 interface Conn { effectiveType?: string; downlink?: number; saveData?: boolean }
 const K = "nooi.slow383"; let felt = (() => { try { return sessionStorage.getItem(K) === "1"; } catch { return false; } })();
+/** (v386) the example films play at 5.3 Mbit/s: at 2.65 the player took the full film and stood still, so "slow" is under 5. */
 /** what the browser says about the connection, or what this visit has already felt */
-export const slow383 = () => { const c = (navigator as Navigator & { connection?: Conn }).connection; return felt || !!c && (!!c.saveData || /2g|3g/.test(c.effectiveType || "") || (c.downlink != null && c.downlink > 0 && c.downlink < 2.5)); };
+export const slow383 = () => { const c = (navigator as Navigator & { connection?: Conn }).connection; return felt || !!c && (!!c.saveData || /2g|3g/.test(c.effectiveType || "") || (c.downlink != null && c.downlink > 0 && c.downlink < 5)); };
 export const feltSlow = () => { felt = true; try { sessionStorage.setItem(K, "1"); } catch { /* */ } };
 const LITE = new Map<string, string>(), ASK = new Map<string, Promise<string | null>>();
 export const setLite = (url: string, lite?: string | null) => { if (lite) LITE.set(url, lite); };

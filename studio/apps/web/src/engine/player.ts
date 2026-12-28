@@ -1,6 +1,8 @@
 // The preview: a clock, a pool of media elements that follow it, the sound through Web Audio (volume, fades, keyframes,
 // mute/solo, ducking), and the compositor drawing at the preview's size (a proxy size — smooth on ordinary devices, no GPU needed).
-import { mend } from "../net383";
+import { feltSlow, liteOf, mend, setLite, slow383 } from "../net383";
+import { api } from "../api";
+import { at } from "../site";
 import { clipEnd, duckGain, duckOf, duration, findClip, gainAt, layersAt, soundsAt, sourceTime, srcLimit } from "@nooi/editor-core";
 import { buildFx, fxKey, type FxChain } from "./audiofx";
 import type { Asset, Editor, MediaClip, Project } from "@nooi/editor-core";
@@ -49,8 +51,8 @@ export class Player {
     for (const e of this.els.values()) if (!e.node && this.master) { try { e.node = this.actx.createMediaElementSource(e.el); e.gain = this.actx.createGain(); e.node.connect(e.gain).connect(this.master); } catch { /* */ } }
     return this.actx;
   }
-  async play() { if (this.clock.playing) return; await this.audio(); const d = duration(this.project); if (this.clock.t >= d - 0.02) this.clock.t = 0; this.clock.playing = true; this.last = performance.now(); this.emitClock(); }
-  pause() { if (!this.clock.playing) return; this.clock.playing = false; for (const e of this.els.values()) e.el.pause(); this.editor.playhead = this.clock.t; this.emitClock(); this.drawnT = -1; }
+  async play() { if (this.clock.playing) return; await this.audio(); const d = duration(this.project); if (this.clock.t >= d - 0.02) this.clock.t = 0; this.clock.playing = true; this.last = performance.now(); this.stood = 0; this.lighten(); this.emitClock(); }
+  pause() { if (!this.clock.playing) return; this.clock.playing = false; this.clock.buffering = false;   /* (v386) "Loading…" stayed on the picture for ever after a pause */ for (const e of this.els.values()) e.el.pause(); this.editor.playhead = this.clock.t; this.emitClock(); this.drawnT = -1; }
   toggle() { this.clock.playing ? this.pause() : void this.play(); }
   seek(t: number) { this.clock.t = Math.max(0, Math.min(duration(this.project) || 0, t)); this.editor.playhead = this.clock.t; this.settle = performance.now() + 600; this.emitClock(); }
   step(frames: number) { this.pause(); this.seek(this.clock.t + frames / this.project.fps); }
@@ -62,11 +64,14 @@ export class Player {
       const waiting = this.syncMedia(true);
       const dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
       this.clock.buffering = waiting;
+      if (waiting) { this.stood += dt; if (this.stood > 1.2) { feltSlow(); this.lighten(); } } else this.stood = 0;
       if (!waiting) this.clock.t += dt;
       if (this.clock.t >= d) { if (this.loop && d > 0) this.clock.t = 0; else { this.clock.t = d; this.pause(); } }
       this.emitClock();
     } else this.syncMedia(false);
     const changed = this.editor.version !== this.drawnV || Math.abs(this.clock.t - this.drawnT) > 1e-6;
+    // (v386) while the next clip arrives the last picture stays (it went black for seconds on a slow connection)
+    if (this.clock.playing && !this.override && this.whole && this.visibleVideos(p, this.clock.t).some((l) => { const a = p.assets[(l.clip as MediaClip).asset], v = this.els.get(l.clip.id)?.el as HTMLVideoElement | undefined; return !!a && a.kind !== "image" && (!v || (v.readyState < 2 && !v.error)); })) { if (!this.clock.waitPic) { this.clock.waitPic = true; this.emitClock(); } return; }
     if (this.clock.playing || changed || now < this.settle || this.override) {
       this.drawnV = this.editor.version; this.drawnT = this.clock.t;
       const shown = this.override ? this.override(p) : p;
@@ -75,7 +80,7 @@ export class Player {
       try { drawMoment(this.comp, shown, this.clock.t, (c, a, s) => this.frame(c, a, s), (id) => this.lut(id)); } catch (e) { console.warn("draw", e); }
       // (v292) a picture that hasn't arrived yet left the paused preview black with no word: keep drawing until it comes,
       // and say it is loading
-      const wp = this.miss > 0; if (wp) this.settle = Math.max(this.settle, now + 250);
+      const wp = this.miss > 0; this.whole = !wp; if (wp) this.settle = Math.max(this.settle, now + 250);
       if (wp !== !!this.clock.waitPic) { this.clock.waitPic = wp; this.emitClock(); }
     }
   }
@@ -131,10 +136,27 @@ export class Player {
     }
   }
   private visibleVideos(p: Project, t: number) { return layersAt(p, t, ["video"]).filter((l) => l.clip.type === "media"); }
+  /** (v386) on a slow connection the preview plays light copies (≈0.6 Mbit/s, made once on the server): the clips from the
+   *  playhead on, the next ones first. Exports always read the originals. A clip changes to its copy only before it is on screen
+   *  or while it stands still, and never between two frames of a picture that is moving. */
+  private whole = false; private stood = 0; private asked = new Set<string>();
+  private lightOf(a: Asset): string | null { return !a.proxy && a.kind === "video" && slow383() ? liteOf(a.src) : null; }
+  private lighten() {
+    const p = this.project, t = this.clock.t; if (!api.online || !api.me.signedIn || !slow383()) return; const more: string[] = [];
+    const next = p.tracks.flatMap((k) => k.clips).filter((c): c is MediaClip => c.type === "media" && c.start + c.dur > t).sort((x, y) => x.start - y.start);
+    for (const c of next.slice(0, 40)) { const a = p.assets[c.asset]; if (!a || a.kind !== "video" || a.proxy || this.asked.has(a.src) || !/\/media\/[^/?#]+$/.test(a.src || "")) continue; this.asked.add(a.src); more.push(a.src); }
+    if (more.length) void this.copies(more);
+  }
+  /** asks for all of them (the server makes them one after another, in this order), then looks for the first one not there yet */
+  private async copies(l: string[]) {
+    const ask = async (src: string) => { try { const j = await api.req<{ url?: string; busy?: boolean }>("/v1/room380/light", { json: { src: "/media/" + src.split("/").pop() } }); if (j.url) { setLite(src, j.url); this.drawnT = -1; return "ok"; } return j.busy ? "busy" : "no"; } catch { return "no"; } };
+    let left: string[] = []; for (const u of l) if (await ask(u) === "busy") left.push(u);
+    for (let i = 0; i < 90 && left.length; i++) { await new Promise((r) => setTimeout(r, 4000)); const still: string[] = []; for (const u of left) { if (still.length) { still.push(u); continue; } if (await ask(u) === "busy") still.push(u); } left = still; }
+  }
   private element(c: MediaClip, a: Asset) {
     let e = this.els.get(c.id);
     if (e && e.asset !== a.id) { e.el.pause(); this.els.delete(c.id); e = undefined; }
-    if (e && e.url && (e as { px?: string }).px !== (a.proxy || "")) { const rec = e; (rec as { px?: string }).px = a.proxy || ""; const tt = rec.el.currentTime; urlOf(a).then((u) => { if (u && u !== rec.url) { rec.el.src = u; rec.url = u; try { rec.el.currentTime = tt; } catch { /* */ } } }); }
+    if (e && e.url && (e as { px?: string }).px !== (a.proxy || this.lightOf(a) || (e as { px?: string }).px || "") && (a.proxy || e.el.paused || e.el.readyState < 3)) { const rec = e; const lt0 = this.lightOf(a); (rec as { px?: string }).px = a.proxy || lt0 || ""; const tt = rec.el.currentTime; (lt0 ? Promise.resolve(at(lt0)) : urlOf(a)).then((u) => { if (u && u !== rec.url) { rec.el.src = u; rec.url = u; try { rec.el.currentTime = tt; } catch { /* */ } } }); }
     if (!e) {
       const el = (a.kind === "audio" ? new Audio() : document.createElement("video")) as El;
       el.preload = "auto"; el.crossOrigin = "anonymous"; (el as HTMLVideoElement).playsInline = true; el.muted = false; mend(el);   // (v383) a download that breaks is started again where it was
@@ -142,7 +164,7 @@ export class Player {
       // (v226) count the frames the video really shows, so an unchanged frame is not sent to the GPU again on the next draw
       const vv = el as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number };
       if (a.kind !== "audio" && typeof vv.requestVideoFrameCallback === "function") { rec.fid = 0; const cb = () => { rec.fid = (rec.fid || 0) + 1; rec.cbAt = performance.now(); this.drawnT = -1; vv.requestVideoFrameCallback!(cb); }; vv.requestVideoFrameCallback(cb); }
-      (rec as { px?: string }).px = a.proxy || ""; urlOf(a).then((u) => { if (u) { el.src = u; rec.url = u; } });
+      const lt1 = this.lightOf(a); (rec as { px?: string }).px = a.proxy || lt1 || ""; (lt1 ? Promise.resolve(at(lt1)) : urlOf(a)).then((u) => { if (u) { el.src = u; rec.url = u; } });
       if (this.actx && this.master) { try { rec.node = this.actx.createMediaElementSource(el); rec.gain = this.actx.createGain(); rec.node.connect(rec.gain).connect(this.master); } catch { /* the element plays on its own */ } }
       el.addEventListener("seeked", () => { this.settle = performance.now() + 120; this.drawnT = -1; });
       el.addEventListener("loadeddata", () => { this.drawnT = -1; });

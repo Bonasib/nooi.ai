@@ -4,7 +4,7 @@ export const WORDS = {
   light: ["Light", "خفيف"], pro: ["Pro", "برو"], mode: ["Editor mode", "وضع المحرر"], lightD: ["Quick AI edits, one moment at a time", "تعديلات سريعة بالذكاء، لحظة بلحظة"], proD: ["The full timeline editor", "محرر الخط الزمني الكامل"],
   title: ["Edit Room", "غرفة التعديل"], title383: ["Edit *Room*", "غرفة *التعديل*"], sub: ["Change one moment of a video. The rest stays as it was.", "غيّر لحظة واحدة من الفيديو ويبقى الباقي كما هو."],
   upload: ["Upload a video to edit", "ارفع فيديو لتعديله"], upTo: ["Up to 10 minutes", "حتى 10 دقائق"], uploading: ["Uploading {n}%", "جارٍ الرفع {n}%"], reading: ["Reading the video…", "نقرأ الفيديو…"], converting: ["Preparing the file…", "نجهّز الملف…"],
-  signIn: ["Sign in to edit your own video", "سجّل الدخول لتعديل فيديو يخصك"], drop: ["Drop the video here", "أفلت الفيديو هنا"], library: ["From my library", "من مكتبتي"],
+  checking: ["Checking your account…", "نتحقق من حسابك…"], signIn: ["Sign in to edit your own video", "سجّل الدخول لتعديل فيديو يخصك"], drop: ["Drop the video here", "أفلت الفيديو هنا"], library: ["From my library", "من مكتبتي"],
   examples: ["Examples", "أمثلة"], example: ["Example", "مثال"], exNote: ["This is an example made on nooi. Tap an edit to see its settings.", "هذا مثال صُنع على nooi. اضغط أي تعديل لترى إعداداته."], yours: ["Use my video", "استخدم فيديو يخصني"], tryMine: ["Use this edit on my video", "طبّق هذا التعديل على فيديو يخصني"],
   tools: ["What do you want to change?", "ماذا تريد أن تغيّر؟"], back: ["All tools", "كل الأدوات"],
   t_person: ["Swap person", "تبديل الشخص"], d_person: ["Put someone else in the shot", "ضع شخصاً آخر في اللقطة"], t_object: ["Swap object", "تبديل شيء"], d_object: ["Replace or remove one thing", "استبدل شيئاً أو أزله"],

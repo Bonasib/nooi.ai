@@ -2409,7 +2409,10 @@ VIEWS.finish=()=>{
 /* (v378) the clips the site shows as examples were made in the owner's account: they are kept out of his library and galleries (their own
    chip shows them). /v1/jobs names them; the list is remembered so they stay out before the server answers */
 function exIds378(){return Array.isArray(S.ex378)?S.ex378:[]}
-function isEx378(j){return!!j.remote&&exIds378().includes(j.remote)}
+/* v386: a tile shows a small copy of the picture (server: /v1/small), never the whole file; if the copy fails, the picture itself */
+function small386(u,w){const m=/^(?:https?:\/\/[^\/]+)?\/media\/([A-Za-z0-9][\w.-]*\.(?:jpe?g|png|webp|mp4|webm|mov|m4v))$/i.exec(String(u||""));return m&&API.mode==="server"&&(u[0]==="/"||u.indexOf(location.origin+"/")===0||/^https:\/\/(www\.)?nooi\.ai\//.test(u))?"/v1/small/"+m[1]+"?w="+w:u}
+function back386(u){return' onerror="this.onerror=null;this.src=this.dataset.f386" data-f386="'+esc(u)+'"'}
+function isEx378(j){return(!!j.remote&&exIds378().includes(j.remote))||/^ex\d{3} \w+\./.test(j.title||j.prompt||"")}   /* v386: the takes that were not chosen for the site carry the same kind of name ("ex365 shot.wide") and were still mixed with the owner's results */
 function exJobs378(){const L0=typeof EXL378!=="undefined"?EXL378:[];return L0.length?L0.map(j=>({id:"ex_"+j.id,remote:j.id,kind:j.kind||"video",status:"complete",progress:1,resultUrl:j.url,title:j.title||"",prompt:j.title||"",created:j.created||0,seed:hashStr(j.id),pal:PALS[hashStr(j.id)%PALS.length],dur:5,aspect:"16:9",art:"scene",meta:{synced:true}})):S.jobs.filter(isEx378).reverse()}
 const LIB283_STEP=48,LIB283={f:null,n:48};
 VIEWS.library=()=>{
@@ -7357,7 +7360,7 @@ async function xpLoad(force){if(XP.loading||(!force&&XP.items&&Date.now()-XP.at<
 /* examples shown while the community feed is empty (animated previews of real prompts) */
 function xpExamples(){const cats=["films","marketing","design","ecommerce","anime","films"];return SHOWCASE.map((s,i)=>({id:"ex"+i,ex:i,kind:"video",prompt:L(s[3][0],s[3][1]),model:s[1],author:s[0].replace("@",""),cat:cats[i%cats.length],title:"",likes:0}))}
 const XP_AR=["4/5","1/1","9/16","16/9","3/4","4/5"];
-function xpCard(x,big){const ar=x.aspect&&/^\d+:\d+$/.test(x.aspect)?x.aspect.replace(":","/"):XP_AR[(x.ex!=null?x.ex:x.id.length)%XP_AR.length],lg=x.model&&logoFor(x.model),media=x.ex!=null?thumb("s:"+x.ex,{}):x.kind==="image"?'<img class="xpm" src="'+esc(x.url)+'" alt="" loading="lazy">':'<video class="xpm" src="'+esc(x.url)+'#t=0.1" muted loop playsinline data-p385 preload="none"></video>';
+function xpCard(x,big){const ar=x.aspect&&/^\d+:\d+$/.test(x.aspect)?x.aspect.replace(":","/"):XP_AR[(x.ex!=null?x.ex:x.id.length)%XP_AR.length],lg=x.model&&logoFor(x.model),media=x.ex!=null?thumb("s:"+x.ex,{}):x.kind==="image"?'<img class="xpm" src="'+esc(small386(x.url,640))+'"'+back386(x.url)+' alt="" loading="lazy">':'<video class="xpm" src="'+esc(x.url)+'#t=0.1" muted loop playsinline data-p385 preload="none"></video>';
   return'<div class="xpcard'+(big?" big":"")+'" style="--ar:'+ar+'" data-act="xp-open" data-id="'+esc(x.id)+'" role="button" tabindex="0">'+media+'<div class="xpov"><div class="xpp">'+esc(x.title||x.prompt||"")+'</div><div class="xpmeta">'+(lg?'<img src="'+lg+'" alt="">':"")+"<span>"+esc(x.author||"")+"</span>"+(x.featured?'<em class="xpfeat">'+L("Featured","مميز")+"</em>":"")+(x.likes?'<span class="xplikes">♥ '+x.likes+"</span>":"")+'</div></div><button class="xprec" data-act="xp-recreate" data-id="'+esc(x.id)+'">'+ic("refresh")+L("Recreate","أعد الإنشاء")+"</button></div>"}
 function xpList(){const real=(XP.items||[]).filter(x=>x.url);return real.length?real:xpExamples().filter(x=>!S.xpCat||S.xpCat==="all"||x.cat===S.xpCat)}
 
@@ -10745,6 +10748,7 @@ Object.values(VARIANTS).forEach(list=>list.forEach(v=>{v[3]=flag82(v[3])}));
 const cov82=(seed,kind)=>{const pal=PALS[Math.abs(hashStr(String(seed||"x")))%PALS.length];return'<div class="frame tplcov cov82" style="--a:'+pal[0]+';--b:'+(pal[3]||pal[1])+'">'+ic(kind==="image"?"image":"play")+"</div>"};
 thumb=(o=>function(ref,opt){const h=o(ref,opt);return h.indexOf('class="frame ph0"')<0?h:h.replace(/<div class="frame ph0">[\s\S]*?<\/div>/,cov82(ref,"video"))})(thumb);
 document.addEventListener("error",e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains("frame")||!/^(IMG|VIDEO)$/.test(t.tagName)||!t.closest(".thumb,.xpcard,.card"))return;
+  if(t.dataset.f386&&t.src.indexOf("/v1/small/")>=0)return;   /* v386: the small copy failed: the picture itself comes next (back386) */
   const d=document.createElement("div");d.innerHTML=cov82(t.getAttribute("src"),t.tagName==="IMG"?"image":"video");t.replaceWith(d.firstChild)},true);
 // on a phone, after Generate the result (now above the form) comes into view
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("[data-act]");if(!a||!GEN82.has(a.dataset.act)||!matchMedia("(max-width:980px)").matches)return;
@@ -10970,14 +10974,14 @@ function capPNG83(text,W,H){const t=String(text||"").trim();if(!t)return null;co
   const L3=lines.slice(0,3),lh=fs*1.35,bh=L3.length*lh+fs*.9,by=H*.86-bh,bw=Math.min(W*.92,Math.max(...L3.map(l=>x.measureText(l).width))+fs*1.6);
   x.fillStyle="rgba(10,12,10,.62)";const r=fs*.5,bx=(W-bw)/2;x.beginPath();x.moveTo(bx+r,by);x.arcTo(bx+bw,by,bx+bw,by+bh,r);x.arcTo(bx+bw,by+bh,bx,by+bh,r);x.arcTo(bx,by+bh,bx,by,r);x.arcTo(bx,by,bx+bw,by,r);x.fill();
   x.fillStyle="#fff";L3.forEach((l,i)=>x.fillText(l,W/2,by+fs*.45+lh*(i+.5)));return c.toDataURL("image/png")}
-VIEWS.slideshow=()=>{const c=SS83(),srv=API.mode==="server",lib=S.jobs.filter(j=>j.status==="complete"&&["image","look","sheet"].includes(j.kind)&&mediaUrl(j)).slice(-24).reverse(),
+VIEWS.slideshow=()=>{const c=SS83(),srv=API.mode==="server",lib=S.jobs.filter(j=>j.status==="complete"&&!isEx378(j)&&["image","look","sheet"].includes(j.kind)&&mediaUrl(j)).slice(-24).reverse(),
   music=S.jobs.filter(j=>j.status==="complete"&&j.kind==="music"&&mediaUrl(j)).slice(-12).reverse(),mine=S.jobs.filter(j=>j.kind==="slideshow"),g=mine[mine.length-1],
   total=c.pics.length>1?(c.pics.length*c.secs-(c.tr==="none"?0:(c.pics.length-1)*.6)).toFixed(1):0,seg=(k,opts)=>'<div class="seg">'+opts.map(o=>'<button data-set="ss83.'+k+'" data-val="'+o[0]+'"'+(typeof o[0]==="number"?' data-num="1"':"")+' aria-pressed="'+(c[k]===o[0])+'">'+esc(o[1])+"</button>").join("")+"</div>";
   const picked=c.pics.length?'<ol class="ss83l">'+c.pics.map((p,i)=>'<li><img src="'+esc(p.url)+'" alt=""><input type="text" dir="auto" data-ss83cap="'+i+'" value="'+esc(p.cap||"")+'" placeholder="'+esc(L("Caption (optional)","تعليق (اختياري)"))+'" aria-label="'+esc(L("Caption for picture ","تعليق الصورة ")+(i+1))+'"><button class="iconbtn" data-act="ss83-up" data-i="'+i+'" aria-label="'+L("Move up","للأعلى")+'"'+(i?"":" disabled")+">"+ic("up83")+'</button><button class="iconbtn" data-act="ss83-rm" data-i="'+i+'" aria-label="'+L("Remove","إزالة")+'">'+ic("x")+"</button></li>").join("")+"</ol>":'<p class="small mute" style="margin:6px 0 0">'+L("No pictures yet — pick some below or upload them.","لا صور بعد — اختر من الأسفل أو ارفعها.")+"</p>";
   const form='<div class="panel pad ss83">'+(srv?"":'<p class="small warn83" style="margin-top:0">'+L("Videos from pictures are made on the server — sign in on the live site to use this.","فيديو الصور يُصنع على الخادم — سجّل الدخول في الموقع لاستخدامه.")+"</p>")+
     '<span class="lbl" style="margin-top:0">'+L("Your pictures","صورك")+" · "+c.pics.length+" / 12</span>"+picked+
     '<label class="drop" style="margin-top:10px">'+ic("upload")+"<div>"+L("Upload pictures","ارفع صوراً")+'</div><input type="file" accept="image/*" multiple data-ss83up="1"></label>'+
-    (lib.length?'<span class="lbl">'+L("From my library","من مكتبتي")+'</span><div class="ss83g">'+lib.map(j=>{const u=mediaUrl(j),k=c.pics.findIndex(p=>p.url===u);return'<button class="ss83t" data-act="ss83-pick" data-u="'+esc(u)+'" aria-pressed="'+(k>=0)+'"><img src="'+esc(u)+'" alt="" loading="lazy">'+(k>=0?"<b>"+(k+1)+"</b>":"")+"</button>"}).join("")+"</div>":"")+
+    (lib.length?'<span class="lbl">'+L("From my library","من مكتبتي")+'</span><div class="ss83g">'+lib.map(j=>{const u=mediaUrl(j),k=c.pics.findIndex(p=>p.url===u);return'<button class="ss83t" data-act="ss83-pick" data-u="'+esc(u)+'" aria-pressed="'+(k>=0)+'" aria-label="'+esc(L("Picture","صورة")+": "+String(j.title||j.prompt||"").slice(0,80))+'"><img src="'+esc(small386(u,240))+'"'+back386(u)+' alt="" loading="lazy" decoding="async">'+(k>=0?"<b>"+(k+1)+"</b>":"")+"</button>"}).join("")+"</div>":"")+
     '<div class="grid2"><div><span class="lbl">'+L("Seconds per picture","ثوانٍ لكل صورة")+"</span>"+seg("secs",[[2,"2"],[3,"3"],[4,"4"],[5,"5"]])+'</div><div><span class="lbl">'+L("Format","الأبعاد")+"</span>"+seg("aspect",[["9:16","9:16"],["16:9","16:9"],["1:1","1:1"]])+"</div></div>"+
     '<div class="grid2"><div><span class="lbl">'+L("Motion","الحركة")+"</span>"+seg("motion",[["zoom",L("Zoom in","تقريب")],["pan",L("Slow pan","تحريك بطيء")],["still",L("Still","ثابتة")]])+'</div><div><span class="lbl">'+L("Between pictures","بين الصور")+"</span>"+seg("tr",[["fade",L("Fade","تلاشي")],["slide",L("Slide","انزلاق")],["none",L("Cut","قطع")]])+"</div></div>"+
     '<label class="lbl" for="ss83m">'+L("Music","الموسيقى")+'</label><select id="ss83m" data-bind="ss83.music"><option value="">'+L("No music","بلا موسيقى")+"</option>"+music.map(j=>'<option value="'+esc(mediaUrl(j))+'"'+(c.music===mediaUrl(j)?" selected":"")+">"+esc((j.title||j.prompt||"").slice(0,50))+"</option>").join("")+"</select>"+
@@ -13774,11 +13778,11 @@ const mname98=j=>{const m=j.model&&(MODELS[j.model]||IMG_MODELS[j.model]);return
 // a finished result is a light picture (a video shows its poster and plays only while the pointer is on it), so a long
 // history doesn't slow the page; one still being made keeps the page's own live card
 function card98(j,i){const w=typeof shown88==="function"?shown88(j):(j.title||j.prompt||""),ar=(j.aspect||"16:9").replace(":","/"),u=j.status==="complete"&&mediaUrl(j),vid=j.kind==="video";let t;
-  if(u){const pos=vid?(typeof poster88==="function"&&poster88(u)):u,mm=Math.round(+j.dur||0);
+  if(u){const pos=vid?(typeof poster88==="function"&&poster88(u)&&small386(u,640)):small386(u,640),mm=Math.round(+j.dur||0);
     const pl=Array.isArray(j.pal)&&j.pal.length>1?j.pal:null,bg=pl?"background:linear-gradient(135deg,"+pl[0]+","+pl[pl.length-1]+")":"";
     // (a video with no poster on this server shows its own first frame — the newest 8; older ones load when the pointer is on
     // them, so a long history stays fast)
-    t='<div class="thumb tk98" style="aspect-ratio:'+ar+";"+(pos?"":bg)+'">'+(pos?'<img class="frame" src="'+esc(pos)+'" alt="" loading="lazy" decoding="async">':
+    t='<div class="thumb tk98" style="aspect-ratio:'+ar+";"+(pos?"":bg)+'">'+(pos?'<img class="frame" src="'+esc(pos)+'"'+(vid?"":back386(u))+' alt="" loading="lazy" decoding="async">':
       i<8?'<video class="frame" src="'+esc(u)+'#t=0.1" muted playsinline data-p385 preload="none"></video>':'<span class="pl98">'+ic("play")+"</span>")+
       (vid&&mm?'<span class="dur98 mono">'+String(Math.floor(mm/60)).padStart(2,"0")+":"+String(mm%60).padStart(2,"0")+"</span>":"")+(mname98(j)?'<span class="tag98">'+esc(mname98(j))+"</span>":"")+
       '<span role="button" tabindex="0" class="del88" data-act="del88" data-id="'+esc(j.id)+'" aria-label="'+esc(L("Delete","حذف"))+'" title="'+esc(L("Delete","حذف"))+'">'+ic("x")+"</span>"+
@@ -30835,6 +30839,11 @@ renderView=(o=>function(){const view=S.view,old=film385().filter(v=>v.readyState
     const go=!v.paused;n.replaceWith(v);n.removeAttribute("src");try{n.load()}catch(e){}if(go)v.play().catch(()=>{})}
   return r})(renderView);
 document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse"||!slow385())return;const c=e.target.closest&&e.target.closest(".xpcard,.thumb,.cc266"),v=c&&c.querySelector("video.sv,video.xpm");if(v&&v.paused){v.play().catch(()=>{});c.addEventListener("pointerleave",()=>v.pause(),{once:true})}},{passive:true});
+
+/* ================= v386: small pictures in tiles · words on the empty 3D stage that can be read ================= */
+thumb=(o=>function(ref,opt){const h=o.apply(this,arguments);if(typeof h!=="string"||!/^j:/.test(String(ref)))return h;
+  return h.replace(/(<img class="frame"[^>]*?) src="([^"]+)"/,(m,a,u)=>{const q=u.replace(/&amp;/g,"&"),n=small386(q,640);return n===q||a.indexOf("data-f386")>=0?m:a+' src="'+esc(n)+'"'+back386(q)})})(thumb);
+(()=>{const st=document.createElement("style");st.textContent='.nw215empty h3,.nw215empty p{background:rgba(14,16,20,.66);border-radius:12px;padding:6px 14px;text-shadow:none!important;width:fit-content;max-width:92%}.nw215empty h3{padding:8px 16px}';document.head.appendChild(st)})();
 
 /* ================= LOOP + BOOT ================= */
 let playing=true;
