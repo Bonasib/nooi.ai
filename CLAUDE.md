@@ -2663,3 +2663,9 @@ The owner sent the target card (two columns; media with play · sound · length;
 - **Deploy waits for Checks** (reusable workflow; `skip_checks` by hand for an emergency). Checks also run the editor and the render service on real PostgreSQL + Redis, and fail on a high / critical advisory.
 - `cheerio` is gone: `lib/site.js extract` reads a page as a stream with `htmlparser2`.
 - Tests: `tests/v387.mjs` (port 8387), render-api `test/api.test.ts` (10).
+
+## v387 Live menu cards — a tool in the top menu shows what it makes
+- `lib/menu387.js` `MENU387`: view → [field, option] of `lib/ex365.json`. The server makes a small copy of each clip once (480×300, 4 s, silent, ~0.1 MB: `menu387-*.mp4` + `.jpg` in /media) and lists them as `menu` in `GET /v1/examples365`. A clip that is gone, or a tool not listed, stays a line of text. List a tool only with a clip that shows what it really makes.
+- Site: block v387 in index.html (`cards387`, `card387`, wraps `tnPanelHTML279` / `studiosHTML336`); editors: `ToolCard` in `SiteNav.tsx` (same measures). A section needs two films to get cards.
+- The film is asked for only when the mouse or keyboard focus is on its card, one at a time; none with reduced motion; a touch tablet shows the stills.
+- Test: `tests/v387_menus.py` (port 8894; `CLIPS=` a folder with the real clips).
