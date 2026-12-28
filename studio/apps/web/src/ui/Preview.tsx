@@ -35,7 +35,7 @@ export function Preview({ full }: { full?: boolean } = {}) {
   useEffect(() => {
     const pl = new Player(editor, ref.current!); playerRef.current = pl; force((x) => x + 1);
     // (v226) while it plays, the time is drawn by <Timecode> on its own; the rest of the preview redraws when it stops, starts or seeks
-    let was = false; const off = pl.onClock(() => { const now = pl.clock.playing; if (!now || now !== was) force((x) => x + 1); was = now; });
+    let was = ""; const off = pl.onClock(() => { const now = pl.clock.playing, st = `${now}${pl.clock.buffering || !!pl.clock.waitPic}`; if (!now || st !== was) force((x) => x + 1); was = st; });   // (v386) "Loading…" while it plays too: it was only drawn when paused
     const offCode = onCode(() => pl.redraw());   // (v227) a Motion code picture arrived
     return () => { off(); offCode(); pl.dispose(); playerRef.current = null; };
   }, []);

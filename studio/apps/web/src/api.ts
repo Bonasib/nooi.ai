@@ -15,6 +15,7 @@ class Api {
   get engineOff(): boolean { return !!(this.cfg.providers as Record<string, unknown> | undefined)?.mmOnly240; }
   /** v241: Seedance runs on the owner's own ByteDance key — Replace (a person's look, a thing, the background in a video) works on it */
   get bytedance(): boolean { return !!(this.cfg.providers as Record<string, unknown> | undefined)?.bd241; } me: Me = { signedIn: false, name: "", credits: null };
+  /** (v386) whether we know yet if someone is signed in — until then nothing says "sign in" */ known = false;
   private ready: Promise<void> | null = null; private ls = new Set<Listener>();
   on(f: Listener) { this.ls.add(f); return () => { this.ls.delete(f); }; }
   private emit() { this.ls.forEach((f) => f()); }
@@ -27,7 +28,7 @@ class Api {
     if (this.ready) return this.ready;
     this.ready = (async () => {
       try {
-        const h = await fetch(at("/v1/health")); if (!h.ok) { this.retry(); return; } this.online = true;
+        const h = await fetch(at("/v1/health")); if (!h.ok) { this.known = true; this.retry(); return; } this.online = true;
         this.cfg = await (await fetch(at("/v1/config"))).json();
         const fb = this.cfg.firebase as Record<string, unknown> | undefined;
         if (fb) {
@@ -36,7 +37,7 @@ class Api {
           await new Promise<void>((res) => { let done = false; F.auth().onAuthStateChanged(() => { if (!done) { done = true; res(); } this.refresh(); }); setTimeout(() => { if (!done) { done = true; res(); } }, 4000); });
         }
         await this.refresh();
-      } catch { this.online = false; this.emit(); this.retry(); }
+      } catch { this.online = false; this.known = true; this.emit(); this.retry(); }
     })();
     return this.ready;
   }
@@ -55,6 +56,8 @@ class Api {
     if (!this.online) return;
     try {
       const u = window.firebase?.auth().currentUser || null;
+      // (v386) signed in is known at once; the balance and the role follow (they took 15 s behind a film on a slow connection)
+      if (u && !this.me.signedIn) this.me = { ...this.me, signedIn: true, uid: u.uid, name: u.displayName || (u.email || "").split("@")[0] || "" }; this.known = true; this.emit();
       const [c, m] = await Promise.all([this.req<{ credits?: number; balance?: number; plan?: string }>("/v1/billing").catch(() => null), this.req<{ role?: string | null }>("/v1/me").catch(() => null)]);
       const role = m?.role || null;
       this.me = { signedIn: !!u || !this.cfg.firebase, name: u ? (u.displayName || (u.email || "").split("@")[0] || "") : "", uid: u?.uid, credits: c ? (c.credits ?? c.balance ?? null) : null, plan: c?.plan, role, free: role === "owner" || role === "admin" };

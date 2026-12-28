@@ -2640,3 +2640,11 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Edit Room: the player's row must fit 360 px. A new button there goes through `tests/v385.py` (no control off the screen, the page never slides sideways).
 - A film on a card is `<video data-p385 preload="none">`: its still is the poster (`posters88`), it is asked for when it plays, and a draw keeps the films already in the page. Never `preload="metadata"` on a card: Home is drawn ~20 times while it opens, one film was asked for 27 times and small requests waited 18 s behind them. On a slow connection (`slow385()`) cards play under the mouse or on a tap.
 - Nothing is drawn while the page's parts are still loading (`GO385`): the boot draws it once.
+
+## v386 Found by walking the live site: small pictures in tiles · players on a slow connection
+- A tile never shows the whole picture: `small386(url, 240|640)` + `back386(url)` in the page → `GET /v1/small/<file>` (lib/small386.js, WebP kept beside the original). The original stays for the large view and downloads. A new grid of pictures uses both.
+- `isEx378` / `isExample378` also know the site's takes by their name ("ex365 shot.wide"): never in the library.
+- Edit Room: `api.known` (nobody is told "sign in" before it is true); another example shows its own still at once (`Stage.still`). `slow383()` = under 5 Mbit/s.
+- nooi Studio's player: while a clip arrives the last picture stays and "Loading…" shows (also while playing); on a slow connection it plays light copies (`lighten`, preview only — exports read the originals).
+- A tab in the background draws nothing: measure players only in a visible tab.
+- Test: `tests/v386.py` (port 8893; `ONLY=server,site,room,pro`).

@@ -64,6 +64,7 @@ import { registerLocalize, locEngines } from "./lib/localize.js";
 import { registerVoice327 } from "./lib/voice327.js";
 import { registerVoice373 } from "./lib/voice373.js"; import { localStt } from "./providers/whisper368.js";   // v327: cloned voices · lips that follow a voice-over
 import { registerAgents } from "./lib/agents.js";
+import { registerSmall386 } from "./lib/small386.js";   // v386: small copies of pictures for tiles
 import { registerV88 } from "./lib/v88.js";   // v88: prompts in English for the engines, poster frames, deleting results
 import { registerScrub131 } from "./lib/scrub131.js";
 import { registerEdit145 } from "./lib/edit145.js";
@@ -435,7 +436,7 @@ registerAgents(app);
 registerMotion(app);
 registerSketch(app);
 registerWorld(app); registerWorld287(app, requireUser);
-registerV88(app, requireUser); startKeepMedia(); registerScrub131(app, requireUser); registerEdit145(app, requireUser); registerProxy196(app, requireUser); registerExport202(app);
+registerV88(app, requireUser); registerSmall386(app); startKeepMedia(); registerScrub131(app, requireUser); registerEdit145(app, requireUser); registerProxy196(app, requireUser); registerExport202(app);
 registerEdit147(app, requireUser);
 registerEdit148(app, requireUser); registerStudio371(app, requireUser); registerStock378(app, requireUser); registerReview378(app, requireUser); registerRoom380(app, requireUser, ownFile380); registerSkills378(app); registerEdit149(app, requireUser, isStaff); registerCaptions169(app, requireUser, isStaff); registerMotion150(app, requireUser);
 registerIngest(app);
