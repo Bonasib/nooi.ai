@@ -130,6 +130,22 @@ describe("render-api", () => {
     expect(r.status).toBe(415);
     expect((await fetch(base + "/uploads/files", { method: "POST", headers: { "tus-resumable": "1.0.0", "upload-length": "10" } })).status).toBe(401);
   }, 120_000);
+  it("v387: the same request twice is one render, even at the same moment", async () => {
+    const p = await project(), body = JSON.stringify({ project: p, format: "wav", width: 320, height: 180, key: "tap-12345678" }), go = () => fetch(base + "/renders", { method: "POST", headers: H("boss"), body }).then((r) => r.json() as any);
+    const [a, b] = await Promise.all([go(), go()]), c = await go(); expect(a.id).toBeTruthy(); expect(b.id).toBe(a.id); expect(c.id).toBe(a.id);
+    const other = await (await fetch(base + "/renders", { method: "POST", headers: H("boss"), body: body.replace("tap-12345678", "tap-87654321") })).json() as any; expect(other.id).not.toBe(a.id);
+    await wait(a.id, "boss"); await wait(other.id, "boss");
+  }, 60_000);
+  it("v387: a render whose worker died ends with a reason; a live or waiting one is left alone", async () => {
+    const { MemoryStore } = await import("../src/store"); const { reap, LOST_MSG } = await import("../src/cleanup"); const { runRender } = await import("../src/render");
+    const s = new MemoryStore(), old = new Date(Date.now() - 6 * 3600e3), now = new Date();
+    const row = (id: string, x: object) => s.addRender({ id, owner: "u", plan: "free", status: "running", progress: 0.4, format: "mp4", width: 2, height: 2, fps: 1, seconds: 1, outputPath: null, url: null, error: null, priority: 1, createdAt: old, startedAt: old, finishedAt: null, expiresAt: new Date(Date.now() + 1e9), ...x });
+    await row("dead", { beatAt: old }); await row("alive", { beatAt: now }); await row("inline", { status: "queued", startedAt: null }); await row("lost", { status: "queued", startedAt: null });
+    const removed: string[] = [], q = { has: async (id: string) => id === "inline", remove: async (id: string) => { removed.push(id); } } as any;
+    expect(await reap(s, q)).toBe(2); expect((await s.getRender("dead"))!.status).toBe("failed"); expect((await s.getRender("dead"))!.error).toBe(LOST_MSG);
+    expect((await s.getRender("alive"))!.status).toBe("running"); expect((await s.getRender("inline"))!.status).toBe("queued"); expect(await s.activeRenders("u")).toBe(2); expect(removed.sort()).toEqual(["dead", "lost"]);
+    await runRender(s, { id: "dead" } as any); expect((await s.getRender("dead"))!.status).toBe("failed");   // its late retry doesn't bring it back
+  });
   it("cleans expired renders", async () => {
     const { MemoryStore } = await import("../src/store"); const { cleanup } = await import("../src/cleanup");
     const s = new MemoryStore(); const f = path.join(root, "out", "old.mp4"); fs.writeFileSync(f, "x");

@@ -13,10 +13,11 @@ export const cancelRender = (id: string) => { running.get(id)?.(); };
 const EXT: Record<string, string> = { mp4: ".mp4", webm: ".webm", mov: ".mov", gif: ".gif", mp3: ".mp3", wav: ".wav" };
 
 export async function runRender(store: Store, d: RenderJobData): Promise<void> {
-  const r = await store.getRender(d.id); if (!r || r.status === "cancelled") return;
+  const r = await store.getRender(d.id); if (!r || !["queued", "running"].includes(r.status)) return;   // (cancelled, or given up while its worker was gone)
   fs.mkdirSync(CFG.renderDir, { recursive: true });
   const out = path.join(CFG.renderDir, d.id + EXT[d.format]);
-  await store.updateRender(d.id, { status: "running", startedAt: new Date(), progress: 0.01 });
+  await store.updateRender(d.id, { status: "running", startedAt: new Date(), beatAt: new Date(), progress: 0.01 });
+  const beat = setInterval(() => { void store.updateRender(d.id, { beatAt: new Date() }); }, CFG.beatMs);   // v387: still alive
   try {
     const project = migrate(d.project);
     const c = compile({ project, media: d.media, texts: d.texts, luts: d.luts, motions: d.motions || {}, out, format: d.format, width: d.width, height: d.height, fps: d.fpsX || d.fps, quality: d.quality, codec: d.codec || null });
@@ -26,7 +27,7 @@ export async function runRender(store: Store, d: RenderJobData): Promise<void> {
       let err = "", last = 0; const kill = () => { p.kill("SIGKILL"); rej(new Error("cancelled")); };
       running.set(d.id, kill);
       // a cancel from another process (the API) is seen within two seconds
-      const poll = setInterval(() => { void store.getRender(d.id).then((x) => { if (x?.status === "cancelled") kill(); }); }, 2000);
+      const poll = setInterval(() => { void store.getRender(d.id).then((x) => { if (x && x.status !== "running") kill(); }); }, 2000);
       p.on("close", () => clearInterval(poll));
       const limit = setTimeout(() => { p.kill("SIGKILL"); rej(new Error("The render took too long.")); }, Math.max(120, c.seconds * 40) * 1000);
       p.stdout.on("data", (b: Buffer) => { const m = /out_time_us=(\d+)/g; let x; while ((x = m.exec(b.toString()))) { const k = Math.min(0.99, +x[1] / 1e6 / c.seconds); if (k - last > 0.02) { last = k; void store.updateRender(d.id, { progress: Math.round(k * 100) / 100 }); } } });
@@ -42,7 +43,7 @@ export async function runRender(store: Store, d: RenderJobData): Promise<void> {
     fs.rmSync(path.join(CFG.renderDir, "texts", d.id), { recursive: true, force: true });
     const msg = String((e as Error).message || e).slice(0, 500); try { fs.unlinkSync(out); } catch { /* */ } running.delete(d.id);
     await store.updateRender(d.id, { status: msg === "cancelled" ? "cancelled" : "failed", error: msg === "cancelled" ? null : msg, finishedAt: new Date() });
-  }
+  } finally { clearInterval(beat); }
 }
 // a small copy for smooth preview of a big file (540p H.264, fast)
 export function makeProxy(src: string, out: string): Promise<void> {
