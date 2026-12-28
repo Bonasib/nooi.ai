@@ -91,14 +91,20 @@ export async function createEngine(opts = {}) {
     }
     if (host) { host.appendChild(canvas); size(); }
   }
-  async function recover(why) {
+  // (was: it was drawing — a frame that failed has already stopped the loop, and without this the world stood still in WebGL2;
+  // a lost device often comes as both a failed frame and "device lost": one recovery, not two)
+  async function recover(why, was = state.running) {
     console.warn("nooi 3D:", why);
-    E.status("recovering");
-    const was = state.running; stop();
+    if (state.recovering) { state.again = state.again || was; return; }
+    state.recovering = true; state.again = was;
+    try { await recoverNow(); } finally { state.recovering = false; }
+  }
+  async function recoverNow() {
+    E.status("recovering"); stop();
     try { renderer && renderer.dispose(); } catch {}
     if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas);
     if (backend === "webgpu") { backend = "webgl"; ls.set("nooiWorldBackend", "webgl:" + Date.now()); T = E.T = await three("webgl"); }
-    await make(); E.status("restored"); if (was) start();
+    await make(); E.status("restored"); if (state.again) start();
   }
   function size() {
     if (!host || !renderer) return;
@@ -111,7 +117,7 @@ export async function createEngine(opts = {}) {
     try { for (const f of fns) f(dt, now / 1000); if (E.scene && E.camera && !state.lost) renderer.render(E.scene, E.camera); }
     catch (e) { console.error("nooi 3D frame:", e); stop();
       // WebGPU drew nothing on this device: the same scene goes on in WebGL2 (and this device starts there next time)
-      if (backend === "webgpu" && !state.fellBack) { state.fellBack = true; recover("webgpu frame failed: " + (e && e.message || e)); return; }
+      if (backend === "webgpu" && !state.fellBack) { state.fellBack = true; recover("webgpu frame failed: " + (e && e.message || e), true); return; }
       E.status("error", e); return; }
     if (state.capture.length) { const cbs = state.capture.splice(0); for (const cb of cbs) { try { cb(); } catch (e) { console.warn(e); } } }
     // resolution follows the frame time (a phone that can't keep up draws fewer pixels)
@@ -131,14 +137,15 @@ export async function createEngine(opts = {}) {
   await make();
   Object.assign(E, {
     attach(el) { if (!el) return; host = el; if (canvas.parentNode !== el) el.appendChild(canvas); if (ro) ro.disconnect(); if (typeof ResizeObserver === "function") { ro = new ResizeObserver(size); ro.observe(el); } size(); },
-    detach() { stop(); if (ro) { ro.disconnect(); ro = null; } if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas); host = null; },
+    detach() { stop(); state.again = false; if (ro) { ro.disconnect(); ro = null; } if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas); host = null; },
     start, stop, size,   // (running is a live getter on E itself — Object.assign would copy its value once)
     onFrame(f) { fns.add(f); return () => fns.delete(f); },
     // the next drawn frame as a picture (taken right after it is drawn, so WebGL needs no preserved buffer)
-    snapshot(maxW = 1600, type = "image/jpeg", q = 0.92) {
+    // (cam: a picture from another camera — drawn beside the live view, which keeps its own)
+    snapshot(maxW = 1600, type = "image/jpeg", q = 0.92, cam = null) {
       return new Promise((ok, bad) => { const to = setTimeout(() => bad(new Error("The 3D view isn't drawing")), 4000);
-        state.capture.push(() => { clearTimeout(to); const s = Math.min(1, maxW / canvas.width), c = document.createElement("canvas"); c.width = Math.round(canvas.width * s); c.height = Math.round(canvas.height * s);
-          c.getContext("2d").drawImage(canvas, 0, 0, c.width, c.height); c.toBlob((b) => (b ? ok(b) : bad(new Error("No picture"))), type, q); });
+        state.capture.push(() => { clearTimeout(to); if (cam) { cam.aspect = E.camera.aspect; cam.updateProjectionMatrix(); renderer.render(E.scene, cam); } const s = Math.min(1, maxW / canvas.width), c = document.createElement("canvas"); c.width = Math.round(canvas.width * s); c.height = Math.round(canvas.height * s);
+          c.getContext("2d").drawImage(canvas, 0, 0, c.width, c.height); if (cam) renderer.render(E.scene, E.camera); c.toBlob((b) => (b ? ok(b) : bad(new Error("No picture"))), type, q); });
         if (!state.running) { try { renderer.render(E.scene, E.camera); state.capture.splice(0).forEach((cb) => cb()); } catch (e) { bad(e); } } });
     },
     // a video of the canvas (MediaRecorder): returns {stop() → Promise<Blob>}

@@ -3,10 +3,9 @@
 # checked before anything is charged, credits held → charged when it is made → given back by themselves when it fails, the
 # same request never made twice, the length and format the engine can really make; Cinema Studio; the studio's craft notes in
 # the agents; clean empty states (no made-up steps, no giant icons, no flag emoji); the example story in the visitor's
-# language; and a picture comparison of every page (tests/visual82.json — UPDATE_VISUAL=1 rewrites it after a wanted change).
-import asyncio, hashlib, io, json, os, subprocess, tempfile, time, urllib.request
+# language; and a layout comparison of every page (tests/visual82.json — UPDATE_VISUAL=1 rewrites it after a wanted change).
+import asyncio, hashlib, json, os, subprocess, tempfile, time, urllib.request
 from playwright.async_api import async_playwright
-from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT, KPORT = 8121, 8122
 BASE = ROOT + "/tests/visual82.json"; UPDATE = os.environ.get("UPDATE_VISUAL") == "1" or not os.path.exists(BASE)
 D = tempfile.mkdtemp(prefix="nooi-v82-"); os.makedirs(D + "/data"); os.makedirs(D + "/media"); os.symlink(ROOT + "/public", D + "/public"); os.symlink(ROOT + "/node_modules", D + "/node_modules")
@@ -123,17 +122,16 @@ async def browser_checks(p):
                 ok(not r["fake"], f"{tag} {v}: no made-up progress steps")
                 ok(not r["logoMoving"], f"{tag} {v}: the logo is still")
                 n = await pg.evaluate(NAV); navbad["icons"].update(n["icons"]); navbad["doors"].update(n["doors"])
-                if (lang, w) in (("en", 1280), ("ar", 390)):
-                    png = await pg.screenshot(type="png", animations="disabled"); shots[f"{lang}_{w}_{v}"] = png
+                if (lang, w) in (("en", 1280), ("ar", 390)): shots[f"{lang}_{w}_{v}"] = await pg.evaluate(MAP)
             ok(not navbad["icons"], f"{tag}: one icon per name in the menus and tabs {sorted(navbad['icons'])}")
             ok(not navbad["doors"], f"{tag}: one name per door {sorted(navbad['doors'])}")
             # a customer: no server settings, no admin directions
-            r = await pg.evaluate("""async(views)=>{const keep=[ME.role,ME.perms];ME.role=null;ME.perms=[];const bad=[];
-              for(const v of views){go(v);renderAll();await new Promise(r=>setTimeout(r,60));const t=document.querySelector('#main').innerText;if(/Admin →|الإدارة ←|server \\.env/.test(t))bad.push(v)}
-              go('connect');renderAll();const landed=S.view;const nav=[...document.querySelectorAll('[data-go="connect"]')].filter(e=>e.offsetParent).length;
+            r = await pg.evaluate("""async(views)=>{const keep=[ME.role,ME.perms],cust=()=>{ME.role=null;ME.perms=[]};cust();const bad=[];   // (again before each look: an answer of /v1/me on its way puts the owner's role back)
+              for(const v of views){cust();go(v);renderAll();await new Promise(r=>setTimeout(r,60));const t=document.querySelector('#main').innerText;if(/Admin →|الإدارة ←|server \\.env/.test(t))bad.push(v)}
+              cust();go('connect');renderAll();const landed=S.view;const nav=[...document.querySelectorAll('[data-go="connect"]')].filter(e=>e.offsetParent).length;
               go('video');renderAll();const tabs=[...document.querySelectorAll('.hubtabs [data-go]')].map(e=>e.dataset.go);[ME.role,ME.perms]=keep;return {bad,landed,nav,tabs}}""", views)
             ok(not r["bad"] and r["landed"] != "connect" and r["nav"] == 0, f"{tag}: customers see no server settings or admin directions {r}")
-            ok("cinema" not in r["tabs"] and r["tabs"][:2] == ["video", "motion"], f"{tag}: Cinema Studio is part of nooi Studio, the first tab of Video (v93) {r['tabs']}")
+            ok("cinema" not in r["tabs"] and r["tabs"][:1] == ["video"] and "motion" in r["tabs"], f"{tag}: Cinema Studio is part of nooi Studio, the first tab of Video (v93) {r['tabs']}")
             if lang == "ar":
                 r = await pg.evaluate("()=>({title:S.story.title,ch:S.story.chapters.map(c=>c.title),char:S.chars[0]&&S.chars[0].name,board:(S.board.frames[0]||{}).action})")
                 ok(r["title"] == "حارس المنارة الأخير" and r["char"] == "الحارس" and all(not any(ch.isascii() and ch.isalpha() for ch in t) for t in r["ch"]) and r["board"] and not r["board"].isascii(), f"{tag}: the example story is in Arabic {r}")
@@ -170,11 +168,20 @@ async def browser_checks(p):
     ok(not errs, f"no page errors {errs[:5]}")
     return shots
 
-def dhash(png):
-    im = Image.open(io.BytesIO(png)).convert("L").resize((17, 16), Image.BILINEAR); px = list(im.tobytes())
-    bits = "".join("1" if px[r * 17 + c] > px[r * 17 + c + 1] else "0" for r in range(16) for c in range(16))
-    return "%064x" % int(bits, 2)
-def hamming(a, b): return bin(int(a, 16) ^ int(b, 16)).count("1")
+# what stands where on a page's first screen: a map of 40 px cells (four points a cell, the most telling one wins)
+MAP = r"""()=>{const N=40,W=innerWidth,H=innerHeight,rank='ibtp.',seen=new Map();
+  const kind=(x,y)=>{const e=document.elementFromPoint(x,y);if(!e)return'.';if(e.closest('svg,img,video,canvas,picture'))return'i';
+    if([...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())){let q=seen.get(e);if(!q){const g=document.createRange();g.selectNodeContents(e);q=[...g.getClientRects()];seen.set(e,q)}
+      if(q.some(r=>x>=r.left-2&&x<=r.right+2&&y>=r.top-1&&y<=r.bottom+1))return e.closest('button,a,input,select,textarea,label,[role=button]')?'b':'t'}
+    if(e.closest('button,a,input,select,textarea,label,[role=button]'))return'b';
+    for(let p=e;p&&p.id!=='main'&&p!==document.body;p=p.parentElement){const c=getComputedStyle(p);if(c.position==='static'&&p.matches('.view'))return'.';if(parseFloat(c.borderTopWidth)>0&&c.borderTopStyle!=='none'||c.backgroundImage!=='none'||!/^(rgba\(\d+, \d+, \d+, 0\)|transparent)$/.test(c.backgroundColor))return'p'}
+    return'.'};
+  const out=[];for(let y=0;y<H;y+=N){let row='';for(let x=0;x<W;x+=N){let best='.';for(const [a,b] of [[.25,.25],[.75,.25],[.25,.75],[.75,.75]]){const X=x+N*a,Y=y+N*b;if(X>=W||Y>=H)continue;const k=kind(X,Y);if(rank.indexOf(k)<rank.indexOf(best))best=k}row+=best}out.push(row)}
+  return out}"""
+def moved(a, b):   # the share of cells (in %) that hold something found neither there nor in a neighbouring cell on the other map
+    if len(a) != len(b) or len(a[0]) != len(b[0]): return 100
+    H, W = len(a), len(a[0]); near = lambda m, y, x: {m[j][i] for j in range(max(0, y - 1), min(H, y + 2)) for i in range(max(0, x - 1), min(W, x + 2))}
+    return round(100 * sum(a[y][x] not in near(b, y, x) or b[y][x] not in near(a, y, x) for y in range(H) for x in range(W)) / (H * W))
 
 async def main():
     unit_checks()
@@ -206,15 +213,15 @@ async def main():
         jf = wait_job(f1["id"], TOKEN); c2 = api("/v1/billing", token=TOKEN)["credits"]; led = api("/v1/billing", token=TOKEN)["ledger"]; row = next((x for x in led if x.get("ref") == f1["id"]), {})
         ok(jf.get("status") == "failed" and c2 == c1 and row.get("hold") == "released" and "Internal Error" not in (jf.get("error") or ""), f"failed → credits back, a friendly sentence {jf.get('status')} {c1}→{c2} {row} {jf.get('error')}")
         async with async_playwright() as p: shots = await browser_checks(p)
-        # picture comparison: each page's picture (a 16×16 difference hash) against the saved one
-        cur = {k: dhash(v) for k, v in shots.items()}
+        # layout comparison: each page's map (what stands where) against the saved one. (Until v388 this was a hash of the picture's
+        # pixels: another machine's letter shapes and shading alone failed it. A map says what a cell holds, not how it is painted.)
         if UPDATE:
-            json.dump({"note": "v82 picture of every page (16x16 difference hash). UPDATE_VISUAL=1 python3 tests/v82.py rewrites it after a wanted change.", "pages": cur}, open(BASE, "w"), indent=0, sort_keys=True); out["visual"]["written"] = len(cur)
+            json.dump({"note": "v82 map of every page's first screen: per 40 px cell what stands there (i picture or icon, b control, t text, p panel, . page). UPDATE_VISUAL=1 python3 tests/v82.py rewrites it after a wanted change.", "pages": shots}, open(BASE, "w"), indent=0, sort_keys=True); out["visual"]["written"] = len(shots)
         else:
             # the 3D World draws a live 3D scene (it moves and loads in steps): tests/v86.py checks that page instead
-            base = json.load(open(BASE))["pages"]; diff = {k: hamming(cur[k], base[k]) for k in cur if k in base and not k.endswith("_world")}
-            out["visual"] = {"pages": len(diff), "max": max(diff.values() or [0]), "changed": {k: d for k, d in diff.items() if d > 40}, "new": [k for k in cur if k not in base], "gone": [k for k in base if k not in cur]}
-            ok(not out["visual"]["changed"] and not out["visual"]["gone"], f"pages look as saved (difference > 40 of 256) {out['visual']}")
+            base = json.load(open(BASE))["pages"]; diff = {k: moved(shots[k], base[k]) for k in shots if k in base and not k.endswith("_world")}
+            out["visual"] = {"pages": len(diff), "max": max(diff.values() or [0]), "changed": {k: d for k, d in diff.items() if d > 15}, "new": [k for k in shots if k not in base], "gone": [k for k in base if k not in shots]}
+            ok(not out["visual"]["changed"] and not out["visual"]["gone"], f"pages are laid out as saved (more than 15 % of the cells differ) {out['visual']}")
     finally:
         srv.terminate(); mk.terminate()
         try: out["serverLog"] = srv.stderr.read().decode()[-1500:]

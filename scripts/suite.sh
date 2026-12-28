@@ -46,6 +46,8 @@ for s in "${pick[@]}"; do
   elif [ $rc -eq 0 ] && [ -n "$second" ]; then pass=$((pass + 1)); flaky+=("$s"); report "- ✓ $s · $name (${dt}s) — flaky: passed on the second try"
   elif [ $rc -eq 0 ]; then pass=$((pass + 1)); report "- ✓ $s · $name (${dt}s)"
   elif [ -n "$why" ]; then known+=("$s"); report "- ◐ $s · $name (${dt}s) — known: $why"
+       # (a known failure's own words too: "fails only on GitHub" can't be looked into without them)
+       [ -n "${GITHUB_ACTIONS:-}" ] && { echo "::group::step $s (known) — last lines"; printf '%s\n' "$out" | tail -15 | cut -c1-900; echo "::endgroup::"; }
   else failed+=("$s"); [ $rc -eq 124 ] && last="timed out after ${LIMIT}s · $last"; report "- ✗ **$s · $name** (${dt}s, rc $rc) — \`$last\`"
        printf '%s\t%s\t%s\n' "$s" "$name" "$last" >> "$FAILTSV"
        printf '%s\n' "$out" | tail -40 > "/tmp/suite-step-$s.log"

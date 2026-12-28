@@ -30,12 +30,14 @@ async def run(b, W, H, lang, tag):
     t = await E("""()=>{const tabs=v=>{go(v);renderAll();return [...document.querySelectorAll('#main>.view>.hubtabs [data-go]')].map(b=>b.dataset.go)};
       const r={video:tabs('video'),edit:tabs('edit'),slide:tabs('slideshow'),sec:(go('slideshow'),renderAll(),document.body.dataset.sec90),secVideo:(go('video'),renderAll(),document.body.dataset.sec90)};
       go('apps');renderAll();r.apps=Object.fromEntries([...document.querySelectorAll('#main .apps90s')].map(s=>[s.dataset.sec90,[...s.querySelectorAll('[data-go]')].map(x=>x.dataset.go)]));
-      go('home');renderAll();const cards=[...document.querySelectorAll('#main .toolgrid [data-go]')];r.home=cards.map(c=>c.dataset.go);r.names=cards.map(c=>(c.querySelector('b')||c).textContent.trim());return r}""")
+      go('home');renderAll();const cards=[...document.querySelectorAll('#main .tg361 [data-go]')];r.home=cards.map(c=>c.dataset.go);r.names=cards.map(c=>(c.querySelector('b')||c).textContent.trim());return r}""")
     out[tag]["places"] = t
-    ok(t["video"] == ["video", "motion", "ugcads", "slideshow", "story", "board"] and t["slide"] == t["video"], f"{tag}: Video from pictures is in Video, after UGC ads {t['video']} {t['slide']}")
-    ok(t["edit"] == ["edit", "fx", "finish", "vss"], f"{tag}: Edit keeps what works on a video you have {t['edit']}")
+    # (v282: a page's row is its section of the top menu, newer tools among the old ones: the places are checked, not a fixed list)
+    vi = lambda x: t["video"].index(x) if x in t["video"] else -1
+    ok(t["video"][:1] == ["video"] and 0 < vi("motion") < vi("ugcads") < vi("slideshow") and len(set(t["video"])) == len(t["video"]) and t["slide"] == t["video"], f"{tag}: Video from pictures is in Video, after UGC ads {t['video']} {t['slide']}")
+    ok(t["edit"][:1] == ["edit"] and "fx" in t["edit"] and "finish" in t["edit"] and not {"slideshow", "motion", "ugcads"} & set(t["edit"]), f"{tag}: Edit keeps what works on a video you have {t['edit']}")
     ok(t["sec"] == t["secVideo"] and "slideshow" in t["apps"].get(t["secVideo"], []) and not any("slideshow" in v for k, v in t["apps"].items() if k != t["secVideo"]), f"{tag}: in Video's colour, listed under Video on All tools {t['sec']} {t['apps']}")
-    ok(t["home"] == ["image", "sketch", "video", "motion", "ugcads", "voice", "chars", "world", "edit", "calendar"] and len(set(t["names"])) == len(t["names"]), f"{tag}: Home's tools — one card per tool in the header's order, no two names alike {t['home']} {t['names']}")
+    ok(t["home"] == ["video", "image", "chars", "voice"] and len(set(t["names"])) == len(t["names"]), f"{tag}: Home's tools (v361: the four main ones) — one card per tool, no two names alike {t['home']} {t['names']}")
     # Account & plan: five parts in order, the bar under the title
     a = await E("""()=>{go('account');renderAll();const V=document.querySelector('#main>.view'),k=[...V.children],ix=s=>k.findIndex(c=>c.matches(s)||!!c.querySelector(s)),bar=V.querySelector('.secbar122');
       return {bar:bar?[...bar.querySelectorAll('button')].map(b=>b.textContent):[],afterTitle:!!bar&&k.indexOf(bar)<ix('[data-act="signout"]'),
@@ -60,8 +62,9 @@ async def run(b, W, H, lang, tag):
         sel = await E("""(v)=>{const b=document.querySelector('#main [data-set="currency"][data-val="'+v+'"]');return b&&(b.getAttribute('aria-pressed')==='true'||b.classList.contains('on')||b.getAttribute('aria-selected')==='true')}""", btn)
         ok(sel, f"{tag}: a moved block still works (currency switch to {btn})")
     # Voice & audio: the voice-over first, the audio lab last, its bar names its own headings
-    v = await E("""()=>{go('voice');renderAll();const V=document.querySelector('#main>.view'),k=[...V.children],ix=s=>k.findIndex(c=>c.matches(s)||!!c.querySelector(s)),bar=V.querySelector('.secbar122'),lib=V.querySelector(':scope>.voices');
-      return {order:[ix('#ndlg'),k.indexOf(lib),ix('[data-act="vc-open"]'),ix('.two'),ix('#alab')],bar:bar?[...bar.querySelectorAll('button')].map(b=>b.textContent):[],
+    v = await E("""()=>{go('voice');renderAll();const V=document.querySelector('#main>.view'),all=[...V.querySelectorAll('*')],ix=s=>all.indexOf(V.querySelector(s)),bar=V.querySelector('.secbar122');
+      // (v265: the voice-over stands beside the rest on a computer — the order is the page's own, whatever wraps the blocks)
+      return {order:[ix('#ndlg'),ix('.voices'),ix('[data-act="vc-open"]'),ix('.two:not(.tool118)'),ix('#alab')],bar:bar?[...bar.querySelectorAll('button')].map(b=>b.textContent):[],
         heads:[...V.querySelectorAll('h2')].filter(h=>h.offsetParent).map(h=>h.textContent.trim())}}""")
     out[tag]["voice"] = v
     ok(all(x >= 0 for x in v["order"]) and v["order"] == sorted(v["order"]), f"{tag}: Voice & audio — voice-over, the library, your voices, design · lip sync · music, the audio lab last {v['order']}")

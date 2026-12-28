@@ -140,7 +140,12 @@ async def main():
         for _ in range(40):
             await pg.wait_for_timeout(250)
             if await E("()=>!!document.querySelector('#main .skpic94')"): break
-        await pg.wait_for_timeout(900)
+        # (the first picture can be on the paper before the last of the four versions has been sent: on a slow machine only some were counted)
+        for _ in range(80):
+            new = [x["body"] for x in stats()["reqs"][n0:] if x["path"].endswith("createTask")]
+            if len(new) >= 4 and await E("()=>{const p=document.querySelector('#main .skpaper').getBoundingClientRect();return p.top>=0&&p.bottom<=innerHeight+1}"): break
+            await pg.wait_for_timeout(250)
+        await pg.wait_for_timeout(900)   # (…and no fifth one follows)
         new = [x["body"] for x in stats()["reqs"][n0:] if x["path"].endswith("createTask")]
         pv = await E("()=>{const p=document.querySelector('#main .skpaper').getBoundingClientRect();return{what:S.sketch.prompt,field:(document.getElementById('skwhat91')||{}).value,pic:!!document.querySelector('#main .skpic94'),inview:p.top>=0&&p.bottom<=innerHeight+1}}")
         out["preview"] = {**pv, "tasks": len(new), "pics": [len((x.get("input") or {}).get("image_input") or (x.get("input") or {}).get("image_urls") or []) for x in new], "subject": ["a house with a tree" in (x.get("input") or {}).get("prompt", "") for x in new], "vision": stats()["vision"]}

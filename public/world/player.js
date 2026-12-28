@@ -89,6 +89,9 @@ export function createPlayer(T, engine, { host: host0, physics, terrain, water, 
     focus(x, y, z) { st.oc = x == null ? null : [x, z, y]; },
     setBlock(fn) { st.block = fn; },
     get orbit() { return st.orbit; },
+    // a camera of its own standing where shot(o) would put the visitor's (the preset pictures: the visitor's camera isn't moved)
+    shotCam(o = {}) { const c = cam.clone(), p = plan._hero || [0, 0], el = Math.max(0.04, Math.min(1.45, o.el ?? 0.5)), dist = Math.max(1.2, o.dist ?? st.orbit.dist), az = o.az ?? 0.6, y = terrain.heightAt(p[0], p[1]) + (o.h ?? 2);
+      c.position.set(p[0] + Math.sin(az) * Math.cos(el) * dist, y + Math.sin(el) * dist, p[1] + Math.cos(az) * Math.cos(el) * dist); c.lookAt(p[0], y, p[1]); c.updateMatrixWorld(true); return c; },
     shot(o = {}) { if (o.tour) { setMode("tour"); return; } setMode("orbit"); Object.assign(st.orbit, { az: o.az ?? st.orbit.az, el: Math.max(0.04, Math.min(1.45, o.el ?? st.orbit.el)), dist: Math.max(1.2, o.dist ?? st.orbit.dist), h: o.h ?? 2 }); st.touched = true; },
     get pos() { return { x: st.x, y: st.y, z: st.z, yaw: st.yaw, running: st.run || st.keys.has("ShiftLeft") }; },
     eyeRay() { const o = cam.position, d = cam.getWorldDirection(new T.Vector3()); return { origin: { x: o.x, y: o.y, z: o.z }, dir: { x: d.x, y: d.y, z: d.z } }; },

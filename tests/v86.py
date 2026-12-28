@@ -7,7 +7,7 @@
 #  · a photoreal place (Gaussian splats + collider mesh, as World Labs sends them) — WebGL2 for Spark, you walk on the collider
 #  · WebGPU asked for on a software GPU: the world keeps drawing (WebGPU, or WebGL2 after the engine falls back)
 #  · old doors (/world3d/, ?view=studio3d, go('physics')) open the World; template cards show their drawings; the style and
-#    camera-move sheets show pictures and moving diagrams; tool cards have app icons
+#    camera-move choices show pictures, the moves moving; tool cards have app icons
 import asyncio, json, math, os, random, struct, subprocess, sys, tempfile, time, urllib.request
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT = 8179
@@ -56,13 +56,20 @@ async def until(pg, js, sec=40, arg=None):
     return False
 
 INTERACT = """async()=>{const W=NW.W,P=W.physics;const key=(code)=>{dispatchEvent(new KeyboardEvent('keydown',{code}));dispatchEvent(new KeyboardEvent('keyup',{code}))};
-  const near=async(rec,d=1.4)=>{const p=rec.body.translation(),pl=W.player.pos,dx=pl.x-p.x,dz=pl.z-p.z,L=Math.hypot(dx,dz)||1;W.player.teleport(p.x+dx/L*d,p.z+dz/L*d);await new Promise(r=>setTimeout(r,400));W.player.face(p.x,p.y,p.z);await new Promise(r=>setTimeout(r,150))};
+  // everything here is counted in the world's own frames, not in clock time: a slow machine draws 3–5 a second, and the eye is
+  // still coming down from the step (and the thing still settling) when a fixed 400 ms is over — the look then passes over the ball
+  let fr=0;const up=W.player.update;W.player.update=function(){fr++;return up.apply(this,arguments)};
+  const frames=async n=>{const to=fr+n,t0=performance.now();while(fr<to&&performance.now()-t0<30000)await new Promise(r=>setTimeout(r,20))};
+  const upto=async(fn,n=150)=>{for(let i=0;i<n&&!fn();i++)await frames(1);return !!fn()};
+  const still=async rec=>{let y=null,by=null,k=0;await upto(()=>{const a=W.player.pos.y,b=rec.body.translation().y;k=y!==null&&Math.abs(a-y)<.002&&Math.abs(b-by)<.002?k+1:0;y=a;by=b;return k>=3})};
+  const near=async(rec,d=1.4)=>{await still(rec);const p=rec.body.translation(),pl=W.player.pos,dx=pl.x-p.x,dz=pl.z-p.z,L=Math.hypot(dx,dz)||1;W.player.teleport(p.x+dx/L*d,p.z+dz/L*d);await frames(3);await still(rec);const q=rec.body.translation();W.player.face(q.x,q.y,q.z);await frames(2)};
+  const far=(rec,p0)=>{const q=rec.body.translation();return Math.hypot(q.x-p0.x,q.z-p0.z)};
   const out={types:P.bodies.map(b=>b.type).join(',')},ev0=NW.ev.length;
-  const ball=P.bodies.find(b=>b.type==='ball');if(ball){await near(ball);key('KeyE');await new Promise(r=>setTimeout(r,700));out.heldBall=P.held===ball;const p0=ball.body.translation();key('KeyE');await new Promise(r=>setTimeout(r,2200));const p1=ball.body.translation();out.ballMoved=Math.hypot(p1.x-p0.x,p1.z-p0.z)}
-  const crate=P.bodies.find(b=>b.type==='crate'||b.type==='box');if(crate){const c0=crate.body.translation();await near(crate,1.2);key('KeyQ');await new Promise(r=>setTimeout(r,1500));const c1=crate.body.translation();out.crateMoved=Math.hypot(c1.x-c0.x,c1.z-c0.z)}
-  const vase=P.bodies.find(b=>b.type==='vase');if(vase){await near(vase);key('KeyE');await new Promise(r=>setTimeout(r,900));out.heldVase=P.held===vase;out.lift=vase.body.translation().y-W.terrain.heightAt(vase.body.translation().x,vase.body.translation().z);
-    const pp=W.player.pos;W.player.face(pp.x+Math.sin(pp.yaw+Math.PI)*2,pp.y-3,pp.z+Math.cos(pp.yaw+Math.PI)*2);await new Promise(r=>setTimeout(r,200));key('KeyE');await new Promise(r=>setTimeout(r,2500));out.vaseGone=!!vase.gone}
-  out.toasts=NW.ev.slice(ev0).map(e=>e.t);return out}"""
+  const ball=P.bodies.find(b=>b.type==='ball');if(ball){await near(ball);key('KeyE');await frames(12);out.heldBall=P.held===ball;const p0=ball.body.translation();key('KeyE');await upto(()=>far(ball,p0)>2);out.ballMoved=far(ball,p0)}
+  const crate=P.bodies.find(b=>b.type==='crate'||b.type==='box');if(crate){const c0=crate.body.translation();await near(crate,1.2);key('KeyQ');await upto(()=>far(crate,c0)>.05);out.crateMoved=far(crate,c0)}
+  const vase=P.bodies.find(b=>b.type==='vase');if(vase){await near(vase);key('KeyE');await frames(15);out.heldVase=P.held===vase;out.lift=vase.body.translation().y-W.terrain.heightAt(vase.body.translation().x,vase.body.translation().z);
+    const pp=W.player.pos;W.player.face(pp.x+Math.sin(pp.yaw+Math.PI)*2,pp.y-3,pp.z+Math.cos(pp.yaw+Math.PI)*2);await frames(2);key('KeyE');await upto(()=>vase.gone);out.vaseGone=!!vase.gone}
+  W.player.update=up;out.toasts=NW.ev.slice(ev0).map(e=>e.t);return out}"""
 
 async def page_run(p, W, lang):
     mob = W < 600; tag = f"{lang} {W}"; r = {}
@@ -110,6 +117,7 @@ async def page_run(p, W, lang):
         ok(await until(pg, READY, 40), f"{tag}: the park is ready")
         await E("()=>NW.W.player.setMode('walk')"); await pg.wait_for_timeout(800)
         r["play"] = await E(INTERACT)
+        ok(await E("()=>NW.W.player.mode") == "walk", f"{tag}: the camera stays with you (the preset pictures are drawn from a camera of their own)")
         q = r["play"]; ok(q.get("heldBall") and q.get("ballMoved", 0) > 2 and q.get("crateMoved", 0) > 0.05 and q.get("heldVase") and q.get("lift", 0) > 0.6 and q.get("vaseGone"), f"{tag}: grab, throw, kick, a vase shatters {q}")
         ok(any(t.startswith("Picked up") for t in q.get("toasts", [])) and any(t.startswith("Crash!") for t in q.get("toasts", [])), f"{tag}: what happened is said in words {q.get('toasts')}")
         # a photoreal place: splats + collider (Spark needs WebGL2: the engine switches); you stand on the collider
@@ -123,12 +131,14 @@ async def page_run(p, W, lang):
     r["tpl"] = await E("()=>[document.querySelectorAll('.tpl .frame.tplart86 svg,.tpl img.frame[src*=ex357]').length,document.querySelectorAll('.tpl .frame.tplcov').length,TEMPLATES.length]")
     ok(r["tpl"][0] == r["tpl"][2] and r["tpl"][1] == 0, f"{tag}: every template card shows its own drawing {r['tpl']}")
     await E("()=>go('video')"); await pg.wait_for_timeout(700)
-    for k, need in (("style", 8), ("move", 12)):
-        await E("()=>{document.getElementById('modalRoot').innerHTML=''}")
-        await E("(k)=>{const c=document.querySelector('#main .pk84c[data-pk84=\"'+k+'\"]');c&&c.click()}", k); await pg.wait_for_timeout(500)
-        n = await E("()=>document.querySelectorAll('#modalRoot .pk84s .pk86art svg, #modalRoot .pk84s .pk86art img.st353').length")
-        ok(n >= need, f"{tag}: the {k} sheet shows a picture per choice ({n})")
-    ok(await E("()=>document.querySelectorAll('#modalRoot .pk86art .mvw86').length>=10"), f"{tag}: camera moves are moving diagrams")
+    await E("()=>{const c=document.querySelector('#main .pk84c[data-pk84=\"style\"]');c&&c.click()}"); await pg.wait_for_timeout(500)
+    n = await E("()=>document.querySelectorAll('#modalRoot .pk84s .pk86art svg, #modalRoot .pk84s .pk86art img.st353').length")
+    ok(n >= 8, f"{tag}: the style sheet shows a picture per choice ({n})")
+    # (v354: the camera moves are picked in Camera › Movement of nooi Studio's box; v284 / v355: a photo per move, moving like it)
+    await E("()=>{document.getElementById('modalRoot').innerHTML='';open353('moves337')}")
+    ok(await until(pg, "()=>{const t=[...document.querySelectorAll('#main [data-act=mv337]')].filter(b=>b.offsetParent);return t.length>=12&&t.every(b=>{const i=b.querySelector('img,svg');if(!i)return false;if(i.scrollIntoViewIfNeeded&&i.tagName==='IMG'&&!i.naturalWidth)i.loading='eager';return i.tagName!=='IMG'||i.naturalWidth>0})}", 15), f"{tag}: Camera › Movement shows a picture for every move")
+    mv = await E("()=>[...document.querySelectorAll('#main [data-act=mv337]')].filter(b=>b.dataset.v!=='static').map(b=>{const i=b.querySelector('img');return i?getComputedStyle(i).animationName:'none'})")
+    ok(len(mv) >= 11 and "none" not in mv and len(set(mv)) >= 8, f"{tag}: every move's picture moves, in its own way {mv}")
     await E("()=>{document.getElementById('modalRoot').innerHTML='';go('home')}"); await pg.wait_for_timeout(600)
     r["icons"] = await E("()=>{const i=[...document.querySelectorAll('#main .tool .ico')];return [i.length,i.filter(x=>getComputedStyle(x).backgroundColor!=='rgba(0, 0, 0, 0)'&&x.querySelector('svg')).length]}")   # v90: a tinted square in the tool's section colour (tests/v90.py checks the colour)
     ok(r["icons"][0] >= 4 and r["icons"][1] == r["icons"][0], f"{tag}: tool cards have app icons {r['icons']}")
@@ -153,8 +163,10 @@ async def webgpu_run(p):
     await pg.evaluate("async()=>{const M=await nwMods();await nwBuild(M.localPlan('a sunny park with trees and a pond'))}")
     ok(await until(pg, READY, 60), "WebGPU: the world opens")
     await pg.wait_for_timeout(8000)
+    await until(pg, "()=>{const s=NW.E.stats();return s.calls>0&&s.fps>0}", 60)   # (the frames of the last second: a slow machine that has just moved to WebGL2 needs a few)
     r = await pg.evaluate("()=>{const s=NW.E.stats();return {first:'%s',now:s.backend,calls:s.calls,fps:s.fps,remember:(()=>{try{return localStorage.getItem('nooiWorldBackend')}catch(e){return null}})()}}" % first)
-    ok(r["first"] == "webgpu", f"WebGPU: used when asked for {r}")
+    # (on a slow machine the software GPU can drop the device before the first look: the note it leaves — cleared above — says WebGPU was used)
+    ok(r["first"] == "webgpu" or str(r["remember"]).startswith("webgl:"), f"WebGPU: used when asked for {r}")
     ok(r["calls"] > 0 and r["fps"] > 0 and (r["now"] == "webgpu" or (r["now"] == "webgl" and str(r["remember"]).startswith("webgl:"))), f"WebGPU: still drawing (WebGPU, or WebGL2 after a fall-back that is remembered for a week) {r}")
     ok(not errs, f"WebGPU: page errors {errs[:4]}")
     await pg.evaluate("()=>{try{localStorage.removeItem('nooiWorldPrefer')}catch(e){}}")
