@@ -258,7 +258,7 @@ async def cards(b):
         await E("""()=>{const now=Date.now(),mk=(id,url,aspect)=>({id,kind:'video',status:'complete',prompt:'clip '+id,title:'clip '+id,created:now,progress:1,pal:PALS[0],seed:7,dur:5,aspect,resultUrl:url,model:'seedance',meta:{}});
           S.jobs.push(mk('vc1','/media/a.webm','16:9'),mk('vc2','/media/b.webm','9:16'));S.lastVideo='vc2';S.hf.out=['vc1','vc2'];renderAll()}""")
         for v in ("home", "library", "video"):
-            await E("(v)=>{document.getElementById('modalRoot').innerHTML='';go(v);renderAll();scrollTo(0,0)}", v); await pg.wait_for_timeout(1200)
+            await E("(v)=>{document.getElementById('modalRoot').innerHTML='';QK361.pin=false;go(v);renderAll();scrollTo(0,0)}", v); await pg.wait_for_timeout(1200)
             r = await E(CARDS); out.setdefault("cards", {})[f"{w}:{v}"] = r
             ok(not r["over"], f"{tag}: {v} — buttons on top of each other {r['over'][:4]}")
             ok(not r["big"], f"{tag}: {v} — a video is bigger than its frame or cropped {r['big'][:3]}")

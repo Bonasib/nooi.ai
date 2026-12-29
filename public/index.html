@@ -31520,6 +31520,12 @@ html:not(.team394) .adm98{display:none!important}
 // the small −19 / +19 carries on when the page is drawn again while it rises (the draw makes a new button)
 renderView=(o=>function(){const r=o.apply(this,arguments);try{const at=CR391.at,past=performance.now()-at;if(CR391.d&&past<1500)document.querySelectorAll(".topm .crbtn2").forEach(b=>{if(b.querySelector(".dl391"))return;delta391(b,CR391.d);CR391.at=at;const s=b.querySelector(".dl391");if(s){s.style.animationDelay=-past+"ms";setTimeout(()=>s.remove(),1700-past)}})}catch(e){}return r})(renderView);
 
+// long words (Russian, Tamil, French…) under the prompt box's small tiles and in its cards go onto another line; the row grows with
+// them. English and Arabic fit and keep their one height.
+(()=>{const st=document.createElement("style"),L394="html:not(:lang(en)):not(:lang(ar)) ";st.textContent=`${L394}#main .cz98 .rf130>:is(.add98,.t136),${L394}#main .cz98[data-v393] .rf130>:is(.add98,.t136),${L394}#main .cz98 .cz98m>.add98,${L394}#main .cz98[data-v393] .o93.cd355{height:auto!important;max-height:none!important}
+${L394}#main .cz98 .rf130>:is(.add98,.t136) small,${L394}#main .cz98[data-v393] .rf130 :is(small,.ca364 b),${L394}#main .cz98 .cz98m>.add98 small{overflow-wrap:anywhere;hyphens:auto;white-space:normal;max-width:100%}
+${L394}#main .cz98[data-v393] .o93 .o93v,${L394}#main .cz98[data-v393] .o93.cd355 .o93v{white-space:normal!important;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.2}`;document.head.appendChild(st)})();
+
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){

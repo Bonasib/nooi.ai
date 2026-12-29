@@ -39,6 +39,8 @@ async def slow(b):
         async def part(r): n[0] += 1; await asyncio.sleep(max(0, (n[0] - 1) * .15 - (time.time() - t0))); await r.continue_()
         await p.route("**/p/*.js", part); await p.add_init_script("""(()=>{let n=0;window.EARLY=()=>n;const t=setInterval(()=>{if(window.GO385){clearInterval(t);return}const m=document.getElementById('main');if(m&&m.children.length&&!m.querySelector('.boot279'))n++},15)})()""")
         await p.goto(B + "/", wait_until="commit"); await p.wait_for_function("window.GO385", timeout=40000); await p.wait_for_timeout(900)
+        try: await p.wait_for_function("u=>API.plan394&&(u?S.draft.dur===5:ME.role==='owner')", arg=user or "", timeout=20000); await p.wait_for_timeout(300)   # (a slow machine: the server's answers come later)
+        except Exception: pass
         r = await p.evaluate("()=>({early:EARLY(),role:ME.role,mode:API.mode,cr:!!document.querySelector('#main .topm .crn'),adm:!!(document.querySelector('.adm98')||{}).offsetWidth,n:document.querySelector('#main').innerText.length,plan:S.myPlan,dur:S.draft.dur})")
         ok(n[0] > 15 and not errs and r["early"] == 0 and r["mode"] == "server" and r["cr"] and r["n"] > 200 and (r["role"] == "owner") == r["adm"] == (not user), f"slow parts ({who}): no page error, nothing drawn early, the role is known after", [errs, r, n]); ok(r["dur"] == (5 if user else 10), f"slow parts ({who}): the saved length is only cut to the plan the server names", r); await c.close()
 

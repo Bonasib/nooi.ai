@@ -33,7 +33,13 @@ async def desktop(p):
         chk(f"group {g}: {cnt} graphics", c >= cnt, c)   # (more graphics were added after v242)
     await pg.click('[data-testid="mgg-all"]'); await pg.wait_for_timeout(200)
     for i in NEW: await pg.locator(f'[data-testid="mg-{i}"]').scroll_into_view_if_needed()
-    await pg.wait_for_timeout(1200); blank = [[i, v] for i in NEW if (v := await E(TILE, i)) < 30]
+    await pg.wait_for_timeout(1200); most = {i: 0 for i in NEW}   # (a wipe is empty for a moment: look a few times)
+    for _ in range(5):
+        for i in NEW:
+            if most[i] < 30: most[i] = max(most[i], await E(TILE, i))
+        if min(most.values()) >= 30: break
+        await pg.wait_for_timeout(230)
+    blank = [[i, v] for i, v in most.items() if v < 30]
     chk("every new tile is drawn by its own program (none blank)", not blank, blank)
     # each new template on the timeline: drawn in the preview, frame by frame
     bad = []; drawn = {}
