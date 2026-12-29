@@ -50,7 +50,7 @@ async def phone(b):
       addEventListener('transitionrun',e=>{if(/transform|translate|scale|rotate/.test(e.propertyName))__mv.add(e.propertyName+'@'+at(e))},true)}""")
     await pg.tap("[data-probe='1']"); await pg.wait_for_timeout(800)
     mark = "(k)=>{const e=[...document.querySelectorAll('#main .tile[data-set]')].find(x=>x.dataset.set===k[0]&&x.dataset.val===k[1]);if(e)e.setAttribute('data-probe','1')}"
-    m = await E("()=>[...__mv]")
+    m = [x for x in await E("()=>[...__mv]") if not x.startswith("bye393@")]   # (v393) the panel leaves once it is answered
     ok(m and all(x.endswith("@" + "=".join(key)) for x in m), f"phone: choosing a new option animates that icon only {m[:8]}")
     await E("()=>renderView()"); await E(mark, key); await pg.wait_for_timeout(40)
     t = await E("()=>{const e=document.querySelector('[data-probe] .gl');const a=e&&e.getAnimations().find(x=>x.animationName==='pop');return a?Math.round(a.currentTime):null}")

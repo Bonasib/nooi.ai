@@ -35,10 +35,12 @@ try:
             E("scrollTo(0,0)"); pg.fill("#qk361", "a red fox in snow"); pg.keyboard.press("Enter"); pg.wait_for_timeout(1300)
             r = E("()=>[S.view,document.getElementById('dprompt').value,S.hf.prompt]"); ok(r == ["video", "a red fox in snow", ""], pre + f"Video: the words are in nooi Studio's box {r}")
             vis = "()=>[...document.querySelectorAll('.dock98 [data-o93]')].filter(x=>x.offsetWidth).map(x=>x.dataset.o93)"
-            r = E(vis); ok({"model", "length", "sound"} <= set(r) and not set(r) & {"setup337", "look", "takes", "more"} and E("()=>[...document.querySelectorAll('.dock98 .pk84c')].some(x=>x.offsetWidth&&/16:9/.test(x.textContent))"), pre + f"engine, length, format, sound {r}")
-            E("()=>{S.draft.variations=3;renderView()}"); pg.wait_for_timeout(600); ok("takes" in E(vis), pre + "a changed setting shows by itself"); E("()=>{S.draft.variations=1;renderView()}"); pg.wait_for_timeout(500)
-            E("document.querySelector('[data-act=adv361]').click()"); pg.wait_for_timeout(400); r = E(vis); ok({"setup337", "rig341", "look", "takes"} <= set(r), pre + "More options shows all of them")
-            E("()=>renderView()"); pg.wait_for_timeout(500); ok("setup337" in E(vis) and E("()=>document.querySelectorAll('[data-act=adv361]').length") == 1, pre + "it stays open after a redraw"); E("document.querySelector('[data-act=adv361]').click()")
+            r = E(vis); all_ = {"model", "length", "sound", "setup337", "rig341", "takes"}
+            if w >= 768:   # (v393) nothing behind "More options"
+                ok(all_ <= set(r) and "fmt393" in r and not E("()=>document.querySelector('[data-act=adv361]')"), pre + f"every option is in the box {r}")
+            else:
+                ok({"model", "length", "sound"} <= set(r) and "setup337" not in r, pre + f"engine, length, format, sound {r}")
+                E("document.querySelector('[data-act=adv361]').click()"); pg.wait_for_timeout(400); ok(all_ <= set(E(vis)), pre + "All options shows all of them"); E("()=>{ALL366.on=false;renderView()}"); pg.wait_for_timeout(300)
             # words → picture, words → character
             E("go('home')"); pg.wait_for_timeout(700); pg.click("[data-act=qk361-k][data-v=image]"); pg.fill("#qk361", "a blue cup"); pg.click("#qkf361 [type=submit]"); pg.wait_for_timeout(1200)
             r = E("()=>[S.view,document.getElementById('iprompt').value]"); ok(r == ["image", "a blue cup"], pre + f"Image: the words are in Create image {r}")
