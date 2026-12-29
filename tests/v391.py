@@ -26,8 +26,8 @@ async def main():
                 await pg.evaluate("v=>{QK361.full=v==='old';go(v==='old'?'home':v)}", v); await pg.wait_for_timeout(900)
                 r = await pg.evaluate("""([bx,go])=>{const e=document.querySelector(bx),g=document.querySelector(go);if(!e||!g)return null;const a=e.getBoundingClientRect(),b=g.getBoundingClientRect(),m=document.querySelector('#main');g.scrollIntoView({block:'center'});const q=g.getBoundingClientRect(),t=document.elementFromPoint(q.x+q.width/2,q.y+q.height/2);
                   return{out:b.left>=a.right-1||b.right<=a.left+1||b.top>=a.bottom-1,below:b.top>=a.bottom-1,w:b.width,h:b.height,in:b.left>=0&&b.right<=innerWidth+.5,side:m.scrollWidth<=m.clientWidth+1,rad:[getComputedStyle(e).borderTopLeftRadius,getComputedStyle(g).borderTopLeftRadius],hit:!!t&&(t===g||g.contains(t)),cut:g.scrollWidth>g.clientWidth+1}}""", [bx, go])
-                ok = r and r["out"] and r["in"] and r["side"] and r["hit"] and not r["cut"] and r["below"] == (w < 768) and (w < 768 or .8 <= r["w"] / r["h"] <= 1.25)
-                chk(f"{lang} {w} {v}: the button is outside the box, " + ("under it" if w < 768 else "a square beside it") + ", and can be pressed", bool(ok), r)
+                ok = r and r["out"] and r["in"] and r["side"] and r["hit"] and not r["cut"] and r["below"] == (w < 768) and (w < 768 or (.8 <= r["w"] / r["h"] <= 1.25 if v == "home" else r["h"] >= r["w"] * .8))   # (v393) as tall as the box
+                chk(f"{lang} {w} {v}: the button is outside the box, " + ("under it" if w < 768 else "beside it") + ", and can be pressed", bool(ok), r)
                 if SH: await pg.screenshot(path=f"{SH}/{w}-{v}.png")
             chk(f"{lang} {w}: no page errors", not pg.errs, pg.errs); await c.close()
         c, pg = await page(b, 1280, 800, "en", None); T = "()=>document.querySelector('#main .topm .crbtn2 .crn').textContent"

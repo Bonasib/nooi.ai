@@ -91,7 +91,7 @@ async def main():
         chk("image: style, format, palette and framing reach the server, two pictures", len(pg.jobs) == 2 and j.get("aspect") == "16:9" and (j.get("meta") or {}).get("style") == "anime" and all(x in W for x in hv), [len(pg.jobs), j, hv]); chk("image: no page errors", not pg.errs, pg.errs); await c.close()
         # phone
         for v in ("video", "image"):
-            c, pg = await page(b, 390, 844, "ar", v); r = await pg.evaluate("()=>{const e=[...document.querySelectorAll('#main .dock98 :is(.rf130>:is(.add98,.t136),.ca364,.cz98m>.add98)')].filter(x=>x.offsetWidth).map(x=>Math.round(x.getBoundingClientRect().height));return[...new Set(e)]}")
+            c, pg = await page(b, 390, 844, "ar", v); r = await pg.evaluate("()=>{const e=[...document.querySelectorAll('#main .dock98 :is(.rf130>:is(.add98,.t136),.ca364,.cz98m>.add98)')].filter(x=>x.offsetWidth).map(x=>x.offsetHeight);return[...new Set(e)]}")
             await pg.click("[data-act=adv361]"); await pg.wait_for_timeout(350); k = "sound" if v == "video" else "i_pal"; await ch(pg, k); await pg.wait_for_timeout(300)
             await pg.click("[data-act=snd393][data-v=off]" if v == "video" else "#sec93-i_pal .tile:nth-child(3)"); await pg.wait_for_timeout(500)
             chk(f"phone {v}: tiles at one height; the list opens, an answer goes back to it", len(r) == 1 and await pg.evaluate(opened) == "" and await pg.is_visible(".ah366") and not pg.errs, [r, pg.errs]); await c.close()
