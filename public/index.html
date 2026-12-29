@@ -1913,7 +1913,7 @@ const BGRP={home:["home"],edit:["edit","bg","grade","mocap","voice","finish"],ca
 function applyTheme(){if(S.theme==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=S.theme}
 function initials(n){return (n||"?").trim().slice(0,1).toUpperCase()}
 function renderShell(){
-  if(early393())return;
+  if(early394())return;
   document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==="ar"?"rtl":"ltr";applyTheme();
   const authed=!!S.user;$("#side").classList.toggle("hide",!authed);$("#bottomnav").classList.toggle("hide",!authed);
   $("#app").style.gridTemplateColumns=authed?"":"1fr";
@@ -1928,16 +1928,16 @@ function renderShell(){
 const methodName=m=>({google:"Google",apple:"Apple · iCloud",email:L("Email","البريد"),phone:L("Phone","الجوال"),guest:L("Guest","ضيف")})[m]||m;
 function topMobile(){return'<div class="topm"><div class="brand"><i class="dot"></i><b>nooi</b><span>.ai</span></div><div class="row"><span class="mono small mute">'+S.credits.toLocaleString("en")+' cr</span><button class="btn ghost sm" data-lang="'+(S.lang==="ar"?"en":"ar")+'">'+ic("globe")+(S.lang==="ar"?"EN":"ع")+'</button><button class="av" style="border:0;cursor:pointer" data-go="account" aria-label="'+L("Account","الحساب")+'">'+esc(initials(S.user.name))+"</button></div></div>"}
 const VIEWS={};
-/* (v393) The page's script arrives in parts. An answer from the server (or a timer) that comes before the last part must not draw: what it
-   calls may not have arrived yet ("crNum391 is not defined"). early393() = parts are still on their way; the boot draws once, whole
-   (window.GO385), and whole393() is the promise the server's answers wait for (API.detect / API.req). */
-function early393(){return!window.GO385&&document.readyState==="loading"}
-const WAIT393=[];
-function whole393(){return early393()?new Promise(r=>WAIT393.push(r)):Promise.resolve()}
-document.addEventListener("DOMContentLoaded",()=>WAIT393.splice(0).forEach(f=>f()));
-function renderAll(){if(early393())return;renderShell();renderView()}
+/* (v394) The page's script arrives in parts. An answer from the server (or a timer) that comes before the last part must not draw: what it
+   calls may not have arrived yet ("crNum391 is not defined"). early394() = parts are still on their way; the boot draws once, whole
+   (window.GO385), and whole394() is the promise the server's answers wait for (API.detect / API.req). */
+function early394(){return!window.GO385&&document.readyState==="loading"}
+const WAIT394=[];
+function whole394(){return early394()?new Promise(r=>WAIT394.push(r)):Promise.resolve()}
+document.addEventListener("DOMContentLoaded",()=>WAIT394.splice(0).forEach(f=>f()));
+function renderAll(){if(early394())return;renderShell();renderView()}
 function renderView(){
-  if(early393())return;   // (v385) answers that arrive while the page's parts are still loading drew a half-ready page up to five times; the boot draws it once, whole
+  if(early394())return;   // (v385) answers that arrive while the page's parts are still loading drew a half-ready page up to five times; the boot draws it once, whole
   stopToolMedia();
   const m=$("#main");const sc=m.scrollTop;
   if(!S.user){m.innerHTML=vAuth();renderShell();requestAnimationFrame(paintThumbs);return}
@@ -2703,9 +2703,9 @@ const _go=go;go=function(v){if(v==="fx")v=S.fxTab||"bg";_go(v)};
 
 /* ---------- API client (server mode when self-hosted) ---------- */
 const API={mode:"demo",cfg:null,fb:null,
-  async detect(){if(hasClaude()||!/^https?:$/.test(location.protocol))return;try{const r=await fetch("/v1/health");if(!r.ok)return;this.mode="server";this.cfg=await(await fetch("/v1/config")).json();await whole393();if(this.cfg.firebase)await initFirebase(this.cfg.firebase);renderAll();syncPosts()}catch(e){}},
+  async detect(){if(hasClaude()||!/^https?:$/.test(location.protocol))return;try{const r=await fetch("/v1/health");if(!r.ok)return;this.mode="server";this.cfg=await(await fetch("/v1/config")).json();await whole394();if(this.cfg.firebase)await initFirebase(this.cfg.firebase);renderAll();syncPosts()}catch(e){}},
   async token(){try{return this.fb&&this.fb.auth().currentUser?await this.fb.auth().currentUser.getIdToken():null}catch(e){return null}},
-  async req(p,o){o=o||{};o.headers=Object.assign({},o.headers||{});const tk=await this.token();if(tk)o.headers.Authorization="Bearer "+tk;if(o.json){o.body=JSON.stringify(o.json);o.headers["Content-Type"]="application/json";o.method=o.method||"POST";delete o.json}const r=await fetch(p,o);const tx=await r.text();await whole393();let d;try{d=JSON.parse(tx)}catch(e){d={error:tx}}if(!r.ok)throw Object.assign(new Error(d.error||("HTTP "+r.status)),{status:r.status,errorAr:d.errorAr||null,soon182:!!d.soon182});return d},
+  async req(p,o){o=o||{};o.headers=Object.assign({},o.headers||{});const tk=await this.token();if(tk)o.headers.Authorization="Bearer "+tk;if(o.json){o.body=JSON.stringify(o.json);o.headers["Content-Type"]="application/json";o.method=o.method||"POST";delete o.json}const r=await fetch(p,o);const tx=await r.text();await whole394();let d;try{d=JSON.parse(tx)}catch(e){d={error:tx}}if(!r.ok)throw Object.assign(new Error(d.error||("HTTP "+r.status)),{status:r.status,errorAr:d.errorAr||null,soon182:!!d.soon182});return d},
   async upload(blob,name){const fd=new FormData();fd.append("file",blob,name||"upload");return this.req("/v1/uploads",{method:"POST",body:fd})}
 };
 const SLOTS_FOR={video:["vStart","vEnd"],image:["iRef"],edit:["eRef"],bg:["bgFg"],mocap:["mc"],lipsync:["lsV","lsA"],finish:["fin"]};
@@ -4086,7 +4086,7 @@ cookies:{t:["Cookie Policy","سياسة ملفات تعريف الارتباط"]
 Object.assign(ICONS,{shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',coin:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 9.5h3.8a1.7 1.7 0 0 1 0 3.4H10.5a1.7 1.7 0 0 0 0 3.4h4"/>',route:'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6"/>'});
 const _e6=ensureV3;ensureV3=function(){_e6();if(!S.routing)S.routing={mode:"smart"};if(!S.usage)S.usage=[];if(!S.biz)S.biz={name:"",cr:"",vat:"",address:"",city:"",country:"",email:"",phone:""};if(!S.currency)S.currency="SAR";if(!S.checks)S.checks={};if(!S._autoInit){S._autoInit=1;S.draft.model="auto";S.img.model="auto"}};ensureV3();
 /* ---------- credits pill ---------- */
-/* (v391, moved here in v393: the balance is drawn by early parts of the page) ∞ for the owner and the admins; safe before API / ME exist */
+/* (v391, moved here in v394: the balance is drawn by early parts of the page) ∞ for the owner and the admins; safe before API / ME exist */
 function unlim391(){try{return API.mode==="server"&&!!ME._srv&&(ME.role==="owner"||ME.role==="admin")}catch(e){return false}}
 function crNum391(){return unlim391()?"∞":Number(S.credits||0).toLocaleString("en")}
 const crPill=(extra)=>'<span class="crpill"'+(extra||"")+'>'+ic("coin")+"<b>"+crNum391()+"</b></span>";
@@ -4350,7 +4350,7 @@ const _rv6=renderView;renderView=function(){_rv6();if(S.view==="integrations"&&A
 
 
 /* v13b: server sync — credits from the ledger, library from /v1/jobs, payment return */
-async function syncServer(){if(API.mode!=="server"||!S.user)return;try{const b=await API.req("/v1/billing");if(b.plan)API.plan393=b.plan;if(b.plan&&b.plan!==S.myPlan){S.myPlan=b.plan;persist()}if(API.cfg&&typeof b.free==="boolean")API.cfg.freeCredits=b.free;if(typeof b.credits==="number"&&b.credits!==S.credits){S.credits=b.credits;renderShell()}}catch(e){}
+async function syncServer(){if(API.mode!=="server"||!S.user)return;try{const b=await API.req("/v1/billing");if(b.plan)API.plan394=b.plan;if(b.plan&&b.plan!==S.myPlan){S.myPlan=b.plan;persist()}if(API.cfg&&typeof b.free==="boolean")API.cfg.freeCredits=b.free;if(typeof b.credits==="number"&&b.credits!==S.credits){S.credits=b.credits;renderShell()}}catch(e){}
   // (a finished result the server has since kept on its own disk — the engine's link expires — takes the server's address)
   try{const r=await API.req("/v1/jobs");let add=0;(r.jobs||[]).forEach(j=>{const had=j.url&&S.jobs.find(x=>x.remote===j.id);if(had){if(had.status==="complete"&&had.resultUrl!==j.url&&/\/media\//.test(j.url)){had.resultUrl=j.url;add++}return}if(!j.url)return;S.jobs.push({id:uid(),remote:j.id,kind:j.kind||"video",status:j.status==="done"?"complete":j.status,progress:1,resultUrl:j.url,title:j.title||"",prompt:j.title||"",created:j.created||Date.now(),seed:hashStr(j.id),pal:PALS[hashStr(j.id)%PALS.length],dur:5,aspect:"16:9",art:"scene",meta:{synced:true}});add++});if(add){persist();if(["library","home"].includes(S.view))renderView()}}catch(e){}}
 setInterval(syncServer,30000);setTimeout(syncServer,2500);
@@ -5538,7 +5538,7 @@ async function runStage(run,ctx,id,notes){const st=run.stages[id];st.status="wor
       raw=await aiJSON(prompt,CREW.abort&&CREW.abort.signal);if(raw&&raw.__offline){offline=true;break}
       out=crewNormalize(id,JSON.parse(JSON.stringify(raw)),ctx);errs=[];vSchema(SCHEMA[id],out,"$",errs);if(!errs.length&&id!=="proof")errs=crossCheck(id,out,ctx).filter(e=>/missing|unknown|exceeds|not in|no design|no shots|points to/.test(e));
       if(!errs.length){crewLog(run,id,L("passed all checks on attempt ","اجتاز كل الفحوص في المحاولة ")+a,"ok");break}crewLog(run,id,L("attempt ","المحاولة ")+a+": "+errs.length+L(" problems — repairing"," مشكلة — جارٍ الإصلاح"),"warn")}
-    catch(e){if(String(e.message)==="cancelled"||(e&&e.name==="AbortError"))throw new Error("cancelled");errs=[(staff82()?String(e&&e.message||e):plain393(e&&e.message||e)).slice(0,160)];crewLog(run,id,L("attempt ","المحاولة ")+a+L(" failed: "," فشلت: ")+errs[0],"warn");if(e&&e.code==="credits")break}}
+    catch(e){if(String(e.message)==="cancelled"||(e&&e.name==="AbortError"))throw new Error("cancelled");errs=[(staff82()?String(e&&e.message||e):plain394(e&&e.message||e)).slice(0,160)];crewLog(run,id,L("attempt ","المحاولة ")+a+L(" failed: "," فشلت: ")+errs[0],"warn");if(e&&e.code==="credits")break}}
   if(offline||!out||errs.length){const fb=crewNormalize(id,fallback(id,ctx),ctx);if(out&&errs.length&&!offline){for(const k in fb)if(out[k]==null||(Array.isArray(out[k])&&!out[k].length))out[k]=fb[k];const e2=[];vSchema(SCHEMA[id],out,"$",e2);if(e2.length)out=fb}else out=fb;st.status=offline?"done":"degraded";st.mode=offline?"offline":"fallback";crewLog(run,id,offline?L("worked offline (built-in engine)","عمل دون اتصال (المحرك المدمج)"):L("used the safe fallback after 3 attempts","استخدم البديل الآمن بعد 3 محاولات"),offline?"info":"warn")}else{st.status="done";st.mode="ai"}
   st.errors=errs;st.t1=Date.now();ctx.out[id]=out;run.out[id]=out;crewLog(run,id,L("handed over to ","سلّم العمل إلى ")+(BOTS[BOTS.findIndex(b=>b.id===id)+1]?L(BOTS[BOTS.findIndex(b=>b.id===id)+1].name[0],BOTS[BOTS.findIndex(b=>b.id===id)+1].name[1]):L("the final review","المراجعة النهائية")),"hand");crewTick();return out}
 async function runCrew(fromId,notes){if(CREW.busy)return;const B=S.crew.brief;if(!B.idea.trim()){toast(L("Describe your film idea first.","اكتب فكرة فيلمك أولاً."),{type:"warn"});return}
@@ -5554,7 +5554,7 @@ async function runCrew(fromId,notes){if(CREW.busy)return;const B=S.crew.brief;if
     const finalAudit=hardAudit(ctx);run.audit=finalAudit;run.score=P?P.score:0;run.approved=!!(P&&P.approved)&&!finalAudit.some(a=>a.severity==="error");run.status=run.approved?"approved":"review";run.active=null;
     crewLog(run,"proof",run.approved?L("APPROVED · score ","معتمد · الدرجة ")+run.score:L("needs your review · score ","يحتاج مراجعتك · الدرجة ")+run.score,run.approved?"ok":"warn");
     S.crew.history.unshift({id:run.id,t:run.t,title:run.out.writer&&run.out.writer.title,score:run.score,approved:run.approved});S.crew.history=S.crew.history.slice(0,8);toast(run.approved?L("✓ Your film package is approved","✓ اعتُمدت حزمة فيلمك"):L("The crew finished — please review the notes","أنهى الطاقم العمل — راجع الملاحظات"),{type:run.approved?"ok":"info"})}
-  catch(e){run.status=String(e.message)==="cancelled"?"cancelled":"failed";if(run.active&&run.stages[run.active])run.stages[run.active].status=run.status==="cancelled"?"waiting":"failed";crewLog(run,run.active||"writer",run.status==="cancelled"?L("cancelled by you","ألغيته أنت"):L("stopped: ","توقف: ")+(staff82()?e.message:plain393(e.message)),"warn")}
+  catch(e){run.status=String(e.message)==="cancelled"?"cancelled":"failed";if(run.active&&run.stages[run.active])run.stages[run.active].status=run.status==="cancelled"?"waiting":"failed";crewLog(run,run.active||"writer",run.status==="cancelled"?L("cancelled by you","ألغيته أنت"):L("stopped: ","توقف: ")+(staff82()?e.message:plain394(e.message)),"warn")}
   finally{CREW.busy=false;CREW.abort=null;crewTick()}}
 /* ---- deliverables ---- */
 function pkgShots(run){const D=run.out.director,C=run.out.cine,So=run.out.sound,E=run.out.editor,P=run.out.producer;if(!D)return[];const by=(l,id)=>(l||[]).find(x=>x.id===id)||{};return(E?E.sequence:D.shots).map(q=>{const s=by(D.shots,q.id);return Object.assign({},s,{prompt:by(C&&C.shots,q.id).prompt||s.action,sfx:by(So&&So.shots,q.id).sfx||"",voice:by(So&&So.shots,q.id).voice_line||"",speaker:by(So&&So.shots,q.id).speaker||"",model:by(P&&P.models,q.id).model||"wan22",duration:q.duration||s.duration,transition:q.transition||s.transition})})}
@@ -7546,7 +7546,7 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
   if(a.dataset.act==="hfr-clear"){H.out=[];persist();renderView();return}
   if(!j){H.out=(H.out||[]).filter(x=>x!==id);renderView();return}
   if(a.dataset.act==="hfr-x"){H.out=H.out.filter(x=>x!==id);persist();renderView();return}
-  if(a.dataset.act==="hfr-again"){HF_GRAB=[];addJob({kind:j.kind,prompt:j.prompt,title:j.title,model:j.model,dur:j.dur,aspect:j.aspect,cost:j.cost,secs:j.secs,art:j.art,meta:j.meta,inputs83:j.inputs83,inputsUrl:j.inputs83?{}:j.inputsUrl&&Object.keys(j.inputsUrl).length?j.inputsUrl:j.sentIn393,batch:uid()});const g=HF_GRAB;HF_GRAB=null;if(g.length)H.out=g.concat(H.out).slice(0,12);persist();renderView();return}
+  if(a.dataset.act==="hfr-again"){HF_GRAB=[];addJob({kind:j.kind,prompt:j.prompt,title:j.title,model:j.model,dur:j.dur,aspect:j.aspect,cost:j.cost,secs:j.secs,art:j.art,meta:j.meta,inputs83:j.inputs83,inputsUrl:j.inputs83?{}:j.inputsUrl&&Object.keys(j.inputsUrl).length?j.inputsUrl:j.sentIn394,batch:uid()});const g=HF_GRAB;HF_GRAB=null;if(g.length)H.out=g.concat(H.out).slice(0,12);persist();renderView();return}
   if(a.dataset.act==="hfr-ok"){j.approved=true;H.out=H.out.filter(x=>x!==id);persist();
     if(j.kind==="video"){const c={id:uid(),src:{k:"job",job:j.id},in:0,out:Math.max(1,j.dur||5),speed:1,trans:"cut",vol:100};S.ed.clips.push(c);S.ed.sel=c.id;S.ed.tab="clip";go("edit");toast(L("Approved — added to the editor timeline","تم الاعتماد — أُضيف إلى الخط الزمني في المحرر"),{type:"ok"})}
     else if(["image","look","sheet"].includes(j.kind)){S.lastBatch=j.batch;S.img.sel=j.id;go("image");toast(L("Approved — animate, upscale or edit it here","تم الاعتماد — حرّكها أو حسّن دقتها أو عدّلها هنا"),{type:"ok"})}
@@ -8842,7 +8842,7 @@ SLOTS_FOR.look=["chRef"];SLOTS_FOR.sheet=["chRef"];
 async function serverSubmit(o,kind,payload){const snap=(SLOTS_FOR[kind]||[]).map(s=>[s,M[s]]).filter(x=>x[1]),cap=kind==="edit"?M.capture:null;
   try{const inputs={};for(const[s,m]of snap){if(m.file){const u=await API.upload(m.file,m.name||s+".png");inputs[s]=u.url}else if(m.remote)inputs[s]=m.remote}
     if(cap){const b=await(await fetch(cap)).blob();inputs.frame=(await API.upload(b,"frame.jpg")).url}
-    {const k=Object.fromEntries(snap.filter(x=>inputs[x[0]]).map(x=>[x[0],inputs[x[0]]]));if(Object.keys(k).length)o.sentIn393=k}   // (v393: a retry sends the same files — the box may be empty by then)
+    {const k=Object.fromEntries(snap.filter(x=>inputs[x[0]]).map(x=>[x[0],inputs[x[0]]]));if(Object.keys(k).length)o.sentIn394=k}   // (v394: a retry sends the same files — the box may be empty by then)
     const res=await API.req("/v1/jobs",{json:Object.assign({kind,inputs},payload)});o.remote=res.id;o.status="queued";if(res.dur&&+res.dur!==+o.dur){o.durAsked=o.dur;o.dur=+res.dur}if(res.cost>0)o.cost=res.cost;persist()}
   catch(e){o.status="failed";o.error=String(e.message||e);o.errorAr=e.errorAr||null;
     // (v281) the server never made this job, so it charged nothing: give back what addJob took on the page at once
@@ -10162,7 +10162,7 @@ pipeHTML=(o=>function(ref){const it=ref&&objFor(ref);if(!it||it.status!=="failed
 // every failed picture / clip thumbnail says so and can be made again
 thumb=(o=>function(ref,opt){let h=o(ref,opt);const it=/^j:/.test(ref||"")&&objFor(ref);if(it&&it.status==="failed"&&/<\/div>$/.test(h))h=h.slice(0,-6)+'<div class="veil fail79">'+ic("warn")+"<span>"+esc(L("Failed","فشل"))+'</span><span class="rt79" role="button" tabindex="0" data-act="job-retry" data-id="'+it.id+'" title="'+esc(failMsg79(it))+'">'+ic("refresh")+esc(L("Try again","حاول مجدداً"))+"</span></div></div>";return h})(thumb);
 function retry79(id){const j=S.jobs.find(x=>x.id===id);if(!j)return;
-  const n=addJob({kind:j.kind,prompt:j.prompt,title:j.title,model:j.model,dur:j.dur,aspect:j.aspect,cost:j.cost,secs:j.secs,art:j.art,pal:j.pal,batch:j.batch,opt:j.opt,inputs83:j.inputs83,inputsUrl:j.inputs83?{}:j.inputsUrl&&Object.keys(j.inputsUrl).length?j.inputsUrl:j.sentIn393,meta:j.meta?Object.assign({},j.meta,{retryOf:j.id}):undefined});if(!n)return;
+  const n=addJob({kind:j.kind,prompt:j.prompt,title:j.title,model:j.model,dur:j.dur,aspect:j.aspect,cost:j.cost,secs:j.secs,art:j.art,pal:j.pal,batch:j.batch,opt:j.opt,inputs83:j.inputs83,inputsUrl:j.inputs83?{}:j.inputsUrl&&Object.keys(j.inputsUrl).length?j.inputsUrl:j.sentIn394,meta:j.meta?Object.assign({},j.meta,{retryOf:j.id}):undefined});if(!n)return;
   const i=S.jobs.indexOf(j);if(i>=0)S.jobs.splice(i,1);if(S.lastVideo===j.id)S.lastVideo=n.id;if(S.ugc79&&S.ugc79.last===j.id)S.ugc79.last=n.id;if(S.img&&S.img.sel===j.id)S.img.sel=n.id;if(SKAI.job===j.id){SKAI.job=n.id;SKAI.state="wait"}
   persist();renderAll();toast(L("Trying again…","نحاول مجدداً…"),{type:"info"})}
 window.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="job-retry"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();retry79(a.dataset.id)},true);
@@ -15351,7 +15351,7 @@ function longNote132(m,d){const x=durs133(m||"auto",d),n=x.length;if(n<2)return"
   return L("A long video: "+n+" connected parts"+lens+more+". The agents plan it first — the story, one shot per part, and the characters, place and light that never change; each part starts on the last clean frame of the one before, and the joins are matched — motion, colour and sound — into one video.",
     "فيديو طويل: "+n+" أجزاء متصلة"+lens+more+". يخطط له الوكلاء أولاً — القصة ولقطة لكل جزء والشخصيات والمكان والإضاءة التي لا تتغير؛ كل جزء يبدأ من آخر إطار نقي في الجزء الذي قبله، وتُطابَق الوصلات — الحركة واللون والصوت — في فيديو واحد.")}
 // nooi Studio: the length chips (to the plan's longest), the slider to the same, what a long video is
-VIEWS.video=(o=>function(){let h=o.apply(this,arguments);if(typeof h!=="string")return h;const d=S.draft,cap=capDur132();if(+d.dur>cap&&(API.mode!=="server"||API.plan393))d.dur=cap;   /* (v393) not before the server has said which plan it is: a page drawn a moment earlier cut the saved length to the free 5 s for good */
+VIEWS.video=(o=>function(){let h=o.apply(this,arguments);if(typeof h!=="string")return h;const d=S.draft,cap=capDur132();if(+d.dur>cap&&(API.mode!=="server"||API.plan394))d.dur=cap;   /* (v394) not before the server has said which plan it is: a page drawn a moment earlier cut the saved length to the free 5 s for good */
  
   h=h.replace(/(<input type="range" min="\d+" max=")\d+(" step="\d+" value="\d+" data-bind="draft\.dur")/,"$1"+cap+"$2");
   const note=longNote132(d.model,+d.dur),chips='<span class="lbl" style="margin-top:0">'+esc(L("Length","المدة"))+'</span><div class="chips len132" role="group" aria-label="'+esc(L("Video length","مدة الفيديو"))+'">'+LEN132.map(v=>{const off=v>cap;
@@ -27443,7 +27443,7 @@ const seen336=()=>new Set(S.drops336||[]);
 const dropKey336=d=>d[0]+":"+d[2];
 const fresh336=()=>DROPS336.filter(d=>on336(d[0])&&!seen336().has(dropKey336(d))).length;
 const ago336=n=>n<=1?L("New today","جديد اليوم"):n<7?L(n+" days ago","قبل "+n+" أيام"):L(Math.round(n/7)+"w ago","قبل "+Math.round(n/7)+" أسبوع");
-function dropsBtn336(){const n=fresh336();return'<button type="button" class="drops336" data-pop336="drops" aria-expanded="'+(POP336==="drops")+'" aria-label="'+esc(L("New drops","الجديد"))+(n?" · "+n:"")+'" title="'+esc(L("New drops","الجديد"))+'">'+ic("spark")+(n?'<b class="n336">'+n+"</b>":"")+"</button>"}
+function dropsBtn336(){const n=fresh336();return'<button type="button" class="drops336" data-pop336="drops" aria-expanded="'+(POP336==="drops")+'" aria-label="'+esc(L("New drops","الجديد"))+(n?" · "+n:"")+'" title="'+esc(L("New drops","الجديد"))+'">'+svg('<path d="M4 10v4a1 1 0 0 0 1 1h2.500l7.500 4V5L7.500 9H5a1 1 0 0 0-1 1z"/><path d="M8 15l1.200 4.500h2.300L10.500 16M18 9.500a3.500 3.500 0 0 1 0 5"/>')+(n?'<b class="n336">'+n+"</b>":"")+"</button>"}
 function dropsHTML336(){const s=seen336();return'<div class="pophd336"><b>'+esc(L("New drops","الجديد"))+'</b><span>'+esc(L("What we added to nooi","ما أضفناه إلى nooi"))+'</span></div><div class="drl336">'+
   DROPS336.filter(d=>on336(d[0])).map(d=>'<button type="button" class="dr336'+(s.has(dropKey336(d))?"":" new")+'" data-go="'+d[0]+'" data-dr336="'+esc(dropKey336(d))+'" data-sec90="'+(typeof sec90==="function"?sec90(d[0]):"brand")+'"><span class="di336">'+icon336(d[0])+'</span><span class="dt336"><i>'+esc(ago336(d[1]))+"</i><b>"+esc(L(d[2],d[3]))+"</b><span>"+esc(L(d[4],d[5]))+"</span></span></button>").join("")+"</div>"}
 function studiosHTML336(){const c=ST336().cat;const list=STUDIOS336.filter(s=>on336(s[0])&&(c==="all"||s[1].split(" ").includes(c)));
@@ -28378,7 +28378,7 @@ const gen346=k=>GEN346.find(g=>g[0]===k)||GEN346[0];
 if(!ICONS.drama346)ICONS.drama346='<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 8l3-4h3l-3 4M9 8l3-4h3l-3 4M15 8l3-4h3"/><path d="M8 14h8M8 17h5"/>';
 const vid346=len=>{const d=DR346();let id="kling30";try{id=pickVideo(gen346(d.gen)[3],{dur:len||d.len}).id}catch(e){}return MODELS[id]?id:Object.keys(MODELS)[0]};
 const frame346=()=>cast346().length&&typeof FACE87==="function"?((IMG_MODELS[FACE87()]||{}).cr||2):0;   // with the cast, v87 paints each episode's first frame with their faces first
-const epCost346=len=>vcost(vid346(len),len||DR346().len)+frame346();   // (v393: a written season is priced at its own length)
+const epCost346=len=>vcost(vid346(len),len||DR346().len)+frame346();   // (v394: a written season is priced at its own length)
 const lens346=()=>[5,10,15,30,60];
 const cast346=()=>{const d=DR346();return(S.chars||[]).filter(c=>d.cast.includes(c.id)&&String(c.name||"").trim().length>1)};
 // without a text AI: a plain season arc written here from the idea (every line can be changed)
@@ -31061,7 +31061,7 @@ const CR391={low:20,t:0,tries:0};
 function state391(b){const inf=unlim391(),n=S.credits||0,el=b.querySelector(".crn"),was=b.classList.contains("inf391");b.classList.toggle("low391",!inf&&n<CR391.low);
   if(inf!==was){const t=document.createElement("template");t.innerHTML=crBtn();const x=t.content.firstChild;b.classList.toggle("inf391",inf);b.title=x.title;b.setAttribute("aria-label",x.title);if(el)el.textContent=x.querySelector(".crn").textContent}
   else if(!inf){const t=L("Credits left: ","الرصيد المتبقي: ")+n.toLocaleString("en");b.title=t;b.setAttribute("aria-label",t)}}
-function delta391(b,d){if(!d||!b.isConnected)return;b.querySelectorAll(".dl391").forEach(x=>x.remove());const s=document.createElement("i");s.className="dl391"+(d>0?" up":"");s.setAttribute("aria-hidden","true");s.textContent=(d>0?"+":"−")+Math.abs(Math.round(d)).toLocaleString("en");b.appendChild(s);setTimeout(()=>s.remove(),1700)}
+function delta391(b,d){if(!d||!b.isConnected)return;b.querySelectorAll(".dl391").forEach(x=>x.remove());const s=document.createElement("i");s.className="dl391"+(d>0?" up":"");s.setAttribute("aria-hidden","true");s.textContent=(d>0?"+":"−")+Math.abs(Math.round(d)).toLocaleString("en");b.appendChild(s);CR391.at=performance.now();CR391.d=d;setTimeout(()=>s.remove(),1700)}
 async function crSync391(){CR391.t=0;if(API.mode!=="server"||!S.user||unlim391())return;
   // something was just taken here and is still on its way to the server: its balance would jump up and down again
   if(CR391.tries<20&&(S.jobs||[]).some(j=>j.status==="queued"&&!j.remote&&Date.now()-(j.created||0)<120e3)){CR391.tries++;return poke391(3000)}CR391.tries=0;
@@ -31134,41 +31134,243 @@ routeFiles=(o=>function(files){const f=[...(files||[])].filter(x=>/^image\//.tes
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="forge392"]');if(!a)return;e.preventDefault();forge392((ALIAS82[S.view]||S.view)==="video"?video392():{})});
 
 
-/* ================= v393: PLAIN FAILURES · PRICES THAT FIT · RESUME · EXAMPLES · VOICES THAT STAY · A HOOK INTO THE STORYBOARD =================
+/* ================= v393: ONE BOX, NOTHING HIDDEN — the reference's arrangement, choices that close, colours that flow =================
+   The reference's box has no "more options": cards on top (film setup, camera, palette, light), one row under the words (engine, length,
+   format, quality, sound, number). Ours is the same now, on nooi Studio and Create image (computers and tablets; a phone keeps its list):
+   · Type, Style, Look and Pace are tabs of Film setup; Framing is a tab of Camera; Frame rate is part of Quality; the script is an
+     icon beside the words; Cast & avoid opens from Elements. Nothing that is sent changes — only where each choice lives.
+   · A panel with one question closes when you answer it. A window with several (Film setup, Camera, Light) stays, with Done.
+   · A choice inside a window changes in place (soft393): the page used to be drawn again for each one, so the window vanished and
+     faded back in. When it must be drawn, the open window is put back in the same frame, without its entrance.
+   · Palette: every palette as a picture, the example flows from one palette to the next (point, ‹ ›, arrows, swipe).
+   · The cards show a moving example of what is chosen; on Auto they go through the choices.
+   · The main button is as tall as the box, and grows with it. */
+const BX393={soft:false,dirty:false,n:0,want:""};
+const on393=()=>!QK361.pin&&(S.view==="video"||S.view==="image");
+const wide393=()=>on393()&&!phone366();
+// where a choice lives now: [its card, tab key]
+const HOME393={type:["setup337","type"],look:["setup337","look"],style393:["setup337","style"],dir254:["rig341","frame"],i_frame:["i_cam","frame"],fps:["res365",""]};
+const tab393=(host,k,title)=>{const h=host.sec;let bar=h.querySelector(":scope>.tb353");
+  if(!bar){const own=document.createElement("div");own.className="sub353";own.dataset.i="0";while(h.firstChild)own.appendChild(h.firstChild);bar=document.createElement("div");bar.className="tb353";bar.setAttribute("role","tablist");
+    bar.innerHTML='<button type="button" role="tab" class="t353" data-act="sub353" data-h="'+host.k+'" data-v="0" aria-selected="true">'+esc(host.first||"")+"</button>";h.append(bar,own)}
+  const i=h.querySelectorAll(":scope>.sub353").length,d=document.createElement("div");d.className="sub353";d.dataset.i=String(i);d.dataset.k393=k;d.hidden=true;h.appendChild(d);
+  bar.insertAdjacentHTML("beforeend",'<button type="button" role="tab" class="t353" data-act="sub353" data-h="'+host.k+'" data-v="'+i+'" aria-selected="false">'+esc(title)+"</button>");return d};
+const show393=(h,k)=>{const i=Math.max(0,Math.min(+sub353()[k]||0,h.querySelectorAll(":scope>.sub353").length-1));h.querySelectorAll(":scope>.tb353>.t353").forEach(t=>t.setAttribute("aria-selected",String(+t.dataset.v===i)));h.querySelectorAll(":scope>.sub353").forEach(d=>d.hidden=+d.dataset.i!==i)};
+// tiles that press the page's own hidden button (format and style keep their buttons in a hidden box)
+const src393=p=>[...document.querySelectorAll('#main .dock98 .pk84src [data-set="'+p+'"]')];
+function tiles393(list,p){return'<div class="tiles x393'+(/aspect$/.test(p)?" fm393":" g284")+'" role="group">'+list.map(b=>{const v=b.dataset.val,n=(b.querySelector(".lb")||b).textContent.trim(),on=String(getPath(p))===String(v),gl=b.querySelector(".gl"),st=/style$/.test(p)&&typeof ART86==="object"&&ART86.style&&ART86.style[v];
+  return'<button type="button" class="tile'+(st?" c284 ph284 st393":"")+'" data-act="px393" data-p="'+p+'" data-v="'+esc(v)+'" aria-pressed="'+on+'">'+(st?'<span class="ph284i">'+st()+"</span>":'<span class="gl">'+(gl?gl.innerHTML:"")+"</span>")+'<span class="lb'+(st?" mm284":"")+'">'+esc(n)+"</span></button>"}).join("")+"</div>"}
+const name393=p=>{const b=src393(p).find(x=>String(x.dataset.val)===String(getPath(p)));return b?(b.querySelector(".lb")||b).textContent.trim():""};
+function chipHTML393(k,icon,title,val){return chip93(k,icon,title,val)}
+function arrange393(){const d=document.querySelector("#main .dock98"),box=d&&d.querySelector(".cz98"),row=box&&box.querySelector(".opt93");if(!row||box.dataset.v393||!wide393())return;const vid=S.view==="video";
+  const sec=k=>box.querySelector('.sec93[data-sec93="'+k+'"]'),chip=k=>box.querySelector('[data-o93="'+k+'"]'),film=vid?"setup337":"i_mood",cam=vid?"rig341":"i_cam";if(!sec(film)||!sec(cam))return;box.dataset.v393="1";
+  const move=(k,into)=>{const s=sec(k),c=chip(k);if(!s)return false;const w=document.createElement("div");w.className="was353";w.id="sec93-"+k;w.dataset.was353=k;while(s.firstChild)w.appendChild(s.firstChild);s.remove();into.appendChild(w);if(c)c.remove();return true};
+  const P=vid?"draft":"img",F={k:film,sec:sec(film),first:L("Mood & era","الجو والحقبة")},C={k:cam,sec:sec(cam),first:L("Setup","الإعداد")};
+  if(vid){const styles=src393("draft.style");if(styles.length)tab393(F,"style",L("Style","الأسلوب")).innerHTML='<p class="small mute">'+esc(L("What the picture itself looks like.","شكل الصورة نفسها."))+"</p>"+tiles393(styles,"draft.style");
+    if(sec("type"))move("type",tab393(F,"type",L("Type of video","نوع الفيديو")));if(sec("look"))move("look",tab393(F,"look",L("Ready looks","مظاهر جاهزة")));
+    if(sec("dir254"))move("dir254",tab393(C,"frame",L("Framing","التأطير")));
+    const q=sec("res365"),f=sec("fps");if(q&&f){const c=chip("fps"),v=c&&c.querySelector(".o93v"),qv=chip("res365").querySelector(".o93v");if(qv&&v&&+S.draft.fps>30)qv.textContent+=" · "+S.draft.fps;move("fps",q)}
+    // the script: an icon beside the words
+    const sc=chip("scr258"),t=box.querySelector(".cz98t");if(sc&&t){const v=(sc.querySelector(".o93v")||{}).textContent||"",on=!!String(S.draft.script258||"").trim();sc.classList.add("sc393");sc.classList.toggle("on",on);sc.title=L("Paste a script","الصق سيناريو")+(on?" · "+v:"");sc.setAttribute("aria-label",sc.title);t.prepend(sc)}
+    const m=chip("more");if(m)m.classList.add("hide393");const el=box.querySelector(".cast355");if(el){el.classList.toggle("on393",!!String(S.draft.neg||"").trim());el.setAttribute("aria-controls","sec93-more")}}
+  else{if(sec("i_frame"))move("i_frame",tab393(C,"frame",L("Framing","التأطير")));const st=src393("img.style");
+    // the same top row as nooi Studio: characters, a picture, then the cards
+    let rf=box.querySelector(":scope>.rf130");const m=box.querySelector(":scope>.cz98m");if(!rf&&m){rf=document.createElement("div");rf.className="rf130 rf136";rf.setAttribute("role","group");rf.setAttribute("aria-label",L("What to use","ما يُستخدم"));m.before(rf);
+      m.querySelectorAll(":scope>.cx364,:scope>.add98").forEach(x=>rf.appendChild(x))}
+    if(rf){const cs=document.createElement("div");cs.className="cards355";["i_mood","i_cam","i_pal","i_light"].forEach(k=>{const c=chip(k);if(c){c.classList.add("cd355");cs.appendChild(c)}});rf.appendChild(cs)}
+    if(st.length)row.insertAdjacentHTML("afterbegin",chipHTML393("style393",st.find(b=>String(b.dataset.val)===String(S.img.style))?(st.find(b=>String(b.dataset.val)===String(S.img.style)).querySelector(".gl")||{}).innerHTML||ic("spark"):ic("spark"),L("Style","الأسلوب"),name393("img.style")));
+    if(st.length)addSec("style393",tiles393(st,"img.style"))}
+  // the format opens like the others
+  const as=src393(P+".aspect");if(as.length){const cur=as.find(b=>String(b.dataset.val)===String(getPath(P+".aspect")));row.insertAdjacentHTML("afterbegin",chipHTML393("fmt393",'<i class="rt393" style="--r:'+(()=>{const m=String(getPath(P+".aspect")).split(":").map(Number);return m[0]&&m[1]?m[0]/m[1]:1})().toFixed(3)+'"></i>',L("Format","المقاس"),cur?cur.dataset.val:String(getPath(P+".aspect"))));addSec("fmt393",tiles393(as,P+".aspect"))}
+  function addSec(k,html){const s=document.createElement("div");s.className="sec93";s.id="sec93-"+k;s.dataset.sec93=k;s.innerHTML=html;s.hidden=ST93().open!==k;(box.querySelector(".sec93")||row).before(s)}
+  row.querySelectorAll(".pk84c").forEach(c=>c.classList.add("hide393"));
+  // one order everywhere: engine · length / number · format · quality · sound · the rest
+  const order=vid?["model","length","fmt393","res365","sound","takes"]:["imodel","fmt393","style393","icount","ires366","ifont","i_neg"];order.map(chip).filter(c=>c&&c.parentElement!==row?0:c).forEach(c=>row.appendChild(c));
+  // what the cards say
+  const say=(k,a)=>{const v=chip(k)&&chip(k).querySelector(".o93v");if(!v)return;v.textContent=a.length?a[0]+(a.length>1?" +"+(a.length-1):""):L("Auto","تلقائي");chip(k).title=a.length>1?a.join(" · "):""};
+  const cc=vid?cine93():img366(),pk=ks=>ks.filter(x=>cc[x]&&+cc[x]!==0).map(x=>{const p=pick354(x,cc[x]);return p?L(p[1],p[2]):""}).filter(Boolean);
+  const fv=pk(["genre","atmo","era","pace","dstyle"]);if(vid){if(S.draft.style!=="cinematic")fv.push(name393("draft.style"));const tp=TYPES.find(x=>x[0]===S.draft.type);if(tp&&S.draft.type!=="story")fv.push(L(tp[1],tp[2]))}say(film,fv.filter(Boolean));
+  const mv=vid?(cc.moves||[]).map(m=>{const x=CAMS.find(y=>y[0]===m||y.id===m);return x?L(x[1]||m,x[2]||m):m}):[];say(cam,[...pk(["cam","lens","focal","ap","focus"]),...mv,...pk(["shot","angle","comp"])]);
+  sound393(sec("sound"));
+  for(const h of[F,C])show393(h.sec,h.k)}
+/* ---- sound: with sound or silent, and only what works with it */
+function sound393(s){if(!s||S.view!=="video"||s.dataset.v393)return;s.dataset.v393="1";const d=S.draft,cap=cap187(d.model||"auto").audio,never=cap===false,always=cap==="always",on=always||(!never&&d.audio!==false&&!!d.audio);
+  const tg=s.querySelector('[data-toggle="draft.audio"]'),row=tg&&(tg.closest(".tiles,.row")||tg),lb=s.querySelector(":scope>.lbl");if(!row)return;row.classList.add("hide393");if(lb)lb.classList.add("hide393");
+  const t=(v,ico,a,b)=>'<button type="button" class="sd393" data-act="snd393" data-v="'+v+'" aria-pressed="'+(on===(v==="on"))+'"'+((v==="on"&&never)||(v==="off"&&always)?" disabled":"")+">"+svg(ico)+"<span><b>"+esc(a)+"</b><small>"+esc(b)+"</small></span></button>";
+  row.insertAdjacentHTML("beforebegin",'<div class="sg393" role="group" aria-label="'+esc(L("Sound","الصوت"))+'">'+t("on",'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',L("With sound","مع صوت"),L("The engine makes the voices, the place and the effects with the picture.","يصنع المحرك الأصوات والمكان والمؤثرات مع الصورة."))+
+    t("off",'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M16 10l4 4M20 10l-4 4"/>',L("Silent","صامت"),L("Picture only — add voices and music later in the editor.","صورة فقط — أضف الأصوات والموسيقى لاحقاً في المحرر."))+"</div>"+
+    (never||always?'<p class="small mute sn393">'+esc(never?L("This engine makes silent video. Pick another engine for sound.","هذا المحرك يصنع فيديو صامتاً. اختر محركاً آخر للصوت."):L("This engine always makes sound.","هذا المحرك يصنع الصوت دائماً."))+"</p>":""));
+  // a voiceover and music only mean something with sound
+  [...s.children].forEach(x=>{if(!x.matches(".sg393,.sn393,.dh357,.hide393"))x.classList.toggle("off393",!on)});
+  const vo=s.querySelector('[data-bind="draft.vo"]'),vs=s.querySelector('[data-bind="draft.voice"]'),wrap=vs&&(vs.closest("div")||vs);if(vo){vo.insertAdjacentHTML("beforebegin",'<span class="lbl vl393'+(on?"":" off393")+'">'+esc(L("Voiceover","التعليق الصوتي"))+"</span>");vo.placeholder=L("What the voice says (optional)","ما يقوله الصوت (اختياري)")}
+  if(wrap&&typeof hear97==="function"){wrap.classList.add("vw393");wrap.insertAdjacentHTML("beforeend",'<button type="button" class="btn sm" data-act="hear393">'+svg('<path d="M8 5.500v13l10-6.500z"/>')+esc(L("Hear it","استمع"))+"</button>")}}
+// silent means silent: a line left in the box doesn't turn the sound on again
+addJob=(o=>function(j){if(j&&j.kind==="video"&&S.view==="video"&&S.draft.audio===false&&j.meta&&!QK361.pin&&cap187(j.model||"auto").audio!=="always"&&j.meta.vo){j.meta=Object.assign({},j.meta);delete j.meta.vo;delete j.meta.voice}return o.apply(this,arguments)})(addJob);
+/* ---- no "more options": everything has its place (a phone keeps its list) */
+simple361=(o=>function(){const r=o.apply(this,arguments);if(wide393()){const d=document.querySelector("#main .dock98");if(d&&d.querySelector(".cz98[data-v393]")){d.classList.remove("simple361");d.querySelectorAll('[data-act="adv361"]').forEach(x=>x.remove())}}return r})(simple361);
+/* ---- choices change in place; a window that is open stays open */
+const openSec393=()=>{const k=ST93().open;return k&&document.querySelector('#main .dock98 .sec93[data-sec93="'+k+'"]:not([hidden])')};
+const eq393=(a,b)=>String(a??"")===String(b??"")||(!b&&(!a||+a===0));
+function sync393(){const d=document.querySelector("#main .dock98"),s=openSec393();if(!d||!s)return;
+  d.querySelectorAll("[data-set][data-val]").forEach(b=>b.setAttribute("aria-pressed",String(eq393(getPath(b.dataset.set),b.dataset.val))));d.querySelectorAll('[data-act="px393"]').forEach(b=>b.setAttribute("aria-pressed",String(eq393(getPath(b.dataset.p),b.dataset.v))));
+  const own=d.querySelector(".pal337own");if(own)own.setAttribute("aria-pressed",String(C337().pal==="own"));
+  // the wheels already stand where they were turned to: they aren't built again
+  if(s.querySelector(".drs367")){const root=stRoot357(s);s.dataset.d367=[S.tiles367?1:0,[...s.querySelectorAll(":scope>.sub353")].indexOf(root),innerWidth<768,...[...groups367(root)].map(([x,l])=>x+l.length+":"+l.findIndex(b=>b.getAttribute("aria-pressed")==="true"))].join("|")}
+  ST357.hv=null;try{run357()}catch(e){}if(/pal/.test(s.dataset.sec93))showPal393(curPal393())}
+renderView=(o=>function(){if(!on393())return o.apply(this,arguments);const s=openSec393(),k=s&&s.dataset.sec93,win=s&&s.classList.contains("dlg357");
+  if(BX393.soft||(s&&typeof DR367==="object"&&DR367.down)){BX393.dirty=true;return}
+  BX393.dirty=false;const lv=new Map([...document.querySelectorAll('#main .dock98 .cd355[data-o93] .o93i')].map(h=>[h.parentElement.dataset.o93,[h.dataset.k393,[...h.querySelectorAll('.lv393')].pop()]])),top=s?s.scrollTop:0,a=document.activeElement,fo=s&&a&&s.contains(a)&&(a.dataset.act||a.dataset.set)?[a.dataset.act||"",a.dataset.set||"",a.dataset.v||a.dataset.val||""]:null,r=o.apply(this,arguments);
+  try{arrange393();
+    // the cards keep their picture through the draw
+    for(const [q,[key,el]] of lv){const h=el&&document.querySelector('#main .dock98 .cd355[data-o93="'+q+'"] .o93i');if(h&&!h.querySelector('.lv393')){el.getAnimations().forEach(x=>x.finish());h.appendChild(el);h.dataset.k393=key||''}}
+    if(phone366())sound393(document.querySelector('#main .dock98 .sec93[data-sec93="sound"]'));if(k){const n=openSec393();if(n&&n.dataset.sec93===k){n.classList.add("kept393");if(win)run357();n.scrollTop=top;if(fo){const x=[...n.querySelectorAll("button")].find(b=>(b.dataset.act||"")===fo[0]&&(b.dataset.set||"")===fo[1]&&(b.dataset.v||b.dataset.val||"")===fo[2]);if(x)x.focus({preventScroll:true})}}}
+    simple361();place393();cards393();pal0393()}catch(e){console.warn("v393",e)}return r})(renderView);
+// questions whose answer closes the panel; the windows with several questions have Done
+const ONE393=new Set(["model","length","fmt393","res365","takes","pal337","imodel","icount","style393","ires366","i_pal","ifont"]);
+const pick393="[data-set][data-val],[data-act=px393],[data-act=len132],[data-act=res365],[data-act=size366]";
+window.addEventListener("click",e=>{if(!on393())return;const t=e.target.closest&&e.target.closest("#main .dock98 .sec93");if(!t)return;const b=e.target.closest(pick393),k=t.dataset.sec93;if(!b||b.disabled)return;
+  const one=ONE393.has(k);if(one&&!e.isTrusted&&!BX393.tap)return;   // a wheel that is still turning isn't an answer
+  if(one&&b.closest("details"))return;
+  BX393.soft=true;BX393.tap=false;clearTimeout(BX393.t);BX393.t=setTimeout(()=>{BX393.soft=false;if(one)close393();else sync393()},0)},true);
+function close393(){const s=openSec393(),st=ST93();const end=()=>{ST93().open="";persist();BX393.dirty=false;renderView()};if(!s||RM355())return end();s.classList.add("bye393");setTimeout(end,130)}
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="px393"],[data-act="dn393"],[data-act="snd393"],[data-act="hear393"],[data-act="ps393"]');if(!a)return;e.preventDefault();const k=a.dataset.act;
+  if(k==="px393"){const b=src393(a.dataset.p).find(x=>x.dataset.val===a.dataset.v);if(b)b.click();return}
+  if(k==="dn393"){close393();return}
+  if(k==="snd393"){S.draft.audio=a.dataset.v==="on";persist();if(S.draft.audio)renderView();else close393();return}
+  if(k==="hear393"){hear97({preset:S.draft.voice},a);return}
+  if(k==="ps393")stepPal393(+a.dataset.d)});
+// closed by a tap outside or Escape: what was chosen shows on the cards
+["click","pointerdown","keydown"].forEach(t=>document.addEventListener(t,()=>{if(BX393.dirty)setTimeout(()=>{if(BX393.dirty&&!ST93().open&&!BX393.soft)renderView()},0)}));
+document.addEventListener("pointerup",()=>{if(BX393.dirty)setTimeout(()=>{if(BX393.dirty&&!BX393.soft&&!DR367.down&&!openSec393())renderView()},200)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&on393()&&openSec393()&&!document.querySelector("#modalRoot>*")){e.preventDefault();close393()}});
+// links and older code open a choice by its old name
+box93=(o=>function(panel,spec){const st=ST93();if(wide393()&&HOME393[st.open]&&!(S.view==="image"&&st.open==="style393")){const h=HOME393[st.open];BX393.want=h[1];BX393.host=h[0];st.open=h[0]}return o.apply(this,arguments)})(box93);
+arrange393=(o=>function(){const r=o.apply(this,arguments);if(BX393.want){const h=document.querySelector('#main .dock98 .sec93[data-sec93="'+BX393.host+'"]'),t=h&&h.querySelector(':scope>.sub353[data-k393="'+BX393.want+'"]');BX393.want="";if(t){sub353()[BX393.host]=+t.dataset.i;persist();show393(h,BX393.host)}}return r})(arrange393);
+dlg357=(o=>function(){const r=o.apply(this,arguments);const s=openSec393();if(s&&on393()&&s.classList.contains("dlg357")&&!ONE393.has(s.dataset.sec93)){const x=s.querySelector(":scope>.dh357 .x357");if(x&&!s.querySelector(".dn393"))x.insertAdjacentHTML("beforebegin",'<button type="button" class="dn393" data-act="dn393">'+esc(L("Done","تم"))+"</button>")}return r})(dlg357);
+// the short questions and the palettes are pictures and buttons, never a wheel
+drum367=(o=>function(sec,k){if(!on393()||!(ONE393.has(k)||k==="sound"))return o.apply(this,arguments);sec.querySelectorAll(".dr367,.tg367,.drs367").forEach(x=>x.remove());sec.querySelectorAll(".un367").forEach(x=>x.classList.remove("un367"));sec.classList.remove("wh367")})(drum367);
+Object.assign(DLG357.setup337[2],["genre","atmo","era","pace","tempo","dstyle"]);DLG357.rig341[2]=["cam","lens","focal","ap","focus","moves","shot","angle","comp"];if(DLG357.i_cam)DLG357.i_cam[2]=["cam","lens","focal","ap","focus","shot","angle","comp"];
+window.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest('[data-act="rs357"][data-k="setup337"]');if(t&&on393()){S.draft.style="cinematic";S.draft.type="story"}},true);
+/* a short panel is as wide as its choices and stands over its own chip */
+function place393(){const s=openSec393(),box=s&&s.closest(".cz98");if(!s||s.classList.contains("dlg357")||!wide393())return;const k=s.dataset.sec93,small=["length","fmt393","res365","takes","icount","ires366"].includes(k);s.classList.toggle("sm393",small);if(!small){s.style.removeProperty("--x393");return}
+  const c=box.querySelector('.opt93 [data-o93="'+k+'"]');if(!c)return;const b=box.getBoundingClientRect(),r=c.getBoundingClientRect(),w=s.offsetWidth,rtl=document.documentElement.dir==="rtl",x=rtl?b.right-r.right:r.left-b.left;s.style.setProperty("--x393",Math.max(0,Math.min(x,b.width-w-2))+"px")}
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#main .dock98 [data-o93]"))requestAnimationFrame(()=>{place393();pal0393()})});addEventListener("resize",()=>requestAnimationFrame(place393));
+/* ---- palettes that flow into each other */
+FN357.era=FN357.era||["Era","الحقبة"];
+const pal0393=()=>{const s=palSec393();if(s&&!s.querySelector(".pv356 .ps393"))showPal393(curPal393())};
+const curPal393=()=>S.view==="image"?(img366().pal||""):curPal356();
+const palSec393=()=>document.querySelector("#main .sec93:is(#sec93-pal337,#sec93-i_pal):not([hidden])");
+let PK393="",PT393=0;
+async function showPal393(k){const s=palSec393();if(!s)return;const v=pv356(s);PK393=k||"";const me=++PT393,cols=k?palCols356(k):null;
+  if(!v.querySelector(".pn393"))v.insertAdjacentHTML("beforeend",[-1,1].map(d=>'<button type="button" class="pn393" data-act="ps393" data-d="'+d+'" aria-label="'+esc(d<0?L("Previous palette","اللوحة السابقة"):L("Next palette","اللوحة التالية"))+'">'+svg(d<0?'<path d="M15 6l-6 6 6 6"/>':'<path d="M9 6l6 6-6 6"/>')+"</button>").join(""));
+  v.querySelector("b").textContent=k?palName356(k):L("Auto — the engine picks the colours","تلقائي — يختار المحرّك الألوان");v.classList.toggle("auto356",!k);
+  // the strip: the same cells change colour
+  let st=v.querySelector(".ps393");if(!st){st=document.createElement("i");st.className="ps393";st.setAttribute("aria-hidden","true");st.innerHTML="<i></i>".repeat(10);v.appendChild(st)}v.querySelectorAll(".sw356").forEach(x=>x.remove());
+  st.classList.toggle("no",!cols);if(cols)[...st.children].forEach((c,i)=>c.style.background=cols[Math.min(cols.length-1,Math.floor(i*cols.length/10))]);
+  const u=cols?await palPic356(cols,560):SRC356;if(me!==PT393||!v.isConnected||!u)return;const base=v.querySelector(":scope>img:not(.xf393)");if(base.getAttribute("src")===u&&!v.querySelector(".xf393"))return;
+  if(!base.getAttribute("src")||RM355()){base.src=u;return}
+  const n=new Image();n.alt="";n.className="xf393";n.src=u;try{await n.decode()}catch(e){}if(me!==PT393||!v.isConnected)return;base.after(n);n.animate([{opacity:0},{opacity:1}],{duration:320,easing:"ease"}).finished.catch(()=>{}).then(()=>{base.src=u;(base.decode?base.decode().catch(()=>{}):Promise.resolve()).then(()=>n.remove())})}
+showPal356=(o=>function(k){return on393()&&palSec393()?showPal393(k):o.apply(this,arguments)})(showPal356);
+function stepPal393(d){const l=["",...CIN82.pal.map(x=>x[0])],i=l.indexOf(curPal393()),v=l[((i<0?0:i)+d+l.length)%l.length];if(S.view==="image")img366().pal=v;else C337().pal=v;persist();BX393.dirty=true;sync393();const b=palSec393()&&palSec393().querySelector('[data-set$="cine93.pal"][aria-pressed="true"]');if(b)b.scrollIntoView({block:"nearest"})}
+document.addEventListener("pointerover",e=>{if(S.view!=="image"||e.pointerType==="touch")return;const t=e.target.closest&&e.target.closest('#sec93-i_pal [data-set$="cine93.pal"]');if(t&&!(e.clientX===PM364.x&&e.clientY===PM364.y))showPal393(t.dataset.val||"")});
+document.addEventListener("pointerout",e=>{const t=e.target.closest&&e.target.closest("#sec93-i_pal .tiles");if(t&&!t.contains(e.relatedTarget))showPal393(curPal393())});
+document.addEventListener("keydown",e=>{if((e.key==="ArrowLeft"||e.key==="ArrowRight")&&on393()&&palSec393()&&!/input|textarea|select/i.test(e.target.tagName)){e.preventDefault();stepPal393((e.key==="ArrowRight")!==(document.documentElement.dir==="rtl")?1:-1)}});
+{let x=null;document.addEventListener("pointerdown",e=>{x=e.target.closest&&e.target.closest(".pv356")&&palSec393()?e.clientX:null});document.addEventListener("pointerup",e=>{if(x==null)return;const d=e.clientX-x;x=null;if(Math.abs(d)>36)stepPal393((d<0)!==(document.documentElement.dir==="rtl")?1:-1)})}
+/* ---- the cards show a moving example: what is chosen, or on Auto one choice after another */
+const FLD393={setup337:["genre","atmo","era"],i_mood:["genre","atmo","era"],rig341:["move","lens","focal","cam","shot"],i_cam:["lens","focal","cam","shot"],c_light:["light","lightdir","lightk"],i_light:["light","lightdir","lightk"],pal337:["pal"],i_pal:["pal"]};
+const keys393=f=>f==="pal"?CIN82.pal.map(x=>x[0]):Object.keys((typeof PIC284==="object"&&PIC284[f])||{}).filter(k=>PIC284[f][k]&&PIC284[f][k].ph);
+function now393(k){const c=/^i_/.test(k)?img366():cine93(),fs=FLD393[k];for(const f of fs){const v=f==="move"?(c.moves||[])[0]:c[f];if(v&&+v!==0&&(f==="pal"||PIC284[f]&&PIC284[f][nk84(v)]&&PIC284[f][nk84(v)].ph))return[f,f==="pal"?v:nk84(v),true]}
+  const l=keys393(fs[0]);return l.length?[fs[0],l[BX393.n%l.length],false]:null}
+async function cards393(){if(!on393()||phone366())return;const vh=innerHeight;for(const c of document.querySelectorAll("#main .dock98 .cd355[data-o93]")){const k=c.dataset.o93,w=FLD393[k]&&now393(k),h=c.querySelector(".o93i");if(!w||!h)continue;const[f,v]=w,key=f+"|"+v;if(h.dataset.k393===key&&h.querySelector(".lv393"))continue;h.dataset.k393=key;
+    const a=!RM355()&&!slow385()&&ATLAS355[f],ks=a&&a.src&&(a.nk||(a.nk=a.keys.map(x=>x===""?null:nk84(x)))),i=ks?ks.indexOf(v):-1,u=f==="pal"?await palPic356(palCols356(v),120):PIC284[f][v].ph;if(!h.isConnected||h.dataset.k393!==key||!u)continue;
+    const n=document.createElement("i");n.className="lv393";n.setAttribute("aria-hidden","true");if(i>=0)n.dataset.at355=f+":"+i;n.innerHTML='<img src="'+esc(u)+'" alt="">'+(i>=0?'<canvas class="at355" width="112" height="84"></canvas>':"");h.appendChild(n);
+    const old=[...h.querySelectorAll(".lv393")].slice(0,-1);if(RM355())old.forEach(x=>x.remove());else{n.animate([{opacity:0},{opacity:1}],{duration:420}).finished.catch(()=>{}).then(()=>old.forEach(x=>x.remove()))}
+    if(i>=0)try{atlas355()}catch(e){}}}
+setInterval(()=>{if(document.hidden||!on393()||phone366()||RM355()||openSec393()||document.querySelector("#modalRoot>*"))return;const c=document.querySelector("#main .dock98 .cards355");if(!c||!c.offsetWidth)return;BX393.n++;cards393()},2600);
+/* ---- one sign for credits: the lime stars. What's new has its own (dropsBtn336) */
+(()=>{const st=document.createElement("style");st.id="v393";st.textContent=`
+.hide393,.off393,#main .dock98 .cz98 .opt93 .hide393,#main .dock98 .cz98 .sec93 .off393{display:none!important}
+/* the main button grows with the box */
+@media (min-width:768px){#main .dock98 .cz98b [data-act^="gen-"]{height:calc(100% + 2px)!important;max-height:none!important}#main .hfbox.hf345 .hf345w>.hf187go{height:calc(100% + 2px);max-height:240px}}
+/* the top row: every tile the same height, the four cards share the rest */
+@media (min-width:768px){
+#main .cz98[data-v393] .rf130{align-items:stretch;overflow:visible;gap:8px;padding:0;width:100%}
+#main .cz98[data-v393] .rf130>:is(.add98,.t136),#main .cz98[data-v393] .cx364 .ca364{box-sizing:border-box;height:58px!important;min-height:58px!important;margin:0!important;padding:4px 6px!important;border-radius:12px;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+#main .cz98[data-v393] .rf130>:is(.add98,.t136){flex:none;width:68px!important;min-width:0}#main .cz98[data-v393] .cx364{align-items:stretch}
+#main .cz98[data-v393] .cx364 .ca364:not(.more){width:80px}#main .cz98[data-v393] .cx364 .fs364 img{width:24px;height:24px}
+#main .cz98[data-v393] .rf130 :is(small,.ca364 b){overflow-wrap:normal;font:500 11px/1.15 var(--sans);margin:0;text-align:center;white-space:normal}
+#main .cz98[data-v393] .rf130>:is(.add98,.t136) svg{width:18px;height:18px;margin:0}
+#main .cz98[data-v393] .cards355{flex:1 1 0;min-width:0;gap:8px;margin:0}
+#main .cz98[data-v393] .o93.cd355{flex:1 1 0;width:auto;min-width:0;height:58px;grid-template-columns:44px minmax(0,1fr);column-gap:7px;padding:6px 6px 6px 7px}#main .cz98[data-v393] .o93.cd355 .o93v{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+@media (max-width:1100px){#main .cz98[data-v393] .rf130>:is(.add98,.t136){width:62px!important}#main .cz98[data-v393] .o93.cd355 .o93v{font-size:12.5px}}
+#main .cz98[data-v393] .o93.cd355 .o93i{position:relative;width:44px;height:44px;border-radius:9px}
+.lv393{position:absolute;inset:0;display:block;border-radius:inherit;overflow:hidden}.lv393 :is(img,canvas){position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:0}.lv393 canvas{opacity:0;transition:opacity .3s}.lv393.on355 canvas{opacity:1}
+.cast355.on393{border-style:solid!important;border-color:var(--lime)!important}
+/* the row under the words */
+#main .cz98[data-v393] .opt93{gap:7px;flex-wrap:wrap}#main .cz98[data-v393] .cz98m{margin-top:2px}
+#main .cz98t .cz98h{gap:0;line-height:0;grid-template-rows:100%;overflow:hidden}#main .cz98[data-v393] .cz98t{align-items:center;align-self:flex-start}#main .cz98[data-v393] .cz98t>*{margin-block:0!important}#main .cz98[data-v393] .sc393{flex:none;width:34px;height:34px;min-height:0;padding:0;border:0;background:none;border-radius:9px;display:grid;place-items:center;position:relative}.sc393 :is(.o93t,.o93v){display:none!important}#main .sc393 .o93i{width:auto;height:auto;background:none;border:0;color:var(--mute)}#main .sc393:hover .o93i,#main .sc393.on .o93i{color:var(--text)}.sc393 .o93i svg{width:16px;height:16px}
+.sc393.on::after{content:"";position:absolute;top:5px;inset-inline-end:5px;width:7px;height:7px;border-radius:50%;background:var(--lime)}
+.rt393{display:block;box-sizing:border-box;border:1.6px solid currentColor;border-radius:3px;height:min(15px,calc(17px/var(--r)));width:min(17px,calc(15px*var(--r)))}
+#main .cz98>.sec93.sm393:not(.dlg357){width:max-content;max-width:100%;inset-inline-start:var(--x393,0)!important;inset-inline-end:auto!important}
+}
+@media (min-width:768px) and (max-width:1000px){#main .cz98[data-v393] .rf130{flex-wrap:wrap}#main .cz98[data-v393] .cards355{flex:1 1 100%}}
+@media (min-width:768px){#main .cz98>.sec93.sm393 .tiles{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(92px,1fr);gap:8px}}
+.fm393 .tile{min-width:84px}.x393.g284{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.st393 .ph284i img{width:100%;height:100%;object-fit:cover}
+/* answers: no second entrance, a quick exit */
+#main .sec93.kept393,#main .sec93.kept393.dlg357{animation:none!important}#main .sec93.bye393,#main .sec93.bye393.dlg357{animation:bye393 .13s ease forwards!important;pointer-events:none}@keyframes bye393{to{opacity:0}}
+.dh357 .dn393{border:0;border-radius:999px;padding:8px 18px;background:var(--lime);color:#111;font:700 13.5px var(--sans);cursor:pointer}.dh357 .dn393:focus-visible,.pn393:focus-visible,.sd393:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+/* palettes */
+#main .sec93 .pv356{touch-action:pan-y;user-select:none}.pv356 img{-webkit-user-drag:none}.pv356 .xf393{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.pv356 figcaption{z-index:2}
+.ps393{position:absolute;inset:auto 0 0 0;height:12px;display:flex;z-index:2}.ps393 i{flex:1;transition:background-color .38s ease}.ps393.no{opacity:0}
+.pn393{position:absolute;top:50%;z-index:3;width:38px;height:38px;margin-top:-22px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(0,0,0,.55);color:#fff;cursor:pointer}.pn393:hover{background:rgba(0,0,0,.8)}.pn393 svg{width:18px;height:18px}.pn393[data-d="-1"]{inset-inline-start:10px}.pn393[data-d="1"]{inset-inline-end:10px}html[dir=rtl] .pn393 svg{transform:scaleX(-1)}
+@media (min-width:768px){#main .sec93.dlg357:is(#sec93-pal337,#sec93-i_pal) .tiles{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}}
+#main #sec93-i_pal>.lbl{display:none}
+/* sound */
+.sg393{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sd393{display:flex;align-items:center;gap:12px;text-align:start;padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);color:var(--text);cursor:pointer;font:inherit}.sd393 svg{flex:none;width:24px;height:24px}.sd393 b{display:block;font:700 14.5px/1.3 var(--sans)}.sd393 small{display:block;color:var(--mute);font-size:12.5px;line-height:1.45}
+.sd393[aria-pressed=true]{border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime)}#main #sec93-sound>.stg357{display:none}.sd393:disabled{opacity:.45;cursor:not-allowed}.sn393{margin:8px 0 0}.vl393{display:block;margin:14px 0 6px}
+.vw393{display:flex;gap:8px;align-items:center}.vw393>:first-child:not(button){flex:1}.vw393 .selbtn{flex:1;min-width:0}.vw393 [data-act=hear393]{flex:none}
+@media (max-width:767px){#main #sec93-sound.dlg357>textarea{width:auto!important;margin:0 12px 10px!important;padding:10px 12px!important}
+#main .cz98 .rf130{align-items:stretch}#main .cz98 .rf130>:is(.add98,.t136),#main .cz98 .cx364 .ca364,#main .cz98 .cz98m>.add98{box-sizing:border-box;height:56px!important;min-height:56px!important;max-height:56px!important;flex-shrink:0!important;margin:0!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:5px}#main .cz98 .cx364{align-items:stretch}}
+@media (max-width:560px){.sg393{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.ps393 i{transition:none}}
+`;document.head.appendChild(st)})();
+
+/* ================= v394: PLAIN FAILURES · PRICES THAT FIT · RESUME · EXAMPLES · VOICES THAT STAY · A HOOK INTO THE STORYBOARD =================
    The rest of the quality plan on the site's pages (N02 N03 N19 N23 N24 N27 N30). */
 // ---- N02: what a customer reads when something couldn't be made — also for jobs saved on this device long ago with the engine's
 // own words in them. The owner's team keeps the engine's words under "Details".
-const RAW393=/(^|[\s(])[\w.$]*(Error|Exception)\b\s*:|\b[45]\d\d\b\s*[:{(]|[{}<>]|https?:\/\/|\w@[\w./-]+\s*:|\b(HTTP|status)\s*[45]\d\d\b|\bAI engine\s*[45]\d\d|\bapi[ _-]?key\b|\binsufficient (credits?|balance|quota)\b|\bcredits? insufficient\b/i;
-const raw393=s=>RAW393.test(String(s||""));
-function type393(s){s=String(s||"");return/\b402\b|insufficient|balance|out of credit|quota/i.test(s)?"quota":/\b429\b|rate limit|too many/i.test(s)?"rate":/\b40[13]\b|api[ _-]?key|unauthor/i.test(s)?"auth":/timeout|timed out|ECONN|ENOTFOUND|fetch failed|network/i.test(s)?"network":/\b5\d\d\b/.test(s)?"provider":/\b4\d\d\b/.test(s)?"input":"provider"}
-const plain393=(s,type)=>raw393(s)?(ERR_MSG[type]&&type!=="engine"?ERR_MSG[type]:ERR_MSG[type393(s)]):String(s||"");
-errText81=(o=>function(j){const t=o.apply(this,arguments);if(raw393(t))return plain393(t);const e=j&&j.error;
-  return raw393(e)&&!(j.errorAr&&S.lang==="ar")&&!SRV81[String(e).trim()]&&!SRVTX81[String(e).trim()]&&!/^The engine couldn't (make|finish) this/.test(e)?plain393(e,j.errorType):t})(errText81);
+const RAW394=/(^|[\s(])[\w.$]*(Error|Exception)\b\s*:|\b[45]\d\d\b\s*[:{(]|[{}<>]|https?:\/\/|\w@[\w./-]+\s*:|\b(HTTP|status)\s*[45]\d\d\b|\bAI engine\s*[45]\d\d|\bapi[ _-]?key\b|\binsufficient (credits?|balance|quota)\b|\bcredits? insufficient\b/i;
+const raw394=s=>RAW394.test(String(s||""));
+function type394(s){s=String(s||"");return/\b402\b|insufficient|balance|out of credit|quota/i.test(s)?"quota":/\b429\b|rate limit|too many/i.test(s)?"rate":/\b40[13]\b|api[ _-]?key|unauthor/i.test(s)?"auth":/timeout|timed out|ECONN|ENOTFOUND|fetch failed|network/i.test(s)?"network":/\b5\d\d\b/.test(s)?"provider":/\b4\d\d\b/.test(s)?"input":"provider"}
+const plain394=(s,type)=>raw394(s)?(ERR_MSG[type]&&type!=="engine"?ERR_MSG[type]:ERR_MSG[type394(s)]):String(s||"");
+errText81=(o=>function(j){const t=o.apply(this,arguments);if(raw394(t))return plain394(t);const e=j&&j.error;
+  return raw394(e)&&!(j.errorAr&&S.lang==="ar")&&!SRV81[String(e).trim()]&&!SRVTX81[String(e).trim()]&&!/^The engine couldn't (make|finish) this/.test(e)?plain394(e,j.errorType):t})(errText81);
 failMsg79=errText81;
-toast=(o=>function(m,opt){if(API.mode==="server"&&!staff82()){const s=String(m==null?"":m).split(/\n(?:Admin detail: |تفاصيل للمشرف: )/)[0];m=raw393(s)?plain393(s):s;if(opt&&opt.detail)opt=Object.assign({},opt,{detail:""})}return o.call(this,m,opt)})(toast);
+toast=(o=>function(m,opt){if(API.mode==="server"&&!staff82()){const s=String(m==null?"":m).split(/\n(?:Admin detail: |تفاصيل للمشرف: )/)[0];m=raw394(s)?plain394(s):s;if(opt&&opt.detail)opt=Object.assign({},opt,{detail:""})}return o.call(this,m,opt)})(toast);
 // the short number a customer gives to support: the start of the job's own number on the server (the team finds the job by it)
-const sid393=j=>"N-"+String((j&&(j.remote||j.id))||"").replace(/[^a-z0-9]/gi,"").slice(0,8).toUpperCase();
-const sidHTML393=j=>'<span class="sid393"><span>'+esc(L("Support ID","رقم الدعم"))+'</span> <b class="mono" dir="ltr">'+esc(sid393(j))+'</b><span class="sidc393" role="button" tabindex="0" data-act="sid393" data-v="'+esc(sid393(j))+'" aria-label="'+esc(L("Copy the support ID","انسخ رقم الدعم"))+'">'+ic("copy")+"</span></span>";
-const jobSid393=id=>{const j=S.jobs.find(x=>x.id===id);return j&&j.status==="failed"?j:null};
-pipeHTML=(o=>function(ref){let h=o.apply(this,arguments);const it=/^j:/.test(ref||"")&&jobSid393(String(ref).slice(2));if(!it||typeof h!=="string"||h.indexOf("pfail79")<0)return h;
-  if(!staff82())h=h.replace(/<small dir="ltr">[\s\S]*?<\/small>/,"");return h.replace('<span class="row">',sidHTML393(it)+'<span class="row">')})(pipeHTML);
-card98=(o=>function(j){const h=o.apply(this,arguments);if(!j||j.status!=="failed"||h.indexOf('class="fl365"')<0)return h;return h.replace(/(<div class="fl365"[\s\S]*?<\/span>)/,(m)=>m+sidHTML393(j))})(card98);
-hfrCard=(o=>function(j){let h=o.apply(this,arguments);if(!j||j.status!=="failed")return h;if(!staff82())h=h.replace(/(<div class="hfrph bad">[\s\S]*?<\/p>)<small dir="ltr">[\s\S]*?<\/small>/,"$1");return h.replace(/(<div class="hfrph bad">[\s\S]*?<\/p>)/,(m)=>m+sidHTML393(j))})(hfrCard);
-async function copy393(v){try{await navigator.clipboard.writeText(v)}catch(e){const t=document.createElement("textarea");t.value=v;t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(x){}t.remove()}toast(L("Copied","تم النسخ")+" · "+v,{type:"ok",ms:2500})}
-window.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="sid393"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();copy393(a.dataset.v)},true);
-window.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.dataset&&e.target.dataset.act==="sid393"){e.preventDefault();copy393(e.target.dataset.v)}},true);
+const sid394=j=>"N-"+String((j&&(j.remote||j.id))||"").replace(/[^a-z0-9]/gi,"").slice(0,8).toUpperCase();
+const sidHTML394=j=>'<span class="sid394"><span>'+esc(L("Support ID","رقم الدعم"))+'</span> <b class="mono" dir="ltr">'+esc(sid394(j))+'</b><span class="sidc394" role="button" tabindex="0" data-act="sid394" data-v="'+esc(sid394(j))+'" aria-label="'+esc(L("Copy the support ID","انسخ رقم الدعم"))+'">'+ic("copy")+"</span></span>";
+const jobSid394=id=>{const j=S.jobs.find(x=>x.id===id);return j&&j.status==="failed"?j:null};
+pipeHTML=(o=>function(ref){let h=o.apply(this,arguments);const it=/^j:/.test(ref||"")&&jobSid394(String(ref).slice(2));if(!it||typeof h!=="string"||h.indexOf("pfail79")<0)return h;
+  if(!staff82())h=h.replace(/<small dir="ltr">[\s\S]*?<\/small>/,"");return h.replace('<span class="row">',sidHTML394(it)+'<span class="row">')})(pipeHTML);
+card98=(o=>function(j){const h=o.apply(this,arguments);if(!j||j.status!=="failed"||h.indexOf('class="fl365"')<0)return h;return h.replace(/(<div class="fl365"[\s\S]*?<\/span>)/,(m)=>m+sidHTML394(j))})(card98);
+hfrCard=(o=>function(j){let h=o.apply(this,arguments);if(!j||j.status!=="failed")return h;if(!staff82())h=h.replace(/(<div class="hfrph bad">[\s\S]*?<\/p>)<small dir="ltr">[\s\S]*?<\/small>/,"$1");return h.replace(/(<div class="hfrph bad">[\s\S]*?<\/p>)/,(m)=>m+sidHTML394(j))})(hfrCard);
+async function copy394(v){try{await navigator.clipboard.writeText(v)}catch(e){const t=document.createElement("textarea");t.value=v;t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(x){}t.remove()}toast(L("Copied","تم النسخ")+" · "+v,{type:"ok",ms:2500})}
+window.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="sid394"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();copy394(a.dataset.v)},true);
+window.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.dataset&&e.target.dataset.act==="sid394"){e.preventDefault();copy394(e.target.dataset.v)}},true);
 // the job notice in the corner says the same plain line
 ntDraw253=(o=>function(id,j,state){return state==="bad"&&j&&j.error?o.call(this,id,Object.assign({},j,{error:errText81(j)}),state):o.apply(this,arguments)})(ntDraw253);
 
 // the Admin button in the top bar is the team's: it stood there for every customer on a computer
-renderShell=(o=>function(){document.documentElement.classList.toggle("team393",staff82());return o.apply(this,arguments)})(renderShell);
+renderShell=(o=>function(){document.documentElement.classList.toggle("team394",staff82());return o.apply(this,arguments)})(renderShell);
 // ---- N03: a price above the balance is said on the button before anything is sent, with what would fit
-const NOPAY393=new Set(["wallet","account","admin","legal","support","connect","edit","world"]);
-const canPay393=()=>API.mode!=="server"||!!ME._srv;
-function price393(b){const c=b.querySelector(".hfcost,.cost,.crc");if(!c)return 0;const t=c.textContent.replace(/[,٬\s]/g,"");if(/\//.test(t))return 0;const m=t.match(/~?(\d+)/);return m?+m[1]:0}
-const short393=n=>n>0&&S.user&&!crFree()&&!unlim391()&&canPay393()&&n>(+S.credits||0);
+const NOPAY394=new Set(["wallet","account","admin","legal","support","connect","edit","world"]);
+const canPay394=()=>API.mode!=="server"||!!ME._srv;
+function price394(b){const c=b.querySelector(".hfcost,.cost,.crc");if(!c)return 0;const t=c.textContent.replace(/[,٬\s]/g,"");if(/\//.test(t))return 0;const m=t.match(/~?(\d+)/);return m?+m[1]:0}
+const short394=n=>n>0&&S.user&&!crFree()&&!unlim391()&&canPay394()&&n>(+S.credits||0);
 // the nearest choice that fits: the same engine shorter, then the same length on the best engine that fits, then both; fewer copies
-const FIT393={
+const FIT394={
   ugcads(){const G=S.ugc79,U=S.draft.ugc;if(U.mode==="image")return null;const m0=ugcVidModel79(),d0=G.dur,k={model:G.model,dur:G.dur},out=[];
     try{for(const m of ugcVidModels79())for(const d of [5,8,10,15]){if(d>(ENG_MAX[m]||10)||d>d0)continue;G.model=m;G.dur=d;const c=ugcCost79();if(c<=S.credits)out.push({m,d,c,r:(m===m0?0:1000)+(d0-d)*(m===m0?1:40)-c/1e3})}}finally{Object.assign(G,k)}
     const x=out.sort((a,b)=>a.r-b.r)[0];return x?{t:x.d+L(" s"," ث")+(x.m===m0?"":" · "+MODELS[x.m].name),c:x.c,go(){G.dur=x.d;if(x.m!==m0)G.model=x.m}}:null},
@@ -31184,136 +31386,139 @@ const FIT393={
   relight344(){const g=RL344(),c=cost344()/g.n;return g.n>1&&c<=S.credits?{t:L("1 version","نسخة واحدة"),c,go(){g.n=1}}:null},
   avatars348(){const s=INF348();if(s.tab!=="go"||s.own||s.dur<=5)return null;const k=s.dur;s.dur=5;const c=vcost348();s.dur=k;return c<=S.credits?{t:"5"+L(" s"," ث"),c,go(){s.dur=5}}:null}
 };
-const fit393=p=>{try{return FIT393[S.view]?FIT393[S.view](p):null}catch(e){console.warn("v393 fit",e);return null}};
-function quote393(){const m=document.getElementById("main");if(!m)return;if(!S.user||NOPAY393.has(S.view)){m.querySelectorAll(".sh393").forEach(x=>x.remove());return}
+const fit394=p=>{try{return FIT394[S.view]?FIT394[S.view](p):null}catch(e){console.warn("v394 fit",e);return null}};
+function quote394(){const m=document.getElementById("main");if(!m)return;if(!S.user||NOPAY394.has(S.view)){m.querySelectorAll(".sh394").forEach(x=>x.remove());return}
   const seen=new Set();
-  m.querySelectorAll("button.btn.primary,button.hf187go,button.gen98").forEach(b=>{if(b.closest(".sh393")||b.closest(".nt253"))return;const p=price393(b),on=short393(p),k=on?p+"|"+S.credits+"|"+S.lang+"|"+S.view:"";
-    let n=b._n393&&b._n393.isConnected?b._n393:null;if(!on){if(b.classList.contains("short393")){b.classList.remove("short393");b.removeAttribute("aria-describedby")}if(n){n.remove();b._n393=null}return}
-    b.classList.add("short393");if(n&&n.dataset.k===k){seen.add(n);return}if(n)n.remove();
-    n=document.createElement("div");n.className="sh393";n.id="sh393-"+uid();n.dataset.k=k;n.setAttribute("role","status");const f=fit393(p);n._fit=f;
-    n.innerHTML='<span class="sht393">'+ic("info")+"<span>"+esc(L("This needs "+p+" credits — you have "+S.credits+". Nothing is sent.","هذا يحتاج "+p+" رصيداً — ولديك "+S.credits+". لن يُرسل شيء."))+'</span></span><span class="shb393">'+
-      (f?'<button type="button" class="btn sm" data-act="fit393">'+ic("check")+esc(L("Fit my balance: ","يناسب رصيدك: ")+f.t+" · "+Math.ceil(f.c))+"</button>":"")+'<button type="button" class="btn sm" data-act="top393" data-n="'+p+'">'+ic("coin")+esc(L("Top up","اشحن"))+"</button></span>";
+  m.querySelectorAll("button.btn.primary,button.hf187go,button.gen98").forEach(b=>{if(b.closest(".sh394")||b.closest(".nt253"))return;const p=price394(b),on=short394(p),k=on?p+"|"+S.credits+"|"+S.lang+"|"+S.view:"";
+    let n=b._n394&&b._n394.isConnected?b._n394:null;if(!on){if(b.classList.contains("short394")){b.classList.remove("short394");b.removeAttribute("aria-describedby")}if(n){n.remove();b._n394=null}return}
+    b.classList.add("short394");if(n&&n.dataset.k===k){seen.add(n);return}if(n)n.remove();
+    n=document.createElement("div");n.className="sh394";n.id="sh394-"+uid();n.dataset.k=k;n.setAttribute("role","status");const f=fit394(p);n._fit=f;
+    n.innerHTML='<span class="sht394">'+ic("info")+"<span>"+esc(L("This needs "+p+" credits — you have "+S.credits+". Nothing is sent.","هذا يحتاج "+p+" رصيداً — ولديك "+S.credits+". لن يُرسل شيء."))+'</span></span><span class="shb394">'+
+      (f?'<button type="button" class="btn sm" data-act="fit394">'+ic("check")+esc(L("Fit my balance: ","يناسب رصيدك: ")+f.t+" · "+Math.ceil(f.c))+"</button>":"")+'<button type="button" class="btn sm" data-act="top394" data-n="'+p+'">'+ic("coin")+esc(L("Top up","اشحن"))+"</button></span>";
     const abs=getComputedStyle(b).position==="absolute",host=abs?b.offsetParent:null;if(host&&host!==document.body){host.insertAdjacentElement("afterend",n);const x=b.getBoundingClientRect(),y=n.getBoundingClientRect();if(y.top<x.bottom+8&&y.right>x.left&&y.left<x.right)n.style.marginTop=Math.round(x.bottom-y.top+20)+"px"}else{let at=b;while(at.parentElement&&at.parentElement!==m&&getComputedStyle(at.parentElement).display.includes("flex")&&getComputedStyle(at.parentElement).flexDirection==="row")at=at.parentElement;at.insertAdjacentElement("afterend",n)}
-    b._n393=n;b.setAttribute("aria-describedby",n.id);seen.add(n)});
-  m.querySelectorAll(".sh393").forEach(x=>{if(!seen.has(x))x.remove()})}
-let q393=0;const askQuote393=()=>{if(q393)return;q393=requestAnimationFrame(()=>{q393=0;try{quote393()}catch(e){console.warn("v393 quote",e)}})};
-(()=>{const m=document.getElementById("main");if(m)new MutationObserver(l=>{if(S.view==="edit"||S.view==="world")return;if(l.every(x=>x.target.closest?x.target.closest(".sh393"):x.target.parentElement&&x.target.parentElement.closest(".sh393")))return;askQuote393()}).observe(m,{childList:true,subtree:true,characterData:true})})();
-window.addEventListener("click",e=>{const t=e.target;if(!t.closest)return;const b=t.closest(".short393");
-  if(b){const p=price393(b);if(short393(p)){e.preventDefault();e.stopImmediatePropagation();creditsSheet(p);return}}
-  const f=t.closest('[data-act="fit393"]');if(f){e.preventDefault();e.stopImmediatePropagation();const n=f.closest(".sh393");if(n&&n._fit){n._fit.go();persist();renderView()}return}
-  const u=t.closest('[data-act="top393"]');if(u){e.preventDefault();e.stopImmediatePropagation();creditsSheet(+u.dataset.n)}},true);
+    b._n394=n;b.setAttribute("aria-describedby",n.id);seen.add(n)});
+  m.querySelectorAll(".sh394").forEach(x=>{if(!seen.has(x))x.remove()})}
+let q394=0;const askQuote394=()=>{if(q394)return;q394=requestAnimationFrame(()=>{q394=0;try{quote394()}catch(e){console.warn("v394 quote",e)}})};
+(()=>{const m=document.getElementById("main");if(m)new MutationObserver(l=>{if(S.view==="edit"||S.view==="world")return;if(l.every(x=>x.target.closest?x.target.closest(".sh394"):x.target.parentElement&&x.target.parentElement.closest(".sh394")))return;askQuote394()}).observe(m,{childList:true,subtree:true,characterData:true})})();
+window.addEventListener("click",e=>{const t=e.target;if(!t.closest)return;const b=t.closest(".short394");
+  if(b){const p=price394(b);if(short394(p)){e.preventDefault();e.stopImmediatePropagation();creditsSheet(p);return}}
+  const f=t.closest('[data-act="fit394"]');if(f){e.preventDefault();e.stopImmediatePropagation();const n=f.closest(".sh394");if(n&&n._fit){n._fit.go();persist();renderView()}return}
+  const u=t.closest('[data-act="top394"]');if(u){e.preventDefault();e.stopImmediatePropagation();creditsSheet(+u.dataset.n)}},true);
 
 // ---- N19: the film by 9 agents: five stages that say where the film is, also after a reload; a stopped run goes on where it stopped
-const STG393=[["writer","story","Writing","الكتابة",["writer"]],["casting","char","Casting","اختيار الأبطال",["casting"]],["shots","video","Shots","اللقطات",["director","cine"]],["sound","voice","Sound","الصوت",["voice","sound"]],["edit","edit","Edit","المونتاج",["editor","producer","proof"]]];
-const done393=(run,id)=>!!(run.out&&run.out[id])&&["done","degraded"].includes((run.stages[id]||{}).status);
-const next393=run=>{const b=BOTS.find(x=>!done393(run,x.id));return b?b.id:""};
-function stages393(run){return'<ol class="stg393" aria-label="'+esc(L("Where the film is","أين وصل الفيلم"))+'">'+STG393.map(s=>{const w=s[4].some(i=>(run.stages[i]||{}).status==="working")&&CREW.busy,d=s[4].every(i=>done393(run,i)),bad=s[4].some(i=>(run.stages[i]||{}).status==="failed"),k=w?"work":d?"done":bad?"bad":s[4].some(i=>done393(run,i))?"part":"wait";
+const STG394=[["writer","story","Writing","الكتابة",["writer"]],["casting","char","Casting","اختيار الأبطال",["casting"]],["shots","video","Shots","اللقطات",["director","cine"]],["sound","voice","Sound","الصوت",["voice","sound"]],["edit","edit","Edit","المونتاج",["editor","producer","proof"]]];
+const done394=(run,id)=>!!(run.out&&run.out[id])&&["done","degraded"].includes((run.stages[id]||{}).status);
+const next394=run=>{const b=BOTS.find(x=>!done394(run,x.id));return b?b.id:""};
+function stages394(run){return'<ol class="stg394" aria-label="'+esc(L("Where the film is","أين وصل الفيلم"))+'">'+STG394.map(s=>{const w=s[4].some(i=>(run.stages[i]||{}).status==="working")&&CREW.busy,d=s[4].every(i=>done394(run,i)),bad=s[4].some(i=>(run.stages[i]||{}).status==="failed"),k=w?"work":d?"done":bad?"bad":s[4].some(i=>done394(run,i))?"part":"wait";
   return'<li class="'+k+'" data-stage="'+s[0]+'"'+(w?' aria-current="step"':"")+">"+ic(d?"check":s[1])+"<b>"+esc(L(s[2],s[3]))+"</b><small>"+esc({work:L("Working","يعمل"),done:L("Done","تم"),bad:L("Stopped here","توقف هنا"),part:L("Part done","تم جزء منه"),wait:L("Waiting","ينتظر")}[k])+"</small></li>"}).join("")+"</ol>"}
 VIEWS.crew=(o=>function(){let h=o.apply(this,arguments);const run=S.crew&&S.crew.run;if(!run||!run.stages||typeof h!=="string")return h;
-  const nx=next393(run),b=nx&&BOT(nx),stop=!CREW.busy&&b&&run.status!=="running",i=BOTS.findIndex(x=>x.id===nx),est=BOTS.slice(Math.max(0,i)).reduce((a,x)=>a+(x.tier==="strong"?2:1),0);
-  const x=stages393(run)+(stop&&i>0?'<div class="res393"><button type="button" class="btn primary" data-act="crew393">'+ic("play")+esc(L("Continue from ","أكمل من ")+L(b.name[0],b.name[1])+" · "+L(b.role[0],b.role[1]))+'<span class="cost">~'+est+' cr</span></button><p class="small mute">'+esc(L("What the agents already finished is kept.","ما أنجزه الوكلاء محفوظ."))+"</p></div>":"");
+  const nx=next394(run),b=nx&&BOT(nx),stop=!CREW.busy&&b&&run.status!=="running",i=BOTS.findIndex(x=>x.id===nx),est=BOTS.slice(Math.max(0,i)).reduce((a,x)=>a+(x.tier==="strong"?2:1),0);
+  const x=stages394(run)+(stop&&i>0?'<div class="res394"><button type="button" class="btn primary" data-act="crew394">'+ic("play")+esc(L("Continue from ","أكمل من ")+L(b.name[0],b.name[1])+" · "+L(b.role[0],b.role[1]))+'<span class="cost">~'+est+' cr</span></button><p class="small mute">'+esc(L("What the agents already finished is kept.","ما أنجزه الوكلاء محفوظ."))+"</p></div>":"");
   return h.indexOf('<div class="crewstages">')>=0?h.replace('<div class="crewstages">',()=>x+'<div class="crewstages">'):h})(VIEWS.crew);
-document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="crew393"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();const run=S.crew.run,n=run&&next393(run);if(!n||CREW.busy)return;if(!String(S.crew.brief.idea||"").trim())S.crew.brief.idea=run.brief.idea;runCrew(n)},true);
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="crew394"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();const run=S.crew.run,n=run&&next394(run);if(!n||CREW.busy)return;if(!String(S.crew.brief.idea||"").trim())S.crew.brief.idea=run.brief.idea;runCrew(n)},true);
 // a reload in the middle of a stage: that stage waits again (nobody is working on it any more)
 (()=>{const r=S.crew&&S.crew.run;if(r&&r.stages&&r.status!=="running")for(const k in r.stages)if(r.stages[k].status==="working")r.stages[k].status="waiting"})();
 
 // ---- N23: greeting: an example of the occasion and look picked, in the empty place (nooi's own picture, said to be an example)
 VIEWS.greet342=(o=>function(){const h=o.apply(this,arguments);if(typeof h!=="string"||h.indexOf('class="gempty342"')<0)return h;const g=GR342(),oc=occ342(g.occ),sty=STY342.find(x=>x[0]===g.sty)||STY342[0],pic=typeof cat205==="function"?(sty[0]==="real"?img353("realistic"):cat205(sty[0])):"";
   const cap=L("An example of the idea — your greeting shows the person in your photo.","مثال على الفكرة — تهنئتك تُظهر الشخص الذي في صورتك.");
-  const ex='<figure class="ex393" data-e365="1" style="--ac:'+oc[7]+';aspect-ratio:'+String(g.aspect||"9:16").replace(":","/")+'"><span class="exp393">'+pic+'</span><i class="ext393">'+esc(L("Example","مثال"))+" · "+esc(L(oc[1],oc[2]))+'</i><figcaption dir="auto">'+(OCI363[oc[0]]?'<i class="oci393" aria-hidden="true">'+svg(OCI363[oc[0]])+"</i>":"")+"<b>"+esc(msg342()||L(oc[5],oc[6]))+"</b>"+(g.to?"<span>"+esc(g.to)+"</span>":"")+"</figcaption></figure>";
-  return h.replace(/<div class="gempty342">[\s\S]*?<\/small><\/div>/,()=>'<div class="gempty342 gex393" data-e365="1">'+ex+'<small>'+esc(cap)+"</small></div>")})(VIEWS.greet342);
+  const ex='<figure class="ex394" data-e365="1" style="--ac:'+oc[7]+';aspect-ratio:'+String(g.aspect||"9:16").replace(":","/")+'"><span class="exp394">'+pic+'</span><i class="ext394">'+esc(L("Example","مثال"))+" · "+esc(L(oc[1],oc[2]))+'</i><figcaption dir="auto">'+(OCI363[oc[0]]?'<i class="oci394" aria-hidden="true">'+svg(OCI363[oc[0]])+"</i>":"")+"<b>"+esc(msg342()||L(oc[5],oc[6]))+"</b>"+(g.to?"<span>"+esc(g.to)+"</span>":"")+"</figcaption></figure>";
+  return h.replace(/<div class="gempty342">[\s\S]*?<\/small><\/div>/,()=>'<div class="gempty342 gex394" data-e365="1">'+ex+'<small>'+esc(cap)+"</small></div>")})(VIEWS.greet342);
 // ---- N23: short drama: what one episode and the whole season cost, side by side; the chosen people stay in sight
-VIEWS.drama346=(o=>function(){let h=o.apply(this,arguments);if(typeof h!=="string")return h;const d=DR346(),s=d.season,cs=cast346(),row=(per,n,k)=>'<dl class="pr393" data-k="'+k+'"><div><dt>'+esc(L("One episode","حلقة واحدة"))+"</dt><dd>"+per+' cr</dd></div><div><dt>'+esc(L("The whole season · "+n+" episodes","الموسم كاملاً · "+n+" حلقات"))+"</dt><dd>"+per*n+" cr</dd></div></dl>";
+VIEWS.drama346=(o=>function(){let h=o.apply(this,arguments);if(typeof h!=="string")return h;const d=DR346(),s=d.season,cs=cast346(),row=(per,n,k)=>'<dl class="pr394" data-k="'+k+'"><div><dt>'+esc(L("One episode","حلقة واحدة"))+"</dt><dd>"+per+' cr</dd></div><div><dt>'+esc(L("The whole season · "+n+" episodes","الموسم كاملاً · "+n+" حلقات"))+"</dt><dd>"+per*n+" cr</dd></div></dl>";
   h=h.replace('<div class="dgo346">',()=>row(epCost346(d.len),d.eps,"plan")+'<div class="dgo346">');
-  if(s)h=h.replace('<div class="deps346">',()=>row(epCost346(s.len),s.eps.length,"season")+(cs.length?'<div class="cs393"><span class="lbl" style="margin:0">'+esc(L("In every episode","في كل حلقة"))+"</span>"+cs.map(c=>{const f=avatar106(c);return'<span class="csp393">'+(f?'<img src="'+esc(f)+'" alt="">':"<i>"+esc(String(c.name)[0])+"</i>")+'<b dir="auto">'+esc(c.name)+"</b></span>"}).join("")+"</div>":"")+'<div class="deps346">');
+  if(s)h=h.replace('<div class="deps346">',()=>row(epCost346(s.len),s.eps.length,"season")+(cs.length?'<div class="cs394"><span class="lbl" style="margin:0">'+esc(L("In every episode","في كل حلقة"))+"</span>"+cs.map(c=>{const f=avatar106(c);return'<span class="csp394">'+(f?'<img src="'+esc(f)+'" alt="">':"<i>"+esc(String(c.name)[0])+"</i>")+'<b dir="auto">'+esc(c.name)+"</b></span>"}).join("")+"</div>":"")+'<div class="deps346">');
   return h})(VIEWS.drama346);
 
 // ---- N24: face swap and relight: what each picture is for, the original kept and at hand, why we ask
-const keep393=()=>'<p class="kp393">'+ic("shield")+"<span>"+esc(L("Your original is never changed — each result is a new picture, and the original stays on its card to compare and download.","لا تتغيّر صورتك الأصلية أبداً — كل نتيجة صورة جديدة، وتبقى الأصلية على بطاقتها للمقارنة والتنزيل."))+"</span></p>";
-const orig393=(h,meta,mem)=>h.replace(/<article class="fcard343" data-id="([^"]+)">[\s\S]*?<\/article>/g,(m,id)=>{const j=S.jobs.find(x=>x.id===id),f=j&&j.meta&&j.meta[meta],o=f&&(f.orig||(mem.orig||{})[f.gid]);let x="";if(j&&j.status==="failed")x+=sidHTML393(j);if(o)x+='<a class="btn sm ghost og393" href="'+esc(o)+'" download="original">'+ic("download")+esc(L("The original","الأصلية"))+"</a>";return x?m.replace(/<\/div><\/article>$/,()=>'<div class="ogr393">'+x+"</div></div></article>"):m});
+const keep394=()=>'<p class="kp394">'+ic("shield")+"<span>"+esc(L("Your original is never changed — each result is a new picture, and the original stays on its card to compare and download.","لا تتغيّر صورتك الأصلية أبداً — كل نتيجة صورة جديدة، وتبقى الأصلية على بطاقتها للمقارنة والتنزيل."))+"</span></p>";
+const orig394=(h,meta,mem)=>h.replace(/<article class="fcard343" data-id="([^"]+)">[\s\S]*?<\/article>/g,(m,id)=>{const j=S.jobs.find(x=>x.id===id),f=j&&j.meta&&j.meta[meta],o=f&&(f.orig||(mem.orig||{})[f.gid]);let x="";if(j&&j.status==="failed")x+=sidHTML394(j);if(o)x+='<a class="btn sm ghost og394" href="'+esc(o)+'" download="original">'+ic("download")+esc(L("The original","الأصلية"))+"</a>";return x?m.replace(/<\/div><\/article>$/,()=>'<div class="ogr394">'+x+"</div></div></article>"):m});
 VIEWS.swap343=(o=>function(){let h=o.apply(this,arguments);if(typeof h!=="string")return h;
   h=h.replace("1 · "+L("The face","الوجه")+"</span>",()=>"1 · "+esc(L("Source: the face","المصدر: الوجه"))+"</span>").replace("2 · "+L("The picture","الصورة")+"</span>",()=>"2 · "+esc(L("Target: the picture","الهدف: الصورة"))+"</span>")
-    .replace('<span class="lbl">3 · ',()=>'<p class="small mute sl393">'+esc(L("Only the face is taken from 1. The body, clothes, place and light come from 2.","يؤخذ الوجه فقط من 1. ويأتي الجسم والملابس والمكان والإضاءة من 2."))+"</p>"+keep393()+'<span class="lbl">3 · ')
-    .replace('<div class="gogo342">',()=>'<details class="why393"><summary>'+esc(L("Why we ask for permission","لماذا نطلب الإذن"))+"</summary><p>"+esc(L("A swapped face can look real. The person whose face you use must agree, you must be allowed to use the picture, and the result carries a “Made with AI” label inside the file. Swaps made to deceive, embarrass or harm someone are removed.","قد يبدو الوجه المبدّل حقيقياً. يجب أن يوافق صاحب الوجه، وأن يحق لك استخدام الصورة، وتحمل النتيجة داخل الملف وسم «صُنع بالذكاء الاصطناعي». وتُحذف الصور المصنوعة للخداع أو الإحراج أو الإيذاء."))+"</p></details>"+'<div class="gogo342">');
-  return orig393(h,"fs343",RUN343)})(VIEWS.swap343);
+    .replace('<span class="lbl">3 · ',()=>'<p class="small mute sl394">'+esc(L("Only the face is taken from 1. The body, clothes, place and light come from 2.","يؤخذ الوجه فقط من 1. ويأتي الجسم والملابس والمكان والإضاءة من 2."))+"</p>"+keep394()+'<span class="lbl">3 · ')
+    .replace('<div class="gogo342">',()=>'<details class="why394"><summary>'+esc(L("Why we ask for permission","لماذا نطلب الإذن"))+"</summary><p>"+esc(L("A swapped face can look real. The person whose face you use must agree, you must be allowed to use the picture, and the result carries a “Made with AI” label inside the file. Swaps made to deceive, embarrass or harm someone are removed.","قد يبدو الوجه المبدّل حقيقياً. يجب أن يوافق صاحب الوجه، وأن يحق لك استخدام الصورة، وتحمل النتيجة داخل الملف وسم «صُنع بالذكاء الاصطناعي». وتُحذف الصور المصنوعة للخداع أو الإحراج أو الإيذاء."))+"</p></details>"+'<div class="gogo342">');
+  return orig394(h,"fs343",RUN343)})(VIEWS.swap343);
 VIEWS.relight344=(o=>function(){let h=o.apply(this,arguments);if(typeof h!=="string")return h;const g=RL344();
-  h=h.replace("1 · "+L("The picture","الصورة")+"</span>",()=>"1 · "+esc(L("Target: the picture","الهدف: الصورة"))+"</span>").replace('<div class="gogo342">',()=>keep393()+'<div class="gogo342">');
-  return orig393(h,"rl344",RUN344)})(VIEWS.relight344);
+  h=h.replace("1 · "+L("The picture","الصورة")+"</span>",()=>"1 · "+esc(L("Target: the picture","الهدف: الصورة"))+"</span>").replace('<div class="gogo342">',()=>keep394()+'<div class="gogo342">');
+  return orig394(h,"rl344",RUN344)})(VIEWS.relight344);
 
 // ---- N27: a character's voice is one choice, the same wherever they are opened: Characters, their window, AI avatars, the box
-const vByName393=n=>VOICES91.find(x=>x[1].toLowerCase()===String(n||"").split(/\s/)[0].toLowerCase());
-const own393=c=>{const v=c&&c.voice;if(!v)return null;if(v.vid)return VOICES91.find(x=>x[0]===v.vid)||[v.vid,v.vname||""];return v.vid===undefined?vByName393(v.name)||null:null};
+const vByName394=n=>VOICES91.find(x=>x[1].toLowerCase()===String(n||"").split(/\s/)[0].toLowerCase());
+const own394=c=>{const v=c&&c.voice;if(!v)return null;if(v.vid)return VOICES91.find(x=>x[0]===v.vid)||[v.vid,v.vname||""];return v.vid===undefined?vByName394(v.name)||null:null};
 // a voice the customer picked for a cast member (not the one they came with)
-const picked393=id=>{const c=charById(id),v=c&&c.voice;if(!v||!v.vid||!c.cast273)return null;const d=vByName393(v.name);return d&&d[0]===v.vid?null:own393(c)};
-const seat393=c=>{if(c&&c.cast273&&c.voice&&c.voice.vid===undefined){const v=vByName393(c.voice.name);if(v){c.voice.vid=v[0];c.voice.vname=v[1]}}return c};
-castUse273=(o=>function(){const c=seat393(o.apply(this,arguments));persist();return c})(castUse273);
-castSheet273=(o=>function(){const r=o.apply(this,arguments),p=picked393(CAST.open);if(p){const s=[...document.querySelectorAll("#modalRoot .cmeta273>span")].find(x=>x.textContent.includes(L("Voice: ","الصوت: ")));if(s)s.innerHTML=ic("mic")+esc(L("Voice: ","الصوت: ")+p[1]+" · "+L("your choice","اختيارك"))}return r})(castSheet273);
-API.req=(o=>function(p,opt){if(p==="/v1/voice/sample"&&opt&&opt.json&&opt.json.cast){const v=picked393(opt.json.cast);if(v){const c=charById(opt.json.cast);opt=Object.assign({},opt,{json:{id:v[0],lang:c&&c.lang273||S.lang}})}}return o.call(this,p,opt)})(API.req);
+const picked394=id=>{const c=charById(id),v=c&&c.voice;if(!v||!v.vid||!c.cast273)return null;const d=vByName394(v.name);return d&&d[0]===v.vid?null:own394(c)};
+const seat394=c=>{if(c&&c.cast273&&c.voice&&c.voice.vid===undefined){const v=vByName394(c.voice.name);if(v){c.voice.vid=v[0];c.voice.vname=v[1]}}return c};
+castUse273=(o=>function(){const c=seat394(o.apply(this,arguments));persist();return c})(castUse273);
+castSheet273=(o=>function(){const r=o.apply(this,arguments),p=picked394(CAST.open);if(p){const s=[...document.querySelectorAll("#modalRoot .cmeta273>span")].find(x=>x.textContent.includes(L("Voice: ","الصوت: ")));if(s)s.innerHTML=ic("mic")+esc(L("Voice: ","الصوت: ")+p[1]+" · "+L("your choice","اختيارك"))}return r})(castSheet273);
+API.req=(o=>function(p,opt){if(p==="/v1/voice/sample"&&opt&&opt.json&&opt.json.cast){const v=picked394(opt.json.cast);if(v){const c=charById(opt.json.cast);opt=Object.assign({},opt,{json:{id:v[0],lang:c&&c.lang273||S.lang}})}}return o.call(this,p,opt)})(API.req);
 // the example video speaks in the voice they came with: after another choice their own (new) voice is played instead
-let AVT393=false;cdOf274=(o=>function(id){const d=o.apply(this,arguments);return d&&AVT393&&picked393(id)?Object.assign({},d,{url:null}):d})(cdOf274);
-avTalk345=(o=>async function(id){AVT393=!!picked393(id);try{return await o.apply(this,arguments)}finally{AVT393=false}})(avTalk345);
-VIEWS.avatars348=(o=>function(){const h=o.apply(this,arguments),a=cur348(),c=a&&(charById(a.cast)||charById("inf-"+a.id)),ci=a&&a.cast&&typeof castById==="function"&&castById(a.cast),n=c?own393(c):null,nm=n?n[1]:ci&&ci.voice?ci.voice.name:"";if(!nm||typeof h!=="string")return h;
-  return h.replace('<div class="pane348">',()=>'<p class="vo393">'+ic("mic")+"<span>"+esc(L(a.name+" speaks with: ","صوت "+a.name+": "))+"<b>"+esc(nm)+"</b></span>"+(a.cast?'<button type="button" class="btn sm ghost" data-act="inf348-hear" data-id="'+esc(a.cast)+'">'+ic("play")+esc(L("Hear","اسمع"))+"</button>":"")+(c?'<button type="button" class="btn sm ghost" data-act="vo393" data-id="'+esc(c.id)+'">'+ic("refresh")+esc(L("Change","غيّر"))+"</button>":"")+'</p><div class="pane348">')})(VIEWS.avatars348);
-document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="vo393"]');if(!a)return;e.preventDefault();const i=S.chars.findIndex(c=>c.id===a.dataset.id);if(i<0)return;S.charSel=i;if(typeof CH364==="object"&&CH364)CH364.open=true;go("chars");setTimeout(()=>{const v=document.querySelector("#main .vp91g");if(v){const d=v.closest("details");if(d)d.open=true;v.scrollIntoView({block:"center"})}},400)});
+let AVT394=false;cdOf274=(o=>function(id){const d=o.apply(this,arguments);return d&&AVT394&&picked394(id)?Object.assign({},d,{url:null}):d})(cdOf274);
+avTalk345=(o=>async function(id){AVT394=!!picked394(id);try{return await o.apply(this,arguments)}finally{AVT394=false}})(avTalk345);
+VIEWS.avatars348=(o=>function(){const h=o.apply(this,arguments),a=cur348(),c=a&&(charById(a.cast)||charById("inf-"+a.id)),ci=a&&a.cast&&typeof castById==="function"&&castById(a.cast),n=c?own394(c):null,nm=n?n[1]:ci&&ci.voice?ci.voice.name:"";if(!nm||typeof h!=="string")return h;
+  return h.replace('<div class="pane348">',()=>'<p class="vo394">'+ic("mic")+"<span>"+esc(L(a.name+" speaks with: ","صوت "+a.name+": "))+"<b>"+esc(nm)+"</b></span>"+(a.cast?'<button type="button" class="btn sm ghost" data-act="inf348-hear" data-id="'+esc(a.cast)+'">'+ic("play")+esc(L("Hear","اسمع"))+"</button>":"")+(c?'<button type="button" class="btn sm ghost" data-act="vo394" data-id="'+esc(c.id)+'">'+ic("refresh")+esc(L("Change","غيّر"))+"</button>":"")+'</p><div class="pane348">')})(VIEWS.avatars348);
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="vo394"]');if(!a)return;e.preventDefault();const i=S.chars.findIndex(c=>c.id===a.dataset.id);if(i<0)return;S.charSel=i;if(typeof CH364==="object"&&CH364)CH364.open=true;go("chars");setTimeout(()=>{const v=document.querySelector("#main .vp91g");if(v){const d=v.closest("details");if(d)d.open=true;v.scrollIntoView({block:"center"})}},400)});
 // the box: the character named in the words brings their own voice; a voice picked for someone else doesn't stay on them
-vcSheet157=(o=>function(){const v=S.hf.vc157,ch=who157(),w=ch&&own393(ch);if(w&&v&&v.mode==="preset"&&v.voice!==w[0]){v.voice=w[0];persist()}const r=o.apply(this,arguments);
-  if(w&&!(v&&v.mode)){const b=[...document.querySelectorAll("#modalRoot .vc157p")].find(x=>x.dataset.id===w[0]);if(b){b.closest(".vc157v").classList.add("own393");const p=document.createElement("p");p.className="small vb393";p.innerHTML=ic("mic")+esc(L(ch.name+"'s own voice is "+w[1]+" — tap it to use it in this video.","صوت "+ch.name+" هو "+w[1]+" — اضغطه لاستخدامه في هذا الفيديو."));const g=document.querySelector("#modalRoot .vc157g");if(g)g.insertAdjacentElement("beforebegin",p)}}return r})(vcSheet157);
-setTimeout(()=>{let n=0;(S.chars||[]).forEach(c=>{if(c.cast273&&c.voice&&c.voice.vid===undefined){seat393(c);n++}});if(n)persist()},0);
+vcSheet157=(o=>function(){const v=S.hf.vc157,ch=who157(),w=ch&&own394(ch);if(w&&v&&v.mode==="preset"&&v.voice!==w[0]){v.voice=w[0];persist()}const r=o.apply(this,arguments);
+  if(w&&!(v&&v.mode)){const b=[...document.querySelectorAll("#modalRoot .vc157p")].find(x=>x.dataset.id===w[0]);if(b){b.closest(".vc157v").classList.add("own394");const p=document.createElement("p");p.className="small vb394";p.innerHTML=ic("mic")+esc(L(ch.name+"'s own voice is "+w[1]+" — tap it to use it in this video.","صوت "+ch.name+" هو "+w[1]+" — اضغطه لاستخدامه في هذا الفيديو."));const g=document.querySelector("#modalRoot .vc157g");if(g)g.insertAdjacentElement("beforebegin",p)}}return r})(vcSheet157);
+setTimeout(()=>{let n=0;(S.chars||[]).forEach(c=>{if(c.cast273&&c.voice&&c.voice.vid===undefined){seat394(c);n++}});if(n)persist()},0);
 // ---- N27: the 3D world after the graphics were lost: the browser gives them back → the same world goes on (engine.js); it doesn't
 // within 4 s → the world is built again from its plan, once
-const GL393={t:0,at:0};
-window.addEventListener("webglcontextlost",e=>{const c=e.target;if(!c||!c.classList||!c.classList.contains("nw-canvas"))return;clearTimeout(GL393.t);GL393.t=setTimeout(()=>{if(S.view==="world")back393(c)},4000)},true);
-window.addEventListener("webglcontextrestored",e=>{const c=e.target;if(c&&c.classList&&c.classList.contains("nw-canvas"))clearTimeout(GL393.t)},true);
-async function back393(cv){if(!cv.isConnected||!NW.E||Date.now()-GL393.at<20000)return;GL393.at=Date.now();const plan=NW.W&&NW.W.plan||NW.session87||null;
-  try{if(NW.empty87){try{NW.empty87.dispose()}catch(e){}NW.empty87=null}if(NW.W){try{NW.W.dispose()}catch(e){}NW.W=null}const E=NW.E;NW.E=null;try{E.destroy()}catch(e){}if(cv.parentNode)cv.remove();if(plan)NW.session87=plan;const st=nwStage();if(st)delete st.dataset.on;await nwMount();toast(L("The graphics stopped for a moment — your world is back.","توقفت الرسوميات للحظة — وعاد عالمك."),{type:"ok"})}catch(e){console.warn("v393 world",e)}}
+const GL394={t:0,at:0};
+window.addEventListener("webglcontextlost",e=>{const c=e.target;if(!c||!c.classList||!c.classList.contains("nw-canvas"))return;clearTimeout(GL394.t);GL394.t=setTimeout(()=>{if(S.view==="world")back394(c)},4000)},true);
+window.addEventListener("webglcontextrestored",e=>{const c=e.target;if(c&&c.classList&&c.classList.contains("nw-canvas"))clearTimeout(GL394.t)},true);
+async function back394(cv){if(!cv.isConnected||!NW.E||Date.now()-GL394.at<20000)return;GL394.at=Date.now();const plan=NW.W&&NW.W.plan||NW.session87||null;
+  try{if(NW.empty87){try{NW.empty87.dispose()}catch(e){}NW.empty87=null}if(NW.W){try{NW.W.dispose()}catch(e){}NW.W=null}const E=NW.E;NW.E=null;try{E.destroy()}catch(e){}if(cv.parentNode)cv.remove();if(plan)NW.session87=plan;const st=nwStage();if(st)delete st.dataset.on;await nwMount();toast(L("The graphics stopped for a moment — your world is back.","توقفت الرسوميات للحظة — وعاد عالمك."),{type:"ok"})}catch(e){console.warn("v394 world",e)}}
 // how to move, in a few words, and a button that shows it again
 nwOverlay=(o=>function(st){const r=o.apply(this,arguments),h=st.querySelector(".nw-hint"),top=st.querySelector(".nw-top");if(h)h.innerHTML=nwPhone()?esc(L("Left circle: walk · drag: look around","الدائرة اليسرى: مشي · اسحب: انظر حولك")):"<b>W A S D</b> "+esc(L("walk","مشي"))+" · <b>"+esc(L("Drag","اسحب"))+"</b> "+esc(L("look","انظر"))+" · <b>"+esc(L("Space","المسافة"))+"</b> "+esc(L("jump","قفز"))+" · <b>E</b> "+esc(L("pick up","التقط"));
-  if(top&&!top.querySelector('[data-act="hint393"]'))top.insertAdjacentHTML("beforeend",'<button type="button" class="nw-ib" data-act="hint393" title="'+esc(L("How to move","كيف تتحرك"))+'" aria-label="'+esc(L("How to move","كيف تتحرك"))+'">'+ic("info")+"</button>");return r})(nwOverlay);
-document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="hint393"]');if(!a)return;const h=a.closest(".nw-stage").querySelector(".nw-hint");if(h){h.style.animation="none";void h.offsetWidth;h.style.animation=""}});
+  if(top&&!top.querySelector('[data-act="hint394"]'))top.insertAdjacentHTML("beforeend",'<button type="button" class="nw-ib" data-act="hint394" title="'+esc(L("How to move","كيف تتحرك"))+'" aria-label="'+esc(L("How to move","كيف تتحرك"))+'">'+ic("info")+"</button>");return r})(nwOverlay);
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="hint394"]');if(!a)return;const h=a.closest(".nw-stage").querySelector(".nw-hint");if(h){h.style.animation="none";void h.offsetWidth;h.style.animation=""}});
 
 // ---- N30: a hook goes into the storyboard's first shot: old and new side by side first; Cancel changes nothing; Undo puts it back
-hookApplyBtns=(o=>function(src,i){const h=o.apply(this,arguments);return HK_CTX.ctx==="none"||HK_CTX.ctx==="video"?h+'<button class="btn sm" data-act="hkb393" data-src="'+src+'" data-i="'+i+'">'+ic("board")+esc(L("Put it in the storyboard","ضعه في الستوري بورد"))+"</button>":h})(hookApplyBtns);
-const HK393={p:null};
-function hookPlan393(h){const f=S.board.frames[0]||null,old={dialogue:f?String(f.dialogue||""):"",action:f?String(f.action||""):""},vis=String(h.visual||"").trim().replace(/[.\s]+$/,"");
+hookApplyBtns=(o=>function(src,i){const h=o.apply(this,arguments);return HK_CTX.ctx==="none"||HK_CTX.ctx==="video"?h+'<button class="btn sm" data-act="hkb394" data-src="'+src+'" data-i="'+i+'">'+ic("board")+esc(L("Put it in the storyboard","ضعه في الستوري بورد"))+"</button>":h})(hookApplyBtns);
+const HK394={p:null};
+function hookPlan394(h){const f=S.board.frames[0]||null,old={dialogue:f?String(f.dialogue||""):"",action:f?String(f.action||""):""},vis=String(h.visual||"").trim().replace(/[.\s]+$/,"");
   return{id:f?f.id:"",old,now:{dialogue:h.line,action:(vis?L("Opening shot: ","اللقطة الافتتاحية: ")+vis+". ":"")+old.action.replace(/^(Opening shot|اللقطة الافتتاحية): [^.]*\.\s*/,"")}}}
-function hookSheet393(h){const p=HK393.p=hookPlan393(h),cell=(t,o,c)=>'<div class="hk393c '+c+'"><b>'+esc(t)+'</b><span class="lbl">'+esc(L("What is said","ما يُقال"))+'</span><p dir="auto">'+(o.dialogue?esc(o.dialogue):'<i class="mute">'+esc(L("Nothing yet","لا شيء بعد"))+"</i>")+'</p><span class="lbl">'+esc(L("What we see","ما نراه"))+'</span><p dir="auto">'+(o.action?esc(o.action):'<i class="mute">'+esc(L("Nothing yet","لا شيء بعد"))+"</i>")+"</p></div>";
-  hfSheet(L("The hook in the first shot","الخطاف في اللقطة الأولى"),'<p class="small mute" style="margin-top:0">'+esc(p.id?L("The first shot of your storyboard changes like this. Its picture stays.","تتغير اللقطة الأولى في الستوري بورد هكذا. وتبقى صورتها."):L("Your storyboard is empty — a first shot is made with this hook.","الستوري بورد فارغ — تُصنع لقطة أولى بهذا الخطاف."))+'</p><div class="hk393">'+cell(L("Now","الآن"),p.old,"old393")+cell(L("With the hook","مع الخطاف"),p.now,"new393")+'</div><div class="row hkr393"><button type="button" class="btn" data-act="close-sheet">'+esc(L("Cancel","إلغاء"))+'</button><button type="button" class="btn primary" data-act="hkp393">'+ic("check")+esc(L("Put it in the first shot","ضعه في اللقطة الأولى"))+"</button></div>")}
-function hookPut393(){const p=HK393.p;if(!p)return;HK393.p=null;let f=p.id&&S.board.frames.find(x=>x.id===p.id),made="";
+function hookSheet394(h){const p=HK394.p=hookPlan394(h),cell=(t,o,c)=>'<div class="hk393c '+c+'"><b>'+esc(t)+'</b><span class="lbl">'+esc(L("What is said","ما يُقال"))+'</span><p dir="auto">'+(o.dialogue?esc(o.dialogue):'<i class="mute">'+esc(L("Nothing yet","لا شيء بعد"))+"</i>")+'</p><span class="lbl">'+esc(L("What we see","ما نراه"))+'</span><p dir="auto">'+(o.action?esc(o.action):'<i class="mute">'+esc(L("Nothing yet","لا شيء بعد"))+"</i>")+"</p></div>";
+  hfSheet(L("The hook in the first shot","الخطاف في اللقطة الأولى"),'<p class="small mute" style="margin-top:0">'+esc(p.id?L("The first shot of your storyboard changes like this. Its picture stays.","تتغير اللقطة الأولى في الستوري بورد هكذا. وتبقى صورتها."):L("Your storyboard is empty — a first shot is made with this hook.","الستوري بورد فارغ — تُصنع لقطة أولى بهذا الخطاف."))+'</p><div class="hk394">'+cell(L("Now","الآن"),p.old,"old394")+cell(L("With the hook","مع الخطاف"),p.now,"new394")+'</div><div class="row hkr394"><button type="button" class="btn" data-act="close-sheet">'+esc(L("Cancel","إلغاء"))+'</button><button type="button" class="btn primary" data-act="hkp394">'+ic("check")+esc(L("Put it in the first shot","ضعه في اللقطة الأولى"))+"</button></div>")}
+function hookPut394(){const p=HK394.p;if(!p)return;HK394.p=null;let f=p.id&&S.board.frames.find(x=>x.id===p.id),made="";
   if(!f){made=uid();f={id:made,shot:"medium",camera:"static",action:"",dialogue:"",speaker:"narrator",sfx:"",music:"",transition:"cut",dur:5,seed:Math.floor(Math.random()*1e6),x:40,y:40};S.board.frames.unshift(f)}
   f.dialogue=p.now.dialogue;f.action=p.now.action;persist();closeSheet();renderView();
   toast(L("The hook is in the storyboard's first shot","الخطاف في اللقطة الأولى من الستوري بورد"),{type:"ok",ms:9000,action:L("Undo","تراجع"),onAction:()=>{if(made)S.board.frames=S.board.frames.filter(x=>x.id!==made);else{const g=S.board.frames.find(x=>x.id===p.id);if(g){g.dialogue=p.old.dialogue;g.action=p.old.action}}persist();renderView()}})}
-document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="hkb393"],[data-act="hkp393"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();if(a.dataset.act==="hkp393")hookPut393();else hookSheet393(hookAt(a.dataset.src,+a.dataset.i))},true);
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="hkb394"],[data-act="hkp394"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();if(a.dataset.act==="hkp394")hookPut394();else hookSheet394(hookAt(a.dataset.src,+a.dataset.i))},true);
 
-(()=>{const st=document.createElement("style");st.id="v393";st.textContent=`
-html:not(.team393) .adm98{display:none!important}
-.sid393{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--mute);max-width:100%}.sid393 b{font-weight:600;color:inherit;user-select:all}
-.sidc393{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;cursor:pointer;color:inherit}.sidc393:hover,.sidc393:focus-visible{background:var(--panel2)}.sidc393 svg{width:14px!important;height:14px!important}
-.pfail79 .sid393{margin:4px 0}.hfrph .sid393{justify-content:center}.gc98 .sid393,.fl365 .sid393{color:inherit}
-.btn.short393,.hf187go.short393{background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--line)!important;box-shadow:none!important}.btn.short393::before{display:none}
-.sh393{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:10px 0 0;padding:10px 12px;border:1px solid color-mix(in srgb,#e8a13a 55%,var(--line));border-radius:12px;background:color-mix(in srgb,#e8a13a 9%,var(--panel));color:var(--text);font-size:13px;line-height:1.5;flex:1 1 100%;min-width:0;max-width:100%;box-sizing:border-box}
-.sht393{display:flex;gap:8px;align-items:flex-start;flex:1 1 200px;min-width:0}.sht393 svg{width:16px;height:16px;flex:none;margin-top:2px}.shb393{display:flex;flex-wrap:wrap;gap:8px;min-width:0}.shb393 .btn{white-space:normal;text-align:start}
-@media (max-width:767px){.sh393{padding:8px 10px;font-size:12.5px;gap:6px 10px}.shb393{gap:6px}.shb393 .btn{font-size:12px;padding-inline:8px}}
-.stg393{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.stg393 li{display:grid;justify-items:center;gap:2px;padding:10px 6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);text-align:center;min-width:0}.stg393 svg{width:16px;height:16px}.stg393 b{font-size:13px;overflow-wrap:anywhere}.stg393 small{font-size:11.5px;color:var(--mute)}
-.stg393 .done{border-color:color-mix(in srgb,var(--lime) 60%,var(--line))}.stg393 .done svg{color:var(--lime-ink)}.stg393 .work{border-color:var(--lime);background:color-mix(in srgb,var(--lime) 12%,var(--panel))}.stg393 .bad{border-color:#d0574a}
-.res393{margin:10px 0 14px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.res393 .btn{white-space:normal;text-align:start}.res393 p{margin:0}
-@media (max-width:480px){.stg393{gap:5px}.stg393 li{padding:8px 2px}.stg393 b{font-size:12px}.stg393 small{font-size:11px}}
-.gempty342.gex393{padding:8px 0 4px;gap:10px}.ex393{position:relative;margin:0;width:min(100%,250px);max-height:52vh;border-radius:16px;overflow:hidden;background:#15161a;color:#fff;isolation:isolate}
-.exp393,.exp393 img,.exp393 svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.gempty342 .exp393 svg{width:100%;height:100%}.exp393 .lb355{display:none}
-.ex393::after{content:"";position:absolute;inset:0;background:radial-gradient(90% 45% at 50% 0,color-mix(in srgb,var(--ac) 55%,transparent),transparent 70%),linear-gradient(transparent 45%,rgba(0,0,0,.72));mix-blend-mode:normal}
-.ext393{position:absolute;z-index:2;top:10px;inset-inline-start:10px;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.66);font-style:normal;font-size:12px;font-weight:600}
-.ex393 figcaption{position:absolute;z-index:2;inset-inline:12px;bottom:16px;display:grid;gap:4px;justify-items:center;text-align:center}.gempty342 .ex393 figcaption b{color:#fff;font-size:22px;line-height:1.3;font-weight:800;text-shadow:0 0 18px var(--ac),0 2px 8px rgba(0,0,0,.6);overflow-wrap:anywhere}.oci393{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:color-mix(in srgb,var(--ac) 32%,rgba(0,0,0,.45));color:var(--ac);box-shadow:0 0 26px color-mix(in srgb,var(--ac) 60%,transparent)}.gempty342 .oci393 svg{width:26px;height:26px}.ex393 figcaption span{font-size:14px;overflow-wrap:anywhere}
-.pr393{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 0}.pr393>div{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);min-width:0}.pr393 dt{font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}.pr393 dd{margin:2px 0 0;font-size:16px;font-weight:600}.pr393[data-k=season]{margin:0 0 12px}
-.cs393{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}.csp393{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%}.csp393 img,.csp393 i{width:44px;height:44px;border-radius:12px;object-fit:cover;flex:none;display:grid;place-items:center;background:var(--panel2);font-style:normal;font-weight:700}.csp393 b{font-size:13px;overflow-wrap:anywhere;min-width:0}
+(()=>{const st=document.createElement("style");st.id="v394";st.textContent=`
+html:not(.team394) .adm98{display:none!important}
+.sid394{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--mute);max-width:100%}.sid394 b{font-weight:600;color:inherit;user-select:all}
+.sidc394{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;cursor:pointer;color:inherit}.sidc394:hover,.sidc394:focus-visible{background:var(--panel2)}.sidc394 svg{width:14px!important;height:14px!important}
+.pfail79 .sid394{margin:4px 0}.hfrph .sid394{justify-content:center}.gc98 .sid394,.fl365 .sid394{color:inherit}
+.btn.short394,.hf187go.short394{background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--line)!important;box-shadow:none!important}.btn.short394::before{display:none}
+.sh394{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:10px 0 0;padding:10px 12px;border:1px solid color-mix(in srgb,#e8a13a 55%,var(--line));border-radius:12px;background:color-mix(in srgb,#e8a13a 9%,var(--panel));color:var(--text);font-size:13px;line-height:1.5;flex:1 1 100%;min-width:0;max-width:100%;box-sizing:border-box}
+.sht394{display:flex;gap:8px;align-items:flex-start;flex:1 1 200px;min-width:0}.sht394 svg{width:16px;height:16px;flex:none;margin-top:2px}.shb394{display:flex;flex-wrap:wrap;gap:8px;min-width:0}.shb394 .btn{white-space:normal;text-align:start}
+@media (max-width:767px){.sh394{padding:8px 10px;font-size:12.5px;gap:6px 10px}.shb394{gap:6px}.shb394 .btn{font-size:12px;padding-inline:8px}}
+.stg394{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.stg394 li{display:grid;justify-items:center;gap:2px;padding:10px 6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);text-align:center;min-width:0}.stg394 svg{width:16px;height:16px}.stg394 b{font-size:13px;overflow-wrap:anywhere}.stg394 small{font-size:11.5px;color:var(--mute)}
+.stg394 .done{border-color:color-mix(in srgb,var(--lime) 60%,var(--line))}.stg394 .done svg{color:var(--lime-ink)}.stg394 .work{border-color:var(--lime);background:color-mix(in srgb,var(--lime) 12%,var(--panel))}.stg394 .bad{border-color:#d0574a}
+.res394{margin:10px 0 14px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.res394 .btn{white-space:normal;text-align:start}.res394 p{margin:0}
+@media (max-width:480px){.stg394{gap:5px}.stg394 li{padding:8px 2px}.stg394 b{font-size:12px}.stg394 small{font-size:11px}}
+.gempty342.gex394{padding:8px 0 4px;gap:10px}.ex394{position:relative;margin:0;width:min(100%,250px);max-height:52vh;border-radius:16px;overflow:hidden;background:#15161a;color:#fff;isolation:isolate}
+.exp394,.exp394 img,.exp394 svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.gempty342 .exp394 svg{width:100%;height:100%}.exp394 .lb355{display:none}
+.ex394::after{content:"";position:absolute;inset:0;background:radial-gradient(90% 45% at 50% 0,color-mix(in srgb,var(--ac) 55%,transparent),transparent 70%),linear-gradient(transparent 45%,rgba(0,0,0,.72));mix-blend-mode:normal}
+.ext394{position:absolute;z-index:2;top:10px;inset-inline-start:10px;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.66);font-style:normal;font-size:12px;font-weight:600}
+.ex394 figcaption{position:absolute;z-index:2;inset-inline:12px;bottom:16px;display:grid;gap:4px;justify-items:center;text-align:center}.gempty342 .ex394 figcaption b{color:#fff;font-size:22px;line-height:1.3;font-weight:800;text-shadow:0 0 18px var(--ac),0 2px 8px rgba(0,0,0,.6);overflow-wrap:anywhere}.oci394{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:color-mix(in srgb,var(--ac) 32%,rgba(0,0,0,.45));color:var(--ac);box-shadow:0 0 26px color-mix(in srgb,var(--ac) 60%,transparent)}.gempty342 .oci394 svg{width:26px;height:26px}.ex394 figcaption span{font-size:14px;overflow-wrap:anywhere}
+.pr394{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 0}.pr394>div{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);min-width:0}.pr394 dt{font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}.pr394 dd{margin:2px 0 0;font-size:16px;font-weight:600}.pr394[data-k=season]{margin:0 0 12px}
+.cs394{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}.csp394{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%}.csp394 img,.csp394 i{width:44px;height:44px;border-radius:12px;object-fit:cover;flex:none;display:grid;place-items:center;background:var(--panel2);font-style:normal;font-weight:700}.csp394 b{font-size:13px;overflow-wrap:anywhere;min-width:0}
 .dch346{max-width:100%;min-width:0;text-align:start}.dch346 b{min-width:0;overflow-wrap:anywhere;line-height:1.3}.gmeta342 b,.gocc342t b{overflow-wrap:anywhere}
-.kp393{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:12.5px;color:var(--mute);line-height:1.5}.kp393 svg{width:16px;height:16px;flex:none;margin-top:1px}.sl393{margin:8px 0 0}
-.why393{margin-top:8px;font-size:13px}.why393 summary{cursor:pointer;color:var(--mute);padding:6px 0}.why393 p{margin:4px 0 0;line-height:1.6;color:var(--mute)}
-.ogr393{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
-.vo393{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 12px;font-size:13.5px}.vo393>svg{width:16px;height:16px}.vb393{display:flex;gap:6px;align-items:center;margin:0 0 8px}.vb393 svg{width:14px;height:14px;flex:none}.vc157v.own393{border-color:var(--lime)}
+.kp394{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:12.5px;color:var(--mute);line-height:1.5}.kp394 svg{width:16px;height:16px;flex:none;margin-top:1px}.sl394{margin:8px 0 0}
+.why394{margin-top:8px;font-size:13px}.why394 summary{cursor:pointer;color:var(--mute);padding:6px 0}.why394 p{margin:4px 0 0;line-height:1.6;color:var(--mute)}
+.ogr394{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.vo394{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 12px;font-size:13.5px}.vo394>svg{width:16px;height:16px}.vb394{display:flex;gap:6px;align-items:center;margin:0 0 8px}.vb394 svg{width:14px;height:14px;flex:none}.vc157v.own394{border-color:var(--lime)}
 .nw-hint{max-width:calc(100% - 24px);box-sizing:border-box}@media (pointer:coarse),(max-width:767px){.nw-hint{white-space:normal;text-align:center;width:max-content}}
-.hk393{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hk393c{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);min-width:0}.hk393c.new393{border-color:var(--lime)}.hk393c p{margin:2px 0 0;font-size:14px;line-height:1.55;overflow-wrap:anywhere;max-height:26vh;overflow:auto}.hk393c .lbl{margin-top:10px}
-.hkr393{justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}.hkr393 .btn{white-space:normal}
+.hk394{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hk393c{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);min-width:0}.hk393c.new394{border-color:var(--lime)}.hk393c p{margin:2px 0 0;font-size:14px;line-height:1.55;overflow-wrap:anywhere;max-height:26vh;overflow:auto}.hk393c .lbl{margin-top:10px}
+.hkr394{justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}.hkr394 .btn{white-space:normal}
 `;document.head.appendChild(st)})();
+
+// the small −19 / +19 carries on when the page is drawn again while it rises (the draw makes a new button)
+renderView=(o=>function(){const r=o.apply(this,arguments);try{const at=CR391.at,past=performance.now()-at;if(CR391.d&&past<1500)document.querySelectorAll(".topm .crbtn2").forEach(b=>{if(b.querySelector(".dl391"))return;delta391(b,CR391.d);CR391.at=at;const s=b.querySelector(".dl391");if(s){s.style.animationDelay=-past+"ms";setTimeout(()=>s.remove(),1700-past)}})}catch(e){}return r})(renderView);
 
 /* ================= LOOP + BOOT ================= */
 let playing=true;
@@ -31326,7 +31531,7 @@ function loop(ts){
   requestAnimationFrame(loop);
 }
 window.addEventListener("resize",()=>requestAnimationFrame(paintThumbs));
-window.GO385=true;WAIT393.splice(0).forEach(f=>f());requeue();renderAll();requestAnimationFrame(loop);
+window.GO385=true;WAIT394.splice(0).forEach(f=>f());requeue();renderAll();requestAnimationFrame(loop);
 
 </script>
 </body>

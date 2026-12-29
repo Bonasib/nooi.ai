@@ -2707,11 +2707,18 @@ The owner sent the target card (two columns; media with play · sound · length;
 - `infra/env.example`: comments on lines of their own — Docker reads `KEY=   # note` as the value. `forge.yml` runs its own version's `forge.sh`.
 - Test: `tests/v392.py` (ports 8921/8922; `FORGE=http://…` also renders on a real motion server).
 
-## v393 The rest of the development plan
+## v393 One box, nothing hidden (nooi Studio and Create image)
+- Computers and tablets: four cards on top (Film setup / Mood, Camera, Palette, Light), one row under the words (engine, length, format, quality, sound, takes). No "More options": `arrange393()` moves each older section to its home (Type, Style, Ready looks = tabs of Film setup; Framing = a tab of Camera; frame rate = in Quality; script = the icon beside the words; Cast & avoid = Elements). A new option goes in one of those, never in a "more". Phones keep the "All options" list. With `QK361.pin` (older checks) the old arrangement is drawn.
+- A panel with one question closes when it is answered (`ONE393`); a window with several has Done. While a window is open a choice changes in place (`BX393.soft`, `sync393`) and `renderView` puts the window back without its entrance: never let a pick redraw it with an animation.
+- Palettes: `showPal393` crossfades the example and its colour cells. Cards: `cards393` (what is chosen, or on Auto one choice after another; the v365 clips when the site has them).
+- Silent means silent: a voiceover line left in the box isn't sent. The credits stars are only for credits: "New drops" has a megaphone.
+- Test: `tests/v393.py` (port 8933; `SHOTS=dir`).
+
+## v394 The rest of the development plan
 - nooi Studio: `editor-core/stack393.ts` holds the sums. A clip's effects are one pass as always until the customer changes their order (`fxOrder`): then one pass each (`fxPasses`, `Compositor.passes`); effects measured on the clip's own picture (`ON_PICTURE`) stay in the first. An effect's settings beside its amount: `EFFECT_PARAMS` + `fxUniforms` (the shader's defaults are the old numbers). New effects go at the END of `EFFECTS278`; the shader has 112 slots.
 - `clip.brush` = motion brush (flow map in the picture's own places, a whole number of loops per clip). `tr.align` / `tr.ease`, `transHeld` = frames that stand still. `alignSound` = two recordings lined up. `readReference` = a video's cuts and camera moves (hard cuts only).
 - `apps/web/src/registry393.ts` is the ONE list of actions: name, keys, `why()` it can't run. The keyboard, Ctrl+K and the `?` sheet read it; add a shortcut there only.
 - `FX393` (effect alone, "before") is for the preview only, never an export. Touch targets are 44 px through `::after` on `.ns-btn`, `.chip`….
 - A dialog that makes a film aborts it when it closes in ANY way (a film left running froze v378 on slow machines).
 - SceneForge: GLB models in the light 3D view (`model.ts`), Blender frames kept by content (`frame_cache.py`), motion blur in Blender. The page leaves `motionBlur` out unless it is on: a motion server from before it refuses names it doesn't know.
-- Tests: `tests/v393.py` (port 8933), `tests/v393_site.py`, `editor-core/test/v393.test.ts`.
+- Tests: `tests/v394.py` (port 8934), `tests/v394_site.py`, `editor-core/test/v393.test.ts`.
