@@ -37,10 +37,10 @@ try:
             # ---- the box
             r = pg.evaluate("""()=>{const box=document.querySelector('.hfbox.hf345'),w=box&&box.querySelector('.hf345w'),go=w&&w.querySelector(':scope>.hf187go'),t=box&&box.querySelector('.hf345t'),row=box&&box.querySelector('.hf187row');
               const R=e=>e.getBoundingClientRect();return {box:!!box,go:!!go,plus:!!(t&&t.querySelector('.hf187plus')),q:!!(t&&t.querySelector('#hfq')),chips:[...(row?row.querySelectorAll('.q345'):[])].map(x=>x.dataset.k),
-              tall:go?R(go).height:0,side:go&&row?(innerWidth>640?R(go).top<=R(row).top+2:R(go).top>=R(row).bottom-2):false,inside:[...box.querySelectorAll('.hf345w *')].every(e=>{const r=R(e),bb=R(box);return !r.width||(r.left>=bb.left-1&&r.right<=bb.right+1)}),
+              tall:go?R(go).height:0,side:go&&row?(innerWidth>640?R(go).top<=R(row).top+2:R(go).top>=R(row).bottom-2):false,out:!!go&&(innerWidth>640?R(go).left>=R(box).right-1||R(go).right<=R(box).left+1:R(go).top>=R(box).bottom-1)&&R(go).left>=-1&&R(go).right<=innerWidth+1,inside:[...box.querySelectorAll('.hf345w *')].filter(e=>!go||!go.contains(e)).every(e=>{const r=R(e),bb=R(box);return !r.width||(r.left>=bb.left-1&&r.right<=bb.right+1)}),
               wide:document.documentElement.scrollWidth-innerWidth}}""")
             ok(r["box"] and r["go"] and r["plus"] and r["q"] and r["chips"] == ["dur", "ar", "res", "snd"], pre + f"the box: + beside the words, chips length · format · quality · sound, Generate beside {r}")
-            ok((r["tall"] >= 90 if w > 640 else r["tall"] >= 44) and r["side"] and r["inside"] and r["wide"] <= 1, pre + f"Generate tall beside both rows (full width under them on a phone), nothing outside the box {r}")
+            ok((r["tall"] >= 90 if w > 640 else r["tall"] >= 44) and r["side"] and r["out"] and r["inside"] and r["wide"] <= 1, pre + f"Generate a block beside the box (v391: outside it; under it on a phone), nothing else outside the box {r}")
             pg.click(".q345[data-k=dur]"); pg.wait_for_timeout(200)
             r = pg.evaluate("()=>{const p=document.getElementById('pop345');if(!p)return null;const b=p.getBoundingClientRect();return {n:p.querySelectorAll('button').length,sel:(p.querySelector('[aria-selected=true]')||{}).dataset?.v,in:b.left>=0&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight}}")
             ok(r and r["n"] >= 2 and r["sel"] == "5" and r["in"], pre + f"the length chip opens its list in place, 5 s chosen, on the screen {r}")
