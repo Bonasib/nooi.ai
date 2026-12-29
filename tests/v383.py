@@ -9,7 +9,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT = 8890;
 ONLY = os.environ.get("ONLY", "server,room,nav,type").split(","); D = tempfile.mkdtemp(prefix="nooi-v383-"); fails = []
 for x in ("data", "media"): os.makedirs(D + "/" + x)
 os.symlink(ROOT + "/public", D + "/public"); os.symlink(ROOT + "/node_modules", D + "/node_modules")
+WHY = []
 def chk(n, ok, info=None):
+    if not ok: WHY.append(json.dumps(info, ensure_ascii=False, default=str))
     print(("✓ " if ok else "✗ ") + n + ("" if ok or info is None else " · " + json.dumps(info, ensure_ascii=False, default=str)[:900]), flush=True)
     if not ok: fails.append(n)
 ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True)
@@ -109,7 +111,8 @@ async def nav(b):
             await pg.goto(B + u); await pg.locator("[data-testid=sitenav]").wait_for(timeout=20000); await pg.wait_for_timeout(1500); rows[u] = await pg.evaluate("()=>[...document.querySelectorAll('.sn-row>.sn-sec>a')].map(e=>e.textContent.trim())")
             r = await pg.evaluate("()=>{const n=document.querySelector('.sitenav'),W=innerWidth;return[document.documentElement.dir,document.documentElement.scrollWidth>W+1,[...n.querySelectorAll('.sn-row>*:not(.sn-sizer),.sn-end>*,.sn-logo')].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&(r.left<-1||r.right>W+1)).length,Math.round(n.getBoundingClientRect().height)]}"); chk(f"{u} {lang} {W}: the row fits, in the page's direction", r[0] == ("rtl" if lang == "ar" else "ltr") and not r[1] and not r[2] and r[3] <= 52, r)
             await pg.hover("[data-testid=nav-video]"); await pg.locator("[data-testid=nav-pop]").wait_for(timeout=4000); t = await pg.evaluate("()=>{const p=document.querySelector('[data-testid=nav-pop]'),r=p.getBoundingClientRect();return[[...p.querySelectorAll('a')].map(a=>a.dataset.testid.slice(9)),r.left>=0&&r.right<=innerWidth,p.querySelectorAll('small').length]}"); chk(f"{u} {lang} {W}: Video opens its own tools", t[0] == [x["v"] for x in next(s for s in secs if s["id"] == "video")["tools"]] and t[1] and t[2] > 3, t); await pg.keyboard.press("Escape"); chk(f"{u} {lang} {W}: Escape closes it", await pg.locator("[data-testid=nav-pop]").count() == 0); await pg.mouse.move(W / 2, 700)
-        n = min(len(x) for x in rows.values()); chk(f"{lang} {W}: the same sections in the same order everywhere, Edit among them", n >= 3 and rows["site"][:n] == rows["/edit-room"][:n] == rows["/studio/"][:n] and all(("Edit" if lang == "en" else "التحرير") in x for x in rows.values()), rows)
+        n = min(len(x) for x in rows.values()); full = max(rows.values(), key=len)   # (a bar with less room folds more of them; the order never changes)
+        chk(f"{lang} {W}: the same sections in the same order everywhere, Edit among them", n >= 3 and all([k for k in full if k in x] == x for x in rows.values()) and all(("Edit" if lang == "en" else "التحرير") in x for x in rows.values()), rows)
         if W == 1440:
             await pg.goto(B + "/studio/"); await pg.hover("[data-testid=nav-edit]"); await pg.locator("[data-testid=nav-tool-editroom]").click(); await pg.wait_for_url("**/edit-room*"); await pg.locator("[data-testid=nav-image]").click(); await pg.wait_for_url("**view=image*"); chk("a tool and a section open their pages", True)
             await pg.goto(B + "/edit-room"); await pg.locator("[data-testid=lang]").click(); await pg.wait_for_timeout(300); chk("the language changes from the row", await pg.evaluate("()=>document.documentElement.dir") == "rtl" and (await pg.locator("[data-testid=nav-edit]").inner_text()).strip() == "التحرير"); await pg.locator("[data-testid=site-theme]").click(); await pg.wait_for_timeout(300); chk("…and the theme", await pg.evaluate("()=>/light/.test(document.documentElement.dataset.theme||document.documentElement.className)"), await pg.evaluate("()=>document.documentElement.outerHTML.slice(0,200)"))
@@ -154,5 +157,5 @@ try:
     if "server" in ONLY and not WRITE: server()
     asyncio.run(main())
 finally: srv.terminate()
-if not WRITE: print("v383:", "OK" if not fails else f"FAILED {len(fails)}: " + "; ".join(fails))
+if not WRITE: print("v383:", "OK" if not fails else f"FAILED {len(fails)}: " + "; ".join(fails) + " · " + " | ".join(WHY)[:1800])
 sys.exit(1 if fails else 0)

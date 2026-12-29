@@ -1,6 +1,6 @@
 # v83 (2): your own text AI (Gemma … over an OpenAI-compatible API) runs the text tasks first and hands over when it fails;
-# "Compare text AIs" scores it against the current one on nooi's own tasks; the backup voice on our own server speaks when the
-# engine's voice fails (a voiceover — free — and an avatar); "Video from pictures" made with ffmpeg on our server (free, the
+# "Compare text AIs" scores it against the current one on nooi's own tasks; a voiceover or an avatar whose engine voice fails gives
+# its credits back and is not spoken by another voice (v272 removed the backup voice); "Video from pictures" made with ffmpeg on our server (free, the
 # length asked, captions, music; only this site's files, one at a time); and safety: customers can't reach admin tools, words
 # from a text AI are cleaned before anyone sees them, and every step of a recipe goes through the content rules.
 import asyncio, base64, hashlib, io, json, os, subprocess, tempfile, time, urllib.request
@@ -91,11 +91,14 @@ async def main():
         ok(loc.get("score") == 4 and loc.get("of") == 5 and next((x for x in loc.get("results", []) if x["task"] == "safety"), {}).get("ok") is False and loc.get("model") == "gemma-test", f"compare: your own text AI scored per task {loc}")
         ok(site.get("score") == 5, f"compare: the current text AI {site}")
         ok(api("/v1/admin/llm-check", {}, token=TOKEN).get("_status") == 403, "customers can't run the comparison")
-        # ---- (v272) no backup voice: a voiceover whose engine voice fails says so, nothing is charged, nothing else speaks for it
+        # ---- v272: no backup voice — a voiceover or an avatar whose engine voice fails says so, every credit comes back, and the
+        # voice servers an owner may still have on their server are not asked
         c0 = api("/v1/billing", token=TOKEN)["credits"]
-        v = api("/v1/jobs", {"kind": "voice", "prompt": "Hello from the studio", "meta": {"lang": "en"}}, token=TOKEN)
-        vj = wait_job(v.get("id", ""), TOKEN, 90); c1 = api("/v1/billing", token=TOKEN)["credits"]; st = mock("/stats")
-        ok(vj.get("status") == "failed" and vj.get("error") and c1 == c0 and not st["piper"].get("en"), f"a voice the engine couldn't make: failed, free, no other voice {vj.get('status')} {vj.get('error')} {c0}→{c1} {st['piper']}")
+        v = api("/v1/jobs", {"kind": "voice", "prompt": "Hello from the studio", "meta": {"lang": "en"}}, token=TOKEN); vj = wait_job(v.get("id", ""), TOKEN, 90)
+        av = api("/v1/jobs", {"kind": "lipsync", "prompt": "Welcome to nooi", "inputs": {"lsV": "/media/face.png"}, "meta": {"gender": "female"}}, token=TOKEN); aj = wait_job(av.get("id", ""), TOKEN, 120)
+        c1 = api("/v1/billing", token=TOKEN)["credits"]; st = mock("/stats")
+        ok(vj.get("status") == "failed" and vj.get("error") and aj.get("status") == "failed" and aj.get("error") and c1 == c0 and st["piper"] == {"en": 0, "ar": 0} and not any("avatar" in str(t.get("model")) for t in st["tasks"]),
+           f"the engine's voice down → the voiceover and the avatar fail with a reason, nothing charged, no other voice {vj.get('status')} {vj.get('error')} · {aj.get('status')} {aj.get('error')} {c0}→{c1} {st['piper']}")
         # ---- video from pictures: free, the length asked, captions, music
         from PIL import Image, ImageDraw
         im = Image.new("RGBA", (720, 1280), (0, 0, 0, 0)); ImageDraw.Draw(im).rectangle([80, 1060, 640, 1160], fill=(0, 0, 0, 170)); buf = io.BytesIO(); im.save(buf, "PNG")
@@ -132,11 +135,11 @@ async def browser(p):
         pg = await ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)[:200])); tag = f"{lang} {w}"
         await pg.goto(f"http://localhost:{PORT}/"); await pg.wait_for_timeout(1500)
         await pg.evaluate("(l)=>{S.langAsked=true;document.getElementById('langsug')?.remove();S.user={name:'T',method:'google'};AU.showAuth=false;setUILang(l);document.getElementById('modalRoot').innerHTML='';renderAll()}", lang); await pg.wait_for_timeout(400)
-        # Video from pictures page: Edit's second tab; pick pictures from the library, a caption, make it
+        # Video from pictures page, in Video's row (v122); pick pictures from the library, a caption, make it
         await pg.evaluate("""()=>{['/media/p1.png','/media/p2.png','/media/p3.png'].forEach((u,i)=>S.jobs.push({id:'lib'+i,kind:'image',status:'complete',resultUrl:u,prompt:'p'+i,title:'p'+i,created:Date.now()}));go('slideshow');renderAll()}""")
         await pg.wait_for_timeout(400)
-        r = await pg.evaluate("()=>({h1:document.querySelector('#main h1').textContent,tabs:[...document.querySelectorAll('.hubtabs [data-go]')].map(e=>e.dataset.go).slice(0,2),lib:document.querySelectorAll('.ss83t').length,over:document.documentElement.scrollWidth>innerWidth})")
-        ok(r["h1"] in ("Video from pictures", "فيديو من الصور") and r["tabs"][:2] == ["video", "editroom"] and r["lib"] == 3 and not r["over"], f"{tag}: Video from pictures page {r}")
+        r = await pg.evaluate("()=>({h1:document.querySelector('#main h1').textContent,tabs:[...document.querySelectorAll('.hubtabs [data-go]')].map(e=>e.dataset.go),lib:document.querySelectorAll('.ss83t').length,over:document.documentElement.scrollWidth>innerWidth})")
+        ok(r["h1"] in ("Video from pictures", "فيديو من الصور") and r["tabs"][:1] == ["video"] and "slideshow" in r["tabs"] and r["lib"] == 3 and not r["over"], f"{tag}: Video from pictures page {r}")
         if lang == "en":
             for i in range(3): await pg.click(f'.ss83t >> nth={i}'); await pg.wait_for_timeout(150)
             await pg.fill('[data-ss83cap="0"]', "مرحباً بكم — Riyadh"); await pg.wait_for_timeout(100)
@@ -147,8 +150,8 @@ async def browser(p):
                 await pg.wait_for_timeout(1500); st = await pg.evaluate("()=>{const j=S.jobs.filter(j=>j.kind==='slideshow').pop();return j&&j.status}")
                 if st in ("complete", "failed"): break
             ok(st == "complete" and await pg.evaluate("()=>!!document.querySelector('#main video.frame')"), f"{tag}: the video is made and shown {st}")
-            # Admin → AI providers: your own text AI and the backup voice are listed; the comparison runs
-            ok(await pg.evaluate("()=>AI_PROVIDERS.some(p=>p[0]==='localtext')&&AI_PROVIDERS.some(p=>p[0]==='piper')&&llmCheck83().includes('llm-check83')"), f"{tag}: admin lists your own text AI, the backup voice and the comparison")
+            # Admin → AI providers: your own text AI is listed, the removed backup voice isn't; the comparison runs
+            ok(await pg.evaluate("()=>AI_PROVIDERS.some(p=>p[0]==='localtext')&&!AI_PROVIDERS.some(p=>p[0]==='piper')&&llmCheck83().includes('llm-check83')"), f"{tag}: admin lists your own text AI and the comparison, not the backup voice")
         await ctx.close()
     await b.close()
     ok(not errs, f"no page errors {errs[:5]}")

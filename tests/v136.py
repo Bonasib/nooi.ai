@@ -63,7 +63,7 @@ def make(tid, model, inp):
     img = inp.get("first_frame_url") or (inp.get("image_urls") or [None])[0] or (inp.get("reference_image_urls") or [None])[-1]
     dur = max(1, int(float(inp.get("duration") or 5))); src = DIR + "/scene.png"
     if img: src = fetch(img, DIR + "/in_" + tid + ".png")
-    if "IGNOREFRAME" in p and model.startswith("wan/2-7"): src = DIR + "/other.png"   # an engine that ignores the frame it was given
+    if "IGNOREFRAME" in p and model.startswith("wan/2-7") and ("ALWAYS" in p or "must begin EXACTLY" not in p): src = DIR + "/other.png"   # an engine that ignores the frame it was given (once, or always)
     FF("-i", src, "-f", "lavfi", "-i", f"sine=frequency=300:duration={dur}", "-filter_complex",
        f"[0:v]scale=1280:720,zoompan=z='1+on*0.0025':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={dur * 24}:s=640x360:fps=24,format=yuv420p[v];[1:a]volume=-20dB[a]",
        "-map", "[v]", "-map", "[a]", "-t", str(dur), "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18", "-c:a", "aac", out + ".mp4"); return ".mp4"
@@ -172,16 +172,21 @@ def server_side():
     rc = waitjob(c.get("id", "x"), 180); rq = stats()["reqs"][n2:]
     out["take"] = {"status": rc.get("status"), "fast": rc.get("fast136"), "models": [model(x) for x in rq]}
     chk("…one continuous take, when asked for: no first pictures, the parts one after the other", rc.get("status") == "done" and not rc.get("fast136") and not any(re.match(r"nano-banana", str(model(x))) for x in rq) and len(rq) == 2, out["take"])
-    # ---- an Extend whose engine ignored the last frame: made again, on an engine that keeps it, then joined as one shot
+    # ---- an Extend whose engine ignored the last frame: made again on the same engine (v272), from the same frame, then joined as one shot
     base = api("/v1/jobs", {"kind": "video", "model": "wan27", "prompt": "A slow pan over a harbour", "dur": 5, "aspect": "16:9"}); b = waitjob(base.get("id", "x"), 120)
     n1 = len(stats()["reqs"])
     e = api("/v1/jobs", {"kind": "video", "prompt": "IGNOREFRAME the boats keep moving", "dur": 5, "meta": {"extend132": base.get("id")}}); x = waitjob(e.get("id", "x"), 180)
     rq = [y for y in stats()["reqs"][n1:] if not re.match(r"nano-banana", str(model(y)))]
     out["extend"] = {"base": b.get("status"), "status": x.get("status"), "error": x.get("error"), "models": [model(y) for y in rq], "frames": [str(inp(y).get("first_frame_url") or (inp(y).get("image_urls") or [None])[0] or (inp(y).get("reference_image_urls") or [None])[-1])[-20:] for y in rq],
                      "ext": x.get("ext132"), "cut": x.get("extCut136"), "seams": x.get("seams133")}
-    chk("Extend: the engine ignored the last frame (a new shot) → made again once on the same engine (v272), from the same frame, then joined (a second miss: a clean cut)", x.get("status") == "done" and len(rq) == 2
-        and str(rq[0]["body"].get("model", "")).startswith("wan/2-7") and str(rq[1]["body"].get("model", "")).startswith("wan/2-7") and out["extend"]["frames"][0] == out["extend"]["frames"][1]
-        and (x.get("ext132") or {}).get("joined") and x.get("extCut136") and 9.4 <= (x.get("ext132") or {}).get("dur", 0) <= 10.2, out["extend"])
+    chk("Extend: the engine ignored the last frame (a new shot) → made again once on the same engine (v272: never moved to another), from the same frame, then joined", x.get("status") == "done" and len(rq) == 2
+        and str(rq[0]["body"].get("model", "")).startswith("wan/2-7") and rq[1]["body"].get("model") == rq[0]["body"].get("model") and out["extend"]["frames"][0] == out["extend"]["frames"][1]
+        and (x.get("ext132") or {}).get("joined") and (x.get("ext132") or {}).get("seamless") and not x.get("extCut136") and 9.4 <= (x.get("ext132") or {}).get("dur", 0) <= 10.2, out["extend"])
+    # …and one that ignores it again: not tried a third time — both videos are joined with a clean cut, never a double picture
+    n1 = len(stats()["reqs"]); e2 = api("/v1/jobs", {"kind": "video", "prompt": "IGNOREFRAME ALWAYS the boats keep moving", "dur": 5, "meta": {"extend132": base.get("id")}}); x2 = waitjob(e2.get("id", "x"), 180)
+    rq2 = [model(y) for y in stats()["reqs"][n1:] if not re.match(r"nano-banana", str(model(y)))]
+    out["extend2"] = {"status": x2.get("status"), "models": rq2, "ext": x2.get("ext132"), "cut": x2.get("extCut136")}
+    chk("Extend: ignored twice → asked twice at most, joined with a clean cut", x2.get("status") == "done" and len(rq2) == 2 and len(set(rq2)) == 1 and (x2.get("ext132") or {}).get("joined") and x2.get("extCut136"), out["extend2"])
     # ---- two different shots merged: a clean cut at one frame, no dissolve (no double picture)
     m = api("/v1/jobs", {"kind": "video", "prompt": "", "meta": {"merge135": {"items": [{"job": "jl1"}, {"job": "jl3"}], "style": "seamless"}}}); r = waitjob(m.get("id", "x"), 180)
     J = jumps(mfile(r["url"])) if r.get("url") else []; big = [round(v, 3) for v in J if v > 0.06]
@@ -235,7 +240,7 @@ async def phone(b):
     await E("()=>document.querySelector('.hfbox [data-act=hf187-add]').click()"); await pg.wait_for_timeout(200)   # (v187: what can be added is in the + menu, under the words)
     h = await E("""()=>{const box=document.querySelector('.hfbox').getBoundingClientRect(),top=document.getElementById('hf187add'),q=document.getElementById('hfq').getBoundingClientRect(),t=top&&!top.hidden&&top.getBoundingClientRect();
       const n=document.querySelector('.hfmi.eng171');return{tabs:[...document.querySelectorAll('[data-act=hf-tab]')].map(e=>e.dataset.v),nooi:n&&n.textContent.trim(),title:n&&n.title,
-      top:top?[...top.children].map(e=>e.dataset.act||e.className.split(' ')[0]+(e.querySelector('input[data-ref130]')?':pic':'')):null,above:t&&t.top>=q.bottom-1,wide:Math.round(q.width)>=Math.round(box.width)*.7,inside:t&&t.right<=box.right+1}}""")
+      top:top?[...top.children].map(e=>e.dataset.act||e.className.split(' ')[0]+(e.querySelector('input[data-ref130]')?':pic':'')):null,above:t&&t.top>=q.bottom-1,wide:(b=>q.left<=b.left+50&&q.right>=b.right-3||q.right>=b.right-50&&q.left<=b.left+3)(document.querySelector(".hf345b").getBoundingClientRect()),inside:t&&t.right<=box.right+1}}""")
     out["box"] = h
     chk("home box: Video · Image · Audio · Avatar (no Agent tab); the nooi chip reads nooi Auto and says the agents pick the engine; the start frame, pictures, a clip and characters are in the + menu under the words, the words at full width",
         h["tabs"] == ["video", "image", "audio", "avatar"] and h["nooi"] == "nooi Auto" and "agents pick" in (h["title"] or "") and h["top"] and h["top"][0] == "ch87-open" and "hfref" in h["top"] and "pic156" in h["top"] and "hf136-clip" in h["top"] and h["above"] and h["wide"] and h["inside"], h)

@@ -1,13 +1,3 @@
-# v289/v290: steps of tests/run_all.sh known to fail — they still run every night and are reported, but they don't fail the run,
-# so a NEW failure stands out. Format: <text the step's name starts with> | why. Take a line off when its step passes.
-# Found by the first full run on GitHub (Dec 2026); most are tests that weren't updated when the site changed on purpose.
-prompt studio (tasks, models, stru | the old prompt studio (Advanced studio) isn't on Home any more; the test drives it
-real web fonts × every script (Th | on GitHub the real web fonts are loaded: 810 clipped labels at stress length — to review page by page
-v82: one name, one door and one ti | the saved page pictures (visual82.json) are from this sandbox's fonts; GitHub's machine draws them differently
-v92: calm icons — an icon moves | the agents are plush pictures now (no svg bots) and Home's crew moved; the test still looks for them
-v131: the editor on a phone — a | classic editor (?classic=1, hidden since v219)
-v143: the editor in the CapCut / D | classic editor (?classic=1, hidden since v219): a notice or the bar over a tab
-v147: AI extras — Auto reframe ( | classic editor (?classic=1, hidden since v219): a notice over a tab
-v130: Sketch checked line by line | GitHub only — passes in the sandbox, fails twice on GitHub's machines (timing); to investigate
-v245: For another editor (FCPXML/E | GitHub only — passes in the sandbox, fails twice on GitHub's machines (timing); to investigate
-v86: one 3D World (desktop + Arabi | GitHub only — passes in the sandbox; the 3D World's physics and WebGPU on GitHub's software graphics
+# Steps of tests/run_all.sh known to fail — they still run every night and are reported, but they don't fail the run, so a NEW failure
+# stands out. Format: <text the step's name starts with> | why. Say what was seen and why it can't be settled now; take the line off
+# when the step passes. (Empty since the whole list was worked through: every step on it passed twice in a row.)

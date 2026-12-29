@@ -12,6 +12,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "check": "node scripts/check.mjs --no-boot",
+    "lint": "eslint .",
     "check:full": "node scripts/check.mjs",
     "suite": "bash scripts/suite.sh",
     "test": "bash tests/run_all.sh",
@@ -37,6 +38,7 @@
     "node-cron": "^4.6.0",
     "nodemailer": "^10.3.1",
     "onnxruntime-web": "1.31.0-dev.20260914-8d85527a0",
+    "pg": "^8.23.1",
     "reflect-metadata": "0.2.2",
     "three": "0.186.1",
     "three-r128": "npm:three@0.128.0"
@@ -44,6 +46,11 @@
   "devDependencies": {
     "@contentauth/c2pa-wasm": "0.13.3",
     "acorn": "^8.19.0",
-    "acorn-walk": "^8.3.5"
+    "acorn-walk": "^8.3.5",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0"
   }
 }

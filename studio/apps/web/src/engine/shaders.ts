@@ -25,6 +25,35 @@ const FULL = `#define N78 (uFx278 > 0)\n#define T78 (uTrRole >= 0 && uTr >= 34)\
 const LIGHT = `#define N78 false\n#define T78 false\n#define C78 false\n#define W78 false\n#define F(i) ((i) < 24 ? uFxV[(i)/4][(i)%4] : 0.0)`;
 export const FS_LAYER = layerSrc(FULL);
 export const FS_LAYER_LIGHT = layerSrc(LIGHT);
+/** A build of the layer shader for exactly what one layer uses, everything else compiled out. A graphics card skips an `if` that is off;
+ *  the software renderer of the render server works through both sides of every one, so there the one shader for everything costs ten
+ *  times more. The same sums for the same settings — only what is switched off is left out */
+export interface Special { fx: number[]; tr: number; role: number; blend: number; curves: boolean; wheels: boolean; grade: boolean; hsl: boolean; lut: boolean; key: boolean; stack: boolean; premul: boolean; flipY: boolean; matte: number; matteInv: boolean; cm: boolean; pano: boolean; lights: number[] /* the kind of each */; aview: boolean }
+export function specialSrc(s: Special): string {
+  const on = new Set(s.fx), n78 = s.fx.some((i) => i >= 24), t78 = s.role >= 0 && s.tr >= 34;
+  let src = layerSrc(`#define N78 ${n78}\n#define T78 ${t78}\n#define C78 ${s.curves}\n#define W78 ${s.wheels}\n#define F(i) (${s.fx.length ? s.fx.map((i) => `(i) == ${i}`).join(" || ") : "false"} ? uFxV[(i)/4][(i)%4] : 0.0)`);
+  const fix = (decl: string, as: string) => { if (!src.includes(decl)) throw new Error("special: " + decl); src = src.replace(decl, as); };
+  fix("uniform int uTr;", `const int uTr = ${s.tr};`); fix("uniform int uTrRole;", `const int uTrRole = ${s.role};`); fix("uniform int uBlend;", `const int uBlend = ${s.blend};`);
+  fix("uniform int uFx278;", `const int uFx278 = ${n78 ? 1 : 0};`); fix("uniform bool uSrcFlipY;", `const bool uSrcFlipY = ${s.flipY};`); fix("uniform bool uPremul;", `const bool uPremul = ${s.premul};`); fix("uniform int uStack;", `const int uStack = ${s.stack ? 1 : 0};`);
+  fix("uniform float uAView;", `const float uAView = ${s.aview ? "1.0" : "0.0"};`); fix("uniform vec2 uMatteM;", `const vec2 uMatteM = vec2(${s.matte}.0, ${s.matteInv ? "1.0" : "0.0"});`); fix("uniform int uLn;", `const int uLn = ${s.lights.length};`);
+  if (!s.lut) fix("uniform float uLutAmt;", "const float uLutAmt = 0.0;");
+  if (!s.key) { fix("uniform vec4 uKey;", "const vec4 uKey = vec4(0.0);"); fix("uniform vec4 uKeyP;", "const vec4 uKeyP = vec4(0.0);"); fix("uniform vec4 uKeyQ;", "const vec4 uKeyQ = vec4(0.0);"); }
+  if (!s.cm) { fix("uniform vec4 uCm;", "const vec4 uCm = vec4(0.0);"); fix("uniform vec4 uCm2;", "const vec4 uCm2 = vec4(0.0);"); fix("uniform vec4 uCm3;", "const vec4 uCm3 = vec4(0.0);"); }
+  if (!s.pano) fix("uniform vec4 uPano;", "const vec4 uPano = vec4(0.0);");
+  fix("bool n78 = N78, t78 = T78;", "const bool n78 = N78, t78 = T78;");
+  if (!s.grade) { fix("uniform vec4 uC1;", "const vec4 uC1 = vec4(0.0);"); fix("uniform vec4 uC2;", "const vec4 uC2 = vec4(0.0);"); }
+  // no band changed: the trip through hue and back only holds the colour within 0..1
+  if (!s.hsl) { const a = src.indexOf("vec3 h = rgb2hsv(clamp(c, 0.0, 1.0)); vec3 adj"), z = "c = hsv2rgb(h);", b = src.indexOf(z, a); if (a < 0 || b < 0) throw new Error("special: hsl"); src = src.slice(0, a) + "c = clamp(c, 0.0, 1.0);" + src.slice(b + z.length); }
+  // each light written out with its own kind, so one softbox isn't worked out fifteen ways
+  if (s.lights.length) {
+    const h = "  for (int i = 0; i < 6; i++) {\n    if (i >= uLn) break;\n", a = src.indexOf(h), z = "\n  }\n  vec3 o = lin", b = src.indexOf(z, a); if (a < 0 || b < 0) throw new Error("special: lights");
+    const body = src.slice(a + h.length, b), kind = "int ty = int(Cc.x + 0.5);"; if (!body.includes(kind)) throw new Error("special: light kind");
+    src = src.slice(0, a) + s.lights.map((k, i) => `  for (int i = ${i}; i < ${i + 1}; i++) {\n${body.replace(kind, `const int ty = ${k};`)}\n  }`).join("\n") + src.slice(b + "\n  }".length);
+  }
+  // `a = F(FX_x); if (a > 0.0) …` of an effect that is off: gone (a variable set to nothing isn't seen as constant by every compiler)
+  const idx = (x: string) => (/^\d+$/.test(x) ? +x : FX.indexOf(x.slice(3)));
+  return src.replace(/\b(\w+) = F\((\w+)\); if \(\1 > 0\.0\)/g, (m, v: string, x: string) => (on.has(idx(x)) ? m : `${v} = 0.0; if (false)`));
+}
 function layerSrc(MODE: string) { return `#version 300 es
 precision highp float; precision highp sampler3D;
 ${DEFS}

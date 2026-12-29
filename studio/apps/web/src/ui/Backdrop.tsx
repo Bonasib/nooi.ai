@@ -160,7 +160,7 @@ export function BackdropPanel() {
   const [cat, setCat] = useState<Cat | "all">("all"); const [sceneLook, setSceneLook] = useState<"moving" | "still">("moving"); const [picLook, setPicLook] = useState<"moving" | "still">("still");
   const has = picked ? C.backdropsOf(editor.project, picked.clip.id) : [], on = has[0]?.c;
   const onTpl = on && on.type === "text" ? on.motion?.tpl : null, onAsset = on && on.type === "media" ? editor.project.assets[on.asset]?.name : null;
-  const use = async (bd: Backdrop, name: string, look: BackdropLook = {}) => {
+  const put = async (bd: Backdrop, name: string, look: BackdropLook = {}) => {
     if (work || b) return; setWork(true);
     try {
       if (!picked) {   // no clip picked: the background goes on the main track, after what is there (5 s, or the video's length)
@@ -181,13 +181,13 @@ export function BackdropPanel() {
     } finally { setWork(false); }
   };
   const fileAsset = async (f: File) => { setWork(true); try { return (await importFiles([f])).assets[0]; } finally { setWork(false); } };
-  const own = async (f?: File) => { if (!f) return; const a = await fileAsset(f); if (a && (a.kind === "video" || a.kind === "image")) await use({ kind: "asset", asset: a }, a.name); else toast(t("bk.badFile"), "warn"); };
-  const pic = async (id: string) => { const B = BACKDROPS.find((x) => x.id === id)!; const name = lang === "ar" ? B.ar : B.en; const a = await fileAsset(await svgPng(B.svg, name)); if (a) await use({ kind: "asset", asset: a }, name, { moving: picLook === "moving", fx: [["leak", 0.15]] }); };
+  const own = async (f?: File) => { if (!f) return; const a = await fileAsset(f); if (a && (a.kind === "video" || a.kind === "image")) await put({ kind: "asset", asset: a }, a.name); else toast(t("bk.badFile"), "warn"); };
+  const pic = async (id: string) => { const B = BACKDROPS.find((x) => x.id === id)!; const name = lang === "ar" ? B.ar : B.en; const a = await fileAsset(await svgPng(B.svg, name)); if (a) await put({ kind: "asset", asset: a }, name, { moving: picLook === "moving", fx: [["leak", 0.15]] }); };
   const photo = async (ph: Photo) => { const name = lang === "ar" ? ph.ar : ph.en;
     // (the same picture is used again from the library, not downloaded twice)
     const have = Object.values(editor.project.assets).find((a) => a.name === name && a.kind === "image" && a.mime === "image/webp");
     let a = have; if (!a) { setWork(true); try { const r = await fetch(photoUrl(ph.id)); if (!r.ok) throw new Error("photo"); a = await fileAsset(new File([await r.blob()], name + ".webp", { type: "image/webp" })); } catch { toast(t("bk.badFile"), "warn"); return; } finally { setWork(false); } }
-    if (a) await use({ kind: "asset", asset: a }, name, { moving: picLook === "moving", fx: ph.fx }); };
+    if (a) await put({ kind: "asset", asset: a }, name, { moving: picLook === "moving", fx: ph.fx }); };
   const cats = <div className="chips" role="tablist">{CATS.map(([k, en, ar]) => <button key={k} type="button" className="chip" aria-pressed={cat === k} onClick={() => setCat(k)} data-testid={"bkc-" + k}>{lang === "ar" ? ar : en}</button>)}</div>;
   return (<div className="bk" data-testid="bk-panel">
     <p className="hint">{t("bk.hint")}</p>
@@ -197,7 +197,7 @@ export function BackdropPanel() {
       {on && <Btn ghost danger icon="trash" onClick={() => A.run("remove background", (p) => { C.removeBackdrop(p, picked.clip.id); const f = C.findClip(p, picked.clip.id); if (f?.clip.type === "media") applyLight(f.clip, null); })} testid="bk-remove">{t("bk.remove")}</Btn>}</div>}
     {work && <p className="hint" role="status" data-testid="bk-working">{t("bk.working")}</p>}
     {tab === "moving" && <>{cats}<Seg label={t("bk.look")} value={sceneLook} onChange={setSceneLook} options={[{ v: "moving", label: t("bk.movingOne") }, { v: "still", label: t("bk.still") }]} />
-      <div className="bggrid" data-testid="bk-moving">{BACKGROUNDS.filter((x) => cat === "all" || SCENE_CAT[x.id] === cat).map((x) => <SceneTile key={x.id} id={x.id} on={onTpl === x.id} onPick={() => void use({ kind: "motion", tpl: x.id }, lang === "ar" ? x.ar : x.en, { still: sceneLook === "still" })} />)}</div></>}
+      <div className="bggrid" data-testid="bk-moving">{BACKGROUNDS.filter((x) => cat === "all" || SCENE_CAT[x.id] === cat).map((x) => <SceneTile key={x.id} id={x.id} on={onTpl === x.id} onPick={() => void put({ kind: "motion", tpl: x.id }, lang === "ar" ? x.ar : x.en, { still: sceneLook === "still" })} />)}</div></>}
     {tab === "pictures" && <>{cats}<Seg label={t("bk.look")} value={picLook} onChange={setPicLook} options={[{ v: "still", label: t("bk.still") }, { v: "moving", label: t("bk.movingOne") }]} />
       <div className="bggrid bgphotos" data-testid="bk-photos">{PHOTOS.filter((x) => cat === "all" || x.cat === cat).map((x) => <button key={x.id} type="button" className="ns-tile bgt" aria-pressed={onAsset === (lang === "ar" ? x.ar : x.en)} onClick={() => void photo(x)} data-testid={"bkh-" + x.id} title={lang === "ar" ? x.ar : x.en}>
         <span className={"bgpic" + (picLook === "moving" ? " kb" : "")}><img src={photoUrl(x.id, true)} alt="" loading="lazy" draggable={false} /></span><span>{lang === "ar" ? x.ar : x.en}</span></button>)}</div>
@@ -205,7 +205,7 @@ export function BackdropPanel() {
         <span className="bgpic"><img src={x.svg} alt="" draggable={false} /></span><span>{lang === "ar" ? x.ar : x.en}</span></button>)}</div></>}</>}
     {tab === "own" && <><p className="hint">{t("bk.ownHint")}</p><label className="ns-tile bgt bgown" data-testid="bk-own"><span className="bgpic"><Icon name="upload" size={20} /></span><span>{t("bk.upload")}</span>
       <input type="file" accept="video/*,image/*" hidden onChange={(e) => void own(e.target.files?.[0])} data-testid="bk-file" /></label></>}
-    {tab === "ai" && <><AiBackdrop onMade={(a, name) => use({ kind: "asset", asset: a }, name)} />{picked && <><span className="ns-lbl">{t("bk.aiVideo")}</span><BackgroundPanel /></>}</>}
+    {tab === "ai" && <><AiBackdrop onMade={(a, name) => put({ kind: "asset", asset: a }, name)} />{picked && <><span className="ns-lbl">{t("bk.aiVideo")}</span><BackgroundPanel /></>}</>}
   </div>);
 }
 /** the clip settings' section: separate, the key's controls, and the way to a new background */

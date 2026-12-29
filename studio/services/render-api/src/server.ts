@@ -5,12 +5,13 @@ import crypto from "node:crypto";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import rateLimit from "@fastify/rate-limit";
 import websocket from "@fastify/websocket";
-import { migrate, duration } from "@nooi/editor-core";
+import { browserReasons, browserWork, duration, is3dShot, migrate, renderAssets } from "@nooi/editor-core";
 import { CFG } from "./config";
 import { whoIs, type Who } from "./auth";
 import { events, type Store, type RenderRow } from "./store";
 import type { RenderQueue } from "./queue";
 import { makeProxy } from "./render";
+import { browserKnown, browserState } from "./browser";
 import { resolveSrc, sendFile } from "./files";
 import { tusServer } from "./uploads";
 
@@ -35,7 +36,10 @@ export async function buildApp(o: { store: Store; queue: RenderQueue; logger?: b
   const own = async (req: FastifyRequest, id: string) => { const w = await who(req), r = await store.getRender(id); if (!r || (r.owner !== w.uid && !w.admin && !w.staff)) throw Object.assign(new Error("not found"), { statusCode: 404 }); return r; };
   app.setErrorHandler((e: Error & { statusCode?: number }, _req, reply) => { const c = e.statusCode || 500; reply.code(c).send({ error: c >= 500 ? "server error" : e.message }); if (c >= 500) app.log.error(e); });
 
-  app.get("/health", async () => ({ ok: true, queue: await queue.counts(), ffmpeg: CFG.ffmpeg, scanner: CFG.clamHost ? "clamav" : "off" }));
+  // browser: the studio's own engine can run here (what the FFmpeg graph can't draw is drawn too) · browserWork: the longest such video, in
+  // seconds of 1080p at 30 fps. The first answer after a start doesn't wait for the check
+  void browserState();
+  app.get("/health", async () => { const b = browserKnown(); return { ok: true, queue: await queue.counts(), ffmpeg: CFG.ffmpeg, scanner: CFG.clamHost ? "clamav" : "off", browser: !!b?.ok, browserWork: CFG.browserMaxWork, ...(b?.ok ? { browserSandbox: !!b.sandbox, browserVersion: b.version } : { browserWhy: b ? b.why : "checking" }) }; });
   app.get("/limits", async (req) => { const w = await who(req); return { plan: w.plan, renders: CFG.planLimit[w.staff ? "staff" : w.plan] ?? 1, active: await store.activeRenders(w.uid), maxSeconds: CFG.maxSeconds, maxUploadMB: Math.round(CFG.maxUpload / 1048576), keepDays: CFG.keepDays }; });
 
   // ---- uploads (tus): the raw body is the tus server's
@@ -49,7 +53,7 @@ export async function buildApp(o: { store: Store; queue: RenderQueue; logger?: b
   // ---- renders
   app.post("/renders", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req, reply) => {
     const w = await who(req);
-    const b = (req.body || {}) as { project?: unknown; media?: Record<string, string>; texts?: Record<string, string>; motions?: Record<string, string>; format?: string; width?: number; height?: number; fps?: number; quality?: string; range?: [number, number]; codec?: string; key?: string };
+    const b = (req.body || {}) as { project?: unknown; media?: Record<string, string>; texts?: Record<string, string>; motions?: Record<string, string>; format?: string; width?: number; height?: number; fps?: number; quality?: string; range?: [number, number]; codec?: string; key?: string; renderer?: string; loud?: number };
     // v387: the same request again (a double tap, an answer lost on the way) gets the render already made for it
     const reqKey = /^[\w-]{8,64}$/.test(String(b.key || "")) ? String(b.key) : null;
     if (reqKey) { const was = await store.byKey(w.uid, reqKey); if (was) return reply.code(200).send(pub(was)); }
@@ -65,7 +69,7 @@ export async function buildApp(o: { store: Store; queue: RenderQueue; logger?: b
     if (secs <= 0) return reply.code(400).send({ error: "the timeline is empty" });
     if (secs > CFG.maxSeconds) return reply.code(400).send({ error: `Longer than ${CFG.maxSeconds} s — split it into parts.` });
     // every used file must be on this disk; local-only files have to be uploaded first
-    const used = new Set<string>(); for (const t of project.tracks) for (const c of t.clips) if (c.type === "media") { used.add(c.asset); if (c.lut) used.add(c.lut.asset); }
+    const need = renderAssets(project), used = new Set(need.assets);
     const media: Record<string, string> = {}, luts: Record<string, string> = {};
     for (const id of used) {
       const a = project.assets[id]; if (!a) continue;
@@ -74,7 +78,7 @@ export async function buildApp(o: { store: Store; queue: RenderQueue; logger?: b
       (a.kind === "lut" || /\.cube$/i.test(r.path) ? luts : media)[id] = r.path;
     }
     // texts: drawn by the browser (right shaping for every script) and sent as full-frame PNGs
-    const id = "r" + crypto.randomBytes(9).toString("hex"), tdir = path.join(CFG.renderDir, "texts", id), texts: Record<string, string> = {};
+    const id = "r" + crypto.randomBytes(9).toString("hex"), tdir = path.join(CFG.renderDir, "texts", id), texts: Record<string, string> = {}, drop = () => fs.rmSync(tdir, { recursive: true, force: true });
     for (const [cid, data] of Object.entries(b.texts || {})) {
       const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(data)); if (!m || !/^[A-Za-z0-9_-]{1,64}$/.test(cid)) continue;
       const buf = Buffer.from(m[1], "base64"); if (buf.length > 16 * 1024 * 1024 || buf[0] !== 0x89 || buf.slice(1, 4).toString() !== "PNG") continue;
@@ -87,12 +91,24 @@ export async function buildApp(o: { store: Store; queue: RenderQueue; logger?: b
       if (!mids.has(cid) || !/^[A-Za-z0-9_-]{1,64}$/.test(cid) || typeof src !== "string") continue;
       const r = await resolveSrc(store, w, src); if ("error" in r) return reply.code(400).send({ error: `motion graphic: ${r.error}`, code: "media" }); motions[cid] = r.path;
     }
+    // which renderer: the studio's own engine when the project uses something the FFmpeg graph can't draw (or when asked for by name)
+    const outFmt = codec === "hevc" || codec === "hevc10" ? "mp4" : codec ? "mov" : format, reasons = browserReasons(project, outFmt).filter((x) => x !== "motion"), bare = project.tracks.some((t) => !t.hidden && t.clips.some((c) => c.type === "text" && c.motion && !motions[c.id]));
+    const can = b.renderer !== "ffmpeg" && (await browserState()).ok, strict = b.renderer === "browser"; let renderer: "browser" | "ffmpeg" = strict || (can && (reasons.length > 0 || bare)) ? "browser" : "ffmpeg"; const files: Record<string, string> = {};
+    if (strict && !can) { drop(); return reply.code(503).send({ error: "This server can't draw with the studio's engine right now.", code: "nobrowser" }); }
+    if (renderer === "browser" && browserWork(secs, width, height, fpsX) > CFG.browserMaxWork) {
+      if (strict || bare) { drop(); return reply.code(400).send({ error: `This video uses effects the server draws slowly: at most ${CFG.browserMaxWork / 60} minutes at 1080p. Export it on your device, or in parts.`, code: "long" }); } renderer = "ffmpeg";
+    }
+    if (renderer === "browser") {
+      if (project.tracks.some((t) => !t.hidden && t.clips.some((c) => is3dShot(c) && !motions[c.id]))) { drop(); return reply.code(400).send({ error: "3D shots need a graphics card: export this video on your device.", code: "motion3d" }); }
+      for (const u of need.files) { const r = await resolveSrc(store, w, u); if (!("error" in r)) files[decodeURIComponent(u.split(/[?#]/)[0])] = r.path; }   // (models of a scene that isn't baked)
+    }
+    const loud = typeof b.loud === "number" && b.loud >= -40 && b.loud <= 0 ? b.loud : null;
     const quality = (["high", "medium", "low"].includes(String(b.quality)) ? b.quality : "high") as "high" | "medium" | "low";
     const priority = CFG.planPriority[tier] ?? 5, now = new Date();
     try { await store.addRender({ id, owner: w.uid, plan: tier, status: "queued", progress: 0, format, width, height, fps, seconds: secs, outputPath: null, url: null, error: null, priority, createdAt: now, startedAt: null, finishedAt: null, expiresAt: new Date(+now + CFG.keepDays * 864e5), reqKey }); }
     catch (e) { const was = reqKey ? await store.byKey(w.uid, reqKey) : null; if (!was) throw e; fs.rmSync(tdir, { recursive: true, force: true }); return reply.code(200).send(pub(was)); }   // (both arrived together)
-    await queue.add({ id, owner: w.uid, project, media, texts, luts, motions, format: codec === "hevc" || codec === "hevc10" ? "mp4" : codec ? "mov" : format, width, height, fps, fpsX, codec, quality }, priority);
-    return reply.code(202).send(pub((await store.getRender(id))!));
+    await queue.add({ id, owner: w.uid, project, media, texts, luts, motions, format: outFmt, width, height, fps, fpsX, codec, quality, renderer, strict, files, loud }, priority);
+    return reply.code(202).send({ ...pub((await store.getRender(id))!), renderer, reasons });
   });
   app.get("/renders", async (req) => { const w = await who(req); return { renders: (await store.listRenders({ owner: w.uid, limit: 30 })).map(pub) }; });
   app.get("/renders/:id", async (req) => pub(await own(req, (req.params as { id: string }).id)));

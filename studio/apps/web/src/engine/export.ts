@@ -2,7 +2,7 @@
 // encoded to MP4 (H.264/AAC), WebM (VP9/Opus) or MOV; GIF and WAV/MP3 too. Nothing is uploaded and no credits are used.
 import {
   ALL_FORMATS, AudioBufferSource, BlobSource, BufferTarget, CanvasSink, CanvasSource, Input, MovOutputFormat, Mp3OutputFormat, Mp4OutputFormat, Output,
-  WebMOutputFormat, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec, canEncodeAudio,
+  WebMOutputFormat, type Source, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec, canEncodeAudio,
 } from "mediabunny";
 import { exportFrame, PRESETS, PLATFORMS, lufs as lufsOf, loudGain, peakDb, clipEnd, duckGain, duckOf, denoise278, duration, frameSize, gainAt, aspectOf, layersAt, srcLimit, sourceTime } from "@nooi/editor-core";
 import { buildFx, hasFx } from "./audiofx";
@@ -21,7 +21,14 @@ import { fontFor292, fontReady, motionFonts383 } from "./text";
 import { MFONTS380 } from "../motion/templates380";
 import { fontWords } from "../motion/render";
 
-export interface ExportOpts extends ExportSettings { fine?: number; stills?: number[]; onStill?: (t: number, b: Blob) => void; range?: [number, number]; loud?: number | null; onProgress?: (k: number, note: string) => void; signal?: AbortSignal; width?: number; height?: number }
+/** a file for the export from somewhere else than the editor's own store: its bytes or a source read in parts; `from` = the second of the
+ *  original its sound begins at (a long file cut to what the edit uses) */
+export interface MediaFile { blob?: Blob; source?: Source; from?: number }
+export type FileFor = (a: Asset, use: "picture" | "sound") => Promise<MediaFile | null>;
+/** the finished frames (RGBA, rows bottom → top; the buffer is used again once the promise is settled) and the mixed sound, for a host
+ *  that encodes them itself (the render server) */
+export interface FrameSink { sound: (ab: AudioBuffer) => Promise<void>; frame: (px: Uint8Array, i: number) => Promise<void> }
+export interface ExportOpts extends ExportSettings { files?: FileFor; sink?: FrameSink; fine?: number; stills?: number[]; onStill?: (t: number, b: Blob) => void; range?: [number, number]; loud?: number | null; onProgress?: (k: number, note: string) => void; signal?: AbortSignal; width?: number; height?: number }
 // (v293) the video's bit rate comes from the platform preset (TikTok 8 Mb/s at 1080p …), scaled by quality, size and frame
 // rate — the size shown before exporting is worked out from the same numbers. Before, the encoder's own "high quality"
 // gave ~30 Mb/s on 1080×1920 (a 24 s reel was 91 MB while the dialog said ~24 MB), far above what the platforms keep.
@@ -67,6 +74,7 @@ export function evenLoud(ab: AudioBuffer, target: number): { lufs: number; gain:
   if (Math.abs(g - 1) > 0.01) for (const c of ch) for (let i = 0; i < c.length; i++) c[i] *= g;
   return { lufs: L, gain: g };
 }
+const soundUsed = (p: Project) => p.tracks.some((t) => !t.muted && t.clips.some((c) => c.type === "media" && !c.muted && p.assets[c.asset]?.hasAudio !== false && p.assets[c.asset]?.kind !== "image"));
 export async function exportProject(p: Project, o: ExportOpts): Promise<ExportResult> {
   const report = o.onProgress || (() => undefined);
   const [t0, t1] = o.range || [0, duration(p)]; const secs = Math.max(0.1, t1 - t0);
@@ -74,7 +82,8 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
   const fps = o.format === "gif" ? Math.min(15, o.fps) : o.fps;
   const name = (p.name || "nooi").replace(/[^\p{L}\p{N} _-]+/gu, "").trim().slice(0, 60) || "nooi";
   if (o.format === "wav" || o.format === "mp3") {
-    report(0, "sound"); const ab = await mixSound(p, t0, t1, o.signal); if (o.loud != null) evenLoud(ab, o.loud);
+    report(0, "sound"); const ab = await mixSound(p, t0, t1, o.signal, o.files); if (o.loud != null) evenLoud(ab, o.loud);
+    if (o.sink) { await o.sink.sound(ab); return { blob: new Blob(), name, mime: "", width: 0, height: 0, seconds: secs }; }
     if (o.format === "wav") return { blob: encodeWav(ab), name: name + ".wav", mime: "audio/wav", width: 0, height: 0, seconds: secs };
     const { registerMp3Encoder } = await import("@mediabunny/mp3-encoder"); if (!(await canEncodeAudio("mp3"))) registerMp3Encoder();
     const out = new Output({ format: new Mp3OutputFormat(), target: new BufferTarget() }); const src = new AudioBufferSource({ codec: "mp3", bitrate: 192e3 });
@@ -83,7 +92,7 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
   }
   // ---- frames
   const canvas = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(w, h) : Object.assign(document.createElement("canvas"), { width: w, height: h });
-  const comp = new Compositor(canvas); comp.resize(w, h); comp.fps = fps; comp.blurN = 10;
+  const comp = new Compositor(canvas); comp.resize(w, h); comp.fps = fps; comp.blurN = 10; comp.special = !!o.sink;
   const mixes = new Map<string, OffscreenCanvas>(); const inputs = new Map<string, Input>(), sinks = new Map<string, CanvasSink>(), cursors = new Map<string, Cursor>(), imgs = new Map<string, ImageBitmap>(), luts = new Map<string, { tex: WebGLTexture; size: number }>();
   const need = new Set<string>(); for (const t of p.tracks) for (const c of t.clips) if (c.type === "media") need.add(c.asset);
   report(0, "media"); await preparePics(p);
@@ -96,12 +105,12 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
   if (p.tracks.some((t) => t.clips.some((c) => c.type === "text" && String((c as { motion?: { tpl?: string } }).motion?.tpl || "").startsWith("mp-")))) await (await import("../motion/maps318")).mapReady318();   // (v247: the pictures in motion scenes, before the first frame)
   for (const id of need) {
     // (v357) a 100+ fps export reads a video's 120 fps copy (its real in-between frames, made on nooi's server) when it has one
-    const a = p.assets[id]; if (!a) continue; const b = (fps >= 100 && a.kind === "video" && a.smooth120 ? await fetch(at(a.smooth120)).then((r) => (r.ok ? r.blob() : null)).catch(() => null) : null) || await fileOf(a); if (!b) continue;
-    if (a.kind === "image") { try { imgs.set(id, await createImageBitmap(b)); } catch { /* unreadable */ } }
-    if (a.kind === "video") { const inp = new Input({ source: new BlobSource(b), formats: ALL_FORMATS }); inputs.set(id, inp); const vt = await inp.getPrimaryVideoTrack(); if (vt) sinks.set(id, new CanvasSink(vt, { poolSize: 3 })); }
-    if (a.kind === "lut") { try { const { size, data } = parseCube(await b.text()); luts.set(id, { tex: comp.makeLut(data, size), size }); } catch { /* bad lut */ } }
+    const a = p.assets[id]; if (!a) continue; const mf = o.files && a.kind !== "audio" ? await o.files(a, "picture") : null; const b = o.files ? mf?.blob || null : (fps >= 100 && a.kind === "video" && a.smooth120 ? await fetch(at(a.smooth120)).then((r) => (r.ok ? r.blob() : null)).catch(() => null) : null) || await fileOf(a); if (!b && !mf?.source) continue;
+    if (a.kind === "image" && b) { try { imgs.set(id, await createImageBitmap(b)); } catch { /* unreadable */ } }
+    if (a.kind === "video") { const inp = new Input({ source: mf?.source || new BlobSource(b!), formats: ALL_FORMATS }); inputs.set(id, inp); const vt = await inp.getPrimaryVideoTrack(); if (vt) sinks.set(id, new CanvasSink(vt, { poolSize: 3 })); }
+    if (a.kind === "lut" && b) { try { const { size, data } = parseCube(await b.text()); luts.set(id, { tex: comp.makeLut(data, size), size }); } catch { /* bad lut */ } }
   }
-  for (const t of p.tracks) for (const c of t.clips) if (c.type === "media" && c.lut && !luts.has(c.lut.asset)) { const a = p.assets[c.lut.asset]; const b = a && await fileOf(a); if (b) { try { const { size, data } = parseCube(await b.text()); luts.set(c.lut.asset, { tex: comp.makeLut(data, size), size }); } catch { /* */ } } }
+  for (const t of p.tracks) for (const c of t.clips) if (c.type === "media" && c.lut && !luts.has(c.lut.asset)) { const a = p.assets[c.lut.asset]; const b = a && (o.files ? (await o.files(a, "picture"))?.blob : await fileOf(a)); if (b) { try { const { size, data } = parseCube(await b.text()); luts.set(c.lut.asset, { tex: comp.makeLut(data, size), size }); } catch { /* */ } } }
   const frames = Math.max(1, Math.round(secs * fps));
   const hasCode = p.tracks.some((tr) => !tr.hidden && tr.clips.some((c) => c.type === "text" && isCode(c.motion?.tpl)));
   const frameAt = async (t: number) => {
@@ -128,6 +137,16 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
     drawMoment(comp, p, t, (c) => ready.get(c.id) || null, (id) => luts.get(id) || null);
   };
   try {
+    if (o.sink) {   // the sound first (its memory is free again before the pictures), then the frames: at most three on their way
+      report(0, "sound"); if (o.format !== "gif" && soundUsed(p)) { const ab = await mixSound(p, t0, t1, o.signal, o.files); if (o.loud != null) evenLoud(ab, o.loud); await o.sink.sound(ab); }
+      const bufs = [0, 1, 2].map(() => new Uint8Array(comp.W * comp.H * 4)), busy: (Promise<void> | null)[] = [null, null, null];
+      for (let i = 0; i < frames; i++) {
+        if (o.signal?.aborted) throw new DOMException("Cancelled", "AbortError");
+        await frameAt(t0 + i / fps); if (comp.lost || comp.gl.isContextLost()) throw new Error("the drawing context was lost (not enough memory)");
+        const k = i % 3; await busy[k]; const sent = o.sink.frame(comp.readPixels(bufs[k]), i); sent.catch(() => undefined); busy[k] = sent; report((i + 1) / frames, "frames");
+      }
+      await Promise.all(busy); return { blob: new Blob(), name, mime: "", width: w, height: h, seconds: secs };
+    }
     if (o.stills) {   // (v371) single frames, exactly as the export draws them
       for (const t of [...o.stills].sort((a, b) => a - b)) { await frameAt(t); o.onStill?.(t, canvas instanceof OffscreenCanvas ? await canvas.convertToBlob({ type: "image/jpeg", quality: 0.82 }) : await new Promise<Blob>((r, j) => (canvas as HTMLCanvasElement).toBlob((b) => (b ? r(b) : j(new Error("frame"))), "image/jpeg", 0.82))); }
       return { blob: new Blob(), name, mime: "image/jpeg", width: w, height: h, seconds: 0 };
@@ -146,7 +165,7 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
     // (v355) an image sequence: every frame a lossless PNG named by its frame number, the sound beside them as a 48 kHz WAV, in one .zip
     if (o.codec === "png") {
       const items: { name: string; data: Blob; deflate: boolean }[] = []; let bytes = 0; const pad = String(frames).length < 6 ? 6 : String(frames).length;
-      const mixing = mixSound(p, t0, t1, o.signal); mixing.catch(() => undefined);
+      const mixing = mixSound(p, t0, t1, o.signal, o.files); mixing.catch(() => undefined);
       for (let i = 0; i < frames; i++) {
         if (o.signal?.aborted) throw new DOMException("Cancelled", "AbortError");
         await frameAt(t0 + i / fps);
@@ -170,13 +189,13 @@ export async function exportProject(p: Project, o: ExportOpts): Promise<ExportRe
     const soft = vcodec === "vp9" || vcodec === "vp8" || vcodec === "av1";
     const vsrc = new CanvasSource(canvas as HTMLCanvasElement, { codec: vcodec, bitrate: videoBitrate(o), keyFrameInterval: 2, ...(soft ? { latencyMode: "realtime" as const } : {}) });
     out.addVideoTrack(vsrc, { frameRate: fps });
-    let asrc: AudioBufferSource | null = null; const hasSound = p.tracks.some((t) => !t.muted && t.clips.some((c) => c.type === "media" && !c.muted && p.assets[c.asset]?.hasAudio !== false && p.assets[c.asset]?.kind !== "image"));
+    let asrc: AudioBufferSource | null = null; const hasSound = soundUsed(p);
     if (hasSound) { const acodec = await getFirstEncodableAudioCodec(format.getSupportedAudioCodecs()); if (acodec) { asrc = new AudioBufferSource({ codec: acodec, bitrate: o.quality === "low" ? 128e3 : 192e3 }); out.addAudioTrack(asrc); } }
     await out.start();
     // (v296) the sound is mixed while the frames are made (an OfflineAudioContext renders off the main thread), and each frame is
     // drawn while the one before is still being encoded (the canvas is copied into a VideoFrame when it is handed over) — the live
     // export of a 17 s 1080×1920 reel took 2.09× its length, everything one step after the other
-    const mixing = asrc ? mixSound(p, t0, t1, o.signal) : null; mixing?.catch(() => undefined);
+    const mixing = asrc ? mixSound(p, t0, t1, o.signal, o.files) : null; mixing?.catch(() => undefined);
     let pend: Promise<void> | null = null;
     for (let i = 0; i < frames; i++) {
       if (o.signal?.aborted) { if (pend) await pend.catch(() => undefined); await out.cancel(); throw new DOMException("Cancelled", "AbortError"); }
@@ -200,9 +219,9 @@ export async function stills(p: Project, times: number[], w: number, h: number, 
 }
 
 // the whole sound of the edit, mixed offline (the same volume, fades, keyframes, mute/solo and ducking as the preview)
-export async function mixSound(p: Project, t0: number, t1: number, signal?: AbortSignal): Promise<AudioBuffer> {
+export async function mixSound(p: Project, t0: number, t1: number, signal?: AbortSignal, files?: FileFor): Promise<AudioBuffer> {
   const rate = 48000, len = Math.max(1, Math.ceil((t1 - t0) * rate - 1e-3));   // (v360) 38.666667 s × 48 kHz is 1,856,000 samples, not 1,856,001
-  const ctx = new OfflineAudioContext(2, len, rate); const cache = new Map<string, AudioBuffer | null>();
+  const ctx = new OfflineAudioContext(2, len, rate); const cache = new Map<string, AudioBuffer | null>(), froms = new Map<string, number>();
   const solo = p.tracks.some((t) => t.solo);
   const voices: [number, number][] = [];
   if (p.ducking.enabled) for (const t of p.tracks) if (p.ducking.voiceTracks.includes(t.id)) for (const c of t.clips) if (c.type === "media") voices.push([c.start, clipEnd(c)]);
@@ -212,7 +231,7 @@ export async function mixSound(p: Project, t0: number, t1: number, signal?: Abor
       if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
       if (c.type !== "media" || c.muted || c.freeze != null) continue; const a = p.assets[c.asset]; if (!a || a.kind === "image" || a.hasAudio === false) continue;
       const s0 = Math.max(c.start, t0), s1 = Math.min(clipEnd(c), t1); if (s1 <= s0) continue;
-      if (!cache.has(a.id)) { const b = await fileOf(a as Asset); cache.set(a.id, b ? await decodeSound(b) : null); }
+      if (!cache.has(a.id)) { const mf = files ? await files(a as Asset, "sound") : null, b = files ? mf?.blob : await fileOf(a as Asset); froms.set(a.id, mf?.from || 0); cache.set(a.id, b ? await decodeSound(b) : null); }
       let buf = cache.get(a.id); if (!buf) continue;
       // (v278) the clean-up: a spectral gate on the clip's own sound (the quiet hiss under the voice is taken out)
       if (c.denoise) { const k = a.id + "|dn"; if (!cache.has(k)) { const r = ctx.createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate); for (let ch = 0; ch < buf.numberOfChannels; ch++) r.copyToChannel(denoise278(buf.getChannelData(ch)) as Float32Array<ArrayBuffer>, ch); cache.set(k, r); } buf = cache.get(k)!; }
@@ -220,7 +239,7 @@ export async function mixSound(p: Project, t0: number, t1: number, signal?: Abor
       const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = c.speed;
       const g = ctx.createGain();
       if (hasFx(c.afx, c.denoise)) { const fx = buildFx(ctx, c.afx, !!c.denoise); src.connect(fx.input); fx.output.connect(g).connect(ctx.destination); } else src.connect(g).connect(ctx.destination);
-      const local0 = s0 - c.start, srcAt = c.reverse ? buf.duration - sourceTime(c, local0) : sourceTime(c, local0);
+      const local0 = s0 - c.start, at0 = sourceTime(c, local0) - (froms.get(a.id) || 0), srcAt = c.reverse ? buf.duration - at0 : at0;
       const step = 1 / 50; g.gain.setValueAtTime(0, 0);
       for (let t = s0; t <= s1 + step; t += step) {
         let v = gainAt(c, Math.min(c.dur, t - c.start)); if (voices.length) { const amt = duckOf(p, tr); if (amt > 0) v *= duckGain(voices, t, amt); }

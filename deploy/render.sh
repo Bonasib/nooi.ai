@@ -33,6 +33,8 @@ mkdir -p "$DIR/data/uploads" "$DIR/data/renders"; chown -R 1000:1000 "$DIR/data"
 if [ ! -f "$RENV" ]; then cp "$APP/studio/infra/.env.example" "$RENV"; set_env PG_PASSWORD "$(openssl rand -hex 24)" "$RENV"; ok "settings written to $RENV (database password made at random)"; else ok "settings kept: $RENV"; fi
 set_env NOOI_APP_URL "http://host.docker.internal:$PORT" "$RENV"
 CPUS="$(nproc 2>/dev/null || echo 2)"; [ -n "$(get_env RENDER_CONCURRENCY "$RENV")" ] || set_env RENDER_CONCURRENCY "$(( CPUS >= 8 ? 2 : 1 ))" "$RENV"
+# v390: effects FFmpeg can't draw are drawn by the studio's own engine in Chromium (~2.5 GB while it renders at 1080p): off on a small server
+if [ -z "$(get_env RENDER_BROWSER "$RENV")" ] && [ "$(awk '/^MemTotal/{print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0)" -lt 6000 ]; then set_env RENDER_BROWSER 0 "$RENV"; warn "under 6 GB of memory: the server leaves out some effects (the studio says so); to try anyway: RENDER_BROWSER=1 in $RENV"; fi
 if [ "${1:-}" = "--scan" ]; then set_env CLAMAV_HOST clamav "$RENV"; PROF="--profile scan"; ok "uploads will be virus-scanned (ClamAV)"; else
   [ "$(get_env CLAMAV_HOST "$RENV")" = "clamav" ] && PROF="--profile scan" || PROF=""; fi
 chmod 600 "$RENV"

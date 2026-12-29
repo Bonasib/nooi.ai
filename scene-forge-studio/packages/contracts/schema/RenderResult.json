@@ -1,0 +1,85 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "jobId": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,79}$"
+  },
+  "files": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "url": {
+      "type": "string",
+      "maxLength": 1000
+     },
+     "bytes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "mime": {
+      "type": "string",
+      "maxLength": 100
+     }
+    },
+    "required": [
+     "name",
+     "url",
+     "bytes",
+     "sha256",
+     "mime"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "width": {
+   "type": "integer",
+   "minimum": -9007199254740991,
+   "maximum": 9007199254740991
+  },
+  "height": {
+   "type": "integer",
+   "minimum": -9007199254740991,
+   "maximum": 9007199254740991
+  },
+  "fps": {
+   "type": "number"
+  },
+  "frames": {
+   "type": "integer",
+   "minimum": -9007199254740991,
+   "maximum": 9007199254740991
+  },
+  "seconds": {
+   "type": "number"
+  },
+  "loudness": {
+   "type": [
+    "number",
+    "null"
+   ]
+  }
+ },
+ "required": [
+  "jobId",
+  "files",
+  "width",
+  "height",
+  "fps",
+  "frames",
+  "seconds",
+  "loudness"
+ ],
+ "additionalProperties": false
+}

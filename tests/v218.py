@@ -54,7 +54,10 @@ async def run(p):
     chk(f"{tag}: every effect tile shows the picture with that effect (snow and fog differ)", r["n"] >= 10 and r["with"] == r["n"] and r["blank"] == 0 and r["snow"] != r["fog"], r)
     n0 = await E("()=>(S.ed.vfx||[]).length"); p0 = await E(PIX)
     box = await E("()=>{const e=document.querySelector('.e-assets [data-act=\"edv-add\"][data-v=\"snow\"]');e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}")
-    await pg.mouse.move(box[0], box[1]); await pg.wait_for_timeout(400); p1 = await E(PIX)
+    await pg.mouse.move(box[0], box[1])
+    for _ in range(24):   # (a slow machine draws the preview later)
+        await pg.wait_for_timeout(150); p1 = await E(PIX)
+        if p1 != p0: break
     r = await E("()=>({k:PV218.kind,tag:(document.querySelector('.e-player .pv218b')||{}).textContent||'',n:(S.ed.vfx||[]).length})")
     chk(f"{tag}: pointing at Snow plays it on the preview with a Preview tag — nothing added", r["k"] == "snow" and "Preview" in r["tag"] and "Snow" in r["tag"] and r["n"] == n0 and p1 != p0, [r, p0, p1])
     await pg.mouse.move(700, 880); await pg.wait_for_timeout(300)
@@ -85,5 +88,5 @@ try:
 finally:
     srv.kill()
 print(json.dumps({"fails": fails, "out": out}, ensure_ascii=False, indent=1, default=str)[:4000])
-print("v218 OK" if not fails else "v218 FAIL")
+print("v218 OK" if not fails else "v218 FAIL " + " || ".join(fails)[:1800])
 sys.exit(1 if fails else 0)

@@ -1161,6 +1161,10 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 @media (max-width: 480px) { .app.phone .topbar .pname { display: none; } .app.phone .topbar .filebtn { min-width: 30px; justify-content: center; } }
 /* the narrowest phones: Export stood off the screen (360 and 375 px). The notes are in the File menu too */
 @media (max-width: 400px) { .app.phone .topbar .rvb378 { display: none; } }
+
+/* v388: what an automatic edit changed, before it is kept */
+.rev388{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;display:grid;gap:8px}.rev388 ul{list-style:none;margin:0;padding:0;max-height:180px;overflow:auto;display:grid;gap:4px;font-size:12px}.rev388 li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:baseline}.rev388 li span{overflow-wrap:anywhere}.rev388 li em{font-style:normal;opacity:.75}.rev388 .row{display:flex;gap:8px;flex-wrap:wrap}
+
 /* v380: scenes from one take, ready layouts, the AI tools in three groups */
 .stk380 { margin-bottom: 8px; }
 .sc380 { display: flex; flex-direction: column; gap: 10px; min-width: 0; } .sc380 > .hint { margin: 0; }

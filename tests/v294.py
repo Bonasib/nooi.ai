@@ -43,6 +43,12 @@ async def main():
         chk("one clip per beat: every clip is one beat long (not the 2 s it was)", all(abs(d - P) < 0.04 for d in r["durs"][1:]), r["durs"])
         nb = lambda t: min(abs(t - x) for x in r["beats"])
         chk("every cut is on a found beat (to the millisecond)", all(nb(e) < 0.0015 for e in r["ends"]), {"ends": r["ends"], "beats": r["beats"][:16]})
+        # (v388, N11) what changed is listed; rejecting it brings the timeline back exactly; a locked track is left alone
+        SNAP = "()=>JSON.stringify(" + P_ + ".tracks)"; done = await E(SNAP)
+        rv = await E("()=>[...document.querySelectorAll('[data-testid=auto-review] li')].length"); chk("the tool lists what it changed", rv >= 13, rv)
+        await pg.click('[data-testid="auto-reject"]'); await pg.wait_for_timeout(200); du = await E("()=>" + P_ + ".tracks.filter(t=>t.kind==='video').flatMap(t=>t.clips).map(c=>+c.dur.toFixed(2))"); chk("rejecting it puts every clip back", len(du) == 14 and all(d > 1.5 for d in du), du)
+        await E("()=>window.__studio.editor.run('lock',p=>{for(const t of p.tracks)if(t.kind==='video')t.locked=true})"); before = await E(SNAP); await pg.click('[data-testid="auto-go-beat"]'); await pg.wait_for_selector('[data-testid="auto-done-beat"]', timeout=60000); chk("a locked track isn't touched", await E(SNAP) == before)
+        await E("()=>window.__studio.editor.run('unlock',p=>{for(const t of p.tracks)delete t.locked})"); await pg.click('[data-testid="auto-go-beat"]'); await pg.wait_for_selector('[data-testid="auto-review"]', timeout=60000); await pg.click('[data-testid="auto-keep"]')
         # soft cuts: one-beat clips keep hard cuts
         await pg.click('[data-testid="auto-go-trans"]'); await pg.wait_for_selector('[data-testid="auto-done-trans"]', timeout=30000)
         tr = await E("()=>({n:" + P_ + ".transitions.length,msg:document.querySelector('[data-testid=auto-done-trans]').textContent})")

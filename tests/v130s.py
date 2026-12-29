@@ -135,15 +135,23 @@ async def main():
         ok(f2["n"] == 3 and f2["ys"][0] > .78 and f2["ys"][1] < .82 and f2["x1"] >= .58 and not f2["cur"], f"a second finger neither replaces the line nor adds to it {f2}")
         # Preview with AI: the drawing read (the field fills), four versions with the drawing, the first lands on the paper in view
         n0 = len(stats()["reqs"])
-        await pg.tap("[data-act='sk91-n'][data-v='4']"); await pg.wait_for_timeout(200)
+        for i in range(5):   # (on a slow machine the page may be drawn again under a tap: the finger taps again, and how often is reported)
+            await pg.tap("[data-act='sk91-n'][data-v='4']"); await pg.wait_for_timeout(500)
+            if await E("()=>S.sketch.n91===4"): out["tapsForFour"] = i + 1; break
         await pg.locator("[data-act='sk91-go']").scroll_into_view_if_needed(); await pg.tap("[data-act='sk91-go']")
         for _ in range(40):
             await pg.wait_for_timeout(250)
             if await E("()=>!!document.querySelector('#main .skpic94')"): break
-        await pg.wait_for_timeout(900)
+        # (the first picture can be on the paper before the last of the four versions has been sent: on a slow machine only some were counted)
+        for _ in range(80):
+            new = [x["body"] for x in stats()["reqs"][n0:] if x["path"].endswith("createTask")]
+            if len(new) >= 4 and await E("()=>{const p=document.querySelector('#main .skpaper').getBoundingClientRect();return p.top>=0&&p.bottom<=innerHeight+1}"): break
+            await pg.wait_for_timeout(250)
+        await pg.wait_for_timeout(900)   # (…and no fifth one follows)
         new = [x["body"] for x in stats()["reqs"][n0:] if x["path"].endswith("createTask")]
         pv = await E("()=>{const p=document.querySelector('#main .skpaper').getBoundingClientRect();return{what:S.sketch.prompt,field:(document.getElementById('skwhat91')||{}).value,pic:!!document.querySelector('#main .skpic94'),inview:p.top>=0&&p.bottom<=innerHeight+1}}")
         out["preview"] = {**pv, "tasks": len(new), "pics": [len((x.get("input") or {}).get("image_input") or (x.get("input") or {}).get("image_urls") or []) for x in new], "subject": ["a house with a tree" in (x.get("input") or {}).get("prompt", "") for x in new], "vision": stats()["vision"]}
+        if len(new) != 4: out["preview"]["jobs"] = await E("()=>S.jobs.filter(j=>j.meta&&j.meta.sk91).map(j=>[j.status,!!j.remote,j.stage||'',String(j.error||'').slice(0,160),j.line124||null,j.model])")
         ok(len(new) == 4 and all(n == 1 for n in out["preview"]["pics"]) and all(out["preview"]["subject"]) and pv["pic"] and pv["inview"] and "house" in (pv["what"] or "") and "house" in (pv["field"] or ""),
            f"Preview with AI: the drawing read, four versions with the drawing, the first picture on the paper and the paper in view {out['preview']}")
         await pg.screenshot(path=D + "/phone.png")

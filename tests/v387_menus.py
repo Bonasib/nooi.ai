@@ -71,7 +71,7 @@ async def main():
             for lang, w in (("en", 1280), ("ar", 1054)):
                 c, pg = await page(b, lang, w, 800); await pg.goto(B + u + "?lang=" + lang); await pg.locator("[data-testid=sitenav]").wait_for(timeout=30000); await pg.wait_for_timeout(3600); await pg.hover("[data-testid=nav-video]"); await pg.locator(".sn-card").first.wait_for(timeout=6000); await pg.wait_for_timeout(300); before = list(pg.films)
                 r = await pg.evaluate("()=>{const p=document.querySelector('[data-testid=nav-pop]'),r=p.getBoundingClientRect();return[[...p.querySelectorAll('a')].map(a=>a.dataset.testid.slice(9)),p.querySelectorAll('.sn-card').length,r.left>=0&&r.right<=innerWidth&&p.scrollWidth<=p.clientWidth+1]}"); await pg.locator(".sn-card").nth(1).hover(); await pg.wait_for_timeout(800); on = await pg.evaluate("document.querySelectorAll('.sn-film video.on').length")
-                chk(f"{u} {lang} {w}: the same cards, the film under the mouse only", r[1] >= 4 and r[2] and len(r[0]) == 8 and not before and on == 1 and not pg.errs, [r, before, on, pg.errs]); SH and await pg.screenshot(path=f"{SH}/{u.strip('/')}-{lang}.png"); await c.close()
+                chk(f"{u} {lang} {w}: the same cards, the film under the mouse only", r[1] >= 4 and r[2] and len(r[0]) == 9 and not before and on == 1 and not pg.errs, [r, before, on, pg.errs]); SH and await pg.screenshot(path=f"{SH}/{u.strip('/')}-{lang}.png"); await c.close()
         await b.close()
 try: asyncio.run(main())
 finally: srv.kill(); shutil.rmtree(D, ignore_errors=True)

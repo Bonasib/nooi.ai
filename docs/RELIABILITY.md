@@ -83,10 +83,12 @@ other fonts) — fixed in the workflow and in `scripts/suite.sh`. Of the other 2
   v277/v278, the agents' box asking the text AI first since v285, the lime look since v285, the logo and theme button in the
   site's bar since v232/v282, the crew stage's agents standing shoulder to shoulder, the landing page's light theme since v242,
   the phone's bottom items since v253).
-- **22 are listed in `tests/quarantine.txt`** with what was seen — they still run every night and are reported, but don't hide a
-  new failure. Several are tests of things v272 removed on purpose (backup engines, the free backup voice); the rest need to be
-  looked at one by one (some may be real faults: the classic editor's tools under the top bar, the 3D World's physics, the
-  studio's layouts). Taking them off the list one by one is the backlog.
+- **22 were listed in `tests/quarantine.txt`**: they still ran every night and were reported, without hiding a new failure. The list
+  has since been worked through and is empty. Real faults it was hiding: the 3D World froze when the graphics chip failed (WebGPU),
+  drawing the camera presets took the visitor's camera away (the ball couldn't be kicked), a tab row on phones slid aside on every
+  redraw, notices covered the classic editor's buttons, NVIDIA's 3D engine ran when another one was picked, long names were cut.
+  Two were timing in the tests ("GitHub only"), the others tests of things removed or moved on purpose. The page pictures of
+  `tests/v82.py` are now layout maps (what lies in each 40 px cell), so other fonts don't change them and a moved column does.
 
 A failed step is now run once more before it counts; one that passes the second time is marked flaky in the summary.
 

@@ -29,7 +29,7 @@ export function beats(samples: Float32Array, rate: number, opts: { minGap?: numb
 // an onset-strength envelope (log-energy flux, 100 per second, the low end weighted for the kick) → its autocorrelation over
 // 60–200 BPM with a preference for ~120 BPM (the octave errors of autocorrelation) → dynamic programming that picks onsets
 // one period apart, allowing a little drift (live music), traced back from the strongest end.
-export interface BeatTrack { bpm: number; beats: number[]; strength: number[] }
+export interface BeatTrack { bpm: number; beats: number[]; strength: number[]; /** more than one when the tempo changes */ tempos?: { at: number; bpm: number }[] }
 const ENV_RATE = 100;
 function onsetEnvelope(samples: Float32Array, rate: number, bassOnly = false): Float32Array {
   const hop = Math.max(1, Math.round(rate / ENV_RATE)), win = hop * 2, n = Math.max(0, Math.floor((samples.length - win) / hop) + 1);
@@ -70,6 +70,35 @@ export function tempoOf(env: Float32Array, envRate = ENV_RATE): number {
 }
 /** beats one period apart, placed on the onsets (dynamic programming; `tight` is how strongly the period is kept) */
 export function beatTrack(samples: Float32Array, rate: number, opts: { bpm?: number; tight?: number } = {}): BeatTrack {
+  const one = track1(samples, rate, opts); if (opts.bpm || !one.bpm) return one;
+  // (v388) a song whose tempo changes: each stretch gets its own beats, and the change lands where the new beats begin
+  const cuts = tempoChanges(samples, rate); if (!cuts.length) return one;
+  const out: BeatTrack = { bpm: 0, beats: [], strength: [], tempos: [] }; let long = 0;
+  for (let i = 0; i <= cuts.length; i++) { const a = i ? cuts[i - 1].at : 0, b = i < cuts.length ? cuts[i].at : samples.length / rate, bpm = i ? cuts[i - 1].bpm : cuts[0].from;
+    const r = track1(samples.subarray(Math.round(a * rate), Math.round(b * rate)), rate, { ...opts, bpm }); out.tempos!.push({ at: Math.round(a * 1000) / 1000, bpm: r.bpm });
+    r.beats.forEach((x, k) => { const v = Math.round((x + a) * 1000) / 1000, last = out.beats[out.beats.length - 1]; if (last != null && v - last < 30 / Math.max(bpm, r.bpm || bpm)) return; out.beats.push(v); out.strength.push(r.strength[k]); });
+    if (b - a > long) { long = b - a; out.bpm = r.bpm; } }
+  return out;
+}
+/** where the tempo changes for good (≥ 6 s on each side, by more than 4 %; a doubled or halved reading is the same tempo) */
+function tempoChanges(x: Float32Array, rate: number): { at: number; from: number; bpm: number }[] {
+  const secs = x.length / rate, W = 8, H = 2; if (secs < 14) return [];
+  const w: { t: number; bpm: number }[] = [], base = tempoOf(onsetEnvelope(x, rate, true));
+  for (let t = 0; t + W <= secs + 0.5; t += H) { const s = x.subarray(Math.round(t * rate), Math.round((t + W) * rate)), e = onsetEnvelope(s, rate, true); let m = 0; for (let i = 0; i < e.length; i++) m = Math.max(m, e[i]); if (m < 1e-3) continue; let bpm = tempoOf(e); const prev = w.length ? w[w.length - 1].bpm : base; for (const k of [0.5, 2]) if (Math.abs(bpm * k - prev) / prev < 0.04) bpm *= k; w.push({ t: t + W / 2, bpm }); }
+  const med = (a: { bpm: number }[]) => a.map((q) => q.bpm).sort((p, q) => p - q)[Math.floor(a.length / 2)], runs: { from: number; to: number; bpm: number }[] = [];
+  for (let i = 0; i < w.length; ) { let j = i + 1; while (j < w.length && Math.abs(w[j].bpm - med(w.slice(i, j))) / w[j].bpm < 0.04) j++; if (j - i >= 2) { const bpm = med(w.slice(i, j)), last = runs[runs.length - 1]; if (last && Math.abs(last.bpm - bpm) / bpm < 0.04) last.to = w[j - 1].t; else runs.push({ from: w[i].t, to: w[j - 1].t, bpm }); } i = j; }
+  if (runs.length < 2 || runs.length > 8) return [];
+  const env = onsetEnvelope(x, rate, true), out: { at: number; from: number; bpm: number }[] = [], at = (t: number) => { const k = Math.round((t * rate) / Math.max(1, Math.round(rate / ENV_RATE))) - 1; let m = 0; for (let j = Math.max(0, k - 3); j <= Math.min(env.length - 1, k + 3); j++) m = Math.max(m, env[j]); return Math.min(m, 3); };
+  for (let i = 1; i < runs.length; i++) { const A = runs[i - 1], B = runs[i], a0 = Math.max(0, A.to - W / 2), b1 = Math.min(secs, B.from + W / 2), off = Math.max(0, A.from - W / 2), far = Math.min(secs, B.to + W / 2), la = track1(x.subarray(Math.round(off * rate), Math.round(A.to * rate)), rate, { bpm: A.bpm }).beats.map((v) => v + off), rb = track1(x.subarray(Math.round(B.from * rate), Math.round(far * rate)), rate, { bpm: B.bpm }).beats.map((v) => v + B.from);
+    if (!la.length || !rb.length) continue; // each side's own beat as a straight line through its steady part (the two beats beside the change are not trusted)
+    const line = (q: number[], d: number, end: boolean) => { const m = q.length < 7 ? q : end ? q.slice(-18, -2) : q.slice(2, 18), n = m.length, mi = (n - 1) / 2, mt = m.reduce((s, v) => s + v, 0) / n; let a = 0, b = 0; m.forEach((v, k) => { a += (k - mi) * (v - mt); b += (k - mi) ** 2; }); const p = b ? a / b : d; const P = Math.abs(p - d) / d < 0.04 ? p : d; return { p: P, t: mt + (mi % 1) * P }; }, la0 = line(la, 60 / A.bpm, true), rb0 = line(rb, 60 / B.bpm, false), pa = la0.p, pb = rb0.p; let best = -Infinity, cut = 0; const hits = [...la, ...rb].map(at).sort((p, q) => p - q), need = (hits[Math.floor(hits.length / 2)] || 1) * 0.68;
+    // both beats are carried into the stretch between them; the change is where the old ones stop landing on kicks and the new ones start
+    const L: number[] = [], R: number[] = []; for (let t = la0.t; t < b1; t += pa) if (t >= a0) L.push(t); for (let t = rb0.t; t > a0; t -= pb) if (t <= b1) R.unshift(t);
+    for (const c of R) { let s = 0, n = 0; for (const t of L) if (t < c - 0.05) { s += at(t); n++; } for (const t of R) if (t >= c) { s += at(t); n++; } const v = s - n * need; if (v > best + 1e-6) { best = v; cut = c; } }
+    out.push({ at: Math.max(0, cut - 0.06), from: A.bpm, bpm: B.bpm }); }
+  return out.filter((c, i) => c.at > (i ? out[i - 1].at : 0) + 3 && secs - c.at > 3);
+}
+function track1(samples: Float32Array, rate: number, opts: { bpm?: number; tight?: number } = {}): BeatTrack {
   let ms = 0; for (let i = 0; i < samples.length; i += 7) ms += samples[i] * samples[i]; ms /= Math.max(1, samples.length / 7);
   if (Math.sqrt(ms) < 1e-4) return { bpm: 0, beats: [], strength: [] };   // silence
   const env = onsetEnvelope(samples, rate), n = env.length; if (n < ENV_RATE) return { bpm: 0, beats: [], strength: [] };

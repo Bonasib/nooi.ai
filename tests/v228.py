@@ -17,7 +17,7 @@ json.dump({"users": {"local": {"plan": "studio", "credits": 500, "ledger": [], "
 env = {k: v for k, v in os.environ.items() if not k.startswith(("LLM_", "ANTHROPIC_", "NVIDIA_", "OPENAI_", "KIE_", "FAL_", "GOOGLE_", "DASHSCOPE_", "FIREBASE_", "MINIMAX_", "NOOI_", "FREE_PERIOD", "ELEVEN", "RENDER_", "DATABASE_URL", "REDIS_URL"))}
 srv = subprocess.Popen(["node", ROOT + "/server.js"], cwd=D, env=dict(env, PORT=str(PORT), SECRET_KEY="f" * 40, FIREBASE_PROJECT_ID="", PUBLIC_BASE_URL=B, FREE_PERIOD="false", NV_AUTOCHECK="false", RENDER_API_URL=f"http://127.0.0.1:{RPORT}"), stdout=open(D + "/srv.log", "w"), stderr=subprocess.STDOUT)
 RA = ROOT + "/studio/services/render-api"
-rsrv = subprocess.Popen([RA + "/node_modules/.bin/tsx", "src/index.ts"], cwd=RA, env=dict(env, RENDER_PORT=str(RPORT), NOOI_APP_URL=B, MEDIA_DIR=D + "/media", UPLOAD_DIR=D + "/up", RENDER_DIR=D + "/out", RENDER_CONCURRENCY="1"), stdout=open(D + "/render.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
+rsrv = subprocess.Popen([RA + "/node_modules/.bin/tsx", "src/index.ts"], cwd=RA, env=dict(env, RENDER_PORT=str(RPORT), NOOI_APP_URL=B, MEDIA_DIR=D + "/media", UPLOAD_DIR=D + "/up", RENDER_DIR=D + "/out", RENDER_BROWSER="0", RENDER_CONCURRENCY="1"), stdout=open(D + "/render.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
 fails, out = [], {}
 def chk(name, ok, info=None):
     if not ok: fails.append(name + ("" if info is None else " · " + json.dumps(info, ensure_ascii=False, default=str)[:700]))

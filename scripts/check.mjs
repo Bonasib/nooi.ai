@@ -74,6 +74,11 @@ for (const [name, code] of [["public/index.html (main script)", main], ...files.
 }
 ok("no run-time mistakes found by esbuild in the page, the server and the browser modules");
 
+// 3b. v388: lint — undefined names and other mistakes (eslint.config.mjs; skipped only where the development tools aren't installed)
+{ const bin = path.join(ROOT, "node_modules/eslint/bin/eslint.js");
+  if (!fs.existsSync(bin)) console.log("– lint skipped: eslint isn't installed here (npm ci installs it)");
+  else { const r = spawnSync(process.execPath, [bin, ".", "--quiet"], { encoding: "utf8", cwd: ROOT, maxBuffer: 2e7 }); r.status ? fail("lint (npm run lint):\n" + (r.stdout + r.stderr).split("\n").slice(0, 30).join("\n")) : ok("lint: no mistakes in the server, the browser modules and the studio"); } }
+
 // 4. translations and JSON the browser loads
 const i18n = spawnSync(process.execPath, [path.join(ROOT, "i18n/build.mjs"), "--check"], { encoding: "utf8", cwd: ROOT });
 const probs = (i18n.stdout + i18n.stderr).split("\n").filter((l) => /stale|missing|unknown|✗|error/i.test(l));

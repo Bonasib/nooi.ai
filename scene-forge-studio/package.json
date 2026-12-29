@@ -1,0 +1,3 @@
+{ "name": "scene-forge-studio", "private": true, "version": "0.1.0", "type": "module", "packageManager": "pnpm@10.28.0", "engines": { "node": ">=22.13" },
+  "scripts": { "typecheck": "pnpm -r typecheck", "test": "pnpm -r test", "build": "pnpm -r build", "check": "bash infra/check.sh", "start": "pnpm --filter @forge/orchestrator start" },
+  "devDependencies": { "typescript": "5.9.3", "vitest": "^4.0.0", "tsx": "^4.20.0", "@types/node": "^22.0.0" } }

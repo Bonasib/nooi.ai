@@ -1,0 +1,112 @@
+# SceneForge Studio on one machine. Needs infra/.env (from infra/env.example) with PG_PASSWORD and FORGE_API_KEYS or FORGE_PROXY_SECRET:
+#   docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --build
+# Optional parts:  --profile blender (3D) · --profile ai (masks) · --profile llm (Ollama, the director) · --profile s3 (SeaweedFS)
+# n8n isn't in here: its Sustainable Use License isn't a free-software licence. An n8n of yours takes our webhooks (POST /v1/webhooks/n8n with
+# the address of its Webhook node); when it is in the same private network set WEBHOOK_ALLOW_PRIVATE=1. See infra/README.md.
+name: scene-forge
+x-logs: &logs { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+x-tight: &tight
+  restart: unless-stopped
+  logging: *logs
+  read_only: true
+  cap_drop: [ ALL ]
+  security_opt: [ "no-new-privileges:true" ]
+  tmpfs: [ "/tmp:size=2g,mode=1777" ]
+x-forge-env: &forge-env
+  DATABASE_URL: "postgresql://forge:${PG_PASSWORD:?set PG_PASSWORD in infra/.env}@postgres:5432/forge"
+  FORGE_VAR_DIR: /data
+services:
+  orchestrator:
+    <<: *tight
+    build: { context: .., dockerfile: infra/Dockerfile, target: orchestrator }
+    image: scene-forge:latest
+    env_file: [ { path: .env, required: true } ]
+    environment:
+      <<: *forge-env
+      FORGE_HOST: 0.0.0.0
+      FORGE_PORT: "8800"
+    ports: [ "127.0.0.1:${FORGE_PORT:-8800}:8800" ]        # only this machine: put a proxy with HTTPS in front
+    volumes: [ "data:/data" ]
+    shm_size: 1g
+    mem_limit: "${FORGE_MEM:-6g}"
+    pids_limit: 1024
+    stop_grace_period: 40s
+    networks: [ inside, outside ]
+    depends_on: { postgres: { condition: service_healthy } }
+  # 3D: takes jobs from the same queue. With it, set FORGE_WORKER=0 in .env, so that every job goes to a worker that has Blender.
+  blender-worker:
+    <<: *tight
+    profiles: [ blender ]
+    build: { context: .., dockerfile: infra/Dockerfile, target: blender }
+    image: scene-forge-3d:latest
+    env_file: [ { path: .env, required: true } ]
+    environment: { <<: *forge-env, FORGE_WORKER: "1" }
+    volumes: [ "data:/data" ]
+    shm_size: 1g
+    mem_limit: "${BLENDER_WORKER_MEM:-8g}"
+    pids_limit: 1024
+    stop_grace_period: 40s
+    networks: [ inside, outside ]                          # (outside: finished jobs' webhooks may be sent from here)
+    depends_on: { postgres: { condition: service_healthy } }
+    # an NVIDIA card: add   gpus: all
+  # Masks. With it: AI_VFX_URL=http://ai-vfx-worker:8810 in .env. No network but ours; the models are in its image or folder.
+  ai-vfx-worker:
+    <<: *tight
+    profiles: [ ai ]
+    build: { context: ../workers/ai-vfx-worker }
+    image: scene-forge-ai-vfx:latest
+    user: "10001:10001"                                    # the same as ours: the frames it writes are moved by the orchestrator
+    environment: { DATA_DIR: /data, AI_VFX_TOKEN: "${AI_VFX_TOKEN:-}" }
+    volumes: [ "data:/data" ]
+    mem_limit: "${AI_VFX_MEM:-6g}"
+    networks: [ inside ]
+    healthcheck: { test: [ "CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8810/health', timeout=4)" ], interval: 30s, timeout: 6s, retries: 3, start_period: 60s }
+  # The director's model. With it: OLLAMA_URL=http://ollama:11434 and OLLAMA_MODEL=… in .env, and once:  … exec ollama ollama pull <model>
+  ollama:
+    profiles: [ llm ]
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    logging: *logs
+    security_opt: [ "no-new-privileges:true" ]
+    volumes: [ "ollama:/root/.ollama" ]
+    mem_limit: "${OLLAMA_MEM:-12g}"
+    networks: [ inside, outside ]                          # (outside: to fetch the model)
+    healthcheck: { test: [ "CMD", "ollama", "list" ], interval: 30s, timeout: 6s, retries: 5 }
+  # Files in an S3 server of your own (Apache-2.0). With it: S3_ENDPOINT=http://seaweedfs:8333, S3_BUCKET=forge and both keys in .env.
+  seaweedfs:
+    profiles: [ s3 ]
+    image: chrislusf/seaweedfs:3.97
+    restart: unless-stopped
+    logging: *logs
+    security_opt: [ "no-new-privileges:true" ]
+    command: [ "server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json", "-volume.max=0" ]
+    configs: [ { source: s3, target: /etc/seaweedfs/s3.json } ]
+    volumes: [ "seaweedfs:/data" ]
+    mem_limit: 2g
+    networks: [ inside ]
+    healthcheck: { test: [ "CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9333/cluster/healthz" ], interval: 15s, timeout: 5s, retries: 5 }
+  s3-bucket:                                               # makes the bucket once
+    profiles: [ s3 ]
+    image: chrislusf/seaweedfs:3.97
+    logging: *logs
+    entrypoint: [ "/bin/sh", "-c", "echo 's3.bucket.create -name ${S3_BUCKET:-forge}' | weed shell -master=seaweedfs:9333" ]
+    networks: [ inside ]
+    depends_on: { seaweedfs: { condition: service_healthy } }
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logs
+    environment: { POSTGRES_USER: forge, POSTGRES_PASSWORD: "${PG_PASSWORD:?set PG_PASSWORD in infra/.env}", POSTGRES_DB: forge }
+    read_only: true
+    tmpfs: [ "/tmp", "/var/run/postgresql" ]
+    security_opt: [ "no-new-privileges:true" ]
+    volumes: [ "pg:/var/lib/postgresql/data" ]
+    mem_limit: 1g
+    networks: [ inside ]
+    healthcheck: { test: [ "CMD-SHELL", "pg_isready -U forge -d forge" ], interval: 5s, timeout: 3s, retries: 20 }
+configs:
+  s3: { content: '{"identities":[{"name":"forge","credentials":[{"accessKey":"${S3_ACCESS_KEY:-}","secretKey":"${S3_SECRET_KEY:-}"}],"actions":["Admin","Read","Write","List"]}]}' }
+networks:
+  inside: { internal: true }
+  outside: {}
+volumes: { data: {}, pg: {}, ollama: {}, seaweedfs: {} }

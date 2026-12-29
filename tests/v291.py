@@ -5,7 +5,7 @@
 #    the route's own error; crashes / unhandled promises in the server process are noted
 #  · failed jobs of the last 24 h are grouped by why and engine; the lights say ok / look / needs you
 #  · deploy/backup.sh writes data/backup291.json and the page shows it
-#  · the page: eight lights, every section, the suite's parts joined into one run, Clear, the red dot on the tab; Arabic on a phone
+#  · the page: nine lights, every section, the suite's parts joined into one run, Clear, the red dot on the tab; Arabic on a phone
 #  · customers can't read it
 # Run: python3 tests/v291.py
 import asyncio, json, os, subprocess, tempfile, time, urllib.request, shutil
@@ -112,7 +112,7 @@ async def main():
           dot:(document.querySelector('[data-v=monitor291] .mo291dot')||{}).textContent||'',
           txt:document.querySelector('.mo291').innerText,over:document.documentElement.scrollWidth-innerWidth})""")
         chk("Monitor is the second Admin tab", r["tabs"][:2] == ["overview", "monitor291"], r["tabs"])
-        chk("eight lights", len(r["lights"]) == 8 and "server:bad" in r["lights"] and "code:bad" in r["lights"], r["lights"])
+        chk("nine lights", len(r["lights"]) == 9 and "server:bad" in r["lights"] and "code:bad" in r["lights"], r["lights"])
         chk("every section", r["secs"] == ["mo291-code", "mo291-server", "mo291-visitors", "mo291-jobs", "mo291-load", "mo291-backup"], r["secs"])
         chk("the summary says something needs the owner; a red dot on the tab", "bad" in r["top"] and r["dot"] and int(r["dot"]) >= 2, [r["top"], r["dot"]])
         chk("the code section: the update, the nightly checks joined (45 / 52, 1 new failure), the live check failing", "abcdef1" in r["txt"] and "45 / 52" in r["txt"] and "1 new failure" in r["txt"] and "Failing" in r["txt"] and "/studio/ → 502" in r["txt"], r["txt"][:900])
