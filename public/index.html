@@ -1913,6 +1913,7 @@ const BGRP={home:["home"],edit:["edit","bg","grade","mocap","voice","finish"],ca
 function applyTheme(){if(S.theme==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=S.theme}
 function initials(n){return (n||"?").trim().slice(0,1).toUpperCase()}
 function renderShell(){
+  if(early393())return;
   document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==="ar"?"rtl":"ltr";applyTheme();
   const authed=!!S.user;$("#side").classList.toggle("hide",!authed);$("#bottomnav").classList.toggle("hide",!authed);
   $("#app").style.gridTemplateColumns=authed?"":"1fr";
@@ -1927,9 +1928,16 @@ function renderShell(){
 const methodName=m=>({google:"Google",apple:"Apple · iCloud",email:L("Email","البريد"),phone:L("Phone","الجوال"),guest:L("Guest","ضيف")})[m]||m;
 function topMobile(){return'<div class="topm"><div class="brand"><i class="dot"></i><b>nooi</b><span>.ai</span></div><div class="row"><span class="mono small mute">'+S.credits.toLocaleString("en")+' cr</span><button class="btn ghost sm" data-lang="'+(S.lang==="ar"?"en":"ar")+'">'+ic("globe")+(S.lang==="ar"?"EN":"ع")+'</button><button class="av" style="border:0;cursor:pointer" data-go="account" aria-label="'+L("Account","الحساب")+'">'+esc(initials(S.user.name))+"</button></div></div>"}
 const VIEWS={};
-function renderAll(){renderShell();renderView()}
+/* (v393) The page's script arrives in parts. An answer from the server (or a timer) that comes before the last part must not draw: what it
+   calls may not have arrived yet ("crNum391 is not defined"). early393() = parts are still on their way; the boot draws once, whole
+   (window.GO385), and whole393() is the promise the server's answers wait for (API.detect / API.req). */
+function early393(){return!window.GO385&&document.readyState==="loading"}
+const WAIT393=[];
+function whole393(){return early393()?new Promise(r=>WAIT393.push(r)):Promise.resolve()}
+document.addEventListener("DOMContentLoaded",()=>WAIT393.splice(0).forEach(f=>f()));
+function renderAll(){if(early393())return;renderShell();renderView()}
 function renderView(){
-  if(!window.GO385&&document.readyState==="loading")return;   // (v385) answers that arrive while the page's parts are still loading drew a half-ready page up to five times; the boot draws it once, whole
+  if(early393())return;   // (v385) answers that arrive while the page's parts are still loading drew a half-ready page up to five times; the boot draws it once, whole
   stopToolMedia();
   const m=$("#main");const sc=m.scrollTop;
   if(!S.user){m.innerHTML=vAuth();renderShell();requestAnimationFrame(paintThumbs);return}
@@ -2695,9 +2703,9 @@ const _go=go;go=function(v){if(v==="fx")v=S.fxTab||"bg";_go(v)};
 
 /* ---------- API client (server mode when self-hosted) ---------- */
 const API={mode:"demo",cfg:null,fb:null,
-  async detect(){if(hasClaude()||!/^https?:$/.test(location.protocol))return;try{const r=await fetch("/v1/health");if(!r.ok)return;this.mode="server";this.cfg=await(await fetch("/v1/config")).json();if(this.cfg.firebase)await initFirebase(this.cfg.firebase);renderAll();syncPosts()}catch(e){}},
+  async detect(){if(hasClaude()||!/^https?:$/.test(location.protocol))return;try{const r=await fetch("/v1/health");if(!r.ok)return;this.mode="server";this.cfg=await(await fetch("/v1/config")).json();await whole393();if(this.cfg.firebase)await initFirebase(this.cfg.firebase);renderAll();syncPosts()}catch(e){}},
   async token(){try{return this.fb&&this.fb.auth().currentUser?await this.fb.auth().currentUser.getIdToken():null}catch(e){return null}},
-  async req(p,o){o=o||{};o.headers=Object.assign({},o.headers||{});const tk=await this.token();if(tk)o.headers.Authorization="Bearer "+tk;if(o.json){o.body=JSON.stringify(o.json);o.headers["Content-Type"]="application/json";o.method=o.method||"POST";delete o.json}const r=await fetch(p,o);const tx=await r.text();let d;try{d=JSON.parse(tx)}catch(e){d={error:tx}}if(!r.ok)throw Object.assign(new Error(d.error||("HTTP "+r.status)),{status:r.status,errorAr:d.errorAr||null,soon182:!!d.soon182});return d},
+  async req(p,o){o=o||{};o.headers=Object.assign({},o.headers||{});const tk=await this.token();if(tk)o.headers.Authorization="Bearer "+tk;if(o.json){o.body=JSON.stringify(o.json);o.headers["Content-Type"]="application/json";o.method=o.method||"POST";delete o.json}const r=await fetch(p,o);const tx=await r.text();await whole393();let d;try{d=JSON.parse(tx)}catch(e){d={error:tx}}if(!r.ok)throw Object.assign(new Error(d.error||("HTTP "+r.status)),{status:r.status,errorAr:d.errorAr||null,soon182:!!d.soon182});return d},
   async upload(blob,name){const fd=new FormData();fd.append("file",blob,name||"upload");return this.req("/v1/uploads",{method:"POST",body:fd})}
 };
 const SLOTS_FOR={video:["vStart","vEnd"],image:["iRef"],edit:["eRef"],bg:["bgFg"],mocap:["mc"],lipsync:["lsV","lsA"],finish:["fin"]};
@@ -4078,6 +4086,9 @@ cookies:{t:["Cookie Policy","سياسة ملفات تعريف الارتباط"]
 Object.assign(ICONS,{shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',coin:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 9.5h3.8a1.7 1.7 0 0 1 0 3.4H10.5a1.7 1.7 0 0 0 0 3.4h4"/>',route:'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6"/>'});
 const _e6=ensureV3;ensureV3=function(){_e6();if(!S.routing)S.routing={mode:"smart"};if(!S.usage)S.usage=[];if(!S.biz)S.biz={name:"",cr:"",vat:"",address:"",city:"",country:"",email:"",phone:""};if(!S.currency)S.currency="SAR";if(!S.checks)S.checks={};if(!S._autoInit){S._autoInit=1;S.draft.model="auto";S.img.model="auto"}};ensureV3();
 /* ---------- credits pill ---------- */
+/* (v391, moved here in v393: the balance is drawn by early parts of the page) ∞ for the owner and the admins; safe before API / ME exist */
+function unlim391(){try{return API.mode==="server"&&!!ME._srv&&(ME.role==="owner"||ME.role==="admin")}catch(e){return false}}
+function crNum391(){return unlim391()?"∞":Number(S.credits||0).toLocaleString("en")}
 const crPill=(extra)=>'<span class="crpill"'+(extra||"")+'>'+ic("coin")+"<b>"+crNum391()+"</b></span>";
 const _tm3=topMobile;topMobile=function(){return _tm3().replace(/<span class="mono small mute">[\d,]+ cr<\/span>/,'<button class="crbtn" data-go="account" aria-label="'+L("Credits","الرصيد")+'">'+crPill()+"</button>")};
 const _rs3=renderShell;renderShell=function(){_rs3();const c=document.querySelector&&document.querySelector("#side .credits .spread .mono");if(c&&c.outerHTML!==undefined)c.outerHTML=crPill()};
@@ -4339,7 +4350,7 @@ const _rv6=renderView;renderView=function(){_rv6();if(S.view==="integrations"&&A
 
 
 /* v13b: server sync — credits from the ledger, library from /v1/jobs, payment return */
-async function syncServer(){if(API.mode!=="server"||!S.user)return;try{const b=await API.req("/v1/billing");if(b.plan&&b.plan!==S.myPlan){S.myPlan=b.plan;persist()}if(API.cfg&&typeof b.free==="boolean")API.cfg.freeCredits=b.free;if(typeof b.credits==="number"&&b.credits!==S.credits){S.credits=b.credits;renderShell()}}catch(e){}
+async function syncServer(){if(API.mode!=="server"||!S.user)return;try{const b=await API.req("/v1/billing");if(b.plan)API.plan393=b.plan;if(b.plan&&b.plan!==S.myPlan){S.myPlan=b.plan;persist()}if(API.cfg&&typeof b.free==="boolean")API.cfg.freeCredits=b.free;if(typeof b.credits==="number"&&b.credits!==S.credits){S.credits=b.credits;renderShell()}}catch(e){}
   // (a finished result the server has since kept on its own disk — the engine's link expires — takes the server's address)
   try{const r=await API.req("/v1/jobs");let add=0;(r.jobs||[]).forEach(j=>{const had=j.url&&S.jobs.find(x=>x.remote===j.id);if(had){if(had.status==="complete"&&had.resultUrl!==j.url&&/\/media\//.test(j.url)){had.resultUrl=j.url;add++}return}if(!j.url)return;S.jobs.push({id:uid(),remote:j.id,kind:j.kind||"video",status:j.status==="done"?"complete":j.status,progress:1,resultUrl:j.url,title:j.title||"",prompt:j.title||"",created:j.created||Date.now(),seed:hashStr(j.id),pal:PALS[hashStr(j.id)%PALS.length],dur:5,aspect:"16:9",art:"scene",meta:{synced:true}});add++});if(add){persist();if(["library","home"].includes(S.view))renderView()}}catch(e){}}
 setInterval(syncServer,30000);setTimeout(syncServer,2500);
@@ -5527,7 +5538,7 @@ async function runStage(run,ctx,id,notes){const st=run.stages[id];st.status="wor
       raw=await aiJSON(prompt,CREW.abort&&CREW.abort.signal);if(raw&&raw.__offline){offline=true;break}
       out=crewNormalize(id,JSON.parse(JSON.stringify(raw)),ctx);errs=[];vSchema(SCHEMA[id],out,"$",errs);if(!errs.length&&id!=="proof")errs=crossCheck(id,out,ctx).filter(e=>/missing|unknown|exceeds|not in|no design|no shots|points to/.test(e));
       if(!errs.length){crewLog(run,id,L("passed all checks on attempt ","اجتاز كل الفحوص في المحاولة ")+a,"ok");break}crewLog(run,id,L("attempt ","المحاولة ")+a+": "+errs.length+L(" problems — repairing"," مشكلة — جارٍ الإصلاح"),"warn")}
-    catch(e){if(String(e.message)==="cancelled"||(e&&e.name==="AbortError"))throw new Error("cancelled");errs=[String(e&&e.message||e).slice(0,160)];crewLog(run,id,L("attempt ","المحاولة ")+a+L(" failed: "," فشلت: ")+errs[0],"warn");if(e&&e.code==="credits")break}}
+    catch(e){if(String(e.message)==="cancelled"||(e&&e.name==="AbortError"))throw new Error("cancelled");errs=[(staff82()?String(e&&e.message||e):plain393(e&&e.message||e)).slice(0,160)];crewLog(run,id,L("attempt ","المحاولة ")+a+L(" failed: "," فشلت: ")+errs[0],"warn");if(e&&e.code==="credits")break}}
   if(offline||!out||errs.length){const fb=crewNormalize(id,fallback(id,ctx),ctx);if(out&&errs.length&&!offline){for(const k in fb)if(out[k]==null||(Array.isArray(out[k])&&!out[k].length))out[k]=fb[k];const e2=[];vSchema(SCHEMA[id],out,"$",e2);if(e2.length)out=fb}else out=fb;st.status=offline?"done":"degraded";st.mode=offline?"offline":"fallback";crewLog(run,id,offline?L("worked offline (built-in engine)","عمل دون اتصال (المحرك المدمج)"):L("used the safe fallback after 3 attempts","استخدم البديل الآمن بعد 3 محاولات"),offline?"info":"warn")}else{st.status="done";st.mode="ai"}
   st.errors=errs;st.t1=Date.now();ctx.out[id]=out;run.out[id]=out;crewLog(run,id,L("handed over to ","سلّم العمل إلى ")+(BOTS[BOTS.findIndex(b=>b.id===id)+1]?L(BOTS[BOTS.findIndex(b=>b.id===id)+1].name[0],BOTS[BOTS.findIndex(b=>b.id===id)+1].name[1]):L("the final review","المراجعة النهائية")),"hand");crewTick();return out}
 async function runCrew(fromId,notes){if(CREW.busy)return;const B=S.crew.brief;if(!B.idea.trim()){toast(L("Describe your film idea first.","اكتب فكرة فيلمك أولاً."),{type:"warn"});return}
@@ -5543,7 +5554,7 @@ async function runCrew(fromId,notes){if(CREW.busy)return;const B=S.crew.brief;if
     const finalAudit=hardAudit(ctx);run.audit=finalAudit;run.score=P?P.score:0;run.approved=!!(P&&P.approved)&&!finalAudit.some(a=>a.severity==="error");run.status=run.approved?"approved":"review";run.active=null;
     crewLog(run,"proof",run.approved?L("APPROVED · score ","معتمد · الدرجة ")+run.score:L("needs your review · score ","يحتاج مراجعتك · الدرجة ")+run.score,run.approved?"ok":"warn");
     S.crew.history.unshift({id:run.id,t:run.t,title:run.out.writer&&run.out.writer.title,score:run.score,approved:run.approved});S.crew.history=S.crew.history.slice(0,8);toast(run.approved?L("✓ Your film package is approved","✓ اعتُمدت حزمة فيلمك"):L("The crew finished — please review the notes","أنهى الطاقم العمل — راجع الملاحظات"),{type:run.approved?"ok":"info"})}
-  catch(e){run.status=String(e.message)==="cancelled"?"cancelled":"failed";if(run.active&&run.stages[run.active])run.stages[run.active].status=run.status==="cancelled"?"waiting":"failed";crewLog(run,run.active||"writer",run.status==="cancelled"?L("cancelled by you","ألغيته أنت"):L("stopped: ","توقف: ")+e.message,"warn")}
+  catch(e){run.status=String(e.message)==="cancelled"?"cancelled":"failed";if(run.active&&run.stages[run.active])run.stages[run.active].status=run.status==="cancelled"?"waiting":"failed";crewLog(run,run.active||"writer",run.status==="cancelled"?L("cancelled by you","ألغيته أنت"):L("stopped: ","توقف: ")+(staff82()?e.message:plain393(e.message)),"warn")}
   finally{CREW.busy=false;CREW.abort=null;crewTick()}}
 /* ---- deliverables ---- */
 function pkgShots(run){const D=run.out.director,C=run.out.cine,So=run.out.sound,E=run.out.editor,P=run.out.producer;if(!D)return[];const by=(l,id)=>(l||[]).find(x=>x.id===id)||{};return(E?E.sequence:D.shots).map(q=>{const s=by(D.shots,q.id);return Object.assign({},s,{prompt:by(C&&C.shots,q.id).prompt||s.action,sfx:by(So&&So.shots,q.id).sfx||"",voice:by(So&&So.shots,q.id).voice_line||"",speaker:by(So&&So.shots,q.id).speaker||"",model:by(P&&P.models,q.id).model||"wan22",duration:q.duration||s.duration,transition:q.transition||s.transition})})}
@@ -5990,7 +6001,7 @@ document.addEventListener("click",async e=>{const a=e.target.closest&&e.target.c
   if(a.dataset.act==="h-maint"){const k=a.dataset.k,on=statusOf(k)!=="maintenance";if(API.mode==="server"){try{await API.req("/v1/admin/providers/"+k+"/maintenance",{method:"PUT",json:{on}});PSTATUS[k]=on?"maintenance":"online"}catch(err){}}else{DEMO_STATUS[k]=on?"maintenance":"online"}renderView()}});
 /* ---- clear messages when something goes wrong ---- */
 // (v124: read when it is shown, in the reader's language — made once at load it stayed in the language the page opened in)
-const ERR_F124=()=>({gone:L("This result is no longer in your account — it may have been deleted on another device.","هذه النتيجة لم تعد في حسابك — ربما حُذفت من جهاز آخر."),auth:L("The AI provider rejected our key — support has been notified. Your credits were refunded.","رفض مزوّد الذكاء مفتاحنا — تم إبلاغ الدعم وأُعيد رصيدك."),rate:L("High demand right now — we retried automatically. Please try again in a minute.","ضغط عالٍ حالياً — أعدنا المحاولة تلقائياً. حاول بعد دقيقة."),provider:L("The AI provider is temporarily unavailable. Your credits were refunded.","مزوّد الذكاء غير متاح مؤقتاً، وأُعيد رصيدك."),network:L("We couldn't reach the AI provider. Your credits were refunded.","تعذّر الوصول لمزوّد الذكاء، وأُعيد رصيدك."),quota:L("The AI engine can't take new work right now — the site's team has been told. Nothing was charged; please try again a little later.","لا يستطيع محرّك الذكاء قبول أعمال جديدة الآن — أُبلغ فريق الموقع. لم يُخصم شيء؛ حاول مجدداً بعد قليل."),input:L("The AI engine couldn't process this request. Try rephrasing or another engine.","لم يتمكن المحرك من معالجة الطلب. أعد الصياغة أو جرّب محركاً آخر.")});
+const ERR_F124=()=>({gone:L("This result is no longer in your account — it may have been deleted on another device.","هذه النتيجة لم تعد في حسابك — ربما حُذفت من جهاز آخر."),auth:L("The AI engine isn't available right now — the site's team has been told. Nothing was charged.","محرّك الذكاء غير متاح الآن — أُبلغ فريق الموقع. لم يُخصم شيء."),rate:L("High demand right now — we retried automatically. Please try again in a minute.","ضغط عالٍ حالياً — أعدنا المحاولة تلقائياً. حاول بعد دقيقة."),provider:L("The AI engine is temporarily unavailable. Nothing was charged — try again in a minute.","محرّك الذكاء غير متاح مؤقتاً. لم يُخصم شيء — حاول بعد دقيقة."),network:L("We couldn't reach the AI engine. Nothing was charged — try again in a minute.","تعذّر الوصول إلى محرّك الذكاء. لم يُخصم شيء — حاول بعد دقيقة."),quota:L("The AI engine can't take new work right now — the site's team has been told. Nothing was charged; please try again a little later.","لا يستطيع محرّك الذكاء قبول أعمال جديدة الآن — أُبلغ فريق الموقع. لم يُخصم شيء؛ حاول مجدداً بعد قليل."),input:L("The AI engine couldn't process this request. Try rephrasing or another engine.","لم يتمكن المحرك من معالجة الطلب. أعد الصياغة أو جرّب محركاً آخر.")});
 const ERR_MSG=new Proxy({},{get:(_,k)=>ERR_F124()[k],has:(_,k)=>k in ERR_F124()});
 const notified=new Set();setInterval(()=>{S.jobs.forEach(j=>{if(j.status==="failed"&&!notified.has(j.id)&&Date.now()-(j.created||0)<3600e3){notified.add(j.id);notifyFail81(j)}})},1500);
 API.req=(orig=>async function(p,o){try{return await orig.call(API,p,o)}catch(e){const st=e.status||+(String(e.message).match(/\b(401|403|429|500|502|503|504)\b/)||[])[1]||0;if(st===429)e.message=ERR_MSG.rate;else if(st>=500&&!e.errorAr)e.message=ERR_MSG.provider;throw e}})(API.req);   // (v149: a reply in both languages is the server's own words for the customer — kept)
@@ -7275,7 +7286,7 @@ Object.assign(IMG_MODELS,{seedream5:{name:"Seedream 5.0 Pro",cr:3},imagen4:{name
 Object.assign(MONO_COL,{Google:"#4285f4",xAI:"#111111",PixVerse:"#7c5cff",Ideogram:"#111111"});
 Object.assign(MODEL_LOGO,{veo31:"google",veo31f:"google",grok:"grok",pixverse6:"pixverse",kling26:"kling",wan27:"wan",seedream5:"seedream",imagen4:"google",ideogram3:"ideogram",grokimg:"grok",flux2:"flux"});
 /* say which engine model a tile really runs on */
-applyLogos=(o=>function(root){o(root);const R=(API.cfg&&API.cfg.engineRoutes)||{};(root||document).querySelectorAll('button.tile[data-set$=".model"],button.model[data-set$=".model"]').forEach(b=>{const id=b.dataset.val,k=R[id];if(k&&!b.dataset.eng){b.dataset.eng=k;b.title=L("Runs on the AI engine · ","يعمل عبر محرك الذكاء · ")+k}})})(applyLogos);
+applyLogos=(o=>function(root){o(root);const R=(API.cfg&&API.cfg.engineRoutes)||{};(root||document).querySelectorAll('button.tile[data-set$=".model"],button.model[data-set$=".model"]').forEach(b=>{const id=b.dataset.val,k=R[id];if(k&&!b.dataset.eng&&staff82()){b.dataset.eng=k;b.title=L("Runs on the AI engine · ","يعمل عبر محرك الذكاء · ")+k}})})(applyLogos);
 ICONS.clock=ICONS.clock||'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>';
 /* status badges: a model that runs on AI engine is connected */
 MODEL_PROV=(o=>id=>(((API.cfg||{}).engineRoutes||{})[id])?"engine":o(id))(MODEL_PROV);
@@ -7535,7 +7546,7 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
   if(a.dataset.act==="hfr-clear"){H.out=[];persist();renderView();return}
   if(!j){H.out=(H.out||[]).filter(x=>x!==id);renderView();return}
   if(a.dataset.act==="hfr-x"){H.out=H.out.filter(x=>x!==id);persist();renderView();return}
-  if(a.dataset.act==="hfr-again"){HF_GRAB=[];addJob({kind:j.kind,prompt:j.prompt,title:j.title,model:j.model,dur:j.dur,aspect:j.aspect,cost:j.cost,secs:j.secs,art:j.art,meta:j.meta,batch:uid()});const g=HF_GRAB;HF_GRAB=null;if(g.length)H.out=g.concat(H.out).slice(0,12);persist();renderView();return}
+  if(a.dataset.act==="hfr-again"){HF_GRAB=[];addJob({kind:j.kind,prompt:j.prompt,title:j.title,model:j.model,dur:j.dur,aspect:j.aspect,cost:j.cost,secs:j.secs,art:j.art,meta:j.meta,inputs83:j.inputs83,inputsUrl:j.inputs83?{}:j.inputsUrl&&Object.keys(j.inputsUrl).length?j.inputsUrl:j.sentIn393,batch:uid()});const g=HF_GRAB;HF_GRAB=null;if(g.length)H.out=g.concat(H.out).slice(0,12);persist();renderView();return}
   if(a.dataset.act==="hfr-ok"){j.approved=true;H.out=H.out.filter(x=>x!==id);persist();
     if(j.kind==="video"){const c={id:uid(),src:{k:"job",job:j.id},in:0,out:Math.max(1,j.dur||5),speed:1,trans:"cut",vol:100};S.ed.clips.push(c);S.ed.sel=c.id;S.ed.tab="clip";go("edit");toast(L("Approved — added to the editor timeline","تم الاعتماد — أُضيف إلى الخط الزمني في المحرر"),{type:"ok"})}
     else if(["image","look","sheet"].includes(j.kind)){S.lastBatch=j.batch;S.img.sel=j.id;go("image");toast(L("Approved — animate, upscale or edit it here","تم الاعتماد — حرّكها أو حسّن دقتها أو عدّلها هنا"),{type:"ok"})}
@@ -8831,6 +8842,7 @@ SLOTS_FOR.look=["chRef"];SLOTS_FOR.sheet=["chRef"];
 async function serverSubmit(o,kind,payload){const snap=(SLOTS_FOR[kind]||[]).map(s=>[s,M[s]]).filter(x=>x[1]),cap=kind==="edit"?M.capture:null;
   try{const inputs={};for(const[s,m]of snap){if(m.file){const u=await API.upload(m.file,m.name||s+".png");inputs[s]=u.url}else if(m.remote)inputs[s]=m.remote}
     if(cap){const b=await(await fetch(cap)).blob();inputs.frame=(await API.upload(b,"frame.jpg")).url}
+    {const k=Object.fromEntries(snap.filter(x=>inputs[x[0]]).map(x=>[x[0],inputs[x[0]]]));if(Object.keys(k).length)o.sentIn393=k}   // (v393: a retry sends the same files — the box may be empty by then)
     const res=await API.req("/v1/jobs",{json:Object.assign({kind,inputs},payload)});o.remote=res.id;o.status="queued";if(res.dur&&+res.dur!==+o.dur){o.durAsked=o.dur;o.dur=+res.dur}if(res.cost>0)o.cost=res.cost;persist()}
   catch(e){o.status="failed";o.error=String(e.message||e);o.errorAr=e.errorAr||null;
     // (v281) the server never made this job, so it charged nothing: give back what addJob took on the page at once
@@ -10150,7 +10162,7 @@ pipeHTML=(o=>function(ref){const it=ref&&objFor(ref);if(!it||it.status!=="failed
 // every failed picture / clip thumbnail says so and can be made again
 thumb=(o=>function(ref,opt){let h=o(ref,opt);const it=/^j:/.test(ref||"")&&objFor(ref);if(it&&it.status==="failed"&&/<\/div>$/.test(h))h=h.slice(0,-6)+'<div class="veil fail79">'+ic("warn")+"<span>"+esc(L("Failed","فشل"))+'</span><span class="rt79" role="button" tabindex="0" data-act="job-retry" data-id="'+it.id+'" title="'+esc(failMsg79(it))+'">'+ic("refresh")+esc(L("Try again","حاول مجدداً"))+"</span></div></div>";return h})(thumb);
 function retry79(id){const j=S.jobs.find(x=>x.id===id);if(!j)return;
-  const n=addJob({kind:j.kind,prompt:j.prompt,title:j.title,model:j.model,dur:j.dur,aspect:j.aspect,cost:j.cost,secs:j.secs,art:j.art,pal:j.pal,batch:j.batch,opt:j.opt,meta:j.meta?Object.assign({},j.meta,{retryOf:j.id}):undefined});if(!n)return;
+  const n=addJob({kind:j.kind,prompt:j.prompt,title:j.title,model:j.model,dur:j.dur,aspect:j.aspect,cost:j.cost,secs:j.secs,art:j.art,pal:j.pal,batch:j.batch,opt:j.opt,inputs83:j.inputs83,inputsUrl:j.inputs83?{}:j.inputsUrl&&Object.keys(j.inputsUrl).length?j.inputsUrl:j.sentIn393,meta:j.meta?Object.assign({},j.meta,{retryOf:j.id}):undefined});if(!n)return;
   const i=S.jobs.indexOf(j);if(i>=0)S.jobs.splice(i,1);if(S.lastVideo===j.id)S.lastVideo=n.id;if(S.ugc79&&S.ugc79.last===j.id)S.ugc79.last=n.id;if(S.img&&S.img.sel===j.id)S.img.sel=n.id;if(SKAI.job===j.id){SKAI.job=n.id;SKAI.state="wait"}
   persist();renderAll();toast(L("Trying again…","نحاول مجدداً…"),{type:"info"})}
 window.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="job-retry"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();retry79(a.dataset.id)},true);
@@ -15339,7 +15351,8 @@ function longNote132(m,d){const x=durs133(m||"auto",d),n=x.length;if(n<2)return"
   return L("A long video: "+n+" connected parts"+lens+more+". The agents plan it first — the story, one shot per part, and the characters, place and light that never change; each part starts on the last clean frame of the one before, and the joins are matched — motion, colour and sound — into one video.",
     "فيديو طويل: "+n+" أجزاء متصلة"+lens+more+". يخطط له الوكلاء أولاً — القصة ولقطة لكل جزء والشخصيات والمكان والإضاءة التي لا تتغير؛ كل جزء يبدأ من آخر إطار نقي في الجزء الذي قبله، وتُطابَق الوصلات — الحركة واللون والصوت — في فيديو واحد.")}
 // nooi Studio: the length chips (to the plan's longest), the slider to the same, what a long video is
-VIEWS.video=(o=>function(){let h=o.apply(this,arguments);if(typeof h!=="string")return h;const d=S.draft,cap=capDur132();if(+d.dur>cap)d.dur=cap;
+VIEWS.video=(o=>function(){let h=o.apply(this,arguments);if(typeof h!=="string")return h;const d=S.draft,cap=capDur132();if(+d.dur>cap&&(API.mode!=="server"||API.plan393))d.dur=cap;   /* (v393) not before the server has said which plan it is: a page drawn a moment earlier cut the saved length to the free 5 s for good */
+ 
   h=h.replace(/(<input type="range" min="\d+" max=")\d+(" step="\d+" value="\d+" data-bind="draft\.dur")/,"$1"+cap+"$2");
   const note=longNote132(d.model,+d.dur),chips='<span class="lbl" style="margin-top:0">'+esc(L("Length","المدة"))+'</span><div class="chips len132" role="group" aria-label="'+esc(L("Video length","مدة الفيديو"))+'">'+LEN132.map(v=>{const off=v>cap;
     return'<button type="button" class="chip" data-act="len132" data-v="'+v+'" aria-pressed="'+(+d.dur===v)+'"'+(off?' disabled title="'+esc(L("On a bigger plan","في باقة أعلى"))+'"':"")+">"+esc(mmss132(v))+(off?" "+ic("lock","width:12px;height:12px"):"")+"</button>"}).join("")+"</div>"+
@@ -26491,7 +26504,7 @@ renderView=(o=>function(){const r=o.apply(this,arguments);try{
 // Made from Admin (the owner's engine key, after a confirm: how many, how long, on which engine), each person in a real job, speaking
 // to the camera in their own language and voice, with sound. The window of a character shows their example (with the line and what
 // it means); a card with a made example has a play mark; Explore lists an example only once it is made.
-const cdOf274=id=>((typeof SC!=="undefined"&&SC.items)||[]).find(s=>s.cat==="castdemo"&&s.cast===id)||null;
+let cdOf274=id=>((typeof SC!=="undefined"&&SC.items)||[]).find(s=>s.cat==="castdemo"&&s.cast===id)||null;
 castCard=(o=>function(c){let h=o.apply(this,arguments);const d=cdOf274(c.id);if(d&&d.url&&typeof h==="string"){const i=h.lastIndexOf("</button>");if(i>0)h=h.slice(0,i)+'<i class="vid274" title="'+esc(L("Has an example video","له فيديو مثال"))+'">'+ic("play")+"</i>"+h.slice(i)}return h})(castCard);
 castSheet273=(o=>function(){const r=o.apply(this,arguments);try{const c=castById(CAST.open);if(!c)return r;
   if(!SC.items&&API.mode==="server"){scLoad().then(()=>{if(CAST.open===c.id&&document.querySelector("#modalRoot .cs273")&&cdOf274(c.id))castSheet273()});return r}
@@ -28077,7 +28090,7 @@ function pt344(e){const im=document.querySelector(".rpic344 img"),r=im.getBoundi
 document.addEventListener("pointerdown",e=>{const cv=e.target.closest&&e.target.closest("#mk344");if(!cv)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
   MK344.cur={r:RL344().brush/200,p:[pt344(e)]};MK344.pid=e.pointerId;paint344()},true);
 document.addEventListener("pointermove",e=>{if(!MK344.cur||e.pointerId!==MK344.pid)return;MK344.cur.p.push(pt344(e));if(MK344.cur.p.length>900)MK344.cur.p.shift();paint344()},true);
-const end344=e=>{if(!MK344.cur||e.pointerId!==MK344.pid)return;MK344.strokes.push(MK344.cur);if(MK344.strokes.length>200)MK344.strokes.shift();MK344.cur=null;paint344();const b=document.querySelector('[data-act="rl344-make"]');if(b)b.disabled=false};
+const end344=e=>{if(!MK344.cur||e.pointerId!==MK344.pid)return;MK344.strokes.push(MK344.cur);if(MK344.strokes.length>200)MK344.strokes.shift();MK344.cur=null;paint344();MK344.bin=null;document.querySelectorAll('[data-act="rl344-make"],[data-act="rl344-undo"],[data-act="rl344-clear"]').forEach(b=>b.disabled=false)};
 document.addEventListener("pointerup",end344,true);document.addEventListener("pointercancel",end344,true);
 addEventListener("resize",()=>{if(S.view==="relight344")paint344()});
 VIEWS.relight344=()=>{const g=RL344(),srv=API.mode==="server",pic=M.rl344&&M.rl344.url,fix=g.mode==="fix",price=cost344();
@@ -28086,7 +28099,7 @@ VIEWS.relight344=()=>{const g=RL344(),srv=API.mode==="server",pic=M.rl344&&M.rl3
   const photo=pic?'<div class="rpic344"><img src="'+esc(pic)+'" alt="'+esc(L("Your picture","صورتك"))+'" onload="paint344()">'+(fix?'<canvas id="mk344" aria-label="'+esc(L("Paint over the part to change","لوّن فوق الجزء المراد تغييره"))+'"></canvas>':"")+'<label class="gch342">'+ic("upload")+L("Change","غيّر")+'<input type="file" accept="image/*" data-rl344up="1"></label></div>'
     :'<label class="drop fpic343">'+ic("image")+"<div><b>"+L("Your picture","صورتك")+"</b><small>"+L("A photo, a product shot or a portrait.","صورة أو لقطة منتج أو بورتريه.")+'</small></div><input type="file" accept="image/*" data-rl344up="1"></label>';
   const lights='<div class="rlg344" role="radiogroup" aria-label="'+esc(L("Light","الإضاءة"))+'">'+LIGHT344.map(x=>'<button class="rlt344" role="radio" data-set="rl344.light" data-val="'+x[0]+'" aria-checked="'+(g.light===x[0])+'" style="--lc:'+x[4]+'"><i></i><b>'+esc(L(x[1],x[2]))+"</b></button>").join("")+"</div>";
-  const tools=fix?'<div class="rtools344"><label class="ctrl"><span>'+L("Brush size","حجم الفرشاة")+'</span><input type="range" min="2" max="20" step="1" value="'+g.brush+'" data-rl344brush="1"></label><button class="btn sm" data-act="rl344-undo"'+(MK344.strokes.length?"":" disabled")+">"+L("Undo","تراجع")+'</button><button class="btn sm" data-act="rl344-clear"'+(MK344.strokes.length?"":" disabled")+">"+L("Clear","مسح")+"</button></div>":"";
+  const tools=fix?'<div class="rtools344"><label class="ctrl"><span>'+L("Brush size","حجم الفرشاة")+'</span><input type="range" min="2" max="20" step="1" value="'+g.brush+'" data-rl344brush="1"></label><button class="btn sm" data-act="rl344-undo"'+(MK344.strokes.length||MK344.bin?"":" disabled")+">"+L("Undo","تراجع")+'</button><button class="btn sm" data-act="rl344-clear"'+(MK344.strokes.length?"":" disabled")+">"+L("Clear","مسح")+"</button></div>":"";
   const ready=!!pic&&(!fix||MK344.strokes.length>0)&&!RUN344.busy;
   const form='<div class="panel pad fform343 rl344f">'+(srv?"":'<p class="small warn83" style="margin-top:0">'+L("These are made on the server — sign in on the live site to make one.","تُصنع على الخادم — سجّل الدخول في الموقع لصنعها.")+"</p>")+
     '<div class="seg eq rmode344">'+[["light",L("Relight","تغيير الإضاءة"),"relight344"],["fix",L("Fix a part","تعديل جزء"),"brush"]].map(x=>'<button data-set="rl344.mode" data-val="'+x[0]+'" aria-pressed="'+(g.mode===x[0])+'">'+ic(x[2])+esc(x[1])+"</button>").join("")+"</div>"+
@@ -28102,10 +28115,10 @@ VIEWS.relight344=()=>{const g=RL344(),srv=API.mode==="server",pic=M.rl344&&M.rl3
         '<div class="gmeta342"><b>'+esc(j.title||"")+"</b>"+(st?"<small>"+esc(st)+"</small>":"")+(u?'<div class="row"><a class="btn sm" href="'+esc(u)+'" download="nooi-picture.png">'+ic("download")+L("Download","تنزيل")+'</a><button class="btn sm" data-act="send-edit" data-id="'+j.id+'">'+ic("edit")+L("Edit","تحرير")+"</button></div>":"")+"</div></article>"});
   const out='<div class="panel pad gres342"><span class="lbl" style="margin-top:0">'+L("Your pictures","صورك")+"</span>"+(cards.length?'<div class="ggrid342">'+cards.join("")+"</div>":'<div class="gempty342">'+ic("relight344")+"<b>"+L("Your new picture appears here.","تظهر صورتك الجديدة هنا.")+"</b><small>"+L("Change the light, or paint over a part and say what goes there.","غيّر الإضاءة، أو لوّن فوق جزء وقل ماذا يوضع مكانه.")+"</small></div>")+"</div>";
   return'<div class="view rl344"><h1>'+L("Relight & fix","الإضاءة والتعديل")+'</h1><p class="lede">'+L("Give a picture new light, or change one part of it — the rest stays exactly as it was.","امنح الصورة إضاءة جديدة أو غيّر جزءاً منها — ويبقى الباقي كما كان تماماً.")+'</p><div class="two gtwo342">'+form+out+"</div></div>"};
-document.addEventListener("change",e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.rl344up||!t.files||!t.files[0])return;const f=t.files[0];if(!/^image\//.test(f.type||"image/")){toast(L("That isn't a picture.","هذا ليس صورة."));return}MK344.strokes=[];loadSlot("rl344",f);renderView()},true);
+document.addEventListener("change",e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.rl344up||!t.files||!t.files[0])return;const f=t.files[0];if(!/^image\//.test(f.type||"image/")){toast(L("That isn't a picture.","هذا ليس صورة."));return}MK344.strokes=[];MK344.bin=null;loadSlot("rl344",f);renderView()},true);
 document.addEventListener("input",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.rl344brush){RL344().brush=+t.value;persist()}},true);
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act^="rl344-"]');if(!a)return;e.stopPropagation();const k=a.dataset.act;
-  if(k==="rl344-make")make344();else if(k==="rl344-undo"){MK344.strokes.pop();renderView()}else if(k==="rl344-clear"){MK344.strokes=[];renderView()}},true);
+  if(k==="rl344-make")make344();else if(k==="rl344-undo"){if(!MK344.strokes.length&&MK344.bin){MK344.strokes=MK344.bin;MK344.bin=null}else MK344.strokes.pop();renderView()}else if(k==="rl344-clear"){MK344.bin=MK344.strokes;MK344.strokes=[];renderView()}},true);
 (()=>{if(!TOOLS82.some(t=>t[1]==="relight344")){const k=TOOLS82.findIndex(t=>t[1]==="swap343");TOOLS82.splice((k>=0?k:TOOLS82.findIndex(t=>t[1]==="image"))+1,0,["image","relight344","relight344","Relight & fix","الإضاءة والتعديل"])}
   const ih=HUBS.find(h=>h[0]==="image");if(ih&&!ih[4].some(t=>t[0]==="relight344")){let k=ih[4].findIndex(t=>t[0]==="swap343");if(k<0)k=ih[4].findIndex(t=>t[0]==="image");ih[4].splice(k>=0?k+1:ih[4].length,0,["relight344","Relight & fix","الإضاءة والتعديل"])}
   if(!ALLNAV.some(x=>x[0]==="relight344"))ALLNAV.push(["relight344","relight344","Relight & fix","الإضاءة والتعديل"]);
@@ -28363,9 +28376,9 @@ const GEN346=[ // [key, EN, AR, engine words]
 const DR346=()=>{const d=S.dr346||(S.dr346={}),def={idea:"",gen:"family",eps:5,len:15,aspect:"9:16",cast:[],season:null,q:[]};for(const k in def)if(!(k in d))d[k]=def[k];return d};   // filled in place: the same object across an await
 const gen346=k=>GEN346.find(g=>g[0]===k)||GEN346[0];
 if(!ICONS.drama346)ICONS.drama346='<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 8l3-4h3l-3 4M9 8l3-4h3l-3 4M15 8l3-4h3"/><path d="M8 14h8M8 17h5"/>';
-const vid346=()=>{const d=DR346();let id="kling30";try{id=pickVideo(gen346(d.gen)[3],{dur:d.len}).id}catch(e){}return MODELS[id]?id:Object.keys(MODELS)[0]};
+const vid346=len=>{const d=DR346();let id="kling30";try{id=pickVideo(gen346(d.gen)[3],{dur:len||d.len}).id}catch(e){}return MODELS[id]?id:Object.keys(MODELS)[0]};
 const frame346=()=>cast346().length&&typeof FACE87==="function"?((IMG_MODELS[FACE87()]||{}).cr||2):0;   // with the cast, v87 paints each episode's first frame with their faces first
-const epCost346=()=>vcost(vid346(),DR346().len)+frame346();
+const epCost346=len=>vcost(vid346(len),len||DR346().len)+frame346();   // (v393: a written season is priced at its own length)
 const lens346=()=>[5,10,15,30,60];
 const cast346=()=>{const d=DR346();return(S.chars||[]).filter(c=>d.cast.includes(c.id)&&String(c.name||"").trim().length>1)};
 // without a text AI: a plain season arc written here from the idea (every line can be changed)
@@ -28398,13 +28411,13 @@ function epPrompt346(s,e){const names=cast346().map(c=>"@"+c.name);
   return"Episode "+e.n+" of "+s.eps.length+(s.title?' of the short drama "'+t(s.title)+'"':"")+". "+(t(e.summary)?t(e.summary)+".":"")+(t(e.hook)?" It opens on: "+t(e.hook)+".":"")+(t(e.cliff)?" It ends on: "+t(e.cliff)+".":"")+
     (t(s.logline)?" The story: "+t(s.logline)+".":"")+(t(s.bible)?" Continuity: "+t(s.bible)+".":"")+(names.length?" Cast: "+names.join(", ")+".":"")+" "+gen346(s.gen)[3]+"."}
 const jobOf346=(n,sid)=>{const s=DR346().season;sid=sid||(s&&s.sid);return S.jobs.slice().reverse().find(j=>j.meta&&j.meta.drama346&&j.meta.drama346.sid===sid&&j.meta.drama346.ep===n)};
-function make346(n,quiet){const d=DR346(),s=d.season;if(!s)return null;const e=s.eps.find(x=>x.n===n);if(!e)return null;const m=vid346(),c=vcost(m,s.len),need=c+frame346();
+function make346(n,quiet){const d=DR346(),s=d.season;if(!s)return null;const e=s.eps.find(x=>x.n===n);if(!e)return null;const m=vid346(s.len),c=vcost(m,s.len),need=c+frame346();
   if(!crFree()&&S.credits<need){if(!quiet)toast(L("Not enough credits for this episode.","الرصيد لا يكفي لهذه الحلقة."),{type:"warn"});return null}
   const j=addJob({kind:"video",prompt:epPrompt346(s,e),title:(s.title?s.title+" · ":"")+L("Episode ","الحلقة ")+n+(e.title?" · "+e.title:""),model:m,dur:s.len,aspect:s.aspect,cost:c,meta:{drama346:{sid:s.sid,ep:n,of:s.eps.length,gen:s.gen},keepWords:true}});
   if(j){persist();if(!quiet)toast(L("Episode "+n+" is being made.","الحلقة "+n+" قيد الصنع."),{type:"info"})}return j}
 function season346(){const d=DR346(),s=d.season;if(!s)return;const todo=s.eps.filter(e=>{const j=jobOf346(e.n);return!j||j.status==="failed"}).map(e=>e.n);
   if(!todo.length){toast(L("Every episode is made or being made.","كل الحلقات صُنعت أو قيد الصنع."));return}
-  const total=todo.length*epCost346();if(!crFree()&&S.credits<total){toast(L("The whole season needs "+total+" credits.","الموسم كاملاً يحتاج "+total+" رصيداً."),{type:"warn"});return}
+  const total=todo.length*epCost346(s.len);if(!crFree()&&S.credits<total){toast(L("The whole season needs "+total+" credits.","الموسم كاملاً يحتاج "+total+" رصيداً."),{type:"warn"});return}
   d.q=todo;persist();tick346();renderView();toast(L("The season is being made — one episode after another. You can leave this page.","الموسم قيد الصنع — حلقة بعد حلقة. يمكنك مغادرة الصفحة."),{type:"info"})}
 // one episode at a time: the next starts when the one before has finished (or failed)
 function tick346(){const d=S.dr346;if(!d||!d.season||!d.q||!d.q.length)return;
@@ -28427,7 +28440,7 @@ VIEWS.drama346=()=>{const d=DR346(),s=d.season,srv=API.mode==="server",cap=capDu
     '<div class="dgo346"><button class="btn primary big" data-act="dr346-write">'+ic("wand")+(s?L("Write a new season","اكتب موسماً جديداً"):L("Write the season","اكتب الموسم"))+(srv&&!crFree()?" · 1 cr":"")+'</button><p class="small mute">'+L("The AI writes every episode — then you change any line before anything is made.","الذكاء يكتب كل حلقة — ثم تغيّر أي سطر قبل أن يُصنع شيء.")+"</p></div></div>";
   let out;
   if(!s)out='<div class="panel pad dres346"><div class="dempty346">'+ic("drama346")+"<b>"+L("Your season appears here.","يظهر موسمك هنا.")+"</b><small>"+L("Write an idea, pick a genre and how many episodes — the writers' room does the rest.","اكتب فكرة واختر النوع وعدد الحلقات — غرفة الكتّاب تتكفل بالباقي.")+"</small></div></div>";
-  else{const per=epCost346(),left=s.eps.filter(e=>{const j=jobOf346(e.n);return!j||j.status==="failed"}).length,qn=(d.q||[]).length;
+  else{const per=epCost346(s.len),left=s.eps.filter(e=>{const j=jobOf346(e.n);return!j||j.status==="failed"}).length,qn=(d.q||[]).length;
     const eps=s.eps.map(e=>{const j=jobOf346(e.n),u=j&&j.status==="complete"&&mediaUrl(j),wait=(d.q||[]).includes(e.n),st=wait&&(!j||j.status==="failed"||j.status==="complete")?L("Waiting its turn","في الانتظار"):!j?"":j.status==="failed"?L("Couldn't be made","تعذّر صنعها"):j.status==="complete"?L("Ready","جاهزة"):L("Being made…","قيد الصنع…"),ar=String(s.aspect||"9:16").replace(":","/");
       const f=(k,lab,rows)=>'<label class="dfld346"><small>'+esc(lab)+'</small><textarea rows="'+rows+'" dir="auto" data-dr346f="'+e.n+":"+k+'">'+esc(e[k]||"")+"</textarea></label>";
       return'<article class="dep346" data-ep="'+e.n+'"><div class="depm346'+(j?"":" none")+'" style="aspect-ratio:'+ar+'">'+(u?'<video src="'+esc(u)+'" controls playsinline preload="metadata"></video>':j?thumb("j:"+j.id,{ar}):'<span class="depn346">'+e.n+"</span>")+"</div>"+
@@ -28438,7 +28451,7 @@ VIEWS.drama346=()=>{const d=DR346(),s=d.season,srv=API.mode==="server",cap=capDu
         (!j||j.status==="failed"||j.status==="complete"?'<button class="btn sm'+(j?"":" primary")+'" data-act="dr346-ep" data-n="'+e.n+'"'+(wait?" disabled":"")+">"+ic(j?"refresh":"video")+(j?L("Make again","اصنعها مجدداً"):L("Make this episode","اصنع هذه الحلقة"))+" · "+per+" cr</button>":"")+"</div></div></article>"}).join("");
     out='<div class="panel pad dres346"><div class="dhead346"><div><span class="lbl" style="margin-top:0">'+L("Season","الموسم")+(s.by==="ai"?' <span class="pill">'+L("written by the AI","كتبه الذكاء")+"</span>":"")+'</span><input class="dst346t" type="text" dir="auto" maxlength="60" data-dr346s="title" value="'+esc(s.title||"")+'" aria-label="'+esc(L("Season title","عنوان الموسم"))+'"><textarea rows="2" dir="auto" maxlength="240" data-dr346s="logline" aria-label="'+esc(L("The story in one line","القصة في سطر"))+'">'+esc(s.logline||"")+"</textarea></div>"+
       '<div class="dall346">'+(qn?'<span class="small">'+L(qn+" episodes waiting — one after another","تنتظر "+qn+" حلقات — واحدة بعد الأخرى")+'</span><button class="btn sm" data-act="dr346-stop">'+L("Stop the season","أوقف الموسم")+"</button>":left?'<button class="btn primary" data-act="dr346-all">'+ic("drama346")+L("Make the whole season","اصنع الموسم كاملاً")+" · "+left*per+" cr</button>":'<span class="small">'+L("Every episode is made.","صُنعت كل الحلقات.")+"</span>")+
-      '<small class="mute">'+L(s.eps.length+" episodes · "+s.len+" s each · ","حلقات "+s.eps.length+" · "+s.len+" ث لكل حلقة · ")+esc((MODELS[vid346()]||{}).name||"")+"</small></div></div>"+
+      '<small class="mute">'+L(s.eps.length+" episodes · "+s.len+" s each · ","حلقات "+s.eps.length+" · "+s.len+" ث لكل حلقة · ")+esc((MODELS[vid346(s.len)]||{}).name||"")+"</small></div></div>"+
       '<div class="deps346">'+eps+"</div></div>"}
   return'<div class="view dr346"><h1>'+L("Short drama","دراما قصيرة")+'</h1><p class="lede">'+L("One idea becomes a season of short vertical episodes — written by the AI, every line yours to change, each episode ending on a cliffhanger.","فكرة واحدة تصبح موسماً من حلقات عمودية قصيرة — يكتبها الذكاء، وكل سطر لك أن تغيّره، وكل حلقة تنتهي بتشويق.")+'</p><div class="two dtwo346">'+form+out+"</div></div>"};
 document.addEventListener("input",e=>{const t=e.target;if(!t||!t.dataset)return;const d=DR346();
@@ -31044,8 +31057,6 @@ document.head.insertAdjacentHTML("beforeend",`<style>
    The balance moves at once when something is spent or given back (a small −19 / +19 rises from it) and is asked again from the
    server a moment after anything that can cost credits. The owner and the admins, whom the server never charges, see ∞. */
 const CR391={low:20,t:0,tries:0};
-function unlim391(){return API.mode==="server"&&!!ME._srv&&(ME.role==="owner"||ME.role==="admin")}
-function crNum391(){return unlim391()?"∞":Number(S.credits||0).toLocaleString("en")}
 // the button lives through the page's draws: the role may arrive after it was drawn, and the balance runs low while it stands there
 function state391(b){const inf=unlim391(),n=S.credits||0,el=b.querySelector(".crn"),was=b.classList.contains("inf391");b.classList.toggle("low391",!inf&&n<CR391.low);
   if(inf!==was){const t=document.createElement("template");t.innerHTML=crBtn();const x=t.content.firstChild;b.classList.toggle("inf391",inf);b.title=x.title;b.setAttribute("aria-label",x.title);if(el)el.textContent=x.querySelector(".crn").textContent}
@@ -31123,6 +31134,187 @@ routeFiles=(o=>function(files){const f=[...(files||[])].filter(x=>/^image\//.tes
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="forge392"]');if(!a)return;e.preventDefault();forge392((ALIAS82[S.view]||S.view)==="video"?video392():{})});
 
 
+/* ================= v393: PLAIN FAILURES · PRICES THAT FIT · RESUME · EXAMPLES · VOICES THAT STAY · A HOOK INTO THE STORYBOARD =================
+   The rest of the quality plan on the site's pages (N02 N03 N19 N23 N24 N27 N30). */
+// ---- N02: what a customer reads when something couldn't be made — also for jobs saved on this device long ago with the engine's
+// own words in them. The owner's team keeps the engine's words under "Details".
+const RAW393=/(^|[\s(])[\w.$]*(Error|Exception)\b\s*:|\b[45]\d\d\b\s*[:{(]|[{}<>]|https?:\/\/|\w@[\w./-]+\s*:|\b(HTTP|status)\s*[45]\d\d\b|\bAI engine\s*[45]\d\d|\bapi[ _-]?key\b|\binsufficient (credits?|balance|quota)\b|\bcredits? insufficient\b/i;
+const raw393=s=>RAW393.test(String(s||""));
+function type393(s){s=String(s||"");return/\b402\b|insufficient|balance|out of credit|quota/i.test(s)?"quota":/\b429\b|rate limit|too many/i.test(s)?"rate":/\b40[13]\b|api[ _-]?key|unauthor/i.test(s)?"auth":/timeout|timed out|ECONN|ENOTFOUND|fetch failed|network/i.test(s)?"network":/\b5\d\d\b/.test(s)?"provider":/\b4\d\d\b/.test(s)?"input":"provider"}
+const plain393=(s,type)=>raw393(s)?(ERR_MSG[type]&&type!=="engine"?ERR_MSG[type]:ERR_MSG[type393(s)]):String(s||"");
+errText81=(o=>function(j){const t=o.apply(this,arguments);if(raw393(t))return plain393(t);const e=j&&j.error;
+  return raw393(e)&&!(j.errorAr&&S.lang==="ar")&&!SRV81[String(e).trim()]&&!SRVTX81[String(e).trim()]&&!/^The engine couldn't (make|finish) this/.test(e)?plain393(e,j.errorType):t})(errText81);
+failMsg79=errText81;
+toast=(o=>function(m,opt){if(API.mode==="server"&&!staff82()){const s=String(m==null?"":m).split(/\n(?:Admin detail: |تفاصيل للمشرف: )/)[0];m=raw393(s)?plain393(s):s;if(opt&&opt.detail)opt=Object.assign({},opt,{detail:""})}return o.call(this,m,opt)})(toast);
+// the short number a customer gives to support: the start of the job's own number on the server (the team finds the job by it)
+const sid393=j=>"N-"+String((j&&(j.remote||j.id))||"").replace(/[^a-z0-9]/gi,"").slice(0,8).toUpperCase();
+const sidHTML393=j=>'<span class="sid393"><span>'+esc(L("Support ID","رقم الدعم"))+'</span> <b class="mono" dir="ltr">'+esc(sid393(j))+'</b><span class="sidc393" role="button" tabindex="0" data-act="sid393" data-v="'+esc(sid393(j))+'" aria-label="'+esc(L("Copy the support ID","انسخ رقم الدعم"))+'">'+ic("copy")+"</span></span>";
+const jobSid393=id=>{const j=S.jobs.find(x=>x.id===id);return j&&j.status==="failed"?j:null};
+pipeHTML=(o=>function(ref){let h=o.apply(this,arguments);const it=/^j:/.test(ref||"")&&jobSid393(String(ref).slice(2));if(!it||typeof h!=="string"||h.indexOf("pfail79")<0)return h;
+  if(!staff82())h=h.replace(/<small dir="ltr">[\s\S]*?<\/small>/,"");return h.replace('<span class="row">',sidHTML393(it)+'<span class="row">')})(pipeHTML);
+card98=(o=>function(j){const h=o.apply(this,arguments);if(!j||j.status!=="failed"||h.indexOf('class="fl365"')<0)return h;return h.replace(/(<div class="fl365"[\s\S]*?<\/span>)/,(m)=>m+sidHTML393(j))})(card98);
+hfrCard=(o=>function(j){let h=o.apply(this,arguments);if(!j||j.status!=="failed")return h;if(!staff82())h=h.replace(/(<div class="hfrph bad">[\s\S]*?<\/p>)<small dir="ltr">[\s\S]*?<\/small>/,"$1");return h.replace(/(<div class="hfrph bad">[\s\S]*?<\/p>)/,(m)=>m+sidHTML393(j))})(hfrCard);
+async function copy393(v){try{await navigator.clipboard.writeText(v)}catch(e){const t=document.createElement("textarea");t.value=v;t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(x){}t.remove()}toast(L("Copied","تم النسخ")+" · "+v,{type:"ok",ms:2500})}
+window.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="sid393"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();copy393(a.dataset.v)},true);
+window.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.dataset&&e.target.dataset.act==="sid393"){e.preventDefault();copy393(e.target.dataset.v)}},true);
+// the job notice in the corner says the same plain line
+ntDraw253=(o=>function(id,j,state){return state==="bad"&&j&&j.error?o.call(this,id,Object.assign({},j,{error:errText81(j)}),state):o.apply(this,arguments)})(ntDraw253);
+
+// the Admin button in the top bar is the team's: it stood there for every customer on a computer
+renderShell=(o=>function(){document.documentElement.classList.toggle("team393",staff82());return o.apply(this,arguments)})(renderShell);
+// ---- N03: a price above the balance is said on the button before anything is sent, with what would fit
+const NOPAY393=new Set(["wallet","account","admin","legal","support","connect","edit","world"]);
+const canPay393=()=>API.mode!=="server"||!!ME._srv;
+function price393(b){const c=b.querySelector(".hfcost,.cost,.crc");if(!c)return 0;const t=c.textContent.replace(/[,٬\s]/g,"");if(/\//.test(t))return 0;const m=t.match(/~?(\d+)/);return m?+m[1]:0}
+const short393=n=>n>0&&S.user&&!crFree()&&!unlim391()&&canPay393()&&n>(+S.credits||0);
+// the nearest choice that fits: the same engine shorter, then the same length on the best engine that fits, then both; fewer copies
+const FIT393={
+  ugcads(){const G=S.ugc79,U=S.draft.ugc;if(U.mode==="image")return null;const m0=ugcVidModel79(),d0=G.dur,k={model:G.model,dur:G.dur},out=[];
+    try{for(const m of ugcVidModels79())for(const d of [5,8,10,15]){if(d>(ENG_MAX[m]||10)||d>d0)continue;G.model=m;G.dur=d;const c=ugcCost79();if(c<=S.credits)out.push({m,d,c,r:(m===m0?0:1000)+(d0-d)*(m===m0?1:40)-c/1e3})}}finally{Object.assign(G,k)}
+    const x=out.sort((a,b)=>a.r-b.r)[0];return x?{t:x.d+L(" s"," ث")+(x.m===m0?"":" · "+MODELS[x.m].name),c:x.c,go(){G.dur=x.d;if(x.m!==m0)G.model=x.m}}:null},
+  video(p){const d=S.draft,n0=Math.max(1,+d.variations||1),m0=d.model,d0=+d.dur||5,q=p/Math.max(1,vcost(m0,d0)*n0),fit=[];
+    const list=Object.keys(MODELS).filter(m=>m===m0||(m!=="auto"&&ENG_MAX[m]&&modelOn(m)&&modelAllowed(m)&&!(typeof nvClosed177==="function"&&nvClosed177(m))&&m!=="grok15"));
+    for(const m of list)for(const s of [...new Set([d0,5,6,8,10,15])])for(const n of [...new Set([n0,1])]){if(s>d0||s>Math.max(ENG_MAX[m]||0,m===m0?d0:0))continue;const c=Math.ceil(vcost(m,s)*n*q);if(c<=S.credits)fit.push({m,s,n,c,r:(n===n0?0:1)+(m===m0?0:1000)+(d0-s)*(m===m0?2:40)-c/1e3})}
+    const x=fit.sort((a,b)=>a.r-b.r)[0];return x?{t:x.s+L(" s"," ث")+(x.n<n0?" · 1×":"")+(x.m===m0?"":" · "+MODELS[x.m].name),c:x.c,go(){d.dur=x.s;d.model=x.m;d.variations=x.n}}:null},
+  image(p){const g=S.img,n0=Math.max(1,+g.count||1),m0=g.model,base=(IMG_MODELS[m0]||{cr:2}).cr,q=p/Math.max(1,base*n0),fit=[];
+    for(const m of Object.keys(IMG_MODELS)){if(m!==m0&&!(modelOn(m)&&imgOK(m)&&m!=="auto"&&!(typeof nvClosed177==="function"&&nvClosed177(m))))continue;for(const n of [...new Set([n0,2,1])]){if(n>n0)continue;const c=Math.ceil(IMG_MODELS[m].cr*n*q);if(c<=S.credits)fit.push({m,n,c,r:(m===m0?0:100)+(n0-n)-c/1e3})}}
+    const x=fit.sort((a,b)=>a.r-b.r)[0];return x?{t:L(x.n+(x.n>1?" pictures":" picture"),x.n===1?"صورة واحدة":x.n===2?"صورتان":x.n+" صور")+(x.m===m0?"":" · "+IMG_MODELS[x.m].name),c:x.c,go(){g.count=x.n;g.model=x.m}}:null},
+  greet342(){const g=GR342();if(g.dur<=5)return null;const k=g.dur;g.dur=5;const c=cost342();g.dur=k;return c<=S.credits?{t:"5"+L(" s"," ث"),c,go(){g.dur=5}}:null},
+  swap343(){const g=FS343(),c=cost343()/g.n;return g.n>1&&c<=S.credits?{t:L("1 version","نسخة واحدة"),c,go(){g.n=1}}:null},
+  relight344(){const g=RL344(),c=cost344()/g.n;return g.n>1&&c<=S.credits?{t:L("1 version","نسخة واحدة"),c,go(){g.n=1}}:null},
+  avatars348(){const s=INF348();if(s.tab!=="go"||s.own||s.dur<=5)return null;const k=s.dur;s.dur=5;const c=vcost348();s.dur=k;return c<=S.credits?{t:"5"+L(" s"," ث"),c,go(){s.dur=5}}:null}
+};
+const fit393=p=>{try{return FIT393[S.view]?FIT393[S.view](p):null}catch(e){console.warn("v393 fit",e);return null}};
+function quote393(){const m=document.getElementById("main");if(!m)return;if(!S.user||NOPAY393.has(S.view)){m.querySelectorAll(".sh393").forEach(x=>x.remove());return}
+  const seen=new Set();
+  m.querySelectorAll("button.btn.primary,button.hf187go,button.gen98").forEach(b=>{if(b.closest(".sh393")||b.closest(".nt253"))return;const p=price393(b),on=short393(p),k=on?p+"|"+S.credits+"|"+S.lang+"|"+S.view:"";
+    let n=b._n393&&b._n393.isConnected?b._n393:null;if(!on){if(b.classList.contains("short393")){b.classList.remove("short393");b.removeAttribute("aria-describedby")}if(n){n.remove();b._n393=null}return}
+    b.classList.add("short393");if(n&&n.dataset.k===k){seen.add(n);return}if(n)n.remove();
+    n=document.createElement("div");n.className="sh393";n.id="sh393-"+uid();n.dataset.k=k;n.setAttribute("role","status");const f=fit393(p);n._fit=f;
+    n.innerHTML='<span class="sht393">'+ic("info")+"<span>"+esc(L("This needs "+p+" credits — you have "+S.credits+". Nothing is sent.","هذا يحتاج "+p+" رصيداً — ولديك "+S.credits+". لن يُرسل شيء."))+'</span></span><span class="shb393">'+
+      (f?'<button type="button" class="btn sm" data-act="fit393">'+ic("check")+esc(L("Fit my balance: ","يناسب رصيدك: ")+f.t+" · "+Math.ceil(f.c))+"</button>":"")+'<button type="button" class="btn sm" data-act="top393" data-n="'+p+'">'+ic("coin")+esc(L("Top up","اشحن"))+"</button></span>";
+    const abs=getComputedStyle(b).position==="absolute",host=abs?b.offsetParent:null;if(host&&host!==document.body){host.insertAdjacentElement("afterend",n);const x=b.getBoundingClientRect(),y=n.getBoundingClientRect();if(y.top<x.bottom+8&&y.right>x.left&&y.left<x.right)n.style.marginTop=Math.round(x.bottom-y.top+20)+"px"}else{let at=b;while(at.parentElement&&at.parentElement!==m&&getComputedStyle(at.parentElement).display.includes("flex")&&getComputedStyle(at.parentElement).flexDirection==="row")at=at.parentElement;at.insertAdjacentElement("afterend",n)}
+    b._n393=n;b.setAttribute("aria-describedby",n.id);seen.add(n)});
+  m.querySelectorAll(".sh393").forEach(x=>{if(!seen.has(x))x.remove()})}
+let q393=0;const askQuote393=()=>{if(q393)return;q393=requestAnimationFrame(()=>{q393=0;try{quote393()}catch(e){console.warn("v393 quote",e)}})};
+(()=>{const m=document.getElementById("main");if(m)new MutationObserver(l=>{if(S.view==="edit"||S.view==="world")return;if(l.every(x=>x.target.closest?x.target.closest(".sh393"):x.target.parentElement&&x.target.parentElement.closest(".sh393")))return;askQuote393()}).observe(m,{childList:true,subtree:true,characterData:true})})();
+window.addEventListener("click",e=>{const t=e.target;if(!t.closest)return;const b=t.closest(".short393");
+  if(b){const p=price393(b);if(short393(p)){e.preventDefault();e.stopImmediatePropagation();creditsSheet(p);return}}
+  const f=t.closest('[data-act="fit393"]');if(f){e.preventDefault();e.stopImmediatePropagation();const n=f.closest(".sh393");if(n&&n._fit){n._fit.go();persist();renderView()}return}
+  const u=t.closest('[data-act="top393"]');if(u){e.preventDefault();e.stopImmediatePropagation();creditsSheet(+u.dataset.n)}},true);
+
+// ---- N19: the film by 9 agents: five stages that say where the film is, also after a reload; a stopped run goes on where it stopped
+const STG393=[["writer","story","Writing","الكتابة",["writer"]],["casting","char","Casting","اختيار الأبطال",["casting"]],["shots","video","Shots","اللقطات",["director","cine"]],["sound","voice","Sound","الصوت",["voice","sound"]],["edit","edit","Edit","المونتاج",["editor","producer","proof"]]];
+const done393=(run,id)=>!!(run.out&&run.out[id])&&["done","degraded"].includes((run.stages[id]||{}).status);
+const next393=run=>{const b=BOTS.find(x=>!done393(run,x.id));return b?b.id:""};
+function stages393(run){return'<ol class="stg393" aria-label="'+esc(L("Where the film is","أين وصل الفيلم"))+'">'+STG393.map(s=>{const w=s[4].some(i=>(run.stages[i]||{}).status==="working")&&CREW.busy,d=s[4].every(i=>done393(run,i)),bad=s[4].some(i=>(run.stages[i]||{}).status==="failed"),k=w?"work":d?"done":bad?"bad":s[4].some(i=>done393(run,i))?"part":"wait";
+  return'<li class="'+k+'" data-stage="'+s[0]+'"'+(w?' aria-current="step"':"")+">"+ic(d?"check":s[1])+"<b>"+esc(L(s[2],s[3]))+"</b><small>"+esc({work:L("Working","يعمل"),done:L("Done","تم"),bad:L("Stopped here","توقف هنا"),part:L("Part done","تم جزء منه"),wait:L("Waiting","ينتظر")}[k])+"</small></li>"}).join("")+"</ol>"}
+VIEWS.crew=(o=>function(){let h=o.apply(this,arguments);const run=S.crew&&S.crew.run;if(!run||!run.stages||typeof h!=="string")return h;
+  const nx=next393(run),b=nx&&BOT(nx),stop=!CREW.busy&&b&&run.status!=="running",i=BOTS.findIndex(x=>x.id===nx),est=BOTS.slice(Math.max(0,i)).reduce((a,x)=>a+(x.tier==="strong"?2:1),0);
+  const x=stages393(run)+(stop&&i>0?'<div class="res393"><button type="button" class="btn primary" data-act="crew393">'+ic("play")+esc(L("Continue from ","أكمل من ")+L(b.name[0],b.name[1])+" · "+L(b.role[0],b.role[1]))+'<span class="cost">~'+est+' cr</span></button><p class="small mute">'+esc(L("What the agents already finished is kept.","ما أنجزه الوكلاء محفوظ."))+"</p></div>":"");
+  return h.indexOf('<div class="crewstages">')>=0?h.replace('<div class="crewstages">',()=>x+'<div class="crewstages">'):h})(VIEWS.crew);
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="crew393"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();const run=S.crew.run,n=run&&next393(run);if(!n||CREW.busy)return;if(!String(S.crew.brief.idea||"").trim())S.crew.brief.idea=run.brief.idea;runCrew(n)},true);
+// a reload in the middle of a stage: that stage waits again (nobody is working on it any more)
+(()=>{const r=S.crew&&S.crew.run;if(r&&r.stages&&r.status!=="running")for(const k in r.stages)if(r.stages[k].status==="working")r.stages[k].status="waiting"})();
+
+// ---- N23: greeting: an example of the occasion and look picked, in the empty place (nooi's own picture, said to be an example)
+VIEWS.greet342=(o=>function(){const h=o.apply(this,arguments);if(typeof h!=="string"||h.indexOf('class="gempty342"')<0)return h;const g=GR342(),oc=occ342(g.occ),sty=STY342.find(x=>x[0]===g.sty)||STY342[0],pic=typeof cat205==="function"?(sty[0]==="real"?img353("realistic"):cat205(sty[0])):"";
+  const cap=L("An example of the idea — your greeting shows the person in your photo.","مثال على الفكرة — تهنئتك تُظهر الشخص الذي في صورتك.");
+  const ex='<figure class="ex393" data-e365="1" style="--ac:'+oc[7]+';aspect-ratio:'+String(g.aspect||"9:16").replace(":","/")+'"><span class="exp393">'+pic+'</span><i class="ext393">'+esc(L("Example","مثال"))+" · "+esc(L(oc[1],oc[2]))+'</i><figcaption dir="auto">'+(OCI363[oc[0]]?'<i class="oci393" aria-hidden="true">'+svg(OCI363[oc[0]])+"</i>":"")+"<b>"+esc(msg342()||L(oc[5],oc[6]))+"</b>"+(g.to?"<span>"+esc(g.to)+"</span>":"")+"</figcaption></figure>";
+  return h.replace(/<div class="gempty342">[\s\S]*?<\/small><\/div>/,()=>'<div class="gempty342 gex393" data-e365="1">'+ex+'<small>'+esc(cap)+"</small></div>")})(VIEWS.greet342);
+// ---- N23: short drama: what one episode and the whole season cost, side by side; the chosen people stay in sight
+VIEWS.drama346=(o=>function(){let h=o.apply(this,arguments);if(typeof h!=="string")return h;const d=DR346(),s=d.season,cs=cast346(),row=(per,n,k)=>'<dl class="pr393" data-k="'+k+'"><div><dt>'+esc(L("One episode","حلقة واحدة"))+"</dt><dd>"+per+' cr</dd></div><div><dt>'+esc(L("The whole season · "+n+" episodes","الموسم كاملاً · "+n+" حلقات"))+"</dt><dd>"+per*n+" cr</dd></div></dl>";
+  h=h.replace('<div class="dgo346">',()=>row(epCost346(d.len),d.eps,"plan")+'<div class="dgo346">');
+  if(s)h=h.replace('<div class="deps346">',()=>row(epCost346(s.len),s.eps.length,"season")+(cs.length?'<div class="cs393"><span class="lbl" style="margin:0">'+esc(L("In every episode","في كل حلقة"))+"</span>"+cs.map(c=>{const f=avatar106(c);return'<span class="csp393">'+(f?'<img src="'+esc(f)+'" alt="">':"<i>"+esc(String(c.name)[0])+"</i>")+'<b dir="auto">'+esc(c.name)+"</b></span>"}).join("")+"</div>":"")+'<div class="deps346">');
+  return h})(VIEWS.drama346);
+
+// ---- N24: face swap and relight: what each picture is for, the original kept and at hand, why we ask
+const keep393=()=>'<p class="kp393">'+ic("shield")+"<span>"+esc(L("Your original is never changed — each result is a new picture, and the original stays on its card to compare and download.","لا تتغيّر صورتك الأصلية أبداً — كل نتيجة صورة جديدة، وتبقى الأصلية على بطاقتها للمقارنة والتنزيل."))+"</span></p>";
+const orig393=(h,meta,mem)=>h.replace(/<article class="fcard343" data-id="([^"]+)">[\s\S]*?<\/article>/g,(m,id)=>{const j=S.jobs.find(x=>x.id===id),f=j&&j.meta&&j.meta[meta],o=f&&(f.orig||(mem.orig||{})[f.gid]);let x="";if(j&&j.status==="failed")x+=sidHTML393(j);if(o)x+='<a class="btn sm ghost og393" href="'+esc(o)+'" download="original">'+ic("download")+esc(L("The original","الأصلية"))+"</a>";return x?m.replace(/<\/div><\/article>$/,()=>'<div class="ogr393">'+x+"</div></div></article>"):m});
+VIEWS.swap343=(o=>function(){let h=o.apply(this,arguments);if(typeof h!=="string")return h;
+  h=h.replace("1 · "+L("The face","الوجه")+"</span>",()=>"1 · "+esc(L("Source: the face","المصدر: الوجه"))+"</span>").replace("2 · "+L("The picture","الصورة")+"</span>",()=>"2 · "+esc(L("Target: the picture","الهدف: الصورة"))+"</span>")
+    .replace('<span class="lbl">3 · ',()=>'<p class="small mute sl393">'+esc(L("Only the face is taken from 1. The body, clothes, place and light come from 2.","يؤخذ الوجه فقط من 1. ويأتي الجسم والملابس والمكان والإضاءة من 2."))+"</p>"+keep393()+'<span class="lbl">3 · ')
+    .replace('<div class="gogo342">',()=>'<details class="why393"><summary>'+esc(L("Why we ask for permission","لماذا نطلب الإذن"))+"</summary><p>"+esc(L("A swapped face can look real. The person whose face you use must agree, you must be allowed to use the picture, and the result carries a “Made with AI” label inside the file. Swaps made to deceive, embarrass or harm someone are removed.","قد يبدو الوجه المبدّل حقيقياً. يجب أن يوافق صاحب الوجه، وأن يحق لك استخدام الصورة، وتحمل النتيجة داخل الملف وسم «صُنع بالذكاء الاصطناعي». وتُحذف الصور المصنوعة للخداع أو الإحراج أو الإيذاء."))+"</p></details>"+'<div class="gogo342">');
+  return orig393(h,"fs343",RUN343)})(VIEWS.swap343);
+VIEWS.relight344=(o=>function(){let h=o.apply(this,arguments);if(typeof h!=="string")return h;const g=RL344();
+  h=h.replace("1 · "+L("The picture","الصورة")+"</span>",()=>"1 · "+esc(L("Target: the picture","الهدف: الصورة"))+"</span>").replace('<div class="gogo342">',()=>keep393()+'<div class="gogo342">');
+  return orig393(h,"rl344",RUN344)})(VIEWS.relight344);
+
+// ---- N27: a character's voice is one choice, the same wherever they are opened: Characters, their window, AI avatars, the box
+const vByName393=n=>VOICES91.find(x=>x[1].toLowerCase()===String(n||"").split(/\s/)[0].toLowerCase());
+const own393=c=>{const v=c&&c.voice;if(!v)return null;if(v.vid)return VOICES91.find(x=>x[0]===v.vid)||[v.vid,v.vname||""];return v.vid===undefined?vByName393(v.name)||null:null};
+// a voice the customer picked for a cast member (not the one they came with)
+const picked393=id=>{const c=charById(id),v=c&&c.voice;if(!v||!v.vid||!c.cast273)return null;const d=vByName393(v.name);return d&&d[0]===v.vid?null:own393(c)};
+const seat393=c=>{if(c&&c.cast273&&c.voice&&c.voice.vid===undefined){const v=vByName393(c.voice.name);if(v){c.voice.vid=v[0];c.voice.vname=v[1]}}return c};
+castUse273=(o=>function(){const c=seat393(o.apply(this,arguments));persist();return c})(castUse273);
+castSheet273=(o=>function(){const r=o.apply(this,arguments),p=picked393(CAST.open);if(p){const s=[...document.querySelectorAll("#modalRoot .cmeta273>span")].find(x=>x.textContent.includes(L("Voice: ","الصوت: ")));if(s)s.innerHTML=ic("mic")+esc(L("Voice: ","الصوت: ")+p[1]+" · "+L("your choice","اختيارك"))}return r})(castSheet273);
+API.req=(o=>function(p,opt){if(p==="/v1/voice/sample"&&opt&&opt.json&&opt.json.cast){const v=picked393(opt.json.cast);if(v){const c=charById(opt.json.cast);opt=Object.assign({},opt,{json:{id:v[0],lang:c&&c.lang273||S.lang}})}}return o.call(this,p,opt)})(API.req);
+// the example video speaks in the voice they came with: after another choice their own (new) voice is played instead
+let AVT393=false;cdOf274=(o=>function(id){const d=o.apply(this,arguments);return d&&AVT393&&picked393(id)?Object.assign({},d,{url:null}):d})(cdOf274);
+avTalk345=(o=>async function(id){AVT393=!!picked393(id);try{return await o.apply(this,arguments)}finally{AVT393=false}})(avTalk345);
+VIEWS.avatars348=(o=>function(){const h=o.apply(this,arguments),a=cur348(),c=a&&(charById(a.cast)||charById("inf-"+a.id)),ci=a&&a.cast&&typeof castById==="function"&&castById(a.cast),n=c?own393(c):null,nm=n?n[1]:ci&&ci.voice?ci.voice.name:"";if(!nm||typeof h!=="string")return h;
+  return h.replace('<div class="pane348">',()=>'<p class="vo393">'+ic("mic")+"<span>"+esc(L(a.name+" speaks with: ","صوت "+a.name+": "))+"<b>"+esc(nm)+"</b></span>"+(a.cast?'<button type="button" class="btn sm ghost" data-act="inf348-hear" data-id="'+esc(a.cast)+'">'+ic("play")+esc(L("Hear","اسمع"))+"</button>":"")+(c?'<button type="button" class="btn sm ghost" data-act="vo393" data-id="'+esc(c.id)+'">'+ic("refresh")+esc(L("Change","غيّر"))+"</button>":"")+'</p><div class="pane348">')})(VIEWS.avatars348);
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="vo393"]');if(!a)return;e.preventDefault();const i=S.chars.findIndex(c=>c.id===a.dataset.id);if(i<0)return;S.charSel=i;if(typeof CH364==="object"&&CH364)CH364.open=true;go("chars");setTimeout(()=>{const v=document.querySelector("#main .vp91g");if(v){const d=v.closest("details");if(d)d.open=true;v.scrollIntoView({block:"center"})}},400)});
+// the box: the character named in the words brings their own voice; a voice picked for someone else doesn't stay on them
+vcSheet157=(o=>function(){const v=S.hf.vc157,ch=who157(),w=ch&&own393(ch);if(w&&v&&v.mode==="preset"&&v.voice!==w[0]){v.voice=w[0];persist()}const r=o.apply(this,arguments);
+  if(w&&!(v&&v.mode)){const b=[...document.querySelectorAll("#modalRoot .vc157p")].find(x=>x.dataset.id===w[0]);if(b){b.closest(".vc157v").classList.add("own393");const p=document.createElement("p");p.className="small vb393";p.innerHTML=ic("mic")+esc(L(ch.name+"'s own voice is "+w[1]+" — tap it to use it in this video.","صوت "+ch.name+" هو "+w[1]+" — اضغطه لاستخدامه في هذا الفيديو."));const g=document.querySelector("#modalRoot .vc157g");if(g)g.insertAdjacentElement("beforebegin",p)}}return r})(vcSheet157);
+setTimeout(()=>{let n=0;(S.chars||[]).forEach(c=>{if(c.cast273&&c.voice&&c.voice.vid===undefined){seat393(c);n++}});if(n)persist()},0);
+// ---- N27: the 3D world after the graphics were lost: the browser gives them back → the same world goes on (engine.js); it doesn't
+// within 4 s → the world is built again from its plan, once
+const GL393={t:0,at:0};
+window.addEventListener("webglcontextlost",e=>{const c=e.target;if(!c||!c.classList||!c.classList.contains("nw-canvas"))return;clearTimeout(GL393.t);GL393.t=setTimeout(()=>{if(S.view==="world")back393(c)},4000)},true);
+window.addEventListener("webglcontextrestored",e=>{const c=e.target;if(c&&c.classList&&c.classList.contains("nw-canvas"))clearTimeout(GL393.t)},true);
+async function back393(cv){if(!cv.isConnected||!NW.E||Date.now()-GL393.at<20000)return;GL393.at=Date.now();const plan=NW.W&&NW.W.plan||NW.session87||null;
+  try{if(NW.empty87){try{NW.empty87.dispose()}catch(e){}NW.empty87=null}if(NW.W){try{NW.W.dispose()}catch(e){}NW.W=null}const E=NW.E;NW.E=null;try{E.destroy()}catch(e){}if(cv.parentNode)cv.remove();if(plan)NW.session87=plan;const st=nwStage();if(st)delete st.dataset.on;await nwMount();toast(L("The graphics stopped for a moment — your world is back.","توقفت الرسوميات للحظة — وعاد عالمك."),{type:"ok"})}catch(e){console.warn("v393 world",e)}}
+// how to move, in a few words, and a button that shows it again
+nwOverlay=(o=>function(st){const r=o.apply(this,arguments),h=st.querySelector(".nw-hint"),top=st.querySelector(".nw-top");if(h)h.innerHTML=nwPhone()?esc(L("Left circle: walk · drag: look around","الدائرة اليسرى: مشي · اسحب: انظر حولك")):"<b>W A S D</b> "+esc(L("walk","مشي"))+" · <b>"+esc(L("Drag","اسحب"))+"</b> "+esc(L("look","انظر"))+" · <b>"+esc(L("Space","المسافة"))+"</b> "+esc(L("jump","قفز"))+" · <b>E</b> "+esc(L("pick up","التقط"));
+  if(top&&!top.querySelector('[data-act="hint393"]'))top.insertAdjacentHTML("beforeend",'<button type="button" class="nw-ib" data-act="hint393" title="'+esc(L("How to move","كيف تتحرك"))+'" aria-label="'+esc(L("How to move","كيف تتحرك"))+'">'+ic("info")+"</button>");return r})(nwOverlay);
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="hint393"]');if(!a)return;const h=a.closest(".nw-stage").querySelector(".nw-hint");if(h){h.style.animation="none";void h.offsetWidth;h.style.animation=""}});
+
+// ---- N30: a hook goes into the storyboard's first shot: old and new side by side first; Cancel changes nothing; Undo puts it back
+hookApplyBtns=(o=>function(src,i){const h=o.apply(this,arguments);return HK_CTX.ctx==="none"||HK_CTX.ctx==="video"?h+'<button class="btn sm" data-act="hkb393" data-src="'+src+'" data-i="'+i+'">'+ic("board")+esc(L("Put it in the storyboard","ضعه في الستوري بورد"))+"</button>":h})(hookApplyBtns);
+const HK393={p:null};
+function hookPlan393(h){const f=S.board.frames[0]||null,old={dialogue:f?String(f.dialogue||""):"",action:f?String(f.action||""):""},vis=String(h.visual||"").trim().replace(/[.\s]+$/,"");
+  return{id:f?f.id:"",old,now:{dialogue:h.line,action:(vis?L("Opening shot: ","اللقطة الافتتاحية: ")+vis+". ":"")+old.action.replace(/^(Opening shot|اللقطة الافتتاحية): [^.]*\.\s*/,"")}}}
+function hookSheet393(h){const p=HK393.p=hookPlan393(h),cell=(t,o,c)=>'<div class="hk393c '+c+'"><b>'+esc(t)+'</b><span class="lbl">'+esc(L("What is said","ما يُقال"))+'</span><p dir="auto">'+(o.dialogue?esc(o.dialogue):'<i class="mute">'+esc(L("Nothing yet","لا شيء بعد"))+"</i>")+'</p><span class="lbl">'+esc(L("What we see","ما نراه"))+'</span><p dir="auto">'+(o.action?esc(o.action):'<i class="mute">'+esc(L("Nothing yet","لا شيء بعد"))+"</i>")+"</p></div>";
+  hfSheet(L("The hook in the first shot","الخطاف في اللقطة الأولى"),'<p class="small mute" style="margin-top:0">'+esc(p.id?L("The first shot of your storyboard changes like this. Its picture stays.","تتغير اللقطة الأولى في الستوري بورد هكذا. وتبقى صورتها."):L("Your storyboard is empty — a first shot is made with this hook.","الستوري بورد فارغ — تُصنع لقطة أولى بهذا الخطاف."))+'</p><div class="hk393">'+cell(L("Now","الآن"),p.old,"old393")+cell(L("With the hook","مع الخطاف"),p.now,"new393")+'</div><div class="row hkr393"><button type="button" class="btn" data-act="close-sheet">'+esc(L("Cancel","إلغاء"))+'</button><button type="button" class="btn primary" data-act="hkp393">'+ic("check")+esc(L("Put it in the first shot","ضعه في اللقطة الأولى"))+"</button></div>")}
+function hookPut393(){const p=HK393.p;if(!p)return;HK393.p=null;let f=p.id&&S.board.frames.find(x=>x.id===p.id),made="";
+  if(!f){made=uid();f={id:made,shot:"medium",camera:"static",action:"",dialogue:"",speaker:"narrator",sfx:"",music:"",transition:"cut",dur:5,seed:Math.floor(Math.random()*1e6),x:40,y:40};S.board.frames.unshift(f)}
+  f.dialogue=p.now.dialogue;f.action=p.now.action;persist();closeSheet();renderView();
+  toast(L("The hook is in the storyboard's first shot","الخطاف في اللقطة الأولى من الستوري بورد"),{type:"ok",ms:9000,action:L("Undo","تراجع"),onAction:()=>{if(made)S.board.frames=S.board.frames.filter(x=>x.id!==made);else{const g=S.board.frames.find(x=>x.id===p.id);if(g){g.dialogue=p.old.dialogue;g.action=p.old.action}}persist();renderView()}})}
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="hkb393"],[data-act="hkp393"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();if(a.dataset.act==="hkp393")hookPut393();else hookSheet393(hookAt(a.dataset.src,+a.dataset.i))},true);
+
+(()=>{const st=document.createElement("style");st.id="v393";st.textContent=`
+html:not(.team393) .adm98{display:none!important}
+.sid393{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--mute);max-width:100%}.sid393 b{font-weight:600;color:inherit;user-select:all}
+.sidc393{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;cursor:pointer;color:inherit}.sidc393:hover,.sidc393:focus-visible{background:var(--panel2)}.sidc393 svg{width:14px!important;height:14px!important}
+.pfail79 .sid393{margin:4px 0}.hfrph .sid393{justify-content:center}.gc98 .sid393,.fl365 .sid393{color:inherit}
+.btn.short393,.hf187go.short393{background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--line)!important;box-shadow:none!important}.btn.short393::before{display:none}
+.sh393{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:10px 0 0;padding:10px 12px;border:1px solid color-mix(in srgb,#e8a13a 55%,var(--line));border-radius:12px;background:color-mix(in srgb,#e8a13a 9%,var(--panel));color:var(--text);font-size:13px;line-height:1.5;flex:1 1 100%;min-width:0;max-width:100%;box-sizing:border-box}
+.sht393{display:flex;gap:8px;align-items:flex-start;flex:1 1 200px;min-width:0}.sht393 svg{width:16px;height:16px;flex:none;margin-top:2px}.shb393{display:flex;flex-wrap:wrap;gap:8px;min-width:0}.shb393 .btn{white-space:normal;text-align:start}
+@media (max-width:767px){.sh393{padding:8px 10px;font-size:12.5px;gap:6px 10px}.shb393{gap:6px}.shb393 .btn{font-size:12px;padding-inline:8px}}
+.stg393{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.stg393 li{display:grid;justify-items:center;gap:2px;padding:10px 6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);text-align:center;min-width:0}.stg393 svg{width:16px;height:16px}.stg393 b{font-size:13px;overflow-wrap:anywhere}.stg393 small{font-size:11.5px;color:var(--mute)}
+.stg393 .done{border-color:color-mix(in srgb,var(--lime) 60%,var(--line))}.stg393 .done svg{color:var(--lime-ink)}.stg393 .work{border-color:var(--lime);background:color-mix(in srgb,var(--lime) 12%,var(--panel))}.stg393 .bad{border-color:#d0574a}
+.res393{margin:10px 0 14px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.res393 .btn{white-space:normal;text-align:start}.res393 p{margin:0}
+@media (max-width:480px){.stg393{gap:5px}.stg393 li{padding:8px 2px}.stg393 b{font-size:12px}.stg393 small{font-size:11px}}
+.gempty342.gex393{padding:8px 0 4px;gap:10px}.ex393{position:relative;margin:0;width:min(100%,250px);max-height:52vh;border-radius:16px;overflow:hidden;background:#15161a;color:#fff;isolation:isolate}
+.exp393,.exp393 img,.exp393 svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.gempty342 .exp393 svg{width:100%;height:100%}.exp393 .lb355{display:none}
+.ex393::after{content:"";position:absolute;inset:0;background:radial-gradient(90% 45% at 50% 0,color-mix(in srgb,var(--ac) 55%,transparent),transparent 70%),linear-gradient(transparent 45%,rgba(0,0,0,.72));mix-blend-mode:normal}
+.ext393{position:absolute;z-index:2;top:10px;inset-inline-start:10px;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.66);font-style:normal;font-size:12px;font-weight:600}
+.ex393 figcaption{position:absolute;z-index:2;inset-inline:12px;bottom:16px;display:grid;gap:4px;justify-items:center;text-align:center}.gempty342 .ex393 figcaption b{color:#fff;font-size:22px;line-height:1.3;font-weight:800;text-shadow:0 0 18px var(--ac),0 2px 8px rgba(0,0,0,.6);overflow-wrap:anywhere}.oci393{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:color-mix(in srgb,var(--ac) 32%,rgba(0,0,0,.45));color:var(--ac);box-shadow:0 0 26px color-mix(in srgb,var(--ac) 60%,transparent)}.gempty342 .oci393 svg{width:26px;height:26px}.ex393 figcaption span{font-size:14px;overflow-wrap:anywhere}
+.pr393{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 0}.pr393>div{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);min-width:0}.pr393 dt{font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}.pr393 dd{margin:2px 0 0;font-size:16px;font-weight:600}.pr393[data-k=season]{margin:0 0 12px}
+.cs393{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}.csp393{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%}.csp393 img,.csp393 i{width:44px;height:44px;border-radius:12px;object-fit:cover;flex:none;display:grid;place-items:center;background:var(--panel2);font-style:normal;font-weight:700}.csp393 b{font-size:13px;overflow-wrap:anywhere;min-width:0}
+.dch346{max-width:100%;min-width:0;text-align:start}.dch346 b{min-width:0;overflow-wrap:anywhere;line-height:1.3}.gmeta342 b,.gocc342t b{overflow-wrap:anywhere}
+.kp393{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:12.5px;color:var(--mute);line-height:1.5}.kp393 svg{width:16px;height:16px;flex:none;margin-top:1px}.sl393{margin:8px 0 0}
+.why393{margin-top:8px;font-size:13px}.why393 summary{cursor:pointer;color:var(--mute);padding:6px 0}.why393 p{margin:4px 0 0;line-height:1.6;color:var(--mute)}
+.ogr393{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.vo393{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 12px;font-size:13.5px}.vo393>svg{width:16px;height:16px}.vb393{display:flex;gap:6px;align-items:center;margin:0 0 8px}.vb393 svg{width:14px;height:14px;flex:none}.vc157v.own393{border-color:var(--lime)}
+.nw-hint{max-width:calc(100% - 24px);box-sizing:border-box}@media (pointer:coarse),(max-width:767px){.nw-hint{white-space:normal;text-align:center;width:max-content}}
+.hk393{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hk393c{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);min-width:0}.hk393c.new393{border-color:var(--lime)}.hk393c p{margin:2px 0 0;font-size:14px;line-height:1.55;overflow-wrap:anywhere;max-height:26vh;overflow:auto}.hk393c .lbl{margin-top:10px}
+.hkr393{justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}.hkr393 .btn{white-space:normal}
+`;document.head.appendChild(st)})();
+
 /* ================= LOOP + BOOT ================= */
 let playing=true;
 function loop(ts){
@@ -31134,7 +31326,7 @@ function loop(ts){
   requestAnimationFrame(loop);
 }
 window.addEventListener("resize",()=>requestAnimationFrame(paintThumbs));
-window.GO385=true;requeue();renderAll();requestAnimationFrame(loop);
+window.GO385=true;WAIT393.splice(0).forEach(f=>f());requeue();renderAll();requestAnimationFrame(loop);
 
 </script>
 </body>
