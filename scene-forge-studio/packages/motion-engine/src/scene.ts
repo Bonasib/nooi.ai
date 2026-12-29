@@ -17,3 +17,13 @@ export function cameraPath(s: SceneGraph, name: CameraPathName, o: { around?: V3
 }
 /** What is too much for a light view on a phone or a laptop (empty = fine). */
 export function budget(s: SceneGraph, triangles = 0): string[] { const b: string[] = []; if (s.nodes.length > PROXY_BUDGET.nodes) b.push(`nodes ${s.nodes.length}/${PROXY_BUDGET.nodes}`); if (s.lights.length > PROXY_BUDGET.lights) b.push(`lights ${s.lights.length}/${PROXY_BUDGET.lights}`); if (triangles > PROXY_BUDGET.triangles) b.push(`triangles ${triangles}/${PROXY_BUDGET.triangles}`); return b; }
+/** What a .glb holds, read from its description alone: how many triangles it draws. Refused as the Blender worker does (scene_model.py: check_glb):
+ *  it must hold everything itself — a buffer or a picture elsewhere would be fetched when it is opened. The error's message is the reason's name. */
+export function glbInfo(b: ArrayBuffer): { triangles: number } {
+  const v = new DataView(b), bad = (why: "not_glb" | "broken" | "outside") => new Error(why); if (b.byteLength < 20 || v.getUint32(0, true) !== 0x46546c67 || v.getUint32(4, true) !== 2 || v.getUint32(16, true) !== 0x4e4f534a) throw bad("not_glb");
+  type Prim = { mode?: number; indices?: number; attributes?: { POSITION?: number } }; let d: { scene?: number; scenes?: { nodes?: number[] }[]; nodes?: { mesh?: number; children?: number[] }[]; meshes?: { primitives?: Prim[] }[]; accessors?: { count?: number }[]; buffers?: { uri?: unknown }[]; images?: { uri?: unknown }[] };
+  const n = v.getUint32(12, true); if (20 + n > b.byteLength) throw bad("broken"); try { d = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, n))); } catch { throw bad("broken"); } if (!d || typeof d !== "object") throw bad("broken");
+  for (const x of [...(d.buffers ?? []), ...(d.images ?? [])]) if (x?.uri != null && !String(x.uri).startsWith("data:")) throw bad("outside");
+  const of = (p: Prim) => { const c = d.accessors?.[p.indices ?? p.attributes?.POSITION ?? -1]?.count ?? 0, m = p.mode ?? 4; return m === 4 ? Math.floor(c / 3) : m > 4 ? Math.max(0, c - 2) : 0; }, seen = new Set<number>(); let triangles = 0;
+  const walk = (i: number) => { const x = d.nodes?.[i]; if (!x || seen.has(i)) return; seen.add(i); for (const p of d.meshes?.[x.mesh ?? -1]?.primitives ?? []) triangles += of(p); x.children?.forEach(walk); }; (d.scenes?.[d.scene ?? 0]?.nodes ?? []).forEach(walk); return { triangles };
+}

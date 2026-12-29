@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ReviewDialog, VersionsDialog } from "./ui/Send378";   // (v378)
 import type React from "react";
 import { useTranslation } from "react-i18next";
@@ -7,7 +7,9 @@ import { Library, Panel, RailBar } from "./ui/Panels";
 import { Preview } from "./ui/Preview";
 import { Inspector } from "./ui/Inspector";
 import { Timeline } from "./ui/Timeline";
-import { ExportDialog, Palette, Projects, Toasts } from "./ui/Dialogs";
+import { ExportDialog, Projects, Toasts } from "./ui/Dialogs";
+import { KeysSheet, Palette } from "./ui/Keys393";
+import { AlignDialog, BrushBar, brush393 } from "./ui/Stack393";
 import { ui, useUI, editor, pickedNow, useProject } from "./state";
 import { Btn } from "@nooi/ui";
 import { ClipBar } from "./ui/ClipBar";
@@ -33,7 +35,7 @@ const TLH = "nooi.tlh360";
 const tlh0 = () => { try { const v = +(localStorage.getItem(TLH) || 0); return v >= 120 ? v : 0; } catch { return 0; } };
 
 export function App() {
-  const { t } = useTranslation(); const exp = useUI((s) => s.exportOpen); const ix = useUI((s) => !!s.ixOpen); const ver = useUI((s) => s.verOpen); const rev = useUI((s) => s.revOpen); const pal = useUI((s) => s.paletteOpen); const prj = useUI((s) => s.projectsOpen); const open = useUI((s) => s.panelOpen); const ws = useUI((s) => s.workspace); const setOpen = useUI((s) => s.settingsOpen); const rf = useUI((s) => s.reframeOpen); const mate = useUI((s) => s.mate); const big = useUI((s) => s.libBig);
+  const { t } = useTranslation(); const exp = useUI((s) => s.exportOpen); const ix = useUI((s) => !!s.ixOpen); const ver = useUI((s) => s.verOpen); const rev = useUI((s) => s.revOpen); const pal = useUI((s) => s.paletteOpen); const keys = useUI((s) => s.keysOpen); const al = useUI((s) => s.align393); const prj = useUI((s) => s.projectsOpen); const open = useUI((s) => s.panelOpen); const ws = useUI((s) => s.workspace); const setOpen = useUI((s) => s.settingsOpen); const rf = useUI((s) => s.reframeOpen); const mate = useUI((s) => s.mate); const big = useUI((s) => s.libBig);
   const [mode, setMode] = useState<Mode>(modeNow); const binApp = useBin((s) => s.append); const binCuts = useBin((s) => s.cuts);
   const [insp, setInsp] = useState(false);
   useLayoutEffect(() => { (window as unknown as { __boot360?: boolean }).__boot360 = true; document.getElementById("boot360")?.remove(); }, []);   // (v360) the frame is drawn: the boot screen goes
@@ -47,6 +49,9 @@ export function App() {
   // (on a phone the clip's tool bar shows instead; its Edit opens the settings — the preview stays big)
   const modeRef = useRef(mode); modeRef.current = mode;
   useEffect(() => { let last = editor.selection.join(); return editor.subscribe(() => { const now = editor.selection.join(); if (now !== last) { last = now; if (!now) setInsp(false); else if (modeRef.current === "phone") { if (pickedNow()) ui.set({ panelOpen: false }); } else if (pickedNow() || !ui.get().panelOpen) { setInsp(true); if (pickedNow()) ui.set({ panelOpen: false }); } } }); }, []);
+  // (v393) painting a motion brush on a phone: the settings step aside so the picture is large, and come back when it is done
+  const paint = useSyncExternalStore(brush393.subscribe, () => brush393.get().clip); const back = useRef(false);
+  useEffect(() => { if (modeRef.current !== "phone") return; if (paint) { back.current = true; setInsp(false); } else if (back.current) { back.current = false; if (editor.selection.length) setInsp(true); } }, [paint]);
   const closeAll = () => { ui.set({ panelOpen: false }); setInsp(false); };
   const sheet = open || (insp && editor.selection.length > 0);
   useProject();   // (re-render when the selection changes: the phone's bottom bar follows it)
@@ -63,7 +68,7 @@ export function App() {
           </div>}
           <Timeline />
         </main>
-        {phoneSel ? <ClipBar openSettings={(tab) => { ui.set({ inspector: tab, panelOpen: false }); setInsp(true); }} /> : <RailBar mobile />}
+        {paint && phoneSel ? <BrushBar /> : phoneSel ? <ClipBar openSettings={(tab) => { ui.set({ inspector: tab, panelOpen: false }); setInsp(true); }} /> : <RailBar mobile />}
       </>) : mode === "compact" ? (
         <main className={"workspace compact" + (tlh ? " tlh" : "")} style={tlh ? ({ "--tlh": tlh + "px" } as React.CSSProperties) : undefined}>
           <RailBar toggle />
@@ -82,7 +87,7 @@ export function App() {
           <Timeline lean />
         </main>
       )}
-      {exp && <ExportDialog />}{pal && <Palette />}{prj && <Projects />}{setOpen && <SettingsDialog />}{rf && <ReframeDialog />}{ix && <ImportDialog />}{ver && <VersionsDialog />}{rev && <ReviewDialog />}{binApp && <AppendDialog />}{binCuts && <CutListDialog />}
+      {exp && <ExportDialog />}{pal && <Palette />}{keys && <KeysSheet />}{al && <AlignDialog ids={al} />}{prj && <Projects />}{setOpen && <SettingsDialog />}{rf && <ReframeDialog />}{ix && <ImportDialog />}{ver && <VersionsDialog />}{rev && <ReviewDialog />}{binApp && <AppendDialog />}{binCuts && <CutListDialog />}
       <InsideDialog />
       {mode !== "full" && <AgentChat />}<AgentCursor /><RecOverlay />
       <Toasts />

@@ -11,7 +11,7 @@ WORKDIR /worker
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
       "bpy @ https://download.blender.org/pypi/bpy/bpy-5.3.1-cp313-cp313-manylinux_2_28_x86_64.whl#sha256=840909a6f9295f38a9316372300cf2c98aa27831e1a75bf9e94d41c786c01177"
-COPY render_scene.py scene_model.py text_shape.py ./
+COPY render_scene.py scene_model.py text_shape.py frame_cache.py ./
 RUN useradd --uid 10001 --no-create-home worker
 USER worker
 # (exec form: SIGTERM reaches the renderer itself)

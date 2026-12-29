@@ -205,6 +205,8 @@ const EFFECTS278: [string, string, string, string, number][] = [
   ["glowEdge", "Glow border", "حدود متوهجة", "frames", 0.7], ["aurora", "Aurora glow", "شفق ملوّن", "particles", 0.6], ["filmGate", "Film gate", "إطار فيلم قديم", "retro", 1],
   ["goldFrame", "Gold frame", "إطار ذهبي", "frames", 1], ["slit", "Eye slit", "شق العين", "frames", 0.6], ["styleCycle", "Style cycle", "تبدّل الأساليب", "stylize", 1],
   ["paintFlow", "Paint flow", "تدفق الألوان", "distort", 0.6],
+  // v393: a blur in any direction, the picture pushed about by moving noise, and a white flash (its settings: stack393.ts)
+  ["dirBlur", "Directional blur", "ضبابية باتجاه", "light", 0.5], ["displace", "Displacement", "إزاحة متموجة", "distort", 0.5], ["flashFx", "White flash", "ومضة بيضاء", "light", 0.7],
 ];
 for (const [id, en, ar, g, amt] of EFFECTS278) { EFFECTS.push({ id, en, ar, group: g }); EFFECT_AMOUNT[id] = amt; (EFFECT_GROUPS[g] = EFFECT_GROUPS[g] || []).push(id); }
 EFFECT_GROUPS.effects.splice(EFFECT_GROUPS.effects.indexOf("deblur"), 1); EFFECT_GROUPS.effects.splice(EFFECT_GROUPS.effects.indexOf("sharpen") + 1, 0, "deblur");

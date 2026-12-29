@@ -46,7 +46,7 @@ def upload():
 ALL = "()=>window.__studio.editor.project.tracks.flatMap(t=>t.clips.map(c=>({k:t.kind,s:+c.start.toFixed(2),d:+c.dur.toFixed(2),v:c.volume,n:(window.__studio.editor.project.assets[c.asset]||{}).name||''})))"
 async def page(pw, lang, vw, vh, phone):
     ar = lang == "ar"; tag = f"{lang} {vw}: "; b = await pw.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"]); c = await b.new_context(viewport={"width": vw, "height": vh}, locale=lang, has_touch=phone, is_mobile=phone); pg = await c.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
-    await pg.goto(B + "/studio/?lang=" + lang); await pg.wait_for_function("window.__studio&&window.__studio.editor", timeout=40000)
+    await pg.goto(B + "/studio/?new=1&lang=" + lang); await pg.wait_for_function("window.__studio&&window.__studio.editor", timeout=40000)
     await pg.evaluate("()=>window.__studio.ui.set({rail:'media',panelOpen:true})"); await pg.wait_for_selector("[data-testid=file-input]", state="attached", timeout=15000)
     await pg.set_input_files("[data-testid=file-input]", D + "/clip.webm"); await pg.wait_for_function("Object.values(window.__studio.editor.project.assets).some(a=>a.duration>6)", timeout=30000)
     await pg.evaluate("()=>{window.__studio.ui.set({panelOpen:false});const a=Object.values(window.__studio.editor.project.assets)[0];window.__studio.actions.addAsset(a)}"); await pg.wait_for_function("window.__studio.editor.project.tracks.some(t=>t.clips.length)", timeout=15000)

@@ -2,7 +2,7 @@
 import { homography, invH } from "@nooi/editor-core";
 import type { Quad } from "@nooi/editor-core";
 import { BLENDS, FS_ACC, FS_COPY, FS_LAYER, FS_LAYER_LIGHT, FX, NFX, TRANS, VS, specialSrc, type Special } from "./shaders";
-import { HUE_BANDS, diffScreen, keyOf, rgbOf, screenOf } from "@nooi/editor-core";
+import { HUE_BANDS, fxUniforms, diffScreen, keyOf, rgbOf, screenOf } from "@nooi/editor-core";
 import type { ColorAdjust, ColorMask, Effect, RigDraw, Transform } from "@nooi/editor-core";
 
 export type Src = TexImageSource;
@@ -17,7 +17,8 @@ export interface LayerDraw {
   // (v277) a texture this compositor made (no upload; GL rows run bottom → top; colours premultiplied), a track matte,
   // a colour mask and a 360° camera (radians)
   tex?: WebGLTexture; flipY?: boolean; premul?: boolean;
-  matte?: { tex: WebGLTexture; mode: "alpha" | "luma"; invert: boolean } | null;
+  matte?: { tex: WebGLTexture; mode: "alpha" | "luma"; invert: boolean; feather?: number } | null;
+  flow?: { key: string; map: () => Uint8Array; n: number; amount: number; phase: number; hw: number } | null;   // (v393) the motion brush
   cmask?: ColorMask | null; pano?: { yaw: number; pitch: number; roll: number; fov: number } | null;
   pin?: [number, number][] | null;   // (v360) four corners (frame fractions, y down: TL TR BR BL) the layer's frame is warped onto in perspective
   aview?: boolean;                  // (v360) the alpha view: drawn white
@@ -30,7 +31,7 @@ function compile(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgr
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("program: " + gl.getProgramInfoLog(p)); return p;
 }
 
-const UNIFORMS = ["uAView", "uSrc", "uDst", "uLut", "uFrame", "uSrcSize", "uInv", "uCrop", "uOpacity", "uBlend", "uTime", "uC1", "uC2", "uHsl", "uLutAmt", "uLutSize", "uFxV", "uCurve", "uCurveOn", "uFx278", "uWheelOn", "uLift", "uGamma", "uGain", "uBox", "uTr", "uTrK", "uTrRole", "uSrcFlipY", "uKey", "uKeyP", "uKeyQ", "uStack", "uTexH", "uPremul", "uMatte", "uMatteM", "uCm", "uCm2", "uCm3", "uPano", "uLn", "uAmb", "uHaze", "uLa", "uLb", "uLc"];
+const UNIFORMS = ["uAView", "uSrc", "uDst", "uLut", "uFrame", "uSrcSize", "uInv", "uCrop", "uOpacity", "uBlend", "uTime", "uC1", "uC2", "uHsl", "uLutAmt", "uLutSize", "uFxV", "uFxQ", "uFxQ2", "uFlow", "uFlowK", "uMatteF", "uCurve", "uCurveOn", "uFx278", "uWheelOn", "uLift", "uGamma", "uGain", "uBox", "uTr", "uTrK", "uTrRole", "uSrcFlipY", "uKey", "uKeyP", "uKeyQ", "uStack", "uTexH", "uPremul", "uMatte", "uMatteM", "uCm", "uCm2", "uCm3", "uPano", "uLn", "uAmb", "uHaze", "uLa", "uLb", "uLc"];
 function uniformsOf(gl: WebGL2RenderingContext, p: WebGLProgram) { const u: Record<string, WebGLUniformLocation | null> = {}; for (const n of UNIFORMS) u[n] = gl.getUniformLocation(p, n); return u; }
 
 export class Compositor {
@@ -49,7 +50,7 @@ export class Compositor {
     const c = L.color, k = L.effects ? keyOf({ effects: L.effects }) : null;
     const s: Special = { fx: [...new Set((L.effects || []).filter((e) => e.enabled && +(e.params.amount ?? 0.5) > 0).map((e) => FX.indexOf(e.type)).filter((i) => i >= 0 && i < NFX))].sort((a, b) => a - b),
       tr: L.trans ? Math.max(0, TRANS.indexOf(L.trans.type)) : 0, role: L.trans ? (L.trans.role === "a" ? 0 : 1) : -1, blend: Math.max(0, BLENDS.indexOf(L.blend)), curves: !!c?.curves, wheels: !!c?.wheels, grade: !!c && [c.exposure, c.contrast, c.saturation, c.temperature, c.tint, c.highlights, c.shadows, c.vibrance].some((v) => !!v), hsl: !!c && HUE_BANDS.some((b) => c.hsl[b]?.some((v) => v !== 0)), lut: !!L.lut,
-      key: !!k, stack: !!L.stacked, premul: !!L.premul, flipY: !!L.flipY, matte: L.matte ? (L.matte.mode === "luma" ? 2 : 1) : 0, matteInv: !!L.matte?.invert, cm: !!L.cmask?.on, pano: !!L.pano, lights: L.rig ? Array.from({ length: L.rig.n }, (_, i) => Math.round(L.rig!.C[i * 4])) : [], aview: !!L.aview };
+      key: !!k, stack: !!L.stacked, premul: !!L.premul, flipY: !!L.flipY, matte: L.matte ? (L.matte.mode === "luma" ? 2 : 1) : 0, matteInv: !!L.matte?.invert, flow: !!L.flow, cm: !!L.cmask?.on, pano: !!L.pano, lights: L.rig ? Array.from({ length: L.rig.n }, (_, i) => Math.round(L.rig!.C[i * 4])) : [], aview: !!L.aview };
     const id = JSON.stringify(s); let m = this.made.get(id);
     if (m === undefined) { try { const p = compile(this.gl, VS, specialSrc(s)); m = { p, u: uniformsOf(this.gl, p) }; } catch (e) { console.warn(e); m = null; } this.made.set(id, m); }
     return m;
@@ -129,6 +130,20 @@ export class Compositor {
     const id: Transform = { x: 0, y: 0, scale: 1, rotation: 0, flipH: false, flipV: false, crop: [0, 0, 0, 0] };
     this.draw({ ...final, src: null as unknown as Src, w: this.W, h: this.H, key: "", tex: sum.tex, flipY: true, premul: true, transform: id, x: 0, y: 0, scale: 1, rotation: 0, fit: "frame", color: null, effects: [], lut: null, trans: null, cmask: null, pano: null, stacked: false });
   }
+  private flows = new Map<string, WebGLTexture>();
+  private flowTex(f: NonNullable<LayerDraw["flow"]>): WebGLTexture {
+    let t = this.flows.get(f.key); if (t) return t; const gl = this.gl; if (this.flows.size > 12) { for (const x of this.flows.values()) gl.deleteTexture(x); this.flows.clear(); }
+    t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, f.n, f.n, 0, gl.RGBA, gl.UNSIGNED_BYTE, f.map()); this.params(); this.flows.set(f.key, t); return t;
+  }
+  /** (v393) a layer whose effects are applied one after another: the first pass places it, each next one reads the picture before it */
+  passes(L: LayerDraw, list: Effect[][]) {
+    if (list.length < 2) { this.draw(L); return; } if (!this.fbo.length) this.resize(this.W, this.H);
+    const id: Transform = { x: 0, y: 0, scale: 1, rotation: 0, flipH: false, flipV: false, crop: [0, 0, 0, 0] };
+    let tex = this.alone({ ...L, effects: list[0], opacity: 1, blend: "normal", trans: null }, 3);
+    const next = (effects: Effect[]): LayerDraw => ({ src: null as unknown as Src, w: this.W, h: this.H, key: "", tex, flipY: true, premul: true, transform: id, x: 0, y: 0, scale: 1, rotation: 0, fit: "frame", opacity: 1, blend: "normal", effects });
+    for (let i = 1; i < list.length - 1; i++) tex = this.alone(next(list[i]), i % 2 ? 4 : 3);
+    this.draw({ ...next(list[list.length - 1]), opacity: L.opacity, blend: L.blend, trans: L.trans, matte: L.matte, aview: L.aview });
+  }
   private drawTo(L: LayerDraw, toFb: WebGLFramebuffer, dstTex: WebGLTexture) {
     const gl = this.gl;
     const tex = L.tex || this.texture(L.key, L.src, L.w, L.h, !!L.dynamic, L.fid);
@@ -159,6 +174,8 @@ export class Compositor {
     const fx = new Float32Array(NFX); let box = [0.35, 0.35, 0.3, 0.3];
     for (const e of L.effects || []) { const i = FX.indexOf(e.type); if (i >= 0 && i < NFX && e.enabled && +(e.params.amount ?? 0.5) > 0) { fx[i] = Math.max(0.001, +(e.params.amount ?? 0.5));   /* (v294) a keyframed 0 is off */ if (i === 22 || i === 23) box = [+(e.params.x ?? 0.35), +(e.params.y ?? 0.35), +(e.params.w ?? 0.3), +(e.params.h ?? 0.3)]; } }
     gl.uniform4fv(this.U.uFxV, fx); let n78 = 0; for (let i = 24; i < NFX; i++) if (fx[i] > 0) { n78 = 1; break; } gl.uniform1i(this.U.uFx278, n78); gl.uniform4f(this.U.uBox, box[0], box[1], box[2], box[3]);
+    const fq = fxUniforms(L.effects || []); gl.uniform4fv(this.U.uFxQ, fq.q); gl.uniform4fv(this.U.uFxQ2, fq.q2);
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, L.flow ? this.flowTex(L.flow) : this.clear1); gl.uniform1i(this.U.uFlow, 4); gl.uniform4f(this.U.uFlowK, L.flow ? L.flow.amount : 0, L.flow?.phase || 0, L.flow?.hw || 1, 0);
     // (v278) curves and colour wheels
     const cu = c?.curves, wh = c?.wheels; const cv = new Float32Array(20);
     (["l", "r", "g", "b"] as const).forEach((k, j) => { const pts = cu?.[k]; for (let i = 0; i < 5; i++) cv[j * 5 + i] = pts && pts.length === 5 ? +pts[i] : i / 4; });
@@ -173,7 +190,7 @@ export class Compositor {
     gl.uniform4f(this.U.uKeyQ, k?.choke || 0, k?.edge || 0, k?.clipB || 0, k?.clipW ?? 1);
     gl.uniform1i(this.U.uStack, L.stacked ? 1 : 0); gl.uniform1f(this.U.uTexH, L.h);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, L.matte ? L.matte.tex : this.clear1); gl.uniform1i(this.U.uMatte, 3);
-    gl.uniform2f(this.U.uMatteM, L.matte ? (L.matte.mode === "luma" ? 2 : 1) : 0, L.matte?.invert ? 1 : 0);
+    gl.uniform1f(this.U.uMatteF, L.matte?.feather ? L.matte.feather * 0.12 : 0); gl.uniform2f(this.U.uMatteM, L.matte ? (L.matte.mode === "luma" ? 2 : 1) : 0, L.matte?.invert ? 1 : 0);
     const m = L.cmask && L.cmask.on ? L.cmask : null;
     gl.uniform4f(this.U.uCm, m ? m.hue : 0, m ? m.range : 0, m ? m.soft : 0, m ? 1 : 0);
     gl.uniform4f(this.U.uCm2, m ? m.hueShift : 0, m ? m.sat : 0, m ? m.exposure : 0, m?.invert ? 1 : 0);
@@ -182,6 +199,7 @@ export class Compositor {
     const rg = L.rig; gl.uniform1i(this.U.uLn, rg ? rg.n : 0); gl.uniform1f(this.U.uAmb, rg ? rg.amb : 1); gl.uniform1f(this.U.uHaze, rg ? rg.haze : 0);
     if (rg) { gl.uniform4fv(this.U.uLa, rg.A); gl.uniform4fv(this.U.uLb, rg.B); gl.uniform4fv(this.U.uLc, rg.C); }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (soft && L.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, L.tex); this.params(); }   // (v393) a picture of ours is drawn over later: its small copies would be the old ones
   }
   /** show the result on the canvas */
   present() {

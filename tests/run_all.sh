@@ -388,3 +388,5 @@ echo "▶ v389: scenes from one take, six ready layouts, the AI tools in three g
 echo "▶ v391: the button beside every prompt box, credits that answer at once, ∞ for the team"; python3 tests/v391.py
 echo "▶ v392: the prompt box goes to the motion studio: words, pictures, length and shape; a project of layers"; python3 tests/v392.py
 echo "▶ v393: the prompt boxes with nothing hidden: choices that close, palettes that flow, a button as tall as the box, everything chosen is sent"; python3 tests/v393.py
+echo "▶ v394: nooi Studio — effects as a stack, the motion brush, transitions on their cut, line up by sound, one list of commands, reading a reference"; python3 tests/v394.py
+echo "▶ v394: the site — failures in plain words, prices that fit, a crew that resumes, examples, clear upload roles, the hook in the storyboard"; python3 tests/v394_site.py

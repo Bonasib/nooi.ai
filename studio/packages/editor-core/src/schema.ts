@@ -87,6 +87,8 @@ export interface MediaClip extends ClipBase {
   fadeIn: number; fadeOut: number;
   color: ColorAdjust;
   effects: Effect[];
+  fxOrder?: boolean;           // (v393) the effects are applied one after another in the list's order (unset: all at once, as always)
+  brush?: import("./stack393").MotionBrush | null;   // (v393) parts of the picture that flow
   lut?: { asset: Id; amount: number } | null;
   denoise?: boolean;           // RNNoise on this clip's sound
   link?: Id | null;            // a detached sound remembers its video clip
@@ -115,7 +117,7 @@ export type LightType = "softbox" | "fresnel" | "spot" | "ring" | "beauty" | "st
 export type LightAnim = "none" | "flicker" | "candle" | "pulse" | "police" | "strobe" | "tv" | "lightning";
 /** ambient: how much of the shot's own light stays (1 = all of it, lower = the room goes dark so the lights read); haze: visible air */
 export interface LightRig { on: boolean; ambient: number; haze: number; lights: StudioLight[]; setup?: string | null }
-export interface TrackMatte { mode: "alpha" | "luma"; invert: boolean }
+export interface TrackMatte { mode: "alpha" | "luma"; invert: boolean; feather?: number }   // feather (v393): 0 … 1, how soft its edge is
 export interface ColorMask { on: boolean; hue: number; range: number; soft: number; minSat: number; hueShift: number; sat: number; exposure: number; invert: boolean; show: boolean }
 export interface Pano { on: boolean; yaw: number; pitch: number; roll: number; fov: number; move: boolean; yaw2: number; pitch2: number; fov2: number }   // degrees
 // box: the picked part (source fractions, from the top-left: x, y, w, h); pts: [local second, centre u, centre v] (source fractions)
@@ -160,7 +162,8 @@ export type TrackKind = "video" | "audio" | "text";
 export interface Track { id: Id; kind: TrackKind; name: string; locked: boolean; muted: boolean; hidden: boolean; solo: boolean; clips: Clip[];
   duck?: number | null;   // (v278) how far this track is lowered under the voice tracks (0 = never, 1 = to silence); unset = the project's amount
 }
-export interface Transition { id: Id; track: Id; a: Id; b: Id; type: string; dur: number }
+export interface Transition { id: Id; track: Id; a: Id; b: Id; type: string; dur: number;
+  align?: "center" | "start" | "end"; ease?: "linear" | "smooth" }   // (v393) where it sits on the cut (unset = around it) and how it moves
 export interface Marker { id: Id; t: number; name: string; color: string }
 
 export interface ExportSettings { preset: string; format: "mp4" | "webm" | "mov" | "gif" | "mp3" | "wav"; res: "720p" | "1080p" | "4k"; fps: number; quality: "high" | "medium" | "low";

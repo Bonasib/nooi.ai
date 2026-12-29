@@ -52,7 +52,7 @@ for s in "${pick[@]}"; do
        printf '%s\t%s\t%s\n' "$s" "$name" "$last" >> "$FAILTSV"
        printf '%s\n' "$out" | tail -40 > "/tmp/suite-step-$s.log"
        # on GitHub the step's last lines go in the log itself, folded (the artifact store isn't always reachable)
-       [ -n "${GITHUB_ACTIONS:-}" ] && { echo "::group::step $s — last lines"; printf '%s\n' "$out" | tail -40 | cut -c1-400; echo "::endgroup::"; }; fi
+       [ -n "${GITHUB_ACTIONS:-}" ] && { echo "::group::step $s — last lines"; printf '%s\n' "$out" | grep -E '^ *(FAIL|✗)' | head -20 | cut -c1-700; printf '%s\n' "$out" | tail -40 | cut -c1-400; echo "::endgroup::"; }; fi
 done
 report ""; report "**${pass}/${#pick[@]} passed** in $(( ($(date +%s) - t_all) / 60 )) min${known[*]:+ · known (quarantined): ${known[*]}}${flaky[*]:+ · flaky: ${flaky[*]}}${healed[*]:+ · healed: ${healed[*]}}${failed[*]:+ · **new failures: ${failed[*]}** (re-run alone: STEPS=\"${failed[*]}\" bash scripts/suite.sh)}"
 # v291: the result as JSON for Admin → Monitor (the Full suite workflow sends it to the site)

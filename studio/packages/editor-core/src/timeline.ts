@@ -1,4 +1,5 @@
 // Timeline operations. Every function here changes the project it is given (the store hands them a copy), so undo is a step back.
+import { transWindow } from "./stack393";
 import { isEdited, keepPlain } from "./edited376";
 import { mediaClip, track as mkTrack, uid } from "./defaults";
 import { valueAt } from "./easing";
@@ -314,6 +315,7 @@ export function snap(t: number, pts: number[], within: number): { t: number; sna
   return { t: best, snapped: hit != null, to: hit };
 }
 
+const smooth393 = (k: number) => k * k * (3 - 2 * k);
 // ---- what is drawn at a moment: the visible tracks, bottom to top, with transitions
 export interface Layer { clip: Clip; track: Track; local: number; trans?: { type: string; k: number; role: "a" | "b" } }
 export function layersAt(p: Project, t: number, kinds: TrackKind[] = ["video", "text"]): Layer[] {
@@ -325,8 +327,8 @@ export function layersAt(p: Project, t: number, kinds: TrackKind[] = ["video", "
       let shown = t >= c.start - TEPS && t < clipEnd(c) - TEPS, trans: Layer["trans"];
       for (const x of trs) {
         const b = tr.clips.find((y) => y.id === x.b); if (!b) continue;
-        const cut = b.start, w0 = cut - x.dur / 2, w1 = cut + x.dur / 2;
-        if (t >= w0 && t < w1) { shown = true; trans = { type: x.type, k: (t - w0) / x.dur, role: x.a === c.id ? "a" : "b" }; }
+        const [w0, w1] = transWindow(x, b.start);
+        if (t >= w0 && t < w1) { shown = true; trans = { type: x.type, k: x.ease === "smooth" ? smooth393((t - w0) / x.dur) : (t - w0) / x.dur, role: x.a === c.id ? "a" : "b" }; }
       }
       if (shown) out.push({ clip: c, track: tr, local: Math.max(0, t - c.start), trans });
     }

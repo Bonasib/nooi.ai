@@ -47,7 +47,8 @@ async function boot() {
   await api.init();
   // ?job=<id>: a nooi.ai result opened in the studio (from the site's "Edit in the studio")
   const job = q.get("job");
-  if (job && api.online) { try { const j = await api.job(job); const a = assetFromJob({ ...j, resultUrl: (j as unknown as { url?: string }).url || j.resultUrl }); if (a) { editor.run("open job", (d) => { d.assets[a.id] = a; addClip(d, mediaClip(a, 0)); }); autosave(); } } catch { toast(i18n.t("proj.jobMissing"), "warn"); } }
+  // (v395) several, separated by commas (a film plan's chosen takes): one after the other on the main track
+  if (job && api.online) { let at = 0; for (const id of job.split(",").filter(Boolean).slice(0, 24)) try { const j = await api.job(id); const a = assetFromJob({ ...j, resultUrl: (j as unknown as { url?: string }).url || j.resultUrl }); if (a) { const c = mediaClip(a, at); at += c.dur; editor.run("open job", (d) => { d.assets[a.id] = a; addClip(d, c); }); autosave(); } } catch { toast(i18n.t("proj.jobMissing"), "warn"); } }
   // (v359) your projects on this device too: once signed in, an empty editor opens the newest project on the account, and a project
   // changed on another device opens in its newer version; then it keeps looking while open (cloud359.ts)
   { const fresh = !job && !pid && !q.has("new"); let synced = false;

@@ -17,7 +17,12 @@ What the contract doesn't spell out:
 - **Transparent PNGs** hold straight (not premultiplied) alpha. The view transform is AgX, so colours are not the hex values one to one.
 - `opacity` can be animated on a glb only when the node has a `material` (it then replaces the file's own).
 - `--fps` other than the scene's: the same movement in the same time, more or fewer frames; `--frames` counts the output's frames.
-- No motion blur yet.
+- **Motion blur** (`motionBlur`, off): what a track moves is smeared over `shutter` of a frame, around the frame's moment (0.5 = film's 180°);
+  five places in it are worked out here. The end of a `hold` is a cut and isn't smeared. Opacity and light don't blur.
+- **A glb** keeps its own size and place; its lights and cameras are left out and its animation isn't played (it stands in its first moment).
+- **Kept frames** (`--cache-dir`, `--cache-max-mb` 4096): `frame_cache.py`. A frame's name is a hash of all that can change it — the scene as
+  it is at that moment, the files by their contents, size, samples, engine, device, Blender's build, this program. So a scene that stands
+  still is drawn once, a change at the end leaves the beginning, and a render that died goes on. Its manifest says how many were `reused`.
 
 Security: nothing in a scene is executed; unknown keys are refused; files only by a relative path that stays inside `--assets-dir` (links
 followed); a .glb that points to other files is refused. Run it with `--network none`.

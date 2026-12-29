@@ -1,4 +1,6 @@
 import { useTranslation } from "react-i18next";
+import { TransPop, TransProps } from "./Stack393";
+import { transHeld, transWindow } from "@nooi/editor-core";
 import { ProButtons } from "./Grade278";
 import { memo, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { DragEvent, PointerEvent as RPE } from "react";
@@ -195,7 +197,7 @@ export function Timeline({ lean }: { lean?: boolean } = {}) {
               <div key={tr.id} className={"lane " + tr.kind + (tr.locked ? " locked" : "") + (tr.hidden ? " hidden" : "") + (laneH(tr, p) === SLIM ? " empty" : "")} data-lane={tr.id} style={{ height: laneH(tr, p) }}>
                 {tr.clips.filter(near).map((c) => <ClipView key={c.id} c={c} p={p} zoom={zoom} sel={editor.selection.includes(c.id)} kind={tr.kind} onDown={startDrag} anchored={mag && !!c.anchor} />)}
                 {tr.clips.map((c) => (editor.selection.includes(c.id) || in375.get().runs[c.id] ? <InsideButton key={"in" + c.id} c={c} zoom={zoom} /> : null))}
-                {p.transitions.filter((x) => x.track === tr.id).map((x) => { const b = tr.clips.find((c) => c.id === x.b); return b ? <TransBadge key={x.id} id={x.id} at={b.start * zoom} w={x.dur * zoom} type={x.type} /> : null; })}
+                {p.transitions.filter((x) => x.track === tr.id).map((x) => { const b = tr.clips.find((c) => c.id === x.b); const [w0, w1] = b ? transWindow(x, b.start) : [0, 0]; return b ? <TransBadge key={x.id} id={x.id} at={((w0 + w1) / 2) * zoom} w={x.dur * zoom} type={x.type} held={transHeld(p, x) > 0} /> : null; })}
               </div>
             ))}
             <Playhead zoom={zoom} onDown={scrub} />
@@ -273,14 +275,15 @@ function ClipWave({ c, peaks, dur }: { c: MediaClip; peaks: number[]; dur: numbe
     for (let i = 0; i < W; i++) { const k = c.reverse ? 1 - i / W : i / W; const v = peaks[Math.floor((a0 + (a1 - a0) * k) * n)] || 0; const h = Math.max(1, v * H * 0.85 * Math.min(2, c.volume)); x.fillRect(i, (H - h) / 2, 1, h); } }, [c.in, c.dur, c.speed, c.volume, c.reverse, peaks, dur]);
   return <canvas ref={ref} className="cwave" aria-hidden="true" />;
 }
-function TransBadge({ id, at, w, type }: { id: string; at: number; w: number; type: string }) {
-  const { t } = useTranslation(); const [open, setOpen] = useState(false); const tr = editor.project.transitions.find((x) => x.id === id);
+function TransBadge({ id, at, w, type, held }: { id: string; at: number; w: number; type: string; held?: boolean }) {
+  const { t } = useTranslation(); const [open, setOpen] = useState(false); const ref = useRef<HTMLButtonElement>(null); const tr = editor.project.transitions.find((x) => x.id === id);
   return (<>
-    <button type="button" className="trb" style={{ left: at - Math.max(10, w) / 2, width: Math.max(10, w) }} onClick={() => setOpen(!open)} title={type} aria-label={t("tl.transition", { n: type })}><Icon name="transitions" size={14} /></button>
-    {open && tr && <div className="trpop" style={{ left: at }} role="dialog">
+    <button type="button" ref={ref} aria-expanded={open} className={"trb" + (held ? " held393" : "")} style={{ left: at - Math.max(10, w) / 2, width: Math.max(10, w) }} onClick={() => setOpen(!open)} title={type} aria-label={t("tl.transition", { n: type })}><Icon name="transitions" size={14} /></button>
+    {open && tr && <TransPop from={ref} onClose={() => setOpen(false)}>
       <label className="ns-field"><span>{t("tl.transDur")}<b>{tr.dur.toFixed(2)}s</b></span><input className="ns-range" type="range" min={0.1} max={3} step={0.05} value={tr.dur} onChange={(e) => A.run("transition", (q) => { const x = q.transitions.find((y) => y.id === id); if (x) x.dur = +e.target.value; })} /></label>
+      <TransProps tr={tr} />
       <div className="row"><Btn icon="trash" danger onClick={() => { A.run("transition", (q) => { q.transitions = q.transitions.filter((y) => y.id !== id); }); setOpen(false); }}>{t("act.delete")}</Btn><Btn icon="check" onClick={() => setOpen(false)}>{t("act.done")}</Btn></div>
-    </div>}
+    </TransPop>}
   </>);
 }
 // the playhead: moved straight on the page as the time runs (no redraw of the timeline); its pin (the head and the line) can be

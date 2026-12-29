@@ -1186,3 +1186,42 @@ kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line
 .lay380 button:hover { border-color: var(--lime); } .lay380 button:disabled { opacity: 0.6; cursor: default; } .lay380 svg { flex: none; color: var(--lime-ink); }
 .lay380 span { display: grid; gap: 2px; min-width: 0; } .lay380 b { font: 600 13px/1.3 var(--f); } .lay380 small { color: var(--mute); font: 500 11.5px/1.35 var(--f); }
 @media (max-width: 767px) { .lay380 button { flex-direction: column; align-items: flex-start; gap: 6px; } }
+
+/* ---- v393: effects as a stack, favourites, the motion brush, transitions on their cut, line up by sound, commands, a reference */
+.fxt393, .fxe393 { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; } .fxe393 { justify-content: space-between; }
+.fxh393 { display: grid; gap: 8px; margin-bottom: 8px; } .fxh393:empty { display: none; }
+.fxn393 { display: flex; gap: 4px; flex: 1 1 180px; } .fxn393 .ns-input { min-width: 0; flex: 1; }
+.fxp393 { display: flex; flex-wrap: wrap; gap: 6px; } .fxp393 > span { display: inline-flex; align-items: center; max-width: 100%; } .fxp393 .chip { max-width: 180px; overflow-wrap: anywhere; }
+.x393 { background: none; border: 0; color: var(--mute, inherit); padding: 6px; border-radius: 8px; cursor: pointer; } .x393:hover { color: var(--ink, inherit); }
+.jump393 { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0 10px; }
+.tw393 { position: relative; display: grid; min-width: 0; } .tw393 > .ns-tile { width: 100%; height: 100%; }
+.star393 { position: absolute; top: 4px; inset-inline-end: 4px; width: 26px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 8px; background: rgba(8, 10, 6, .62); color: #fff; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.star393 svg { width: 14px; height: 14px; } .tw393:hover .star393, .star393:focus-visible, .star393.on { opacity: 1; } .star393.on { color: var(--lime, #d9f43b); } .star393.on path { fill: currentColor; }
+@media (hover: none) { .star393 { opacity: .8; } }
+.bhov .tag277 { position: absolute; top: 8px; inset-inline-start: 8px; max-width: calc(100% - 90px); background: rgba(0,0,0,.72); color: #fff; font-size: 12px; padding: 5px 8px; border-radius: 8px; pointer-events: none; } .bhov .x277 { position: absolute; top: 8px; inset-inline-end: 8px; background: rgba(0,0,0,.72); color: #fff; border: 0; border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+.brov393 svg g.move polyline { fill: none; stroke: rgba(217, 244, 59, .3); stroke-linecap: round; stroke-linejoin: round; } .brov393 svg g.hold polyline { fill: none; stroke: rgba(110, 200, 255, .38); stroke-linecap: round; stroke-linejoin: round; }
+.brov393 svg g.move polyline.ar { stroke: #0b0d08; stroke-width: .006; } .brov393 svg g.move polygon { fill: #0b0d08; } .brov393 svg .ppt { fill: #6ec8ff; }
+.trp393 { display: grid; gap: 8px; margin: 6px 0 8px; } .trpop.p393t { position: fixed; z-index: 60; width: min(290px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 12px; }
+.trb.held393 { box-shadow: inset 0 0 0 2px #ffb454; }
+.al393 { display: grid; gap: 12px; } .al393 dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; } .al393 dt { color: var(--mute, inherit); } .al393 dd { margin: 0; overflow-wrap: anywhere; } .al393 dd[dir="ltr"] { justify-self: start; }
+.al393 .sure.high { color: var(--lime-ink, #d9f43b); } .al393 .sure.low { color: #ffb454; }
+.p393 li button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; } .p393 li button > span { flex: 1; min-width: 0; display: grid; } .p393 li button small { opacity: .75; } .p393 li button:disabled { opacity: .6; cursor: not-allowed; }
+.keys393 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 18px 28px; } .keys393 h3 { margin: 0 0 6px; font-size: 14px; } .keys393 dl { margin: 0; display: grid; gap: 2px; } .keys393 dl > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--line); } .keys393 dt { min-width: 0; } .keys393 dd { margin: 0; display: flex; gap: 4px; flex-wrap: wrap; justify-content: end; }
+.keys393 kbd, .p393 kbd { font: 600 12px/1 var(--mono, monospace); padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; white-space: nowrap; }
+.ref393 .rfbar { display: flex; gap: 2px; height: 14px; } .ref393 .rfbar i { background: var(--lime, #d9f43b); border-radius: 3px; min-width: 2px; } .ref393 li.off { opacity: .55; } .ref393 li.off time { text-decoration: line-through; } .ref393 li label { display: inline-flex; align-items: center; gap: 6px; } .ref393 .rf0 { width: 13px; }
+/* a finger's target is 44 px, whatever the button looks like: the part around it presses it too */
+@media (pointer: coarse) {
+  .ns-btn, .chip, .subtabs button, .x393, .star393, .x277, .kf, .isech, .linkbtn { position: relative; }
+  .x277 { position: absolute; } .star393 { position: absolute; width: 32px; height: 32px; }
+  .ns-btn::after, .x393::after, .kf::after, .linkbtn::after, .chip::after, .subtabs button::after, .x277::after { content: ""; position: absolute; left: min(0px, calc((100% - 44px) / 2)); right: min(0px, calc((100% - 44px) / 2)); top: min(0px, calc((100% - 44px) / 2)); bottom: min(0px, calc((100% - 44px) / 2)); }
+  .p393 li button { min-height: 44px; } .fxt393 { gap: 8px; }
+}
+/* a transition's button stays pressable when the playhead stands on its cut (where it is right after adding one) */
+.trb { z-index: 9; } .trpop { z-index: 20; }
+.brbar393 { display: grid; gap: 8px; padding: 10px 12px; background: var(--panel); border-top: 1px solid var(--line); } .brbar393 .row { justify-content: space-between; }
+.app:has(.brbar393) .agfab285 { display: none; }
+/* a sticker's tile moves the way it will on screen, under the mouse or with the keyboard's focus */
+.stk393 { display: grid; gap: 8px; } .stk393 > .chip { justify-self: start; }
+.stk393.mv-bounce .stk:is(:hover, :focus-visible) img { animation: s3b .6s ease-out; } .stk393.mv-pulse .stk:is(:hover, :focus-visible) img { animation: s3p .8s ease-in-out infinite; } .stk393.mv-drift .stk:is(:hover, :focus-visible) img { animation: s3d 2.4s ease-in-out infinite alternate; }
+@keyframes s3b { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: none; } } @keyframes s3p { 50% { transform: scale(1.12); } } @keyframes s3d { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+@media (prefers-reduced-motion: reduce) { .stk393 .stk img { animation: none !important; } }

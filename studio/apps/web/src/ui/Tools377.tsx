@@ -7,6 +7,7 @@ import { Btn, Icon } from "@nooi/ui";
 import { editor, ui, useProject, useUI } from "../state";
 import type { Tool } from "../state";
 import * as A from "../actions";
+import { runAction } from "../registry393";
 import { AiHub, SpeedMenu, VoiceButton } from "./Shell";
 import { NestButtons } from "./Grade278";
 import { keyAll } from "./Timeline";
@@ -20,7 +21,7 @@ export function ToolColumn() {
     <div className={"tools377" + (cols > 1 ? " two" : "")} role="toolbar" aria-orientation="vertical" aria-label={t("tl.tools")} ref={ref} data-testid="tools">
       {(pro ? TOOLS : TOOLS.slice(0, 1)).map((k) => <button key={k} type="button" className="ns-btn icon" aria-pressed={tool === k} aria-label={t("tool." + k)} title={t("tool." + k)} onClick={() => ui.set({ tool: k })} data-testid={"tool-" + k}><Icon name={k} /></button>)}
       <i className="tsep" aria-hidden="true" />
-      <Btn icon="split" label={t("act.split")} kbd="S" onClick={A.split} testid="split" />
+      <Btn icon="split" label={t("act.split")} kbd="S" onClick={() => runAction("split")} testid="split" />
       <Btn icon="crop" label={t("rf.title")} onClick={() => ui.set({ reframeOpen: true })} disabled={none} testid="reframe-open" />
       <SpeedMenu />
       <Btn icon="copy" label={t("act.duplicate")} kbd="Ctrl+D" onClick={A.duplicate} disabled={none} />
