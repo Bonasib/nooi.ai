@@ -45,7 +45,8 @@ jobs:
           FREE=$($SSH_WRAP ssh $SSH_OPTS "$VPS_USER@$HOST" "free -m | awk '/^Mem:/{print \$7}'")
           echo "available memory: ${FREE} MB"
           if [ "$ACT" != off ] && [ "${FREE:-0}" -lt 2500 ]; then echo "::error::only ${FREE} MB of memory free — a render needs about 2.5 GB; not started"; exit 1; fi
-          $SSH_WRAP ssh $SSH_OPTS "$VPS_USER@$HOST" "$SUDO bash /opt/nooi/deploy/forge.sh $ARG" < /dev/null
+          $SSH_WRAP ssh $SSH_OPTS "$VPS_USER@$HOST" "cat > /tmp/nooi-forge.sh" < deploy/forge.sh   # this version's own script (v392)
+          $SSH_WRAP ssh $SSH_OPTS "$VPS_USER@$HOST" "$SUDO bash /tmp/nooi-forge.sh $ARG; R=\$?; rm -f /tmp/nooi-forge.sh; exit \$R" < /dev/null
       - name: The site after
         if: always()
         run: |
