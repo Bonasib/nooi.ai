@@ -29809,7 +29809,7 @@ const QK361={full:false,pin:false};
 const KIND361=()=>{const t=S.hf&&S.hf.tab;return S.kind361||(t==="image"?"image":"video")};
 const PH361={video:["A falcon takes off over the desert at sunrise, slow motion","صقر ينطلق فوق الصحراء عند الشروق، حركة بطيئة"],image:["A perfume bottle on wet black glass, gold light","زجاجة عطر على زجاج أسود مبلل بإضاءة ذهبية"],
   char:["A woman in her thirties, short black hair, green eyes, linen jacket","امرأة في الثلاثينات، شعر أسود قصير، عينان خضراوان، سترة كتان"]};
-const KINDS361=()=>[["video","video",L("Video","فيديو")],["image","image",L("Image","صورة")],["char","char",L("Character","شخصية")]].filter(k=>view361(k[0]==="char"?"chars":k[0]));
+const KINDS361=()=>[["video","video",L("Video","فيديو")],["image","image",L("Image","صورة")],["char","char",L("Character","شخصية")],["motion","forge388",L("Motion","موشن")]].filter(k=>view361(k[0]==="char"?"chars":k[0]==="motion"?"forge388":k[0]));
 function view361(v){const f=typeof FEATURE_OF_VIEW!=="undefined"&&FEATURE_OF_VIEW[v];return!(f&&typeof featureOn==="function"&&!featureOn(f))}
 // the words' own age and gender, when they say them (a new character starts as a 28-year-old woman, which could contradict them)
 function traits361(w){const t=" "+String(w).toLowerCase().replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[.,،;:!?؟]/g," ")+" ",o={},has=l=>l.split(" ").some(x=>t.includes(" "+x+" ")||t.includes(" ال"+x+" "));
@@ -31093,6 +31093,34 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)poke391(40
 #main .hfbox.hf345 .hf345w>.hf187go{inset:calc(100% + 10px) -1px auto -1px;width:auto;height:56px;flex-direction:row!important}}
 @media (prefers-reduced-motion:reduce){.dl391{animation-timing-function:steps(1)}}
 `;document.head.appendChild(st)})();
+
+
+/* ================= v392: THE PROMPT BOX GOES TO THE MOTION STUDIO =================
+   Words, pictures, length and shape written here travel to /forge/ with one tap: Home's line has a fourth kind ("Motion"), and nooi
+   Studio's row of modes has "Motion graphics". They are left in this browser (IndexedDB nooi-forge-in, same address; inbox.ts in
+   scene-forge-studio takes them once), so nothing is uploaded; the studio writes the project from them by itself. */
+const FORGE392=()=>!!VIEWS.forge388&&view361("forge388"),words392=t=>String(t||"").replace(TAGS130,(m,x)=>x.replace(/_/g," ")).replace(/(^|\s)@(?=[\p{L}\p{N}_])/gu,"$1").trim();
+const box392=d=>new Promise((ok,no)=>{const q=indexedDB.open("nooi-forge-in",1);q.onupgradeneeded=()=>q.result.createObjectStore("in");q.onerror=()=>no(q.error);q.onsuccess=()=>{const b=q.result,t=b.transaction("in","readwrite");t.objectStore("in").put(d,"now");t.oncomplete=()=>{b.close();ok()};t.onerror=t.onabort=()=>{b.close();no(t.error)}}});
+// a picture of the box as a file: kept on the device, or a result of ours read from its address (large ones made smaller, as PNG / JPEG / WebP)
+async function pic392(m,name){if(!m)return null;let b=m.file instanceof Blob?m.file:null;if(!b&&(m.url||m.remote))b=await(await fetch(m.url||m.remote)).blob();if(!b||!/^image\//.test(b.type))return null;
+  if(/^image\/(png|jpeg|webp)$/.test(b.type)&&b.size<8e6)return{name,blob:b};
+  const i=await createImageBitmap(b),k=Math.min(1,2560/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);return{name,blob:await new Promise(o=>c.toBlob(o,"image/jpeg",.92))}}
+async function forge392(o){o=o||{};if(forge392.on)return;forge392.on=true;let lost=0;const pics=[];
+  for(const[m,n]of o.pics||[]){try{const p=await pic392(m,n);if(p&&p.blob)pics.push(p);else lost++}catch(e){lost++}}
+  const words=words392(o.words);
+  try{if(words||pics.length)await box392({words,pics,seconds:o.seconds,aspect:o.aspect,at:Date.now()})}
+  catch(e){forge392.on=false;toast(L("This browser couldn't carry your words over. Copy them, then open the motion studio.","تعذّر على المتصفح نقل كلامك. انسخه ثم افتح استوديو الموشن."),{type:"warn"});return}
+  if(S.view==="home")S.hf.prompt="";persist();
+  if(lost)toast(L("A picture couldn't be read, so it stays here.","تعذّرت قراءة صورة فبقيت هنا."),{type:"warn"});
+  forge392.to("/forge/?lang="+(S.lang==="ar"?"ar":"en"));setTimeout(()=>{forge392.on=false},1500)}
+forge392.to=u=>{location.href=u};
+const video392=()=>{const d=S.draft,q=document.getElementById("dprompt"),P=refs130().map(r=>[M[r.s],r.tag]);if(M.vStart)P.unshift([M.vStart,"start"]);return{words:q?q.value:d.prompt,pics:P,seconds:Math.max(6,Math.min(60,+d.dur||12)),aspect:d.aspect}};
+PH361.motion=["A 12-second launch film for a coffee brand: warm, a big headline, ending with “Order today”","فيلم إطلاق ١٢ ثانية لعلامة قهوة: دافئ، بعنوان كبير، وينتهي بـ«اطلب اليوم»"];
+modes262=(o=>function(){const h=o.apply(this,arguments);return FORGE392()?h.replace(/<\/div>$/,'<button type="button" role="tab" aria-selected="false" data-act="forge392">'+ic("forge388")+esc(L("Motion graphics","موشن جرافيك"))+"</button></div>"):h})(modes262);
+send361=(o=>function(){if(KIND361()!=="motion"||!FORGE392())return o.apply(this,arguments);const q=document.getElementById("qk361");forge392({words:((q&&q.value)||"").trim()})})(send361);
+// a picture dropped on Home while "Motion" is chosen goes with the words
+routeFiles=(o=>function(files){const f=[...(files||[])].filter(x=>/^image\//.test(x.type));if(S.view==="home"&&!fullHome361()&&S.user&&KIND361()==="motion"&&FORGE392()&&f.length){const q=document.getElementById("qk361");forge392({words:((q&&q.value)||"").trim(),pics:f.slice(0,8).map(x=>[{file:x},x.name])});return}return o.apply(this,arguments)})(routeFiles);
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="forge392"]');if(!a)return;e.preventDefault();forge392((ALIAS82[S.view]||S.view)==="video"?video392():{})});
 
 
 /* ================= LOOP + BOOT ================= */

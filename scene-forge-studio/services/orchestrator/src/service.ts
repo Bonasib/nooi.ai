@@ -18,7 +18,7 @@ export const blank = (aspect: keyof typeof PLATFORMS = "16:9") => TimelineGraph.
 export const ProjectNew = z.strictObject({ name: z.string().trim().min(1).max(200).default("Untitled"), aspect: z.enum(["9:16", "1:1", "16:9", "4:5"]).optional(), timeline: TimelineGraph.optional(), scene: SceneGraph.nullish() });
 export const ProjectSave = z.strictObject({ version: z.number().int().min(1), name: z.string().trim().min(1).max(200).optional(), timeline: TimelineGraph.optional(), scene: SceneGraph.nullish() });
 export const Commands = z.strictObject({ version: z.number().int().min(1).optional(), commands: z.array(AgentCommand).min(1).max(200) });
-export const DirectAsk = z.strictObject({ prompt: z.string().trim().min(3).max(4000), language: z.enum(["ar", "en"]).optional(), aspects: z.array(z.enum(["9:16", "1:1", "16:9", "4:5"])).min(1).max(4).optional(), seconds: z.number().min(1).max(180).optional() });
+export const DirectAsk = z.strictObject({ prompt: z.string().trim().min(3).max(4000), language: z.enum(["ar", "en"]).optional(), aspects: z.array(z.enum(["9:16", "1:1", "16:9", "4:5"])).min(1).max(4).optional(), seconds: z.number().min(1).max(180).optional(), objects: z.boolean().optional() });
 
 export const project = async (c: Ctx, account: string, id: string) => { const p = await c.store.project(id, account); if (!p) throw new HttpError(404, "not_found", "No such project."); return p; };
 export const createProject = async (c: Ctx, account: string, body: unknown) => { const b = parse(ProjectNew, body ?? {}); return pubProject(await c.store.createProject(account, { name: b.name, timeline: b.timeline ?? blank(b.aspect), scene: b.scene ?? null })); };
