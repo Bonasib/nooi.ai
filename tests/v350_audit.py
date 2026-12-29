@@ -73,7 +73,7 @@ async ({v, tab, skip, deep, lang}) => {
   }
 }
 """
-SKIP = ["signout", "adm-rm", "adm-suspend", "adm-send", "buy", "reset", "del-char", "post-del", "ed-del", "slot-clear", "auth-oauth", "to-auth", "view-landing", "close-sheet"]
+SKIP = ["signout", "adm-rm", "adm-suspend", "adm-send", "buy", "reset", "del-char", "post-del", "ed-del", "slot-clear", "auth-oauth", "to-auth", "view-landing", "close-sheet", "forge392"]   # (forge392 leaves for the motion studio: its own test is v392)
 
 def main():
     rep = {}; fails = 0

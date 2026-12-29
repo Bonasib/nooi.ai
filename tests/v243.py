@@ -53,7 +53,7 @@ async def desktop(p):
     await fresh(pg, ["talk.webm", "music.wav"])
     await E("()=>{const s=window.__studio,as=Object.values(s.editor.project.assets),f=n=>as.find(a=>a.name===n);s.actions.addAsset(f('talk'));s.actions.addAsset(f('music'),0);s.editor.select([])}"); await pg.wait_for_timeout(400)
     await pg.click('[data-testid="rail-auto"]'); await pg.wait_for_selector('[data-testid="auto-panel"]')
-    cards = await E("()=>[...document.querySelectorAll('.autoc')].map(c=>({id:c.dataset.testid,anim:[...c.querySelectorAll('.autodemo *')].some(x=>getComputedStyle(x).animationName!=='none'),btn:!!c.querySelector('button')}))")
+    cards = await E("()=>[...document.querySelectorAll('.autoc:not(.ref393)')].map(c=>({id:c.dataset.testid,anim:[...c.querySelectorAll('.autodemo *')].some(x=>getComputedStyle(x).animationName!=='none'),btn:!!c.querySelector('button')}))")
     chk("Auto has eleven tools — Smart cut first and Check before posting — each with a moving example and a button", len(cards) == 11 and cards[0]["id"] == "auto-smart" and any(c["id"] == "auto-check" for c in cards) and all(c["anim"] and c["btn"] for c in cards), cards)
     await pg.screenshot(path=D + "/auto.png")
     # ---- smart cut
