@@ -99,6 +99,16 @@ function sceneOf(id: string, look: Look, seconds: number, accent: string): Scene
   return parse(SceneGraph, { schemaVersion: 1, id: `${id}_scene`, fps: FPS, durationFrames: D, resolution: { width: 1080, height: 1080 }, transparent: true, nodes, camera, tracks,
     lights: [{ id: "key", type: "area", color: "#ffffff", power: 650, size: 3, transform: { position: [3.5, 4, 4.5], rotation: [-35, 38, 0] } }, { id: "fill", type: "area", color: mix(accent, "#ffffff", 0.55), power: 220, size: 4, transform: { position: [-4.5, 1, 4], rotation: [-8, -48, 0] } }, { id: "rim", type: "point", color: accent, power: 420, size: 0.4, transform: { position: [-1.5, 3, -3.5] } }] }, "scene");
 }
+/** The client's own pictures behind the words: one after another over the whole length, each slowly closer, with a shade that keeps the words readable. */
+export function withPictures(t: TimelineGraph, assets: { id: string; src: string; svg?: boolean }[]): TimelineGraph {
+  if (!assets.length) return t; const q = structuredClone(t) as unknown as TimelineInput; q.assets = [...(q.assets ?? []), ...assets.map((a) => ({ id: a.id, kind: a.svg ? "svg" as const : "image" as const, src: a.src }))];
+  for (const c of q.comps) {
+    const n = c.durationFrames, k = Math.min(assets.length, Math.max(1, Math.floor(n / FPS))), bg = c.background ?? "#000000", mixin = Math.min(12, Math.floor(n / k / 3)), pics: LayerInput[] = assets.slice(0, k).map((a, i) => { const from = Math.round((i * n) / k), to = Math.round(((i + 1) * n) / k), end = Math.min(n, to + (i < k - 1 ? mixin : 0)), len = end - from, up: [number, number] = [1, 1], big: [number, number] = [1.1, 1.1];
+      return { id: `picture_${i + 1}`, name: `Picture ${i + 1}`, type: "image", asset: a.id, fit: "cover", inFrame: from, outFrame: end, start: from, transform: { scale: { keys: [{ f: 0, v: i % 2 ? big : up, ease: "linear" }, { f: Math.max(1, len - 1), v: i % 2 ? up : big, ease: "linear" }] }, ...(i ? { opacity: { keys: [{ f: 0, v: 0, ease: "easeInOut" as const }, { f: Math.max(1, mixin), v: 1, ease: "linear" as const }] } } : {}) } }; });
+    c.layers = c.layers!.filter((l) => l.id !== "orb_a" && l.id !== "orb_b"); const at = c.layers.findIndex((l) => l.id === "background") + 1; c.layers.splice(at, 0, ...pics, { id: "shade", name: "Shade", type: "solid", color: bg, outFrame: n, transform: { opacity: 0.45 } });
+  }
+  return parse(TimelineGraph, q, "timeline");
+}
 function parse<T extends z.ZodType>(s: T, v: z.input<T>, what: string): z.output<T> { const r = s.safeParse(v); if (r.success) return r.data; throw new AdapterError("failed", `the ${what} built from the plan isn't valid`, { detail: problems(r.error as z.ZodError) }); }
 
 export function build(i: BuildInput): Built {

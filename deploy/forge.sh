@@ -23,6 +23,8 @@ echo "▶ 1/4 Docker"; command -v docker >/dev/null && docker compose version >/
 MEM="$(awk '/^MemTotal/{print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0)"; [ "$MEM" -ge 3500 ] || die "only ${MEM} MB of memory: the renderer needs 4 GB or more"; if [ "${1:-}" = "--3d" ] && [ "$MEM" -lt 11000 ]; then die "Blender beside the site needs about 12 GB of memory; this server has ${MEM} MB — start without --3d"; fi
 echo "▶ 2/4 settings"; mkdir -p "$DIR"; chmod 700 "$DIR"
 if [ ! -f "$FENV" ]; then install -m 600 "$INFRA/env.example" "$FENV"; set_env PG_PASSWORD "$(openssl rand -hex 24)" "$FENV"; set_env FORGE_SECRET_KEY "$(openssl rand -hex 32)" "$FENV"; set_env FORGE_PROXY_SECRET "$(openssl rand -hex 32)" "$FENV"; ok "settings made in $FENV (its secrets at random, never shown)"; else ok "settings kept: $FENV"; fi
+# (a settings file made before v392 had comments beside its empty values: Docker took them for the values)
+sed -E -i 's/^([A-Z0-9_]+=)[[:space:]]*#.*$/\1/; s/^([A-Z0-9_]+=[^[:space:]#]*)[[:space:]]+#.*$/\1/' "$FENV"
 case "$SITE" in https://*) set_env FORGE_PUBLIC_URL "${SITE%/}/forge-api" "$FENV"; set_env FORGE_PAGE_URL "${SITE%/}/forge" "$FENV";; *) warn "PUBLIC_BASE_URL isn't https: a phone can't be the camera";; esac
 [ -n "$(get_env FORGE_CONCURRENCY "$FENV")" ] || set_env FORGE_CONCURRENCY 1 "$FENV"; [ -n "$(get_env FORGE_MEM "$FENV")" ] || set_env FORGE_MEM "$(( MEM > 8000 ? 6 : MEM > 5500 ? 4 : 3 ))g" "$FENV"
 PROF=""; if [ "${1:-}" = "--3d" ] || [ "$(get_env FORGE_3D "$FENV")" = 1 ]; then PROF="--profile blender"; set_env FORGE_3D 1 "$FENV"; set_env FORGE_WORKER 0 "$FENV"; fi

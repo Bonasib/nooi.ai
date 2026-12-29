@@ -2699,3 +2699,10 @@ The owner sent the target card (two columns; media with play · sound · length;
 - The main button of a prompt box (Home, nooi Studio, Create image, the full box, a character in words) stands OUTSIDE it: a block with the box's corners, up to a square; under the box on a phone. CSS only (block v391: `position:absolute` out of the box) — the button stays where it is in the page, so its handlers and price stay.
 - Balance: show it with `crNum391()` / `crBtn()`, never `S.credits` straight. `unlim391()` = the owner and admins (the server charges them nothing) → ∞, in the editors too (`me.free`). A paid route goes in `PAID391` (page) and `poke()` (api.ts): the balance is asked again a moment later and the change rises from the button.
 - Test: `tests/v391.py` (port 8898; `SHOTS=dir`).
+
+## v392 The prompt box goes to the motion studio
+- Home's line has a fourth kind (Motion) and nooi Studio's modes have "Motion graphics" (`forge392`): the words, # pictures, length and shape are left in this browser (IndexedDB `nooi-forge-in`) and `inbox.ts` of the web studio takes them once.
+- The project is written by the site's own text AI (`SiteDirector`, `/v1/llm/json` tier quick, no credits) when the motion server has no local model; every answer is checked and sent back when wrong. No 3D objects without Blender (`objects:false`): nothing could render them. Pictures go behind the words (`withPictures`).
+- A new project never replaces the open one: `fresh()` saves it first; "Projects" lists what is on this device.
+- `infra/env.example`: comments on lines of their own — Docker reads `KEY=   # note` as the value. `forge.yml` runs its own version's `forge.sh`.
+- Test: `tests/v392.py` (ports 8921/8922; `FORGE=http://…` also renders on a real motion server).

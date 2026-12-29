@@ -386,3 +386,4 @@ echo "▶ v387: live cards in the top menu: the site, Edit Room and nooi Studio"
 echo "▶ v390: the nooi server draws what this device draws (studio lights, every effect and transition) — the export dialog and the finished MP4"; python3 tests/v390_render.py
 echo "▶ v389: scenes from one take, six ready layouts, the AI tools in three groups, and the agents sentences for them"; python3 tests/v389.py 2>&1 | tail -80
 echo "▶ v391: the button beside every prompt box, credits that answer at once, ∞ for the team"; python3 tests/v391.py
+echo "▶ v392: the prompt box goes to the motion studio: words, pictures, length and shape; a project of layers"; python3 tests/v392.py
