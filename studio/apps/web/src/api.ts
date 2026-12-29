@@ -50,8 +50,12 @@ class Api {
     const r = await fetch(at(path), { ...o, method: o.method || (o.json !== undefined ? "POST" : "GET"), headers, body });
     const tx = await r.text(); let d: unknown; try { d = JSON.parse(tx); } catch { d = { error: tx }; }
     if (!r.ok) { const e = d as { error?: string; errorAr?: string }; throw Object.assign(new Error(e.error || r.statusText), { status: r.status, errorAr: e.errorAr }); }
+    // (v391) the balance answers at once: asked again a moment after anything that can cost credits, and when a job ends (they are given back if it failed)
+    if (/^\/v1\/(jobs|llm|voice|scan136|captions169|localize|vision|motion)/.test(path) && !/quote|cost/.test(path) && ((o.method || (o.json !== undefined ? "POST" : "GET")) !== "GET" || (/^\/v1\/jobs\/[^/]+$/.test(path) && /^(done|failed)$/.test(String((d as { status?: string } | null)?.status))))) this.poke();
     return d as T;
   }
+  private poked = 0;
+  private poke() { clearTimeout(this.poked); this.poked = window.setTimeout(() => { if (this.me.free) return; void this.req<{ credits?: number }>("/v1/billing").then((c) => { if (typeof c.credits === "number" && c.credits !== this.me.credits) { this.me = { ...this.me, credits: c.credits }; this.emit(); } }).catch(() => undefined); }, 900); }
   async refresh() {
     if (!this.online) return;
     try {
