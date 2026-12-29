@@ -98,7 +98,10 @@ export function slimForCloud(p: Project): Project {
 let agentNOf: (id: string) => number | undefined = () => undefined;   // (v371) how many of the AI agent's edits this copy has (agent371.ts)
 export function setAgentNOf(f: typeof agentNOf) { agentNOf = f; }
 let retryT = 0, tries = 0;
-export async function saveCloud(): Promise<boolean> {
+let savingN = 0;
+export const cloudSaving395 = () => savingN > 0;   // (v395) a save of this device is on its way: its own copy isn't "a newer one"
+export async function saveCloud(): Promise<boolean> { savingN++; try { return await saveCloud1(); } finally { savingN--; } }
+async function saveCloud1(): Promise<boolean> {
   clearTimeout(retryT);
   if (!api.online || !api.me.signedIn) { ui.set({ saved: "local", saveErr: "" }); return false; }
   const p = editor.project; const id = cloudId(p.id);

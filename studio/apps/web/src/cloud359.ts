@@ -6,7 +6,7 @@
 // refuses a save from a device that hasn't seen the newer one (v149's 409 — the editor then asks).
 import { api } from "./api";
 import { setAgentSeen } from "./agent371";
-import { editor, cloudId, openProject, setCloudBase, getCloudBase, toast, ui } from "./state";
+import { editor, cloudId, openProject, setCloudBase, getCloudBase, cloudSaving395, toast, ui } from "./state";
 import { getJSON, putJSON } from "./media/idb";
 import i18n from "./i18n";
 import type { Project } from "@nooi/editor-core";
@@ -40,8 +40,11 @@ let asked = 0;
 /** while the editor is open: every minute and when the tab comes back, look for a newer copy made on another device */
 export async function checkCloud359(): Promise<string> {
   if (typeof document !== "undefined" && document.hidden) return "hidden";
-  if (!api.online || !api.me.signedIn) return "off"; const base = getCloudBase(); if (!base) return "nobase";
-  const list = await rows().catch(() => [] as Row[]); const row = list.find((x) => x.id === cloudId(editor.project.id)); if (!row) return "none";
+  if (!api.online || !api.me.signedIn) return "off"; if (!getCloudBase()) return "nobase"; const id0 = editor.project.id;
+  const list = await rows().catch(() => [] as Row[]);
+  // (v395) read after the answer, not before it: a save of our own that ended meanwhile was taken for another device's newer copy, and
+  // the project was opened again under the hands (the selection gone, the last second of edits with it)
+  const base = getCloudBase(); if (!base || editor.project.id !== id0 || cloudSaving395()) return "busy"; const row = list.find((x) => x.id === cloudId(editor.project.id)); if (!row) return "none";
   const theirs = at(row); if (theirs <= base + 2000 || theirs === asked) return "same";
   if (ui.get().saved === "saved" && !editor.dirty) { if (await openCloud359(row)) { toast(i18n.t("proj.newer"), "ok"); return "newer"; } return "fail"; }
   asked = theirs; toast(i18n.t("proj.newerAsk"), "warn", { label: i18n.t("proj.openNewer"), run: () => void openCloud359(row) }); return "asked";
