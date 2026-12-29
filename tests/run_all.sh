@@ -387,3 +387,4 @@ echo "▶ v390: the nooi server draws what this device draws (studio lights, eve
 echo "▶ v389: scenes from one take, six ready layouts, the AI tools in three groups, and the agents sentences for them"; python3 tests/v389.py 2>&1 | tail -80
 echo "▶ v391: the button beside every prompt box, credits that answer at once, ∞ for the team"; python3 tests/v391.py
 echo "▶ v392: the prompt box goes to the motion studio: words, pictures, length and shape; a project of layers"; python3 tests/v392.py
+echo "▶ v393: the prompt boxes with nothing hidden: choices that close, palettes that flow, a button as tall as the box, everything chosen is sent"; python3 tests/v393.py

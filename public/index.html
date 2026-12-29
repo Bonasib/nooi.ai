@@ -27430,7 +27430,7 @@ const seen336=()=>new Set(S.drops336||[]);
 const dropKey336=d=>d[0]+":"+d[2];
 const fresh336=()=>DROPS336.filter(d=>on336(d[0])&&!seen336().has(dropKey336(d))).length;
 const ago336=n=>n<=1?L("New today","جديد اليوم"):n<7?L(n+" days ago","قبل "+n+" أيام"):L(Math.round(n/7)+"w ago","قبل "+Math.round(n/7)+" أسبوع");
-function dropsBtn336(){const n=fresh336();return'<button type="button" class="drops336" data-pop336="drops" aria-expanded="'+(POP336==="drops")+'" aria-label="'+esc(L("New drops","الجديد"))+(n?" · "+n:"")+'" title="'+esc(L("New drops","الجديد"))+'">'+ic("spark")+(n?'<b class="n336">'+n+"</b>":"")+"</button>"}
+function dropsBtn336(){const n=fresh336();return'<button type="button" class="drops336" data-pop336="drops" aria-expanded="'+(POP336==="drops")+'" aria-label="'+esc(L("New drops","الجديد"))+(n?" · "+n:"")+'" title="'+esc(L("New drops","الجديد"))+'">'+svg('<path d="M4 10v4a1 1 0 0 0 1 1h2.500l7.500 4V5L7.500 9H5a1 1 0 0 0-1 1z"/><path d="M8 15l1.200 4.500h2.300L10.500 16M18 9.500a3.500 3.500 0 0 1 0 5"/>')+(n?'<b class="n336">'+n+"</b>":"")+"</button>"}
 function dropsHTML336(){const s=seen336();return'<div class="pophd336"><b>'+esc(L("New drops","الجديد"))+'</b><span>'+esc(L("What we added to nooi","ما أضفناه إلى nooi"))+'</span></div><div class="drl336">'+
   DROPS336.filter(d=>on336(d[0])).map(d=>'<button type="button" class="dr336'+(s.has(dropKey336(d))?"":" new")+'" data-go="'+d[0]+'" data-dr336="'+esc(dropKey336(d))+'" data-sec90="'+(typeof sec90==="function"?sec90(d[0]):"brand")+'"><span class="di336">'+icon336(d[0])+'</span><span class="dt336"><i>'+esc(ago336(d[1]))+"</i><b>"+esc(L(d[2],d[3]))+"</b><span>"+esc(L(d[4],d[5]))+"</span></span></button>").join("")+"</div>"}
 function studiosHTML336(){const c=ST336().cat;const list=STUDIOS336.filter(s=>on336(s[0])&&(c==="all"||s[1].split(" ").includes(c)));
@@ -31121,6 +31121,209 @@ send361=(o=>function(){if(KIND361()!=="motion"||!FORGE392())return o.apply(this,
 // a picture dropped on Home while "Motion" is chosen goes with the words
 routeFiles=(o=>function(files){const f=[...(files||[])].filter(x=>/^image\//.test(x.type));if(S.view==="home"&&!fullHome361()&&S.user&&KIND361()==="motion"&&FORGE392()&&f.length){const q=document.getElementById("qk361");forge392({words:((q&&q.value)||"").trim(),pics:f.slice(0,8).map(x=>[{file:x},x.name])});return}return o.apply(this,arguments)})(routeFiles);
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="forge392"]');if(!a)return;e.preventDefault();forge392((ALIAS82[S.view]||S.view)==="video"?video392():{})});
+
+
+/* ================= v393: ONE BOX, NOTHING HIDDEN — the reference's arrangement, choices that close, colours that flow =================
+   The reference's box has no "more options": cards on top (film setup, camera, palette, light), one row under the words (engine, length,
+   format, quality, sound, number). Ours is the same now, on nooi Studio and Create image (computers and tablets; a phone keeps its list):
+   · Type, Style, Look and Pace are tabs of Film setup; Framing is a tab of Camera; Frame rate is part of Quality; the script is an
+     icon beside the words; Cast & avoid opens from Elements. Nothing that is sent changes — only where each choice lives.
+   · A panel with one question closes when you answer it. A window with several (Film setup, Camera, Light) stays, with Done.
+   · A choice inside a window changes in place (soft393): the page used to be drawn again for each one, so the window vanished and
+     faded back in. When it must be drawn, the open window is put back in the same frame, without its entrance.
+   · Palette: every palette as a picture, the example flows from one palette to the next (point, ‹ ›, arrows, swipe).
+   · The cards show a moving example of what is chosen; on Auto they go through the choices.
+   · The main button is as tall as the box, and grows with it. */
+const BX393={soft:false,dirty:false,n:0,want:""};
+const on393=()=>!QK361.pin&&(S.view==="video"||S.view==="image");
+const wide393=()=>on393()&&!phone366();
+// where a choice lives now: [its card, tab key]
+const HOME393={type:["setup337","type"],look:["setup337","look"],style393:["setup337","style"],dir254:["rig341","frame"],i_frame:["i_cam","frame"],fps:["res365",""]};
+const tab393=(host,k,title)=>{const h=host.sec;let bar=h.querySelector(":scope>.tb353");
+  if(!bar){const own=document.createElement("div");own.className="sub353";own.dataset.i="0";while(h.firstChild)own.appendChild(h.firstChild);bar=document.createElement("div");bar.className="tb353";bar.setAttribute("role","tablist");
+    bar.innerHTML='<button type="button" role="tab" class="t353" data-act="sub353" data-h="'+host.k+'" data-v="0" aria-selected="true">'+esc(host.first||"")+"</button>";h.append(bar,own)}
+  const i=h.querySelectorAll(":scope>.sub353").length,d=document.createElement("div");d.className="sub353";d.dataset.i=String(i);d.dataset.k393=k;d.hidden=true;h.appendChild(d);
+  bar.insertAdjacentHTML("beforeend",'<button type="button" role="tab" class="t353" data-act="sub353" data-h="'+host.k+'" data-v="'+i+'" aria-selected="false">'+esc(title)+"</button>");return d};
+const show393=(h,k)=>{const i=Math.max(0,Math.min(+sub353()[k]||0,h.querySelectorAll(":scope>.sub353").length-1));h.querySelectorAll(":scope>.tb353>.t353").forEach(t=>t.setAttribute("aria-selected",String(+t.dataset.v===i)));h.querySelectorAll(":scope>.sub353").forEach(d=>d.hidden=+d.dataset.i!==i)};
+// tiles that press the page's own hidden button (format and style keep their buttons in a hidden box)
+const src393=p=>[...document.querySelectorAll('#main .dock98 .pk84src [data-set="'+p+'"]')];
+function tiles393(list,p){return'<div class="tiles x393'+(/aspect$/.test(p)?" fm393":" g284")+'" role="group">'+list.map(b=>{const v=b.dataset.val,n=(b.querySelector(".lb")||b).textContent.trim(),on=String(getPath(p))===String(v),gl=b.querySelector(".gl"),st=/style$/.test(p)&&typeof ART86==="object"&&ART86.style&&ART86.style[v];
+  return'<button type="button" class="tile'+(st?" c284 ph284 st393":"")+'" data-act="px393" data-p="'+p+'" data-v="'+esc(v)+'" aria-pressed="'+on+'">'+(st?'<span class="ph284i">'+st()+"</span>":'<span class="gl">'+(gl?gl.innerHTML:"")+"</span>")+'<span class="lb'+(st?" mm284":"")+'">'+esc(n)+"</span></button>"}).join("")+"</div>"}
+const name393=p=>{const b=src393(p).find(x=>String(x.dataset.val)===String(getPath(p)));return b?(b.querySelector(".lb")||b).textContent.trim():""};
+function chipHTML393(k,icon,title,val){return chip93(k,icon,title,val)}
+function arrange393(){const d=document.querySelector("#main .dock98"),box=d&&d.querySelector(".cz98"),row=box&&box.querySelector(".opt93");if(!row||box.dataset.v393||!wide393())return;const vid=S.view==="video";
+  const sec=k=>box.querySelector('.sec93[data-sec93="'+k+'"]'),chip=k=>box.querySelector('[data-o93="'+k+'"]'),film=vid?"setup337":"i_mood",cam=vid?"rig341":"i_cam";if(!sec(film)||!sec(cam))return;box.dataset.v393="1";
+  const move=(k,into)=>{const s=sec(k),c=chip(k);if(!s)return false;const w=document.createElement("div");w.className="was353";w.id="sec93-"+k;w.dataset.was353=k;while(s.firstChild)w.appendChild(s.firstChild);s.remove();into.appendChild(w);if(c)c.remove();return true};
+  const P=vid?"draft":"img",F={k:film,sec:sec(film),first:L("Mood & era","الجو والحقبة")},C={k:cam,sec:sec(cam),first:L("Setup","الإعداد")};
+  if(vid){const styles=src393("draft.style");if(styles.length)tab393(F,"style",L("Style","الأسلوب")).innerHTML='<p class="small mute">'+esc(L("What the picture itself looks like.","شكل الصورة نفسها."))+"</p>"+tiles393(styles,"draft.style");
+    if(sec("type"))move("type",tab393(F,"type",L("Type of video","نوع الفيديو")));if(sec("look"))move("look",tab393(F,"look",L("Ready looks","مظاهر جاهزة")));
+    if(sec("dir254"))move("dir254",tab393(C,"frame",L("Framing","التأطير")));
+    const q=sec("res365"),f=sec("fps");if(q&&f){const c=chip("fps"),v=c&&c.querySelector(".o93v"),qv=chip("res365").querySelector(".o93v");if(qv&&v&&+S.draft.fps>30)qv.textContent+=" · "+S.draft.fps;move("fps",q)}
+    // the script: an icon beside the words
+    const sc=chip("scr258"),t=box.querySelector(".cz98t");if(sc&&t){const v=(sc.querySelector(".o93v")||{}).textContent||"",on=!!String(S.draft.script258||"").trim();sc.classList.add("sc393");sc.classList.toggle("on",on);sc.title=L("Paste a script","الصق سيناريو")+(on?" · "+v:"");sc.setAttribute("aria-label",sc.title);t.prepend(sc)}
+    const m=chip("more");if(m)m.classList.add("hide393");const el=box.querySelector(".cast355");if(el){el.classList.toggle("on393",!!String(S.draft.neg||"").trim());el.setAttribute("aria-controls","sec93-more")}}
+  else{if(sec("i_frame"))move("i_frame",tab393(C,"frame",L("Framing","التأطير")));const st=src393("img.style");
+    // the same top row as nooi Studio: characters, a picture, then the cards
+    let rf=box.querySelector(":scope>.rf130");const m=box.querySelector(":scope>.cz98m");if(!rf&&m){rf=document.createElement("div");rf.className="rf130 rf136";rf.setAttribute("role","group");rf.setAttribute("aria-label",L("What to use","ما يُستخدم"));m.before(rf);
+      m.querySelectorAll(":scope>.cx364,:scope>.add98").forEach(x=>rf.appendChild(x))}
+    if(rf){const cs=document.createElement("div");cs.className="cards355";["i_mood","i_cam","i_pal","i_light"].forEach(k=>{const c=chip(k);if(c){c.classList.add("cd355");cs.appendChild(c)}});rf.appendChild(cs)}
+    if(st.length)row.insertAdjacentHTML("afterbegin",chipHTML393("style393",st.find(b=>String(b.dataset.val)===String(S.img.style))?(st.find(b=>String(b.dataset.val)===String(S.img.style)).querySelector(".gl")||{}).innerHTML||ic("spark"):ic("spark"),L("Style","الأسلوب"),name393("img.style")));
+    if(st.length)addSec("style393",tiles393(st,"img.style"))}
+  // the format opens like the others
+  const as=src393(P+".aspect");if(as.length){const cur=as.find(b=>String(b.dataset.val)===String(getPath(P+".aspect")));row.insertAdjacentHTML("afterbegin",chipHTML393("fmt393",'<i class="rt393" style="--r:'+(()=>{const m=String(getPath(P+".aspect")).split(":").map(Number);return m[0]&&m[1]?m[0]/m[1]:1})().toFixed(3)+'"></i>',L("Format","المقاس"),cur?cur.dataset.val:String(getPath(P+".aspect"))));addSec("fmt393",tiles393(as,P+".aspect"))}
+  function addSec(k,html){const s=document.createElement("div");s.className="sec93";s.id="sec93-"+k;s.dataset.sec93=k;s.innerHTML=html;s.hidden=ST93().open!==k;(box.querySelector(".sec93")||row).before(s)}
+  row.querySelectorAll(".pk84c").forEach(c=>c.classList.add("hide393"));
+  // one order everywhere: engine · length / number · format · quality · sound · the rest
+  const order=vid?["model","length","fmt393","res365","sound","takes"]:["imodel","fmt393","style393","icount","ires366","ifont","i_neg"];order.map(chip).filter(c=>c&&c.parentElement!==row?0:c).forEach(c=>row.appendChild(c));
+  // what the cards say
+  const say=(k,a)=>{const v=chip(k)&&chip(k).querySelector(".o93v");if(!v)return;v.textContent=a.length?a[0]+(a.length>1?" +"+(a.length-1):""):L("Auto","تلقائي");chip(k).title=a.length>1?a.join(" · "):""};
+  const cc=vid?cine93():img366(),pk=ks=>ks.filter(x=>cc[x]&&+cc[x]!==0).map(x=>{const p=pick354(x,cc[x]);return p?L(p[1],p[2]):""}).filter(Boolean);
+  const fv=pk(["genre","atmo","era","pace","dstyle"]);if(vid){if(S.draft.style!=="cinematic")fv.push(name393("draft.style"));const tp=TYPES.find(x=>x[0]===S.draft.type);if(tp&&S.draft.type!=="story")fv.push(L(tp[1],tp[2]))}say(film,fv.filter(Boolean));
+  const mv=vid?(cc.moves||[]).map(m=>{const x=CAMS.find(y=>y[0]===m||y.id===m);return x?L(x[1]||m,x[2]||m):m}):[];say(cam,[...pk(["cam","lens","focal","ap","focus"]),...mv,...pk(["shot","angle","comp"])]);
+  sound393(sec("sound"));
+  for(const h of[F,C])show393(h.sec,h.k)}
+/* ---- sound: with sound or silent, and only what works with it */
+function sound393(s){if(!s||S.view!=="video"||s.dataset.v393)return;s.dataset.v393="1";const d=S.draft,cap=cap187(d.model||"auto").audio,never=cap===false,always=cap==="always",on=always||(!never&&d.audio!==false&&!!d.audio);
+  const tg=s.querySelector('[data-toggle="draft.audio"]'),row=tg&&(tg.closest(".tiles,.row")||tg),lb=s.querySelector(":scope>.lbl");if(!row)return;row.classList.add("hide393");if(lb)lb.classList.add("hide393");
+  const t=(v,ico,a,b)=>'<button type="button" class="sd393" data-act="snd393" data-v="'+v+'" aria-pressed="'+(on===(v==="on"))+'"'+((v==="on"&&never)||(v==="off"&&always)?" disabled":"")+">"+svg(ico)+"<span><b>"+esc(a)+"</b><small>"+esc(b)+"</small></span></button>";
+  row.insertAdjacentHTML("beforebegin",'<div class="sg393" role="group" aria-label="'+esc(L("Sound","الصوت"))+'">'+t("on",'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',L("With sound","مع صوت"),L("The engine makes the voices, the place and the effects with the picture.","يصنع المحرك الأصوات والمكان والمؤثرات مع الصورة."))+
+    t("off",'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M16 10l4 4M20 10l-4 4"/>',L("Silent","صامت"),L("Picture only — add voices and music later in the editor.","صورة فقط — أضف الأصوات والموسيقى لاحقاً في المحرر."))+"</div>"+
+    (never||always?'<p class="small mute sn393">'+esc(never?L("This engine makes silent video. Pick another engine for sound.","هذا المحرك يصنع فيديو صامتاً. اختر محركاً آخر للصوت."):L("This engine always makes sound.","هذا المحرك يصنع الصوت دائماً."))+"</p>":""));
+  // a voiceover and music only mean something with sound
+  [...s.children].forEach(x=>{if(!x.matches(".sg393,.sn393,.dh357,.hide393"))x.classList.toggle("off393",!on)});
+  const vo=s.querySelector('[data-bind="draft.vo"]'),vs=s.querySelector('[data-bind="draft.voice"]'),wrap=vs&&(vs.closest("div")||vs);if(vo){vo.insertAdjacentHTML("beforebegin",'<span class="lbl vl393'+(on?"":" off393")+'">'+esc(L("Voiceover","التعليق الصوتي"))+"</span>");vo.placeholder=L("What the voice says (optional)","ما يقوله الصوت (اختياري)")}
+  if(wrap&&typeof hear97==="function"){wrap.classList.add("vw393");wrap.insertAdjacentHTML("beforeend",'<button type="button" class="btn sm" data-act="hear393">'+svg('<path d="M8 5.500v13l10-6.500z"/>')+esc(L("Hear it","استمع"))+"</button>")}}
+// silent means silent: a line left in the box doesn't turn the sound on again
+addJob=(o=>function(j){if(j&&j.kind==="video"&&S.view==="video"&&S.draft.audio===false&&j.meta&&!QK361.pin&&cap187(j.model||"auto").audio!=="always"&&j.meta.vo){j.meta=Object.assign({},j.meta);delete j.meta.vo;delete j.meta.voice}return o.apply(this,arguments)})(addJob);
+/* ---- no "more options": everything has its place (a phone keeps its list) */
+simple361=(o=>function(){const r=o.apply(this,arguments);if(wide393()){const d=document.querySelector("#main .dock98");if(d&&d.querySelector(".cz98[data-v393]")){d.classList.remove("simple361");d.querySelectorAll('[data-act="adv361"]').forEach(x=>x.remove())}}return r})(simple361);
+/* ---- choices change in place; a window that is open stays open */
+const openSec393=()=>{const k=ST93().open;return k&&document.querySelector('#main .dock98 .sec93[data-sec93="'+k+'"]:not([hidden])')};
+const eq393=(a,b)=>String(a??"")===String(b??"")||(!b&&(!a||+a===0));
+function sync393(){const d=document.querySelector("#main .dock98"),s=openSec393();if(!d||!s)return;
+  d.querySelectorAll("[data-set][data-val]").forEach(b=>b.setAttribute("aria-pressed",String(eq393(getPath(b.dataset.set),b.dataset.val))));d.querySelectorAll('[data-act="px393"]').forEach(b=>b.setAttribute("aria-pressed",String(eq393(getPath(b.dataset.p),b.dataset.v))));
+  const own=d.querySelector(".pal337own");if(own)own.setAttribute("aria-pressed",String(C337().pal==="own"));
+  // the wheels already stand where they were turned to: they aren't built again
+  if(s.querySelector(".drs367")){const root=stRoot357(s);s.dataset.d367=[S.tiles367?1:0,[...s.querySelectorAll(":scope>.sub353")].indexOf(root),innerWidth<768,...[...groups367(root)].map(([x,l])=>x+l.length+":"+l.findIndex(b=>b.getAttribute("aria-pressed")==="true"))].join("|")}
+  ST357.hv=null;try{run357()}catch(e){}if(/pal/.test(s.dataset.sec93))showPal393(curPal393())}
+renderView=(o=>function(){if(!on393())return o.apply(this,arguments);const s=openSec393(),k=s&&s.dataset.sec93,win=s&&s.classList.contains("dlg357");
+  if(BX393.soft||(s&&typeof DR367==="object"&&DR367.down)){BX393.dirty=true;return}
+  BX393.dirty=false;const lv=new Map([...document.querySelectorAll('#main .dock98 .cd355[data-o93] .o93i')].map(h=>[h.parentElement.dataset.o93,[h.dataset.k393,[...h.querySelectorAll('.lv393')].pop()]])),top=s?s.scrollTop:0,a=document.activeElement,fo=s&&a&&s.contains(a)&&(a.dataset.act||a.dataset.set)?[a.dataset.act||"",a.dataset.set||"",a.dataset.v||a.dataset.val||""]:null,r=o.apply(this,arguments);
+  try{arrange393();
+    // the cards keep their picture through the draw
+    for(const [q,[key,el]] of lv){const h=el&&document.querySelector('#main .dock98 .cd355[data-o93="'+q+'"] .o93i');if(h&&!h.querySelector('.lv393')){el.getAnimations().forEach(x=>x.finish());h.appendChild(el);h.dataset.k393=key||''}}
+    if(phone366())sound393(document.querySelector('#main .dock98 .sec93[data-sec93="sound"]'));if(k){const n=openSec393();if(n&&n.dataset.sec93===k){n.classList.add("kept393");if(win)run357();n.scrollTop=top;if(fo){const x=[...n.querySelectorAll("button")].find(b=>(b.dataset.act||"")===fo[0]&&(b.dataset.set||"")===fo[1]&&(b.dataset.v||b.dataset.val||"")===fo[2]);if(x)x.focus({preventScroll:true})}}}
+    simple361();place393();cards393();pal0393()}catch(e){console.warn("v393",e)}return r})(renderView);
+// questions whose answer closes the panel; the windows with several questions have Done
+const ONE393=new Set(["model","length","fmt393","res365","takes","pal337","imodel","icount","style393","ires366","i_pal","ifont"]);
+const pick393="[data-set][data-val],[data-act=px393],[data-act=len132],[data-act=res365],[data-act=size366]";
+window.addEventListener("click",e=>{if(!on393())return;const t=e.target.closest&&e.target.closest("#main .dock98 .sec93");if(!t)return;const b=e.target.closest(pick393),k=t.dataset.sec93;if(!b||b.disabled)return;
+  const one=ONE393.has(k);if(one&&!e.isTrusted&&!BX393.tap)return;   // a wheel that is still turning isn't an answer
+  if(one&&b.closest("details"))return;
+  BX393.soft=true;BX393.tap=false;clearTimeout(BX393.t);BX393.t=setTimeout(()=>{BX393.soft=false;if(one)close393();else sync393()},0)},true);
+function close393(){const s=openSec393(),st=ST93();const end=()=>{ST93().open="";persist();BX393.dirty=false;renderView()};if(!s||RM355())return end();s.classList.add("bye393");setTimeout(end,130)}
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="px393"],[data-act="dn393"],[data-act="snd393"],[data-act="hear393"],[data-act="ps393"]');if(!a)return;e.preventDefault();const k=a.dataset.act;
+  if(k==="px393"){const b=src393(a.dataset.p).find(x=>x.dataset.val===a.dataset.v);if(b)b.click();return}
+  if(k==="dn393"){close393();return}
+  if(k==="snd393"){S.draft.audio=a.dataset.v==="on";persist();if(S.draft.audio)renderView();else close393();return}
+  if(k==="hear393"){hear97({preset:S.draft.voice},a);return}
+  if(k==="ps393")stepPal393(+a.dataset.d)});
+// closed by a tap outside or Escape: what was chosen shows on the cards
+["click","pointerdown","keydown"].forEach(t=>document.addEventListener(t,()=>{if(BX393.dirty)setTimeout(()=>{if(BX393.dirty&&!ST93().open&&!BX393.soft)renderView()},0)}));
+document.addEventListener("pointerup",()=>{if(BX393.dirty)setTimeout(()=>{if(BX393.dirty&&!BX393.soft&&!DR367.down&&!openSec393())renderView()},200)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&on393()&&openSec393()&&!document.querySelector("#modalRoot>*")){e.preventDefault();close393()}});
+// links and older code open a choice by its old name
+box93=(o=>function(panel,spec){const st=ST93();if(wide393()&&HOME393[st.open]&&!(S.view==="image"&&st.open==="style393")){const h=HOME393[st.open];BX393.want=h[1];BX393.host=h[0];st.open=h[0]}return o.apply(this,arguments)})(box93);
+arrange393=(o=>function(){const r=o.apply(this,arguments);if(BX393.want){const h=document.querySelector('#main .dock98 .sec93[data-sec93="'+BX393.host+'"]'),t=h&&h.querySelector(':scope>.sub353[data-k393="'+BX393.want+'"]');BX393.want="";if(t){sub353()[BX393.host]=+t.dataset.i;persist();show393(h,BX393.host)}}return r})(arrange393);
+dlg357=(o=>function(){const r=o.apply(this,arguments);const s=openSec393();if(s&&on393()&&s.classList.contains("dlg357")&&!ONE393.has(s.dataset.sec93)){const x=s.querySelector(":scope>.dh357 .x357");if(x&&!s.querySelector(".dn393"))x.insertAdjacentHTML("beforebegin",'<button type="button" class="dn393" data-act="dn393">'+esc(L("Done","تم"))+"</button>")}return r})(dlg357);
+// the short questions and the palettes are pictures and buttons, never a wheel
+drum367=(o=>function(sec,k){if(!on393()||!(ONE393.has(k)||k==="sound"))return o.apply(this,arguments);sec.querySelectorAll(".dr367,.tg367,.drs367").forEach(x=>x.remove());sec.querySelectorAll(".un367").forEach(x=>x.classList.remove("un367"));sec.classList.remove("wh367")})(drum367);
+Object.assign(DLG357.setup337[2],["genre","atmo","era","pace","tempo","dstyle"]);DLG357.rig341[2]=["cam","lens","focal","ap","focus","moves","shot","angle","comp"];if(DLG357.i_cam)DLG357.i_cam[2]=["cam","lens","focal","ap","focus","shot","angle","comp"];
+window.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest('[data-act="rs357"][data-k="setup337"]');if(t&&on393()){S.draft.style="cinematic";S.draft.type="story"}},true);
+/* a short panel is as wide as its choices and stands over its own chip */
+function place393(){const s=openSec393(),box=s&&s.closest(".cz98");if(!s||s.classList.contains("dlg357")||!wide393())return;const k=s.dataset.sec93,small=["length","fmt393","res365","takes","icount","ires366"].includes(k);s.classList.toggle("sm393",small);if(!small){s.style.removeProperty("--x393");return}
+  const c=box.querySelector('.opt93 [data-o93="'+k+'"]');if(!c)return;const b=box.getBoundingClientRect(),r=c.getBoundingClientRect(),w=s.offsetWidth,rtl=document.documentElement.dir==="rtl",x=rtl?b.right-r.right:r.left-b.left;s.style.setProperty("--x393",Math.max(0,Math.min(x,b.width-w-2))+"px")}
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#main .dock98 [data-o93]"))requestAnimationFrame(()=>{place393();pal0393()})});addEventListener("resize",()=>requestAnimationFrame(place393));
+/* ---- palettes that flow into each other */
+FN357.era=FN357.era||["Era","الحقبة"];
+const pal0393=()=>{const s=palSec393();if(s&&!s.querySelector(".pv356 .ps393"))showPal393(curPal393())};
+const curPal393=()=>S.view==="image"?(img366().pal||""):curPal356();
+const palSec393=()=>document.querySelector("#main .sec93:is(#sec93-pal337,#sec93-i_pal):not([hidden])");
+let PK393="",PT393=0;
+async function showPal393(k){const s=palSec393();if(!s)return;const v=pv356(s);PK393=k||"";const me=++PT393,cols=k?palCols356(k):null;
+  if(!v.querySelector(".pn393"))v.insertAdjacentHTML("beforeend",[-1,1].map(d=>'<button type="button" class="pn393" data-act="ps393" data-d="'+d+'" aria-label="'+esc(d<0?L("Previous palette","اللوحة السابقة"):L("Next palette","اللوحة التالية"))+'">'+svg(d<0?'<path d="M15 6l-6 6 6 6"/>':'<path d="M9 6l6 6-6 6"/>')+"</button>").join(""));
+  v.querySelector("b").textContent=k?palName356(k):L("Auto — the engine picks the colours","تلقائي — يختار المحرّك الألوان");v.classList.toggle("auto356",!k);
+  // the strip: the same cells change colour
+  let st=v.querySelector(".ps393");if(!st){st=document.createElement("i");st.className="ps393";st.setAttribute("aria-hidden","true");st.innerHTML="<i></i>".repeat(10);v.appendChild(st)}v.querySelectorAll(".sw356").forEach(x=>x.remove());
+  st.classList.toggle("no",!cols);if(cols)[...st.children].forEach((c,i)=>c.style.background=cols[Math.min(cols.length-1,Math.floor(i*cols.length/10))]);
+  const u=cols?await palPic356(cols,560):SRC356;if(me!==PT393||!v.isConnected||!u)return;const base=v.querySelector(":scope>img:not(.xf393)");if(base.getAttribute("src")===u&&!v.querySelector(".xf393"))return;
+  if(!base.getAttribute("src")||RM355()){base.src=u;return}
+  const n=new Image();n.alt="";n.className="xf393";n.src=u;try{await n.decode()}catch(e){}if(me!==PT393||!v.isConnected)return;base.after(n);n.animate([{opacity:0},{opacity:1}],{duration:320,easing:"ease"}).finished.catch(()=>{}).then(()=>{base.src=u;(base.decode?base.decode().catch(()=>{}):Promise.resolve()).then(()=>n.remove())})}
+showPal356=(o=>function(k){return on393()&&palSec393()?showPal393(k):o.apply(this,arguments)})(showPal356);
+function stepPal393(d){const l=["",...CIN82.pal.map(x=>x[0])],i=l.indexOf(curPal393()),v=l[((i<0?0:i)+d+l.length)%l.length];if(S.view==="image")img366().pal=v;else C337().pal=v;persist();BX393.dirty=true;sync393();const b=palSec393()&&palSec393().querySelector('[data-set$="cine93.pal"][aria-pressed="true"]');if(b)b.scrollIntoView({block:"nearest"})}
+document.addEventListener("pointerover",e=>{if(S.view!=="image"||e.pointerType==="touch")return;const t=e.target.closest&&e.target.closest('#sec93-i_pal [data-set$="cine93.pal"]');if(t&&!(e.clientX===PM364.x&&e.clientY===PM364.y))showPal393(t.dataset.val||"")});
+document.addEventListener("pointerout",e=>{const t=e.target.closest&&e.target.closest("#sec93-i_pal .tiles");if(t&&!t.contains(e.relatedTarget))showPal393(curPal393())});
+document.addEventListener("keydown",e=>{if((e.key==="ArrowLeft"||e.key==="ArrowRight")&&on393()&&palSec393()&&!/input|textarea|select/i.test(e.target.tagName)){e.preventDefault();stepPal393((e.key==="ArrowRight")!==(document.documentElement.dir==="rtl")?1:-1)}});
+{let x=null;document.addEventListener("pointerdown",e=>{x=e.target.closest&&e.target.closest(".pv356")&&palSec393()?e.clientX:null});document.addEventListener("pointerup",e=>{if(x==null)return;const d=e.clientX-x;x=null;if(Math.abs(d)>36)stepPal393((d<0)!==(document.documentElement.dir==="rtl")?1:-1)})}
+/* ---- the cards show a moving example: what is chosen, or on Auto one choice after another */
+const FLD393={setup337:["genre","atmo","era"],i_mood:["genre","atmo","era"],rig341:["move","lens","focal","cam","shot"],i_cam:["lens","focal","cam","shot"],c_light:["light","lightdir","lightk"],i_light:["light","lightdir","lightk"],pal337:["pal"],i_pal:["pal"]};
+const keys393=f=>f==="pal"?CIN82.pal.map(x=>x[0]):Object.keys((typeof PIC284==="object"&&PIC284[f])||{}).filter(k=>PIC284[f][k]&&PIC284[f][k].ph);
+function now393(k){const c=/^i_/.test(k)?img366():cine93(),fs=FLD393[k];for(const f of fs){const v=f==="move"?(c.moves||[])[0]:c[f];if(v&&+v!==0&&(f==="pal"||PIC284[f]&&PIC284[f][nk84(v)]&&PIC284[f][nk84(v)].ph))return[f,f==="pal"?v:nk84(v),true]}
+  const l=keys393(fs[0]);return l.length?[fs[0],l[BX393.n%l.length],false]:null}
+async function cards393(){if(!on393()||phone366())return;const vh=innerHeight;for(const c of document.querySelectorAll("#main .dock98 .cd355[data-o93]")){const k=c.dataset.o93,w=FLD393[k]&&now393(k),h=c.querySelector(".o93i");if(!w||!h)continue;const[f,v]=w,key=f+"|"+v;if(h.dataset.k393===key&&h.querySelector(".lv393"))continue;h.dataset.k393=key;
+    const a=!RM355()&&!slow385()&&ATLAS355[f],ks=a&&a.src&&(a.nk||(a.nk=a.keys.map(x=>x===""?null:nk84(x)))),i=ks?ks.indexOf(v):-1,u=f==="pal"?await palPic356(palCols356(v),120):PIC284[f][v].ph;if(!h.isConnected||h.dataset.k393!==key||!u)continue;
+    const n=document.createElement("i");n.className="lv393";n.setAttribute("aria-hidden","true");if(i>=0)n.dataset.at355=f+":"+i;n.innerHTML='<img src="'+esc(u)+'" alt="">'+(i>=0?'<canvas class="at355" width="112" height="84"></canvas>':"");h.appendChild(n);
+    const old=[...h.querySelectorAll(".lv393")].slice(0,-1);if(RM355())old.forEach(x=>x.remove());else{n.animate([{opacity:0},{opacity:1}],{duration:420}).finished.catch(()=>{}).then(()=>old.forEach(x=>x.remove()))}
+    if(i>=0)try{atlas355()}catch(e){}}}
+setInterval(()=>{if(document.hidden||!on393()||phone366()||RM355()||openSec393()||document.querySelector("#modalRoot>*"))return;const c=document.querySelector("#main .dock98 .cards355");if(!c||!c.offsetWidth)return;BX393.n++;cards393()},2600);
+/* ---- one sign for credits: the lime stars. What's new has its own (dropsBtn336) */
+(()=>{const st=document.createElement("style");st.id="v393";st.textContent=`
+.hide393,.off393,#main .dock98 .cz98 .opt93 .hide393,#main .dock98 .cz98 .sec93 .off393{display:none!important}
+/* the main button grows with the box */
+@media (min-width:768px){#main .dock98 .cz98b [data-act^="gen-"]{height:calc(100% + 2px)!important;max-height:none!important}#main .hfbox.hf345 .hf345w>.hf187go{height:calc(100% + 2px);max-height:none}}
+/* the top row: every tile the same height, the four cards share the rest */
+@media (min-width:768px){
+#main .cz98[data-v393] .rf130{align-items:stretch;overflow:visible;gap:8px;padding:0;width:100%}
+#main .cz98[data-v393] .rf130>:is(.add98,.t136),#main .cz98[data-v393] .cx364 .ca364{box-sizing:border-box;height:58px!important;min-height:58px!important;margin:0!important;padding:4px 6px!important;border-radius:12px;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+#main .cz98[data-v393] .rf130>:is(.add98,.t136){flex:none;width:68px!important;min-width:0}#main .cz98[data-v393] .cx364{align-items:stretch}
+#main .cz98[data-v393] .cx364 .ca364:not(.more){width:80px}#main .cz98[data-v393] .cx364 .fs364 img{width:24px;height:24px}
+#main .cz98[data-v393] .rf130 :is(small,.ca364 b){overflow-wrap:normal;font:500 11px/1.15 var(--sans);margin:0;text-align:center;white-space:normal}
+#main .cz98[data-v393] .rf130>:is(.add98,.t136) svg{width:18px;height:18px;margin:0}
+#main .cz98[data-v393] .cards355{flex:1 1 0;min-width:0;gap:8px;margin:0}
+#main .cz98[data-v393] .o93.cd355{flex:1 1 0;width:auto;min-width:0;height:58px;grid-template-columns:44px minmax(0,1fr);column-gap:7px;padding:6px 6px 6px 7px}#main .cz98[data-v393] .o93.cd355 .o93v{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+@media (max-width:1100px){#main .cz98[data-v393] .rf130>:is(.add98,.t136){width:62px!important}#main .cz98[data-v393] .o93.cd355 .o93v{font-size:12.5px}}
+#main .cz98[data-v393] .o93.cd355 .o93i{position:relative;width:44px;height:44px;border-radius:9px}
+.lv393{position:absolute;inset:0;display:block;border-radius:inherit;overflow:hidden}.lv393 :is(img,canvas){position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:0}.lv393 canvas{opacity:0;transition:opacity .3s}.lv393.on355 canvas{opacity:1}
+.cast355.on393{border-style:solid!important;border-color:var(--lime)!important}
+/* the row under the words */
+#main .cz98[data-v393] .opt93{gap:7px;flex-wrap:wrap}#main .cz98[data-v393] .cz98m{margin-top:2px}
+#main .cz98[data-v393] .cz98t{align-items:center;align-self:flex-start}#main .cz98[data-v393] .cz98t>*{margin-block:0!important}#main .cz98[data-v393] .sc393{flex:none;width:34px;height:34px;min-height:0;padding:0;border:0;background:none;border-radius:9px;display:grid;place-items:center;position:relative}.sc393 :is(.o93t,.o93v){display:none!important}#main .sc393 .o93i{width:auto;height:auto;background:none;border:0;color:var(--mute)}#main .sc393:hover .o93i,#main .sc393.on .o93i{color:var(--text)}.sc393 .o93i svg{width:16px;height:16px}
+.sc393.on::after{content:"";position:absolute;top:5px;inset-inline-end:5px;width:7px;height:7px;border-radius:50%;background:var(--lime)}
+.rt393{display:block;box-sizing:border-box;border:1.6px solid currentColor;border-radius:3px;height:min(15px,calc(17px/var(--r)));width:min(17px,calc(15px*var(--r)))}
+#main .cz98>.sec93.sm393:not(.dlg357){width:max-content;max-width:100%;inset-inline-start:var(--x393,0)!important;inset-inline-end:auto!important}
+}
+@media (min-width:768px) and (max-width:1000px){#main .cz98[data-v393] .rf130{flex-wrap:wrap}#main .cz98[data-v393] .cards355{flex:1 1 100%}}
+@media (min-width:768px){#main .cz98>.sec93.sm393 .tiles{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(92px,1fr);gap:8px}}
+.fm393 .tile{min-width:84px}.x393.g284{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.st393 .ph284i img{width:100%;height:100%;object-fit:cover}
+/* answers: no second entrance, a quick exit */
+#main .sec93.kept393,#main .sec93.kept393.dlg357{animation:none!important}#main .sec93.bye393,#main .sec93.bye393.dlg357{animation:bye393 .13s ease forwards!important;pointer-events:none}@keyframes bye393{to{opacity:0}}
+.dh357 .dn393{border:0;border-radius:999px;padding:8px 18px;background:var(--lime);color:#111;font:700 13.5px var(--sans);cursor:pointer}.dh357 .dn393:focus-visible,.pn393:focus-visible,.sd393:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+/* palettes */
+#main .sec93 .pv356{touch-action:pan-y;user-select:none}.pv356 img{-webkit-user-drag:none}.pv356 .xf393{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.pv356 figcaption{z-index:2}
+.ps393{position:absolute;inset:auto 0 0 0;height:12px;display:flex;z-index:2}.ps393 i{flex:1;transition:background-color .38s ease}.ps393.no{opacity:0}
+.pn393{position:absolute;top:50%;z-index:3;width:38px;height:38px;margin-top:-22px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(0,0,0,.55);color:#fff;cursor:pointer}.pn393:hover{background:rgba(0,0,0,.8)}.pn393 svg{width:18px;height:18px}.pn393[data-d="-1"]{inset-inline-start:10px}.pn393[data-d="1"]{inset-inline-end:10px}html[dir=rtl] .pn393 svg{transform:scaleX(-1)}
+@media (min-width:768px){#main .sec93.dlg357:is(#sec93-pal337,#sec93-i_pal) .tiles{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}}
+#main #sec93-i_pal>.lbl{display:none}
+/* sound */
+.sg393{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sd393{display:flex;align-items:center;gap:12px;text-align:start;padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);color:var(--text);cursor:pointer;font:inherit}.sd393 svg{flex:none;width:24px;height:24px}.sd393 b{display:block;font:700 14.5px/1.3 var(--sans)}.sd393 small{display:block;color:var(--mute);font-size:12.5px;line-height:1.45}
+.sd393[aria-pressed=true]{border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime)}#main #sec93-sound>.stg357{display:none}.sd393:disabled{opacity:.45;cursor:not-allowed}.sn393{margin:8px 0 0}.vl393{display:block;margin:14px 0 6px}
+.vw393{display:flex;gap:8px;align-items:center}.vw393>:first-child:not(button){flex:1}.vw393 .selbtn{flex:1;min-width:0}.vw393 [data-act=hear393]{flex:none}
+@media (max-width:767px){#main #sec93-sound.dlg357>textarea{width:auto!important;margin:0 12px 10px!important;padding:10px 12px!important}
+#main .cz98 .rf130{align-items:stretch}#main .cz98 .rf130>:is(.add98,.t136),#main .cz98 .cx364 .ca364,#main .cz98 .cz98m>.add98{box-sizing:border-box;height:62px!important;min-height:62px!important;margin:0!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:5px}#main .cz98 .cx364{align-items:stretch}}
+@media (max-width:560px){.sg393{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.ps393 i{transition:none}}
+`;document.head.appendChild(st)})();
 
 
 /* ================= LOOP + BOOT ================= */

@@ -2706,3 +2706,10 @@ The owner sent the target card (two columns; media with play · sound · length;
 - A new project never replaces the open one: `fresh()` saves it first; "Projects" lists what is on this device.
 - `infra/env.example`: comments on lines of their own — Docker reads `KEY=   # note` as the value. `forge.yml` runs its own version's `forge.sh`.
 - Test: `tests/v392.py` (ports 8921/8922; `FORGE=http://…` also renders on a real motion server).
+
+## v393 One box, nothing hidden (nooi Studio and Create image)
+- Computers and tablets: four cards on top (Film setup / Mood, Camera, Palette, Light), one row under the words (engine, length, format, quality, sound, takes). No "More options": `arrange393()` moves each older section to its home (Type, Style, Ready looks = tabs of Film setup; Framing = a tab of Camera; frame rate = in Quality; script = the icon beside the words; Cast & avoid = Elements). A new option goes in one of those, never in a "more". Phones keep the "All options" list. With `QK361.pin` (older checks) the old arrangement is drawn.
+- A panel with one question closes when it is answered (`ONE393`); a window with several has Done. While a window is open a choice changes in place (`BX393.soft`, `sync393`) and `renderView` puts the window back without its entrance: never let a pick redraw it with an animation.
+- Palettes: `showPal393` crossfades the example and its colour cells. Cards: `cards393` (what is chosen, or on Auto one choice after another; the v365 clips when the site has them).
+- Silent means silent: a voiceover line left in the box isn't sent. The credits stars are only for credits: "New drops" has a megaphone.
+- Test: `tests/v393.py` (port 8933; `SHOTS=dir`).
