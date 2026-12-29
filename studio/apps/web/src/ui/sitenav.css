@@ -28,3 +28,7 @@
 .sn-tool .sn-film { position: relative; display: block; flex: none; width: 100px; aspect-ratio: 4 / 3; border-radius: 9px; overflow: hidden; background: var(--panel2); isolation: isolate; } .sn-film img, .sn-film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s ease, opacity 0.2s; } .sn-film video { opacity: 0; } .sn-film video.on { opacity: 1; }
 .sn-card:is(:hover, :focus-visible) .sn-film :is(img, video) { transform: scale(1.04); } .sn-film::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); } .sn-card:is(:hover, :focus-visible, [aria-current]) .sn-film::after { box-shadow: inset 0 0 0 2px var(--lime); }
 @media (prefers-reduced-motion: reduce) { .sn-film img, .sn-film video { transition: none; } .sn-card .sn-film :is(img, video) { transform: none !important; } }
+/* (v391) the team sees ∞; a customer's balance pops when it changes */
+.sn-cr.inf { font-size: 21px; } .sn-cr.inf svg { flex: none; } .sn-n { font-weight: inherit; animation: snn391 .5s ease-out; }
+@keyframes snn391 { 0% { transform: scale(1); } 40% { transform: scale(1.3); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .sn-n { animation: none; } }

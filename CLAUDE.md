@@ -2694,3 +2694,8 @@ The owner sent the target card (two columns; media with play · sound · length;
 - 3D World and Coloring book are filmed from the tools themselves (`scripts/menu390/world.py` → `public/menu390/`).
 - Face swap and Sketch to life stay a line until there is a real result to show: a film never shows a result the tool didn't make.
 - Test: `tests/v387_menus.py`.
+
+## v391 The button beside the prompt box · credits that answer · ∞ for the team
+- The main button of a prompt box (Home, nooi Studio, Create image, the full box, a character in words) stands OUTSIDE it: a block with the box's corners, up to a square; under the box on a phone. CSS only (block v391: `position:absolute` out of the box) — the button stays where it is in the page, so its handlers and price stay.
+- Balance: show it with `crNum391()` / `crBtn()`, never `S.credits` straight. `unlim391()` = the owner and admins (the server charges them nothing) → ∞, in the editors too (`me.free`). A paid route goes in `PAID391` (page) and `poke()` (api.ts): the balance is asked again a moment later and the change rises from the button.
+- Test: `tests/v391.py` (port 8898; `SHOTS=dir`).

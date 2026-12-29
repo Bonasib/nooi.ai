@@ -61,7 +61,7 @@ async def main():
             (a, e1), (n, e2) = await site(p, "admin"), await site(p, None)
             chk("site: the owner / admins aren't stopped for credits (crFree) — a customer still is", a == {"free": True, "role": "admin"} and n == {"free": False, "role": None} and not e1 and not e2, [a, n, e1, e2])
             ta, da, e3 = await studio(p, "admin"); tc, dc, e4 = await studio(p, None)
-            chk("studio: an admin with 0 credits sees Free and can press the AI button; a customer with 0 credits can't", ta == "Free" and da is False and tc == "0" and dc is True and not e3 and not e4, [ta, da, tc, dc, e3, e4])
+            chk("studio: an admin with 0 credits sees ∞ and can press the AI button; a customer with 0 credits can't", ta == "∞" and da is False and tc == "0" and dc is True and not e3 and not e4, [ta, da, tc, dc, e3, e4])
         except Exception as e: chk("crashed", False, repr(e)[:700])
 
 try: asyncio.run(main())

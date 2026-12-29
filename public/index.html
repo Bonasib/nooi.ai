@@ -1972,7 +1972,7 @@ function signIn(method,contact){
 VIEWS.home=()=>{
   const st=S.story,done=st.chapters.filter(c=>c.status==="complete").length,n=st.chapters.length,total=st.chapters.reduce((a,c)=>a+c.dur,0);
   return'<div class="view"><h1>'+L("Welcome back, ","أهلاً بعودتك، ")+esc(S.user.name)+'.</h1><p class="lede">'+L("Pick up your story, start from a template, or describe a new shot.","أكمل قصتك، أو ابدأ من قالب، أو صِف لقطة جديدة.")+"</p>"+
-  '<div class="stats"><div class="panel stat"><div class="n">'+S.credits.toLocaleString("en")+'</div><div class="k">'+L("Credits left","الرصيد المتبقي")+'</div></div><div class="panel stat"><div class="n">'+S.renders+'</div><div class="k">'+L("Renders","عمليات التوليد")+'</div></div><div class="panel stat"><div class="n">'+done+"/"+n+'</div><div class="k">'+L("Chapters rendered","فصول مكتملة")+'</div></div><div class="panel stat"><div class="n">'+S.chars.length+'</div><div class="k">'+L("Characters","الشخصيات")+"</div></div></div>"+
+  '<div class="stats"><div class="panel stat"><div class="n">'+crNum391()+'</div><div class="k">'+L("Credits left","الرصيد المتبقي")+'</div></div><div class="panel stat"><div class="n">'+S.renders+'</div><div class="k">'+L("Renders","عمليات التوليد")+'</div></div><div class="panel stat"><div class="n">'+done+"/"+n+'</div><div class="k">'+L("Chapters rendered","فصول مكتملة")+'</div></div><div class="panel stat"><div class="n">'+S.chars.length+'</div><div class="k">'+L("Characters","الشخصيات")+"</div></div></div>"+
   '<div class="panel quick"><input type="text" id="quick" placeholder="'+esc(L("Describe a shot — “a falcon takes off over the desert at sunrise”","صِف لقطة — «صقر ينطلق فوق الصحراء عند الشروق»"))+'" aria-label="'+L("Prompt","الوصف")+'"><button class="btn primary" data-act="quick">'+ic("video")+L("Generate","توليد")+"</button></div>"+
   '<div class="panel hero-story"><div class="l"><div class="kicker">'+L("Your story","قصتك")+" · "+done+"/"+n+'</div><div class="big serif">'+esc(st.title)+'</div><p class="mute" style="margin:0 0 14px">'+esc(st.logline)+'</p><p class="mono dim small" style="margin:0 0 16px">'+n+" "+L("chapters","فصول")+" · "+mmss(total)+" · "+st.aspect+" · "+S.board.frames.length+" "+L("storyboard frames","إطار ستوري بورد")+'</p><div class="row"><button class="btn primary" data-act="to-continue">'+ic("plus")+L("Continue the next chapter","أكمل الفصل التالي")+'</button><button class="btn" data-go="board">'+ic("board")+L("Storyboard","الستوري بورد")+'</button></div></div><div class="r"><canvas class="frame live" data-ref="c:'+st.chapters[Math.max(0,done-1)].id+'"></canvas></div></div>'+
   '<div class="spread sec"><h2 style="margin:0">'+L("Start from a template","ابدأ من قالب")+'</h2><button class="btn ghost sm" data-go="explore">'+L("All templates","كل القوالب")+"</button></div>"+
@@ -4078,7 +4078,7 @@ cookies:{t:["Cookie Policy","سياسة ملفات تعريف الارتباط"]
 Object.assign(ICONS,{shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',coin:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 9.5h3.8a1.7 1.7 0 0 1 0 3.4H10.5a1.7 1.7 0 0 0 0 3.4h4"/>',route:'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6"/>'});
 const _e6=ensureV3;ensureV3=function(){_e6();if(!S.routing)S.routing={mode:"smart"};if(!S.usage)S.usage=[];if(!S.biz)S.biz={name:"",cr:"",vat:"",address:"",city:"",country:"",email:"",phone:""};if(!S.currency)S.currency="SAR";if(!S.checks)S.checks={};if(!S._autoInit){S._autoInit=1;S.draft.model="auto";S.img.model="auto"}};ensureV3();
 /* ---------- credits pill ---------- */
-const crPill=(extra)=>'<span class="crpill"'+(extra||"")+'>'+ic("coin")+"<b>"+S.credits.toLocaleString("en")+"</b></span>";
+const crPill=(extra)=>'<span class="crpill"'+(extra||"")+'>'+ic("coin")+"<b>"+crNum391()+"</b></span>";
 const _tm3=topMobile;topMobile=function(){return _tm3().replace(/<span class="mono small mute">[\d,]+ cr<\/span>/,'<button class="crbtn" data-go="account" aria-label="'+L("Credits","الرصيد")+'">'+crPill()+"</button>")};
 const _rs3=renderShell;renderShell=function(){_rs3();const c=document.querySelector&&document.querySelector("#side .credits .spread .mono");if(c&&c.outerHTML!==undefined)c.outerHTML=crPill()};
 /* ---------- usage log ---------- */
@@ -5264,7 +5264,7 @@ function planCards(ctx){const cur=S.myPlan;return'<div class="plans3">'+PLANS.fi
   '<p class="small mute" style="text-align:center;margin:10px 0 0">'+L("Free plan: ","الباقة المجانية: ")+PLANS[0].cr+L(" credits to try every tool · 480p · 5s · watermark"," رصيد لتجربة كل الأدوات · 480p · 5 ثوانٍ · بعلامة مائية")+"</p>"+
   '<details class="cmp"><summary>'+L("Compare all features","قارن كل المزايا")+'</summary><div class="cmpwrap"><table><thead><tr><th></th>'+PLANS.map(p=>"<th"+(p.rec?' class="rec"':"")+">"+L(p.n[0],p.n[1])+"<div class=\"small mute\">"+(p.id==="free"?L("Free","مجاني"):money(priceOf(p)))+"</div></th>").join("")+"</tr></thead><tbody>"+CMP.map(r=>"<tr><td>"+L(r[0][0],r[0][1])+"</td>"+PLANS.map(p=>"<td"+(p.rec?' class="rec"':"")+"><bdi>"+r[1](p)+"</bdi></td>").join("")+"</tr>").join("")+"</tbody></table></div></details>"}
 pricingSection=(o=>function(){const h=o();const a=h.indexOf('<div class="pricing">'),b=h.indexOf('<div class="panel set" style="margin-top:14px"><h2>'+L("Top up credits","اشحن الرصيد"));if(a<0||b<0)return h;
-  const head='<div class="curplan panel">'+ic("coin","width:18px;vertical-align:-3px")+" "+L("Your plan: ","باقتك: ")+"<b>"+L(myPlan().n[0],myPlan().n[1])+"</b>"+(API.mode!=="server"?' <span class="small dim">'+L("(demo)","(تجريبي)")+"</span>":"")+'<span class="small mute" style="margin-inline-start:auto">'+S.credits.toLocaleString("en")+" "+L("credits left","رصيد متبقٍ")+"</span></div>";return h.slice(0,a)+head+planCards("account")+h.slice(b)})(pricingSection);
+  const head='<div class="curplan panel">'+ic("coin","width:18px;vertical-align:-3px")+" "+L("Your plan: ","باقتك: ")+"<b>"+L(myPlan().n[0],myPlan().n[1])+"</b>"+(API.mode!=="server"?' <span class="small dim">'+L("(demo)","(تجريبي)")+"</span>":"")+'<span class="small mute" style="margin-inline-start:auto">'+crNum391()+" "+L("credits left","رصيد متبقٍ")+"</span></div>";return h.slice(0,a)+head+planCards("account")+h.slice(b)})(pricingSection);
 vLanding=(o=>function(){let h=o();h=h.replace(/<section class="lpsec" id="lp-price">[\s\S]*?<\/section>/,'<section class="lpsec" id="lp-price"><div class="kicker">'+L("PRICING","الأسعار")+'</div><h2 class="lph2">'+L("Start free.","ابدأ مجاناً.")+' <span class="mute">'+L("Upgrade when you're ready.","وارقِّ عندما تكون جاهزاً.")+'</span></h2><div class="row" style="justify-content:center;margin-bottom:14px"><div class="seg">'+["SAR","USD"].map(c=>'<button data-set="currency" data-val="'+c+'" aria-pressed="'+(S.currency===c)+'">'+c+"</button>").join("")+'</div><div class="seg"><button data-act="annual" data-v="0" aria-pressed="'+!S.annual+'">'+L("Monthly","شهري")+'</button><button data-act="annual" data-v="1" aria-pressed="'+!!S.annual+'">'+L("Yearly · −20%","سنوي · −20%")+"</button></div></div>"+planCards("landing")+"</section>");
   const nLangs=LANGS.length,nUI=UI_LANGS.length;h=h.replace(/<div class="lpn">35<\/div>/,'<div class="lpn">'+nLangs+"</div>").replace(/<div class="lpn">14<\/div>/,'<div class="lpn">'+nUI+"</div>").replace(L("languages for subtitles & dubbing","لغة للترجمة والدبلجة"),L("languages for subtitles, dubbing & voice","لغة للترجمة والدبلجة والصوت"));return h})(vLanding);
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="annual"]');if(a&&!S.user){S.annual=a.dataset.v==="1";persist();renderView()}});
@@ -5371,7 +5371,7 @@ VIEWS.wallet=()=>{if(API.mode==="server"&&!SRV_LEDGER)loadLedger();const all=API
   const month=new Date();month.setDate(1);month.setHours(0,0,0,0);const spent=all.filter(x=>x.delta<0&&x.t>=month.getTime()).reduce((a,x)=>a-x.delta,0),added=all.filter(x=>x.delta>0&&x.t>=month.getTime()).reduce((a,x)=>a+x.delta,0);
   const byDay={};list.slice(0,200).forEach(x=>{const k=new Date(x.t).toDateString();(byDay[k]=byDay[k]||[]).push(x)});
   return'<div class="view" style="max-width:920px"><div class="spread"><h1>'+L("Credits & transactions","الرصيد والمعاملات")+'</h1><button class="btn sm" data-act="tx-csv">'+ic("download")+"CSV</button></div>"+
-  '<div class="wtop"><div class="panel wbal"><span class="small mute">'+L("Balance","الرصيد")+"</span><b>"+S.credits.toLocaleString("en")+'</b><span class="small mute">'+L("credits · ","رصيد · ")+L(myPlan().n[0],myPlan().n[1])+'</span><div class="row" style="margin-top:10px"><button class="btn sm primary" data-go="account">'+ic("plus")+L("Top up or upgrade","اشحن أو رقِّ")+"</button></div></div>"+kpi(spent.toLocaleString("en"),L("Spent this month","المصروف هذا الشهر"))+kpi("+"+added.toLocaleString("en"),L("Added this month","المضاف هذا الشهر"))+"</div>"+
+  '<div class="wtop"><div class="panel wbal"><span class="small mute">'+L("Balance","الرصيد")+"</span><b>"+crNum391()+'</b><span class="small mute">'+L("credits · ","رصيد · ")+L(myPlan().n[0],myPlan().n[1])+'</span><div class="row" style="margin-top:10px"><button class="btn sm primary" data-go="account">'+ic("plus")+L("Top up or upgrade","اشحن أو رقِّ")+"</button></div></div>"+kpi(spent.toLocaleString("en"),L("Spent this month","المصروف هذا الشهر"))+kpi("+"+added.toLocaleString("en"),L("Added this month","المضاف هذا الشهر"))+"</div>"+
   '<div class="seg" style="margin:14px 0 10px">'+[["all","All","الكل"],["out","Spent","المصروف"],["in","Added","المضاف"]].map(x=>'<button data-set="txf" data-val="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+L(x[1],x[2])+"</button>").join("")+"</div>"+
   (list.length?Object.entries(byDay).map(([d,xs])=>'<div class="txday">'+new Intl.DateTimeFormat(locale(),{weekday:"long",day:"numeric",month:"long"}).format(new Date(d))+'</div><div class="txlist">'+xs.map(x=>'<div class="tx"><span class="txi k-'+x.kind+'">'+ic(txIcon(x))+'</span><div class="txm"><b dir="auto">'+esc(x.what)+'</b><span class="small dim">'+new Intl.DateTimeFormat(locale(),{hour:"2-digit",minute:"2-digit"}).format(new Date(x.t))+" · "+L(KIND_IC[x.kind][1],KIND_IC[x.kind][2])+'</span></div><b class="txd mono '+(x.delta>0?"pos":"neg")+'" dir="ltr">'+(x.delta>0?"+":"−")+Math.abs(x.delta).toLocaleString("en")+"</b></div>").join("")+"</div>").join(""):'<div class="empty panel pad">'+ic("wallet","width:32px;height:32px")+"<p>"+L("No transactions yet — every generation and top-up will appear here.","لا توجد معاملات بعد — كل عملية توليد أو شحن ستظهر هنا.")+"</p></div>")+"</div>"};
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="tx-csv"]');if(!a)return;const all=API.mode==="server"&&SRV_LEDGER?SRV_LEDGER:S.ledger;saveFile("nooi-transactions.csv",new Blob(["\ufeff"+[["date","description","type","credits"]].concat(all.map(x=>[new Date(x.t).toISOString(),x.what,x.kind,x.delta])).map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n")],{type:"text/csv"}))});
@@ -6467,12 +6467,12 @@ document.addEventListener("input",e=>{const t=e.target;if(t&&t.id==="au-code"){c
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target&&e.target.id==="au-code"){e.preventDefault();otpVerify()}});
 /* --- credits: a button the same size as the language button, live count, opens Credits & transactions --- */
 const crCompact=n=>{n=Math.max(0,Math.round(+n||0));return n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace(/\.0$/,"")+"M":n>=1e4?(n/1e3).toFixed(n>=1e5?0:1).replace(/\.0$/,"")+"k":n.toLocaleString("en")};   // (v350: from 10,000 — "50,000" made the phone top bar wider than the screen)
-function crBtn(){const n=S.credits||0;return'<button class="btn ghost sm crbtn2" data-go="wallet" aria-label="'+esc(L("Credits left: ","الرصيد المتبقي: ")+n.toLocaleString("en"))+'" title="'+esc(L("Credits left: ","الرصيد المتبقي: ")+n.toLocaleString("en"))+'">'+ic("coin")+'<em class="crn">'+crCompact(n)+"</em></button>"}
+function crBtn(){const n=S.credits||0,inf=unlim391(),t=inf?L("Unlimited credits — nothing is charged to the team","رصيد غير محدود — لا يُخصم شيء من الفريق"):L("Credits left: ","الرصيد المتبقي: ")+n.toLocaleString("en");return'<button class="btn ghost sm crbtn2'+(inf?" inf391":n<CR391.low?" low391":"")+'" data-go="wallet" aria-label="'+esc(t)+'" title="'+esc(t)+'">'+ic("coin")+'<em class="crn">'+(inf?"∞":crCompact(n))+"</em></button>"}
 topMobile=(o=>function(){return o().replace(/<button class="crbtn"[\s\S]*?<\/span><\/button>/,crBtn())})(topMobile);
 let crShown=null;
 renderShell=(o=>function(){o();if(!S.user||!document.querySelector)return;
   const top=document.querySelector("#side .brand");if(top&&!top.querySelector(".crbtn2")){const t=document.createElement("div");t.className="crslot";t.innerHTML=crBtn();const th=top.querySelector(".thtoggle");th?th.parentNode.insertBefore(t,th):top.appendChild(t)}
-  const n=S.credits||0;document.querySelectorAll(".crbtn2").forEach(b=>{if(crShown!==null&&n!==crShown){b.classList.remove("bump");void b.offsetWidth;b.classList.add("bump");const el=b.querySelector(".crn"),from=crShown,t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/600);if(el)el.textContent=crCompact(from+(n-from)*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}});crShown=n})(renderShell);
+  const n=S.credits||0;document.querySelectorAll(".crbtn2").forEach(b=>{state391(b);if(crShown!==null&&n!==crShown&&!unlim391()){delta391(b,n-crShown);b.classList.remove("bump");void b.offsetWidth;b.classList.add("bump");const el=b.querySelector(".crn"),from=crShown,t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/600);if(el)el.textContent=crCompact(from+(n-from)*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}});crShown=n})(renderShell);
 (function(){const st=document.createElement("style");st.id="v49";st.textContent=`
 .otpin{width:100%;margin-top:16px;text-align:center;font:600 30px/1.2 var(--mono);letter-spacing:.42em;padding:14px 10px 14px calc(10px + .42em);border-radius:16px}
 .otprow{margin-top:10px;justify-content:space-between;flex-wrap:wrap}
@@ -10505,7 +10505,7 @@ retry79=(o=>function(id){const j=S.jobs.find(x=>x.id===id);if(!(j&&j.kind==="lip
   const f=j.meta&&j.meta.face;if(f)M.hfRef={url:f,remote:f,name:j.meta.faceName||"face.png"};S.jobs.splice(S.jobs.indexOf(j),1);S.hf.tab="avatar";S.hf.prompt="";persist();go("home");renderAll();
   setTimeout(()=>{const q=$("#hfq");if(q){q.value="";q.focus()}},60);toast(L("Type what the avatar should say, then press create.","اكتب ما يجب أن يقوله الأفاتار ثم اضغط إنشاء."),{type:"info",ms:5000})})(retry79);
 // ---- the "Credits left" number on the page follows the balance from the server (it stayed on the old number until a page change)
-renderShell=(o=>function(){const r=o.apply(this,arguments);$$("#main .panel.stat").forEach(p=>{const k=p.querySelector(".k"),n=p.querySelector(".n");if(k&&n&&/^(Credits left|الرصيد المتبقي)$/.test(k.textContent.trim()))n.textContent=Number(S.credits||0).toLocaleString("en-US")});return r})(renderShell);
+renderShell=(o=>function(){const r=o.apply(this,arguments);$$("#main .panel.stat").forEach(p=>{const k=p.querySelector(".k"),n=p.querySelector(".n");if(k&&n&&/^(Credits left|الرصيد المتبقي)$/.test(k.textContent.trim()))n.textContent=crNum391()});return r})(renderShell);
 // ---- a preview copy of the site (deploy/stage.sh) says so on every page
 setTimeout(()=>{if(API.cfg&&API.cfg.stage&&!document.getElementById("stage81")){const d=document.createElement("div");d.id="stage81";d.setAttribute("role","note");d.textContent=L("Preview version — not live yet","نسخة معاينة — ليست منشورة بعد");document.body.appendChild(d)}},1500);
 (()=>{const st=document.createElement("style");st.textContent=`
@@ -20921,7 +20921,7 @@ function mb173(){if(!S.user)return"";const R=MB173.r,srv=API.mode==="server",pos
   const stat=(i,v,lb,go)=>"<"+(go?'button type="button" data-go="'+go+'"':"div")+' class="mbs173">'+ic(i)+"<b>"+v+"</b><small>"+lb+"</small></"+(go?"button":"div")+">";
   const thumb=x=>'<button type="button" class="mbp173" data-go="explore" title="'+esc(x.title||x.prompt||"")+'">'+(x.kind==="image"?'<img src="'+esc(x.url)+'" alt="" loading="lazy">':x.kind==="audio"?ic("music"):x.poster?'<img src="'+esc(x.poster)+'" alt="" loading="lazy">':'<video src="'+esc(x.url)+'#t=0.5" muted playsinline data-p385 preload="none"></video>')+"</button>";
   return'<div class="panel set mb173" id="mb173"><h2>'+ic("dash","width:18px;vertical-align:-3px")+" "+L("My dashboard","لوحتي")+"</h2>"+
-    '<div class="mbg173">'+stat("coin",fmt(S.credits),L("credits · ","رصيد · ")+esc(L(P.n[0],P.n[1])))+stat("explore",fmt(posts.length),L("posts on Explore","منشور في استكشف"),"explore")+
+    '<div class="mbg173">'+stat("coin",crNum391(),L("credits · ","رصيد · ")+esc(L(P.n[0],P.n[1])))+stat("explore",fmt(posts.length),L("posts on Explore","منشور في استكشف"),"explore")+
       stat("users",fmt(R?R.joined:0),L("friends joined","صديق انضم"))+stat("gift",fmt(R?R.earned:0),L("credits earned from invites","رصيد من الدعوات"))+"</div>"+
     '<div class="mbinv173"><h3>'+ic("users")+" "+L("Invite friends, earn credits","ادعُ أصدقاءك واكسب رصيداً")+"</h3>"+
       (R?'<p class="small mute">'+L("Every "+R.every+" friends who sign up and subscribe to a plan give you "+fmt(R.bonus)+" credits.","كل "+R.every+" أصدقاء يسجّلون ويشتركون في باقة يمنحونك "+fmt(R.bonus)+" رصيد.")+"</p>"+
@@ -31036,6 +31036,64 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 @media (min-width:561px) and (max-width:900px){#main .home361 .tp361{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:560px){#main .mwc365{--mh:180px}#main .home361 .tp361>:nth-child(n+5){display:none}#main .home361 .tc361 img{width:60px;height:60px}#main .home361 .tc361 b{font-size:14.5px}}
 `;document.head.appendChild(st)})();
+
+/* ================= v391: THE BUTTON STANDS BESIDE THE PROMPT BOX · CREDITS THAT ANSWER · ∞ FOR THE TEAM =================
+   Every prompt box (Home, nooi Studio, Create image, the older full box, a character in words) has its main button OUTSIDE the
+   box: a block with the box's own corners, as tall as the box up to a square; under the box, full width, on a phone. Only CSS:
+   the buttons stay where they are in the page, so every handler and price stays theirs.
+   The balance moves at once when something is spent or given back (a small −19 / +19 rises from it) and is asked again from the
+   server a moment after anything that can cost credits. The owner and the admins, whom the server never charges, see ∞. */
+const CR391={low:20,t:0,tries:0};
+function unlim391(){return API.mode==="server"&&!!ME._srv&&(ME.role==="owner"||ME.role==="admin")}
+function crNum391(){return unlim391()?"∞":Number(S.credits||0).toLocaleString("en")}
+// the button lives through the page's draws: the role may arrive after it was drawn, and the balance runs low while it stands there
+function state391(b){const inf=unlim391(),n=S.credits||0,el=b.querySelector(".crn"),was=b.classList.contains("inf391");b.classList.toggle("low391",!inf&&n<CR391.low);
+  if(inf!==was){const t=document.createElement("template");t.innerHTML=crBtn();const x=t.content.firstChild;b.classList.toggle("inf391",inf);b.title=x.title;b.setAttribute("aria-label",x.title);if(el)el.textContent=x.querySelector(".crn").textContent}
+  else if(!inf){const t=L("Credits left: ","الرصيد المتبقي: ")+n.toLocaleString("en");b.title=t;b.setAttribute("aria-label",t)}}
+function delta391(b,d){if(!d||!b.isConnected)return;b.querySelectorAll(".dl391").forEach(x=>x.remove());const s=document.createElement("i");s.className="dl391"+(d>0?" up":"");s.setAttribute("aria-hidden","true");s.textContent=(d>0?"+":"−")+Math.abs(Math.round(d)).toLocaleString("en");b.appendChild(s);setTimeout(()=>s.remove(),1700)}
+async function crSync391(){CR391.t=0;if(API.mode!=="server"||!S.user||unlim391())return;
+  // something was just taken here and is still on its way to the server: its balance would jump up and down again
+  if(CR391.tries<20&&(S.jobs||[]).some(j=>j.status==="queued"&&!j.remote&&Date.now()-(j.created||0)<120e3)){CR391.tries++;return poke391(3000)}CR391.tries=0;
+  try{const b=await API.req("/v1/billing");if(typeof b.free==="boolean"&&API.cfg)API.cfg.freeCredits=b.free;if(typeof b.credits==="number"&&b.credits!==S.credits){S.credits=b.credits;persist();renderShell();if(S.view==="wallet"&&typeof loadLedger==="function")loadLedger()}}catch(e){}}
+function poke391(ms){if(API.mode!=="server"||unlim391())return;clearTimeout(CR391.t);CR391.t=setTimeout(crSync391,ms||900)}
+const PAID391=/^\/v1\/(jobs|llm|world|scan136|voice|motion|agents|vss|vision|realtime|captions169|localize|translate149|gifts|billing|refer|room380|edit)/;
+API.req=(o=>async function(path,opt){const r=await o.apply(this,arguments);try{if(opt&&(opt.json!==undefined||(opt.method&&opt.method!=="GET"))&&PAID391.test(String(path))&&!/quote|cost/.test(path))poke391()}catch(e){}return r})(API.req);
+statusChanged=(o=>function(){const r=o.apply(this,arguments);poke391();return r})(statusChanged);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)poke391(400)});
+(()=>{const st=document.createElement("style");st.id="v391";st.textContent=`
+.crbtn2{position:relative}.crbtn2.inf391 .crn{font-size:23px!important;line-height:18px!important;font-weight:700!important}
+.crbtn2.low391{background:linear-gradient(180deg,#ffc46b,#ff9f3e)!important}
+.dl391{position:absolute;top:calc(100% + 2px);left:50%;z-index:5;padding:3px 8px;border-radius:8px;background:#23251c;color:#ffb27a;font:800 12px/1.3 var(--sans);pointer-events:none;animation:dl391 1.6s ease-out both}.dl391.up{color:#D9F43B}
+@keyframes dl391{0%{opacity:0;transform:translate(-50%,-10px)}18%,70%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,6px)}}
+/* one look for the block */
+.qkr361 .btn[type=submit],.cz98b [data-act^="gen-"],.hfbox.hf345 .hf345w>.hf187go,.hf364 .btn[type=submit]{flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:8px!important;text-align:center;white-space:normal!important;line-height:1.2}
+.cz98b [data-act^="gen-"] .cost{padding:3px 9px!important;border:0!important;border-radius:999px;background:rgba(0,0,0,.12)}
+/* Home */
+#main .qk361{--g:12px;--w:118px;position:relative;width:calc(min(780px,100%) - var(--w) - var(--g));max-width:none;margin-block:0;margin-inline:calc((100% - min(780px,100%))/2) 0}
+#main .qk361 .qkr361 .btn{position:absolute;inset-block:-1px;inset-inline-start:calc(100% + var(--g));width:var(--w);height:auto;min-height:0;max-height:none;margin:0;padding:8px;border-radius:20px;font-size:16px}
+#main .qk361 .qkr361 .btn svg{width:22px;height:22px}
+/* nooi Studio and Create image */
+#main .dock98{--g:12px;--w:136px;box-sizing:border-box;width:min(1100px,100%);padding-inline-end:calc(var(--w) + var(--g))}
+#main .dock98 .cz98b [data-act^="gen-"]{position:absolute;bottom:-1px;inset-inline-start:calc(100% + var(--g));width:var(--w)!important;height:calc(100% + 2px);max-height:var(--w);min-height:0;padding:8px;border-radius:16px!important;font-size:15.5px}
+#main .dock98 .cz98b [data-act^="gen-"]>svg{width:22px;height:22px}
+/* the older full box */
+#main .hfbox.hf345{--g:12px;--w:128px;position:relative;width:calc(100% - var(--w) - var(--g));margin-inline-start:0;margin-inline-end:auto}
+#main .hfbox.hf345 .hf345w>.hf187go{position:absolute;top:-1px;inset-inline-start:calc(100% + var(--g));width:var(--w);height:calc(100% + 2px);min-height:0;max-height:var(--w);border-radius:20px}
+/* a character in words */
+.hf364{display:grid!important;grid-template-columns:minmax(0,1fr) 98px;align-items:stretch}.hf364 .dc361>label{grid-column:1/-1}.hf364 .btn[type=submit]{height:auto!important;min-height:98px;padding:8px;border-radius:14px}.hf364 textarea{height:auto!important;min-height:98px!important;border-radius:14px!important}.hf364 .ph364b{justify-self:start}
+/* narrow windows: the words keep their room */
+@media (min-width:768px) and (max-width:1100px){#main .qk361 textarea{min-height:66px!important}#main .dock98 .cz98m{flex-wrap:wrap!important}#main .dock98 .cz98m textarea{flex:1 1 230px;min-width:230px}}
+/* phones: under the box, the same corners */
+@media (max-width:767px){
+#main .qk361{width:100%;margin-inline:0;margin-bottom:66px}
+#main .qk361 .qkr361 .btn{inset:calc(100% + 10px) -1px auto -1px;width:auto;height:56px;flex-direction:row!important}
+#main .dock98{width:100%;padding-inline-end:0;padding-bottom:62px}
+#main .dock98 .cz98b [data-act^="gen-"]{inset:calc(100% + 8px) -1px auto -1px;width:auto!important;height:54px;max-height:none;flex-direction:row!important}
+#main .hfbox.hf345{width:100%;margin-bottom:68px}
+#main .hfbox.hf345 .hf345w>.hf187go{inset:calc(100% + 10px) -1px auto -1px;width:auto;height:56px;flex-direction:row!important}}
+@media (prefers-reduced-motion:reduce){.dl391{animation-timing-function:steps(1)}}
+`;document.head.appendChild(st)})();
+
 
 /* ================= LOOP + BOOT ================= */
 let playing=true;
