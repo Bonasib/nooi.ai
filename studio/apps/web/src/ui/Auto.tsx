@@ -15,6 +15,7 @@ import { decodeSound, fileOf, monoOf, urlOf } from "../media/library";
 import { mixSound } from "../engine/export";
 import { tc360 } from "../time360";
 import { encodeWav } from "../engine/wav";
+import { ReferenceCard } from "./Reference393";
 import { CheckPost, Shorts, SmartCut, followPerson, setWords243, words243 } from "./Smart";
 
 type Say = (k: string, o?: Record<string, unknown>) => string;
@@ -204,7 +205,7 @@ export function AutoPanel() {
       {k === "smart" ? <SmartCut price={capCost} /> : k === "shorts" ? <Shorts price={capCost} /> : k === "check" ? <CheckPost /> : <Btn icon={ICON[k]} disabled={!!busy || empty || (k === "captions" && !scripted && (capCost === null || !api.online))} onClick={() => void run(k)} testid={"auto-go-" + k}>
         {busy === k ? t("auto.working") + (prog ? " " + Math.round(prog * 100) + "%" : "") : k === "captions" ? (capCost == null ? (scripted ? t("auto.capScript") : !api.online ? t("auto.capOff") : api.me.signedIn ? t("auto.capNoStt") : t("auto.capSign")) : capCost ? t("auto.goPrice", { n: capCost }) : t("auto.goFree")) : t("auto.go")}</Btn>}
       {review(k)}{done[k] && <p className="hint okline" data-testid={"auto-done-" + k}>{done[k]} · <button type="button" className="linkbtn" onClick={() => A.undo()}>{t("auto.undo")}</button></p>}
-    </div>)}</div>
+    </div>)}<ReferenceCard /></div>
   </div>);
 }
 export const openAuto = () => ui.set({ rail: "auto" as never, panelOpen: true });

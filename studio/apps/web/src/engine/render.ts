@@ -1,5 +1,5 @@
 // One moment of the timeline → the compositor. The preview and the export both use this; they only differ in where frames come from.
-import { compsOf, followOffset, followTurn, layersAt, lockOffset, panoAt, pinAt, place369, propAt, rigAt, sourceTime, srcLimit, twinOf, viewMembers, withParams } from "@nooi/editor-core";
+import { brushOn, brushPhase, compsOf, flowMap, fxPasses, followOffset, followTurn, layersAt, lockOffset, panoAt, pinAt, place369, propAt, rigAt, sourceTime, srcLimit, twinOf, viewMembers, withParams } from "@nooi/editor-core";
 import type { View360 } from "@nooi/editor-core";
 import type { Asset, MediaClip, Project } from "@nooi/editor-core";
 import type { Compositor, LayerDraw, Src } from "./compositor";
@@ -13,6 +13,9 @@ export type LutFor = (assetId: string) => { tex: WebGLTexture; size: number } | 
 /** (v360) how a "behind subject" composite is shown in the preview: everything (comp), the original alone, the clean plate, the
  *  foreground's alpha (white on black), the title alone, or the difference from the original. Set by its panel; the export always
  *  draws the composite */
+const hw393 = (f: { w: number; h: number }, c: MediaClip) => { const [l, t, r, b] = c.transform.crop; return (f.h * Math.max(0.05, 1 - t - b)) / Math.max(1, f.w * Math.max(0.05, 1 - l - r)); };
+/** (v393) the editor's preview only: one effect alone, or the clip without its effects and motion brush (the "before" view) */
+export const FX393: { solo: { clip: string; fx: string } | null; plain: string | null } = { solo: null, plain: null };
 export const VIEW360: { comp: string | null; mode: View360 } = { comp: null, mode: "comp" };
 export function drawMoment(comp: Compositor, p: Project, t: number, frameFor: FrameFor, lutFor: LutFor): number {
   const cv = VIEW360.comp && VIEW360.mode !== "comp" && comp.preview ? compsOf(p).find((x) => x.id === VIEW360.comp) || null : null;
@@ -45,6 +48,7 @@ export function drawMoment(comp: Compositor, p: Project, t: number, frameFor: Fr
       if (c.track?.lock) { const lk = lockOffset(c, a, at, comp.W, comp.H); base.x += lk.dx; base.y += lk.dy; base.scale *= lk.zoom; }
       const lut = c.lut ? lutFor(c.lut.asset) : null; const pa = panoAt(c, at); const r = Math.PI / 180;
       return { ...f, ...base, opacity: opacity * layOp, blend: c.blend, color: c.color, effects: fxs, lut: lut ? { ...lut, amount: c.lut!.amount } : null, fit: pa ? "frame" : "contain", stacked: a.alpha === "stacked" && a.kind === "video", premul: !!(a as Asset & { premul?: boolean }).premul,   // (premul: a baked motion graphic, its colour over black)
+        flow: brushOn(c.brush) && !(comp.preview && FX393.plain === c.id) ? { key: c.id + JSON.stringify([c.brush.strokes, c.brush.pins]), map: () => flowMap(c.brush!, 1 / hw393(f, c)), n: 96, amount: 0.02 + 0.13 * c.brush.amount, phase: brushPhase(c.brush, at, c.dur), hw: hw393(f, c) } : null,
         cmask: c.cmask || null, rig: rigAt(c.rig, at), pano: pa ? { yaw: pa.yaw * r, pitch: pa.pitch * r, roll: pa.roll * r, fov: Math.max(10, Math.min(170, pa.fov)) * r } : null };
     }
     const rr = c.motion ? motionCanvas(c, local0, comp.W, comp.H, p) : textCanvas(c, local0, comp.W, comp.H, p.fps || comp.fps || 30);
@@ -57,7 +61,7 @@ export function drawMoment(comp: Compositor, p: Project, t: number, frameFor: Fr
     const c = L.clip, local = L.local; const d = build(L, local); if (!d) return;
     const pq = pinAt(p, c, t); if (pq) d.pin = pq;   // (v360) a title pinned in perspective (and bound to a tracked surface)
     if (cv && VIEW360.mode === "alpha" && c.id === cv.fg) d.aview = true;
-    const mj = matteOf.get(i); if (mj != null && c.type === "media" && c.matte) { const md = build(layers[mj], layers[mj].local); if (md) d.matte = { tex: comp.alone(md), mode: c.matte.mode, invert: !!c.matte.invert }; }
+    const mj = matteOf.get(i); if (mj != null && c.type === "media" && c.matte) { const md = build(layers[mj], layers[mj].local); if (md) d.matte = { tex: comp.alone(md), mode: c.matte.mode, invert: !!c.matte.invert, feather: c.matte.feather }; }
     // (v277) motion blur: only where the layer really moves within the shutter
     const sh = Math.max(0, Math.min(1, c.mblur || 0)) / Math.max(1, comp.fps);
     if (sh > 0) {
@@ -69,6 +73,11 @@ export function drawMoment(comp: Compositor, p: Project, t: number, frameFor: Fr
     }
     // (v298) a picture of another shape with "blurred background": the same frame, enlarged to cover the frame and blurred, drawn first
     if (c.type === "media" && c.fillBg === "blur" && d.fit === "contain" && !d.pano && !d.matte) { const g = bgLayer(d, comp.W, comp.H); if (g) { comp.draw(g); n++; } }
+    // (v393) effects in an order of their own (or over a motion brush), one pass each; in the preview one can be looked at alone or none at all
+    if (c.type === "media" && !c.adjust && d.effects?.length) {
+      if (comp.preview && FX393.plain === c.id) d.effects = d.effects.filter((e) => e.type === "key"); else if (comp.preview && FX393.solo?.clip === c.id) d.effects = d.effects.filter((e) => e.type === "key" || e.id === FX393.solo!.fx);
+      const ps = d.pin ? [d.effects] : fxPasses(c, d.effects); if (ps.length > 1) { comp.passes(d, ps); n++; return; }
+    }
     comp.draw(d); n++;
   });
   if (cv && VIEW360.mode === "diff") { const bi = layers.findIndex((L) => L.clip.id === cv.base); if (bi >= 0) { const d = build(layers[bi], layers[bi].local); if (d) { comp.draw({ ...d, blend: "difference", opacity: 1 }); n++; } } }

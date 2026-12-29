@@ -8,6 +8,7 @@ import { clipEnd } from "./timeline";
 import { mediaClip } from "./defaults";
 import { diffScreen, keyOf } from "./key";
 import { rigUsed } from "./light";
+import { brushOn } from "./stack393";
 
 const FX_FFMPEG = new Set(["mono", "sepia", "invert", "blur", "vignette", "deblur", "key"]);
 const TRANS_FFMPEG = new Set(["fade", "white", "black"]);           // the others become a cross-fade there
@@ -17,7 +18,7 @@ function gradeUsed(c: ColorAdjust): boolean {
   return !!(c.tint || c.highlights || c.shadows || c.vibrance || c.curves || c.wheels) || HUE_BANDS.some((b) => c.hsl?.[b]?.some((v) => v !== 0));
 }
 export type NeedReason = "keyframes" | "motion" | "textAnim" | "text3d" | "follow" | "motionBlur" | "layers" | "adjust" | "grade" | "blend" | "mask" | "pano" | "track" | "light" | "key" | "background"
-  | "slowMotion" | "transition" | "sound" | `effect:${string}`;
+  | "stack" | "slowMotion" | "transition" | "sound" | `effect:${string}`;
 
 /** why this project can't be drawn completely by the FFmpeg graph; [] when it can. `format`: a sound-only export looks at the sound only */
 export function browserReasons(p: Project, format: string = "mp4"): NeedReason[] {
@@ -54,10 +55,12 @@ export function browserReasons(p: Project, format: string = "mp4"): NeedReason[]
       if (key && (a?.alpha === "stacked" || (!diffScreen(key) && key.algo === "diff"))) out.add("key");
       if (m.fillBg === "blur" && (m.transform.rotation || a?.alpha || key)) out.add("background");
       if (a?.kind === "video" && slow(m)) out.add("slowMotion");
+      if (brushOn(m.brush) || (m.fxOrder && m.effects.filter((e) => e.enabled && e.type !== "key").length > 1)) out.add("stack");   // (v393) a motion brush, or effects in an order of their own
+      if (m.effects.some((e) => e.enabled && e.type === "vignette" && e.params.radius != null)) out.add("stack");
       for (const e of m.effects) if (e.enabled && !FX_FFMPEG.has(e.type)) out.add(`effect:${e.type}`);
     }
   }
-  if (picture) for (const t of p.transitions) if (seen.has(t.a) && seen.has(t.b) && !TRANS_FFMPEG.has(t.type)) out.add("transition");
+  if (picture) for (const t of p.transitions) if (seen.has(t.a) && seen.has(t.b) && (!TRANS_FFMPEG.has(t.type) || (t.align && t.align !== "center") || t.ease === "smooth")) out.add("transition");
   return [...out];
 }
 export const needsBrowser = (p: Project, format?: string) => browserReasons(p, format).length > 0;

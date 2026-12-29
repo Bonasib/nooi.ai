@@ -20,11 +20,16 @@ import { SFX, playSfx, sfxFile } from "../media/sfx";
 import { LIB_GROUPS, libFile, libFind, libList, loadLib, onLibPlay, playLib, stopLib } from "../media/lib368";
 import type { Snd } from "../media/lib368";
 
+/** (v393) how a sticker is on screen — made with keyframes of its clip, so the preview at any moment and the export are the same */
+type StkMove = "still" | "bounce" | "pulse" | "drift"; const STK_MOVE: Record<StkMove, string | null> = { still: null, bounce: "ac:bounceIn", pulse: "pulse", drift: "drift" };
 export function StickersPanel() {
   const { t } = useTranslation(); const lang = useUI((s) => s.lang); const [busy, setBusy] = useState(""); const [ban, setBan] = useState<Banner | null>(null);
-  const add = async (id: string) => { setBusy(id); try { const f = await stickerFile(id, lang); if (f) await A.addMade(f, { kind: "overlay", dur: 3, scale: 0.32 }); } finally { setBusy(""); } };
-  const addIcon = async (n: string, col: string) => { setBusy(n); try { const f = await canvasFile(drawIconSticker(n, col), "sticker-" + n + ".png"); const c = f && await A.addMade(f, { kind: "overlay", dur: 3, scale: 0.28 }); if (c) A.applyMotion("ac:bounceIn", c.id); } finally { setBusy(""); } };
-  return (<>
+  const [mv, setMv] = useState<StkMove>("bounce"); const move = (c: { id: string } | null | undefined) => { const m = STK_MOVE[mv]; if (c && m) A.applyMotion(m, c.id); };
+  const add = async (id: string) => { setBusy(id); try { const f = await stickerFile(id, lang); if (f) move(await A.addMade(f, { kind: "overlay", dur: 3, scale: 0.32 })); } finally { setBusy(""); } };
+  const addIcon = async (n: string, col: string) => { setBusy(n); try { const f = await canvasFile(drawIconSticker(n, col), "sticker-" + n + ".png"); move(f ? await A.addMade(f, { kind: "overlay", dur: 3, scale: 0.28 }) : null); } finally { setBusy(""); } };
+  return (<div className={"stk393 mv-" + mv}>
+    <button type="button" className="chip" onClick={() => ui.set((s) => ({ sub: { ...s.sub, stickers: "logo" } }))} data-testid="stk-brand"><Icon name="image" size={14} />{t("s393.s.logo")}</button>
+    <Seg label={t("s393.s.how")} value={mv} onChange={(v) => setMv(v as StkMove)} options={(["still", "bounce", "pulse", "drift"] as const).map((v) => ({ v, label: t("s393.s." + v) }))} />
     <p className="hint">{t("stk.hint")}</p>
     <span className="ns-lbl">{t("stk.banners")}</span>
     <div className="bang">{BANNERS.map((b) => (
@@ -44,7 +49,7 @@ export function StickersPanel() {
           <img src={stickerUrl(stickerFor(s, lang))} alt="" draggable={false} />
         </button>))}</div>
     </div>)}
-  </>);
+  </div>);
 }
 // a banner's words and colour, with the picture as it will look, before it is added
 function BannerForm({ b, onDone }: { b: Banner; onDone: () => void }) {
@@ -72,10 +77,19 @@ function BannerForm({ b, onDone }: { b: Banner; onDone: () => void }) {
   );
 }
 
+/** (v393) an SVG brought in is drawn once into a picture and only the picture is kept: nothing written inside the file (scripts, links,
+ *  outside pictures) can come along — a browser runs and loads none of it while drawing an image */
+export async function svgPicture(f: File): Promise<File | null> {
+  const u = URL.createObjectURL(new Blob([await f.text()], { type: "image/svg+xml" }));
+  try { const im = new Image(); im.src = u; await im.decode(); const w = im.naturalWidth || 512, h = im.naturalHeight || 512, k = 1024 / Math.max(w, h), cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k)); cv.getContext("2d")!.drawImage(im, 0, 0, cv.width, cv.height);
+    const b = await new Promise<Blob | null>((ok) => cv.toBlob(ok, "image/png")); return b && new File([b], f.name.replace(/\.svg$/i, "") + ".png", { type: "image/png" });
+  } catch { return null; } finally { URL.revokeObjectURL(u); }
+}
 export function LogoPanel() {
   const { t } = useTranslation(); const ref = useRef<HTMLInputElement>(null); const p = useProject();
   const [corner, setCorner] = useState<"tl" | "tr" | "bl" | "br">("tr");
-  const add = async (f: File) => {
+  const add = async (f0: File) => {
+    const f = f0.type === "image/svg+xml" || /\.svg$/i.test(f0.name) ? await svgPicture(f0) : f0; if (!f) { toast(t("s393.s.badSvg"), "warn"); return; }
     const end = Math.max(3, ...p.tracks.flatMap((tr) => tr.clips.map((c) => c.start + c.dur)));
     const c = await A.addMade(f, { kind: "overlay", at: 0, dur: end, scale: 0.18 });
     if (c) A.placeCorner(corner);

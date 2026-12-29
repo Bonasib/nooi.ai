@@ -28,7 +28,7 @@ export const FS_LAYER_LIGHT = layerSrc(LIGHT);
 /** A build of the layer shader for exactly what one layer uses, everything else compiled out. A graphics card skips an `if` that is off;
  *  the software renderer of the render server works through both sides of every one, so there the one shader for everything costs ten
  *  times more. The same sums for the same settings — only what is switched off is left out */
-export interface Special { fx: number[]; tr: number; role: number; blend: number; curves: boolean; wheels: boolean; grade: boolean; hsl: boolean; lut: boolean; key: boolean; stack: boolean; premul: boolean; flipY: boolean; matte: number; matteInv: boolean; cm: boolean; pano: boolean; lights: number[] /* the kind of each */; aview: boolean }
+export interface Special { fx: number[]; tr: number; role: number; blend: number; curves: boolean; wheels: boolean; grade: boolean; hsl: boolean; lut: boolean; key: boolean; stack: boolean; premul: boolean; flipY: boolean; matte: number; matteInv: boolean; flow: boolean; cm: boolean; pano: boolean; lights: number[] /* the kind of each */; aview: boolean }
 export function specialSrc(s: Special): string {
   const on = new Set(s.fx), n78 = s.fx.some((i) => i >= 24), t78 = s.role >= 0 && s.tr >= 34;
   let src = layerSrc(`#define N78 ${n78}\n#define T78 ${t78}\n#define C78 ${s.curves}\n#define W78 ${s.wheels}\n#define F(i) (${s.fx.length ? s.fx.map((i) => `(i) == ${i}`).join(" || ") : "false"} ? uFxV[(i)/4][(i)%4] : 0.0)`);
@@ -39,6 +39,7 @@ export function specialSrc(s: Special): string {
   if (!s.lut) fix("uniform float uLutAmt;", "const float uLutAmt = 0.0;");
   if (!s.key) { fix("uniform vec4 uKey;", "const vec4 uKey = vec4(0.0);"); fix("uniform vec4 uKeyP;", "const vec4 uKeyP = vec4(0.0);"); fix("uniform vec4 uKeyQ;", "const vec4 uKeyQ = vec4(0.0);"); }
   if (!s.cm) { fix("uniform vec4 uCm;", "const vec4 uCm = vec4(0.0);"); fix("uniform vec4 uCm2;", "const vec4 uCm2 = vec4(0.0);"); fix("uniform vec4 uCm3;", "const vec4 uCm3 = vec4(0.0);"); }
+  if (!s.flow) fix("uniform vec4 uFlowK;", "const vec4 uFlowK = vec4(0.0);");
   if (!s.pano) fix("uniform vec4 uPano;", "const vec4 uPano = vec4(0.0);");
   fix("bool n78 = N78, t78 = T78;", "const bool n78 = N78, t78 = T78;");
   if (!s.grade) { fix("uniform vec4 uC1;", "const vec4 uC1 = vec4(0.0);"); fix("uniform vec4 uC2;", "const vec4 uC2 = vec4(0.0);"); }
@@ -73,6 +74,10 @@ uniform vec4 uFxV[28];        // effect amounts (0 = off), order = FX, four to a
 uniform float uCurve[20];     // (v278) curves: master, red, green, blue — five points each (at 0, ¼, ½, ¾, 1)
 uniform int uCurveOn; uniform int uFx278; uniform int uWheelOn;   // (v278) any of the new effects on · colour wheels on
 uniform vec3 uLift; uniform vec3 uGamma; uniform vec3 uGain;   // (v278) colour wheels
+uniform vec4 uFxQ;            // (v393) directional blur's angle, glow's threshold, grain's seed and size
+uniform vec4 uFxQ2;           // colour split's angle, vignette's clear radius, flashes a second, displacement (size + 10 × speed %)
+uniform sampler2D uFlow; uniform vec4 uFlowK;   // (v393) the motion brush: directions; strength (share of the picture), phase of the loop, height ÷ width
+uniform float uMatteF;        // (v393) the track matte's soft edge (share of the frame)
 uniform vec4 uBox;            // the blur / pixelate box on the clip picture: x, y (from the top-left), w, h — fractions
 uniform int uTr; uniform float uTrK; uniform int uTrRole;   // transition type, progress, 0 = outgoing 1 = incoming (-1 none)
 uniform bool uSrcFlipY;
@@ -198,6 +203,14 @@ vec4 tap(vec2 suv){
   if (uStack == 1) { float e = 0.5 / max(uTexH, 2.0); vec2 t = vec2(c.x, clamp(c.y * 0.5, e, 0.5 - e)); return vec4(texture(uSrc, t).rgb, texture(uSrc, t + vec2(0.0, 0.5)).r); }
   return texture(uSrc, c);
 }
+// (v393) the motion brush: the picture read a little further back along its flow, by two copies half a loop apart that fade into
+// each other — each jumps back to its start while it can't be seen, so the flow never ends and never jumps
+vec4 flowTap(vec2 suv){
+  if (uFlowK.x <= 0.0) return tap(suv);
+  vec2 v = (texture(uFlow, vec2(suv.x, 1.0 - suv.y)).rg - 128.0 / 255.0) * 2.0; if (dot(v, v) < 1e-4) return tap(suv);
+  v = vec2(v.x, -v.y / max(uFlowK.z, 0.1)) * uFlowK.x; float p = uFlowK.y, q = fract(p + 0.5);
+  return mix(tap(clamp(suv - v * (p - 0.5), 0.0, 1.0)), tap(clamp(suv - v * (q - 0.5), 0.0, 1.0)), abs(2.0 * p - 1.0));
+}
 // (v293) the same picture read from a smaller mip level — the compositor makes the mip chain for layers that blur
 vec4 tapL(vec2 suv, float lod){
   if (uStack == 1) return tap(suv);
@@ -266,7 +279,8 @@ vec4 sampleSrc(vec2 suv){
   float bg = (n78 ? F(FX_blockGlitch) : 0.0) + (t78 && uTr == TR_digital ? sin(uTrK * 3.14159) : 0.0);
   if (bg > 0.0) { vec2 bl = floor(suv * vec2(16.0, 24.0)); float h = hash(bl + floor(uTime * 8.0)); if (h > 0.82) suv.x += (hash(bl + 7.0) - 0.5) * 0.12 * bg; }
   if (suv.x < 0.0 || suv.y < 0.0 || suv.x > 1.0 || suv.y > 1.0) return vec4(0.0);
-  vec4 c = tap(suv);
+  if (n78 && F(FX_displace) > 0.0) { float sp = floor(uFxQ2.w * 0.1 + 1e-4), sz = uFxQ2.w - sp * 10.0; sp *= 0.01; vec2 q = suv * vec2(uSrcSize.x / uSrcSize.y, 1.0) * mix(14.0, 2.0, clamp(sz, 0.0, 1.0)); suv = clamp(suv + (vec2(fbm(q + uTime * sp), fbm(q + 19.7 - uTime * sp)) - 0.47) * 0.16 * F(FX_displace), 0.0, 1.0); }
+  vec4 c = flowTap(suv);
   vec2 px1 = 1.0 / uSrcSize;
   if (fxBlur > 0.0 || uTr == 4 && uTrRole >= 0) {
     // (v293) the blur is a share of the picture, not a number of source pixels: amount 1 = a Gaussian with sigma 2.2 % of
@@ -287,12 +301,13 @@ vec4 sampleSrc(vec2 suv){
   if (uTrRole >= 0 && uTr >= TR_whipL && uTr <= TR_whipD) { float s = sin(uTrK * 3.14159); if (uTr <= TR_whipR) hb = max(hb, s); else vb = s; }
   if (uTrRole >= 0 && (uTr == TR_blurSlideU || uTr == TR_blurSlideD)) vb = max(vb, (uTrRole == 1 ? 1.0 - smoothstep(0.35, 1.0, uTrK) : smoothstep(0.0, 0.65, uTrK)) * 1.1);
   if (uTrRole >= 0 && uTr == TR_filmStrip) hb = max(hb, sin(uTrK * 3.14159) * 0.35);
-  float sb = F(FX_spinBlur);
-  if (zb > 0.0 || hb > 0.0 || vb > 0.0 || sb > 0.0) {
+  float sb = F(FX_spinBlur), db = F(FX_dirBlur); vec2 dd = vec2(cos(uFxQ.x), -sin(uFxQ.x)) * vec2(1.0, uSrcSize.x / uSrcSize.y);
+  if (zb > 0.0 || hb > 0.0 || vb > 0.0 || sb > 0.0 || db > 0.0) {
     vec4 acc = vec4(0.0);
     for (int i = 0; i < 12; i++) { float f = float(i) / 11.0 - 0.5; vec2 q = suv;
       if (zb > 0.0) q = mix(q, vec2(0.5), f * 0.18 * zb + 0.09 * zb);
       if (hb > 0.0) q.x += f * 0.06 * hb; if (vb > 0.0) q.y += f * 0.06 * vb;
+      if (db > 0.0) q += dd * f * 0.12 * db;
       if (sb > 0.0) q = vec2(0.5) + rot2(f * 0.12 * sb) * (q - 0.5);
       acc += tap(clamp(q, 0.0, 1.0)); }
     c = acc / 12.0;
@@ -313,9 +328,9 @@ vec4 sampleSrc(vec2 suv){
     c.rgb = (c.rgb - 0.5) * (1.0 + 0.06 * dbl) + 0.5;   // a touch of mid-contrast (clarity)
   }
   if (F(4) > 0.0 || F(5) > 0.0 || F(11) > 0.0 || (uTr == 33 && uTrRole >= 0) || (uTr == TR_digital && uTrRole >= 0)) {
-    float a = F(5) * 0.012 + F(4) * 0.02 * step(0.7, hash(vec2(floor(suv.y * 24.0), floor(uTime * 10.0)))) + F(11) * 0.006 + ((uTr == 33 || uTr == TR_digital) && uTrRole >= 0 ? sin(uTrK * 3.14159) * 0.03 : 0.0);
+    vec2 s5 = vec2(cos(uFxQ2.x), -sin(uFxQ2.x)) * F(5) * 0.012; float a = F(4) * 0.02 * step(0.7, hash(vec2(floor(suv.y * 24.0), floor(uTime * 10.0)))) + F(11) * 0.006 + ((uTr == 33 || uTr == TR_digital) && uTrRole >= 0 ? sin(uTrK * 3.14159) * 0.03 : 0.0);
     float jx = F(4) > 0.0 ? (hash(vec2(floor(suv.y * 30.0), floor(uTime * 12.0))) - 0.5) * F(4) * 0.05 : 0.0;
-    c.r = tap(clamp(suv + vec2(a + jx, 0), 0.0, 1.0)).r; c.b = tap(clamp(suv - vec2(a - jx, 0), 0.0, 1.0)).b;
+    c.r = tap(clamp(suv + s5 + vec2(a + jx, 0), 0.0, 1.0)).r; c.b = tap(clamp(suv - s5 - vec2(a - jx, 0), 0.0, 1.0)).b;
   }
   if (n78 || t78) {
   float cl = F(FX_chromaLens); if (cl > 0.0) { vec2 d = suv - 0.5; float k = dot(d, d) * 0.06 * cl; c.r = tap(clamp(suv + d * k * 4.0, 0.0, 1.0)).r; c.b = tap(clamp(suv - d * k * 4.0, 0.0, 1.0)).b; }
@@ -323,7 +338,7 @@ vec4 sampleSrc(vec2 suv){
   float gl1 = F(12), gl2 = F(FX_bloom), gl3 = F(FX_halation), gl4 = F(FX_dreamy) + (uTr == TR_dreamyT && uTrRole >= 0 ? sin(uTrK * 3.14159) * 0.6 : 0.0);
   if (gl1 > 0.0 || gl2 > 0.0 || gl3 > 0.0 || gl4 > 0.0) { vec4 g = vec4(0.0); float rr = gl2 > 0.0 || gl4 > 0.0 ? 7.0 : 4.0;
     for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) g += tap(clamp(suv + vec2(float(i), float(j)) * rr * px1, 0.0, 1.0)); g /= 25.0;
-    c.rgb += max(g.rgb - 0.55, 0.0) * gl1 * 2.0;
+    c.rgb += max(g.rgb - uFxQ.y, 0.0) * gl1 * 2.0;
     c.rgb += max(g.rgb - 0.4, 0.0) * gl2 * 2.6;
     c.rgb += vec3(1.0, 0.25, 0.1) * max(luma(g.rgb) - 0.5, 0.0) * gl3 * 1.8;
     c.rgb = mix(c.rgb, max(c.rgb, g.rgb) * 1.08, clamp(gl4 * 0.6, 0.0, 1.0)); }
@@ -432,8 +447,8 @@ vec3 grade(vec3 c, vec2 uv){
   if (F(8) > 0.0) { float y = luma(c); c = mix(c, vec3(y * 1.07, y * 0.74, y * 0.43) + vec3(0.08, 0.05, 0.0), F(8)); }
   if (F(9) > 0.0) c = mix(c, 1.0 - c, F(9));
   if (F(13) > 0.0) { float n = mix(16.0, 3.0, F(13)); c = floor(c * n) / n; }
-  if (F(2) > 0.0) { float d = distance(uv, vec2(0.5)); c *= 1.0 - smoothstep(0.35, 0.85, d) * F(2); }
-  if (F(3) > 0.0) c += (hash(uv * uFrame + uTime * 31.0) - 0.5) * F(3) * 0.18;
+  if (F(2) > 0.0) { float d = distance(uv, vec2(0.5)); c *= 1.0 - smoothstep(uFxQ2.y, uFxQ2.y + 0.5, d) * F(2); }
+  if (F(3) > 0.0) c += (hash(floor(uv * uFrame / uFxQ.w) * uFxQ.w + (uFxQ.w > 1.0 ? 0.5 : 0.0) + fract(uv * uFrame) * (uFxQ.w > 1.0 ? 0.0 : 1.0) + uTime * 31.0 + uFxQ.z * 7.31) - 0.5) * F(3) * 0.18;
   if (F(14) > 0.0 || F(11) > 0.0) c *= 1.0 - (F(14) * 0.25 + F(11) * 0.15) * step(0.5, fract(uv.y * uFrame.y / 3.0));
   if (F(11) > 0.0) c += (hash(vec2(uv.y * 400.0, uTime)) - 0.5) * 0.06 * F(11);
   if (F(18) > 0.0) { float f = fbm(uv * vec2(3.0, 2.0) + vec2(uTime * 0.06, uTime * 0.01)); c = mix(c, vec3(0.83, 0.85, 0.88), clamp(f * 1.25 * F(18) * (0.55 + 0.45 * (1.0 - uv.y)), 0.0, 0.88)); }
@@ -466,6 +481,7 @@ vec3 grade(vec3 c, vec2 uv){
   a = F(FX_crt); if (a > 0.0) { c *= 1.0 - a * 0.3 * (0.5 + 0.5 * sin(uv.y * uFrame.y * 3.14159)); float m = mod(floor(uv.x * uFrame.x), 3.0);
     c *= mix(vec3(1.0), vec3(m < 0.5 ? 1.15 : 0.85, m > 0.5 && m < 1.5 ? 1.15 : 0.85, m > 1.5 ? 1.15 : 0.85), a); c *= 1.0 - smoothstep(0.4, 0.8, distance(uv, vec2(0.5))) * a * 0.6; }
   // light
+  a = F(FX_flashFx); if (a > 0.0) c = mix(c, vec3(1.0), a * (uFxQ2.z > 0.0 ? pow(1.0 - fract(uTime * uFxQ2.z), 2.5) : 1.0));
   a = F(FX_strobe); if (a > 0.0) c = mix(c, vec3(1.0), step(0.82, fract(uTime * 4.0)) * a * 0.85);
   a = F(FX_flicker); if (a > 0.0) c *= 1.0 - a * 0.3 * hash(vec2(floor(uTime * 15.0), 1.0));
   a = F(FX_lensFlare); if (a > 0.0) { vec2 p = vec2(0.72 + 0.05 * sin(uTime * 0.3), 0.78); vec2 q = (uv - p) * vec2(asp, 1.0); vec3 fl = vec3(1.0, 0.85, 0.6) * exp(-length(q) * 7.0) * 1.3;
@@ -608,6 +624,7 @@ vec3 blendOp(vec3 d, vec3 s){
   if (uBlend == 11) return 1.0 - min((1.0 - d) / max(s, 1e-3), 1.0);
   return s;
 }
+float matteAt(vec2 u){ vec4 mt = texture(uMatte, u); return uMatteM.x < 1.5 ? mt.a : clamp(luma(mt.rgb), 0.0, 1.0); }
 void main(){
   vec4 dst = texture(uDst, vUv);
   gUv = vUv;
@@ -627,7 +644,7 @@ void main(){
     src.rgb = mix(src.rgb, adj, m); if (uCm3.x > 0.5) src.rgb = vec3(m);
   }
   float a = src.a * uOpacity * trMask(vUv, src);
-  if (uMatteM.x > 0.5) { vec4 mt = texture(uMatte, vUv); float v = uMatteM.x < 1.5 ? mt.a : clamp(luma(mt.rgb), 0.0, 1.0); if (uMatteM.y > 0.5) v = 1.0 - v; a *= v; }
+  if (uMatteM.x > 0.5) { float v = matteAt(vUv); if (uMatteF > 0.0) { float w = 1.0; for (int i = 1; i < 25; i++) { float fi = float(i), r = sqrt(fi / 25.0), g = fi * 2.3999632, ww = exp(-2.0 * r * r); v += matteAt(clamp(vUv + vec2(cos(g) * uFrame.y / uFrame.x, sin(g)) * r * uMatteF, 0.0, 1.0)) * ww; w += ww; } v /= w; } if (uMatteM.y > 0.5) v = 1.0 - v; a *= v; }
   if (uTrRole >= 0) {
     float k = uTrK;
     if (uTr == 1 || uTr == 2) { vec3 to = uTr == 1 ? vec3(0.0) : vec3(1.0); float m = uTrRole == 0 ? clamp(k * 2.0, 0.0, 1.0) : clamp((1.0 - k) * 2.0, 0.0, 1.0); src.rgb = mix(src.rgb, to, m); }

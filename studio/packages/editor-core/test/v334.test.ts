@@ -5,7 +5,7 @@ describe("v334 — the reference ads' cuts, effects and motions", () => {
   const T = TRANSITIONS.map((x) => x.id), F = EFFECTS.map((x) => x.id);
   it("adds 13 transitions at the end (the shader numbers them by position) and 7 effects", () => {
     expect(T.slice(-13)).toEqual(["blurSlideU", "blurSlideD", "focusPull", "passBy", "flareBurst", "filmFlash", "discFlip", "smokeT", "archUp", "filmStrip", "punchCut", "styleFlick", "glowWipe"]);
-    expect(F.slice(-7)).toEqual(["glowEdge", "aurora", "filmGate", "goldFrame", "slit", "styleCycle", "paintFlow"]);
+    expect(F.slice(F.indexOf("glowEdge"), F.indexOf("glowEdge") + 7)).toEqual(["glowEdge", "aurora", "filmGate", "goldFrame", "slit", "styleCycle", "paintFlow"]);
     expect(F.length).toBeLessThanOrEqual(112);
     for (const x of [...TRANSITIONS, ...EFFECTS]) { expect(x.en.length).toBeGreaterThan(1); expect(/[؀-ۿ]/.test(x.ar)).toBe(true); }
     expect(new Set(T).size).toBe(T.length); expect(new Set(F).size).toBe(F.length);

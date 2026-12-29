@@ -27,5 +27,5 @@ An n8n in the same private network: `WEBHOOK_ALLOW_PRIVATE=1`.
 ## If something dies
 A worker that is killed loses its lease after `FORGE_LEASE_SECONDS`; another one (or the next start) stops what it left running and tries the
 job again, or ends it and gives the credits back — once. `POST /v1/credits/reconcile` does this at once and checks that every balance is the
-sum of its ledger. Several workers: PostgreSQL, the same `FORGE_VAR_DIR` or S3, the same `FORGE_SECRET_KEY`.
-Backup: the database, `storage/` and `secret.key`; `work/` never.
+sum of its ledger. Finished 3D frames stay in `cache/blender` (`BLENDER_CACHE_MB`), so the next try draws only the missing ones. Several workers: PostgreSQL, the same `FORGE_VAR_DIR` or S3, the same `FORGE_SECRET_KEY`.
+Backup: the database, `storage/` and `secret.key`; `work/` and `cache/` never.

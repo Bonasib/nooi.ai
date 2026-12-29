@@ -184,6 +184,11 @@ class Track(M):
         return self
 
 
+class MotionBlur(M):
+    enabled: bool = False
+    shutter: Unit = 0.5  # the part of a frame the shutter stays open, around the frame's moment (0.5 = film's 180°)
+
+
 class SceneGraph(M):
     schemaVersion: Literal[1]
     id: Id
@@ -196,6 +201,7 @@ class SceneGraph(M):
     lights: Annotated[list[Light], Field(max_length=64)] = []
     camera: Camera
     tracks: Annotated[list[Track], Field(max_length=1000)] = []
+    motionBlur: MotionBlur = MotionBlur()
 
     @model_validator(mode="after")
     def _graph(self):

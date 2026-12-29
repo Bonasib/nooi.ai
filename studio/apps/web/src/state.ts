@@ -14,6 +14,7 @@ export type Rail = "media" | "stock" | "people" | "auto" | "audio" | "titles" | 
 export type Workspace = "classic" | "vertical" | "color" | "audio" | "preview";   // (v377) preview: only the picture, large
 export type Tool = "select" | "ripple" | "roll" | "slip" | "slide";
 export interface UI {
+  keysOpen?: boolean; align393?: string[] | null;   // (v393) the shortcuts sheet · two clips being lined up by their sound
   rail: Rail; sub: Partial<Record<Rail, string>>; tool: Tool; zoom: number; snap: boolean; scrollX: number;
   inspector: string; exportOpen: boolean; paletteOpen: boolean; projectsOpen: boolean; panelOpen: boolean;
   theme: "dark" | "light"; lang: "en" | "ar"; saved: "saved" | "saving" | "local" | "error"; folder: string | null; loop: boolean;

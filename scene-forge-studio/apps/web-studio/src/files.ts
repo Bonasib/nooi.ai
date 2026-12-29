@@ -1,8 +1,11 @@
 // The project's files in this browser: kept on the device, given to the compositor by address.
-import type { TimelineGraph } from "@forge/contracts"; import { addAsset, addLayer, get, keepFile, readFile, say, uid, editTimeline } from "./store.ts"; import { L } from "./i18n.ts";
+import type { TimelineGraph } from "@forge/contracts"; import { glbInfo } from "@forge/motion-engine"; import { addAsset, addLayer, get, keepFile, readFile, say, set, setScene, uid, editTimeline } from "./store.ts"; import { L } from "./i18n.ts"; import { whyNot } from "./model.ts";
 const urls = new Map<string, string>(); export const urlOf = (src: string) => urls.get(src) ?? "missing:" + src;
 export async function restore(t: TimelineGraph) { for (const a of t.assets) if (!urls.has(a.src) && a.kind !== "sequence") { const b = await readFile(a.src).catch(() => undefined); if (b) urls.set(a.src, URL.createObjectURL(b)); } }
-export const blobOf = async (src: string) => (await fetch(urlOf(src))).blob();
+/** A file of this project, from this device (after a reload a 3D file has no address yet). */
+export const blobOf = async (src: string) => { const u = urls.get(src), b = u ? await (await fetch(u)).blob() : await readFile(src).catch(() => undefined); if (!b) throw new Error("gone"); return b; }, bytesOf = async (src: string) => (await blobOf(src)).arrayBuffer();
+/** A model goes into the 3D scene at its own size, standing in the middle. Its errors: model.ts, whyNot. */
+export async function addModel(f: File) { glbInfo(await f.arrayBuffer()); const src = await put(f, "glb"), id = uid("glb"), c = structuredClone(get().scene); c.nodes.push({ id, name: f.name.replace(/\.[^.]+$/, "").slice(0, 200) || id, type: "glb", asset: src, visible: true, transform: { position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] } }); if (setScene(c)) set({ node: id, tab: "scene" }); }
 const EXT: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/svg+xml": "svg", "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov", "audio/mpeg": "mp3", "audio/wav": "wav", "audio/x-wav": "wav", "audio/mp4": "m4a", "audio/ogg": "ogg" };
 export async function put(b: Blob, ext: string) { const src = `files/${uid("f")}.${ext}`; urls.set(src, URL.createObjectURL(b)); await keepFile(src, b); return src; }
 export async function probe(url: string): Promise<{ seconds: number; w: number; h: number; fps: number }> { const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.src = url; await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error(L("This browser can't play that video.", "هذا المتصفح لا يشغّل هذا الفيديو."))); });
@@ -13,5 +16,6 @@ export async function addFiles(files: Iterable<File>) { for (const f of files) t
     else if (/^(mp4|webm|mov|m4v)$/.test(ext)) { const src = await put(f, ext), i = await probe(urlOf(src)), id = uid("vid"), frames = Math.max(1, Math.round(i.seconds * i.fps)); if (addAsset({ id, kind: "video", src, fps: i.fps, frames })) addLayer({ type: "video", asset: id, name, fit: "cover", outFrame: Math.min(c.durationFrames, Math.max(1, Math.round(i.seconds * c.fps))) }); }
     else if (/^(mp3|wav|m4a|ogg|aac)$/.test(ext)) { const src = await put(f, ext), id = uid("aud"); editTimeline((t) => { t.assets.push({ id, kind: "audio", src }); t.audio.push({ id: uid("snd"), asset: id, startFrame: 0, fromSeconds: 0, gainDb: 0, fadeIn: 0, fadeOut: 0 }); }); }
     else if (/^(woff2|ttf|otf)$/.test(ext)) { const src = await put(f, ext); addAsset({ id: uid("fnt"), kind: "font", src, family: name.replace(/[^\p{L}\p{N} _-]/gu, " ").slice(0, 60) }); say(L("Font added: ", "أُضيف الخط: ") + name); }
+    else if (ext === "glb") await addModel(f).catch((e) => { throw new Error(whyNot(e)); });
     else if (ext === "cube") { const src = await put(f, ext), id = uid("lut"); if (addAsset({ id, kind: "lut", src })) addLayer({ type: "adjustment", name, effects: [{ id: "lut", type: "lut", asset: id }] }); }
     else throw new Error(L("this kind of file isn't taken", "نوع الملف غير مدعوم")); } catch (e) { say(f.name + ": " + (e as Error).message, true); } }

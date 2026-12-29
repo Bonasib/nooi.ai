@@ -16,6 +16,7 @@ import { BackdropSection } from "./Backdrop";
 import { RampTiles } from "./Ramps";
 import { ColorMaskSection, MatteRow, MotionBlurRow, PanoRow, TrackRow } from "./Pro";
 import { CurvesEditor, WheelsEditor, Scopes, SoundFx, ProClip } from "./Grade278";
+import { BrushSection, FxHead, FxParams, FxTools, canAlign } from "./Stack393";
 import { lookCube } from "../engine/cube355";
 import { toast } from "../state";
 
@@ -28,6 +29,8 @@ function Sec({ id, icon, title, children }: { id: string; icon: string; title: s
     {open && <div className="isecb">{children}</div>}
   </div>);
 }
+/** (v393) to a section of the tab: opened if it was folded, and brought into view */
+function jump(id: string) { const el = document.querySelector<HTMLElement>(`.inspector [data-sec="${id}"]`); if (!el) return; if (!el.classList.contains("open")) el.querySelector<HTMLButtonElement>(".isech")?.click(); requestAnimationFrame(() => el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })); }
 const KF: Partial<Record<string, KfProp>> = { "transform.x": "x", "transform.y": "y", "transform.scale": "scale", "transform.rotation": "rotation", opacity: "opacity", volume: "volume" };
 function Prop({ c, path, label, min, max, step, unit, fmt }: { c: Clip; path: string; label: string; min: number; max: number; step?: number; unit?: string; fmt?: (v: number) => string }) {
   const { t } = useTranslation(); const kp = KF[path]; const local = (playerRef.current?.clock.t ?? 0) - c.start;
@@ -73,11 +76,12 @@ export function Inspector() {
       <div className="ihead"><h2 className="ns-h2">{c.type === "text" ? ((c as TextClip).motion ? t("insp.mg") : t("insp.text")) : t("insp.clip")}</h2><span className="iname" dir="auto">{c.name || (c.type === "media" ? p.assets[c.asset]?.name : (c as TextClip).text)}</span>
         <Btn icon="close" ghost label={t("insp.close")} onClick={() => editor.select([])} /></div>
       {clips.length > 1 && <p className="hint">{t("insp.many", { n: clips.length })}</p>}
+      {canAlign(p, editor.selection) && <Btn icon="sync393" onClick={() => ui.set({ align393: [...editor.selection] })} testid="align-open">{t("s393.a.title")}</Btn>}
       {!no375(c) && <button type="button" className="in375i" onClick={() => open375(c.id)} data-testid="insp-inside"><Icon name="inside" size={18} /><span><b>{t("in.title")}</b><small>{t("in.open")}</small></span></button>}
       <div className="subtabs" role="tablist">{tabs.map((x) => <button key={x} role="tab" type="button" aria-selected={cur === x} onClick={() => ui.set({ inspector: x })} data-testid={"insp-" + x}>{t("insp." + x)}</button>)}</div>
       <div className="ibody" onPointerUp={() => { if (editor.inTx) A.live.end(); }}>
         {cur === "mg" && c.type === "text" && <MotionProps c={c as TextClip} />}
-        {cur === "video" && <>
+        {cur === "video" && <><nav className="jump393" aria-label={t("s393.jump")}>{([["transform", "transform"], ["crop", "crop"], ["matte277", "mask"], ["anim", "anim"], ["brush393", "brush"], ["fx", "fx"]] as const).filter(([id]) => c.type === "media" || id === "transform" || id === "anim").map(([id, k]) => <button key={id} type="button" className="chip" onClick={() => jump(id)} data-testid={"jump-" + k}>{t("s393.j." + k)}</button>)}</nav>
           <Sec id="transform" icon="fit" title={t("isec.transform")}>
           <Prop c={c} path="transform.x" label={t("insp.x")} min={-1} max={1} />
           <Prop c={c} path="transform.y" label={t("insp.y")} min={-1} max={1} />
@@ -103,6 +107,7 @@ export function Inspector() {
           <Sec id="mblur277" icon="speed" title={t("pro.mblur")}><MotionBlurRow c={c} /></Sec>
           {c.type === "media" && editor.project.assets[(c as MediaClip).asset]?.kind !== "audio" && <Sec id="matte277" icon="layout" title={t("pro.matte")}><MatteRow c={c as MediaClip} /></Sec>}
           {c.type === "media" && editor.project.assets[(c as MediaClip).asset]?.kind === "video" && <Sec id="pano277" icon="cube" title={t("pro.pano")}><PanoRow c={c as MediaClip} /></Sec>}
+          {c.type === "media" && !c.adjust && editor.project.assets[(c as MediaClip).asset]?.kind !== "audio" && <Sec id="brush393" icon="brush" title={t("s393.b.title")}><BrushSection c={c as MediaClip} /></Sec>}
           {c.type === "media" && <Sec id="fx" icon="effects" title={t("insp.effects")}><EffectsSection c={c} focus={tab === "effects"} /></Sec>}
           <Sec id="anim" icon="sparkle" title={t("insp.animation")}><span id="isec-motion" />
           <MotionTiles /></Sec>
@@ -144,13 +149,16 @@ function EffectsSection({ c, focus }: { c: MediaClip; focus: boolean }) {
   useEffect(() => { if (focus) ref.current?.scrollIntoView({ block: "start", behavior: "smooth" }); }, [focus, c.effects.length]);
   return (<>
     <span ref={ref} id="isec-fx" />
+          <FxHead c={c} />
           {!c.effects.some((e) => e.type !== "key") && <p className="hint">{t("insp.noEffects")}</p>}
           {c.effects.map((e, i) => e.type === "key" ? null : <div key={e.id} className="fxrow">
             <label className="row"><input type="checkbox" checked={e.enabled} onChange={(ev) => A.run("effect", (q) => { const f = findClip(q, c.id); if (f && f.clip.type === "media") f.clip.effects[i].enabled = ev.target.checked; })} /> {lang === "ar" ? EFFECTS.find((x) => x.id === e.type)?.ar : EFFECTS.find((x) => x.id === e.type)?.en}</label>
             <ParamSlider c={c} k={("fx." + e.id) as ParamKey} path={"effects." + i + ".params.amount"} label={t("insp.amount")} min={0} max={e.type === "letterbox" ? 2 : 1} fmt={(v) => Math.round(v * 100) + "%"} testid={"fx-" + e.type} />
+            <FxParams c={c} i={i} />
             {BOX_EFFECTS.has(e.type) && (["x", "y", "w", "h"] as const).map((k) => <Slider key={k} label={t("insp.box." + k)} value={boxOf(e)[k]} min={k === "w" || k === "h" ? 0.03 : 0} max={1} fmt={(v) => Math.round(v * 100) + "%"} onChange={(v) => A.live.set("effects." + i + ".params." + k, v)} onCommit={A.live.end} testid={"box-" + k} />)}
-            <Btn icon="trash" ghost danger label={t("insp.removeFx")} onClick={() => A.run("effect", (q) => { const f = findClip(q, c.id); if (f && f.clip.type === "media") f.clip.effects.splice(i, 1); })} />
+            <div className="fxe393"><FxTools c={c} i={i} /><Btn icon="trash" ghost danger label={t("insp.removeFx")} onClick={() => A.run("effect", (q) => { const f = findClip(q, c.id); if (f && f.clip.type === "media") f.clip.effects.splice(i, 1); })} /></div>
           </div>)}
+          {c.fxOrder && <p className="hint">{t("s393.ordered")} <button type="button" className="linkbtn" onClick={() => A.setProp("fxOrder", undefined)}>{t("s393.unorder")}</button></p>}
           <Btn icon="plus" onClick={() => ui.set({ rail: "effects", panelOpen: true })}>{t("insp.addFx")}</Btn>
           </>);
 }

@@ -27,6 +27,7 @@ export function MatteRow({ c }: { c: MediaClip }) {
     <Seg label={t("pro.matte")} value={m ? m.mode : "none"} options={[{ v: "none", label: t("pro.off") }, { v: "alpha", label: t("pro.alpha") }, { v: "luma", label: t("pro.luma") }]}
       onChange={(v) => set(c.id, "track matte", (x) => { const mc = x as MediaClip; mc.matte = v === "none" ? null : { mode: v as "alpha" | "luma", invert: mc.matte?.invert || false }; })} />
     {m && <label className="chk"><input type="checkbox" checked={m.invert} onChange={(e) => set(c.id, "invert matte", (x) => { (x as MediaClip).matte!.invert = e.target.checked; })} /> {t("pro.invert")}</label>}
+    {m && <Slider label={t("s393.feather")} value={m.feather || 0} min={0} max={1} fmt={(v) => Math.round(v * 100) + "%"} onChange={(v) => A.live.set("matte.feather", v)} onCommit={A.live.end} testid="matte-feather" />}
     <p className="hint">{t("pro.matteHint")}</p>
   </div>);
 }

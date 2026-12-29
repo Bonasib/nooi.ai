@@ -67634,6 +67634,23 @@
          ],
          "additionalProperties": false
         }
+       },
+       "motionBlur": {
+        "default": {},
+        "type": "object",
+        "properties": {
+         "enabled": {
+          "default": false,
+          "type": "boolean"
+         },
+         "shutter": {
+          "default": 0.5,
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         }
+        },
+        "additionalProperties": false
        }
       },
       "required": [

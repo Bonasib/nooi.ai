@@ -11,10 +11,14 @@ stdout is JSON lines only — start · frame · encode · done · error · cance
 Exit codes: 0 done · 2 the request is wrong (arguments, scene, a file of it, out-dir) · 3 the render failed · 4 no GPU though --device gpu
 · 143 cancelled (SIGTERM / SIGINT) · anything else: Blender itself stopped (a crash, out of memory, SIGKILL) — an error line still
 comes. In none of these is anything left behind.
+
+--cache-dir keeps every finished frame there under a hash of all that can change it, and takes the ones it finds: a second render draws
+only what changed, one that died goes on where it stopped (frame events then say "reused").
 """
 from __future__ import annotations
 
 import argparse
+import bisect
 import hashlib
 import json
 import math
@@ -171,6 +175,8 @@ def arguments(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--device", choices=["auto", "gpu", "cpu"], default="auto")
     p.add_argument("--threads", type=number(0, 1024, int), default=0)
     p.add_argument("--no-denoise", action="store_true")
+    p.add_argument("--cache-dir", help="finished frames are kept here and used again; may be shared by several renders")
+    p.add_argument("--cache-max-mb", type=number(1, 1e8, float), default=4096, help="the oldest kept frames go above this")
     return p.parse_args(argv)
 
 
@@ -211,6 +217,69 @@ def value_at(keys, f: float):
     return a.value + (b.value - a.value) * e
 
 
+# ---- motion blur: Blender sees a shutter that is always open for one whole frame of its own, and what moves passes these five places in
+# it; how far they are apart in the scene is the scene's shutter. (Blender takes keys closer than a hundredth of a frame for one.)
+MOVES = {"position": "location", "rotation": "rotation_euler", "scale": "scale", "focalLength": "lens"}
+OPEN = (-0.5, -0.25, 0.0, 0.25, 0.5)
+STEPS = 3   # Cycles: 2^(3-1) + 1 = those five
+
+
+class Frames:
+    """What each frame of the output shows: the value of every track — with motion blur five of them for what moves — and its key."""
+
+    def __init__(self, sg, fps: float):
+        self.sg, self.rate, self.shutter, self.base = sg, sg.fps / fps, sg.motionBlur.shutter if sg.motionBlur.enabled else 0, None
+        self.cuts = [[b.frame for a, b in zip(t.keys, t.keys[1:]) if a.ease == "hold"] for t in sg.tracks]
+
+    def near(self, i: int, f: float, now: float):
+        """The value at f for the frame around `now`. A jump (the end of a "hold") is a cut: nothing is smeared over it."""
+        keys, cuts = self.sg.tracks[i].keys, self.cuts[i]
+        k = bisect.bisect_right(cuts, now)
+        if k and cuts[k - 1] > f:
+            f = cuts[k - 1]
+        elif k < len(cuts) and cuts[k] <= f:
+            f = math.nextafter(cuts[k], 0)
+        return value_at(keys, f)
+
+    def at(self, n: int) -> tuple[bool, list]:
+        """(does it need blur, the values). A frame in which nothing moves is drawn without it: the same picture, sooner."""
+        now = n * self.rate
+        still = [value_at(t.keys, now) for t in self.sg.tracks]
+        if not self.shutter:
+            return False, still
+        out = [tuple(self.near(i, now + o * self.shutter * self.rate, now) for o in OPEN) if t.property in MOVES else v for i, (t, v) in enumerate(zip(self.sg.tracks, still))]
+        if all(x == v for t, v, o in zip(self.sg.tracks, still, out) if t.property in MOVES for x in o):
+            return False, still
+        return True, out
+
+    def describe(self, *how, words: dict, files: dict) -> None:
+        """Everything a frame shows apart from its moment. Names, the length and the rate aren't in it; a value that a track moves isn't
+        either (the frame's own values are): what is changed at the end of a scene leaves its beginning alone."""
+        d = self.sg.model_dump(include={"transparent", "background", "nodes", "lights", "camera"})
+        of = {"camera": d["camera"], **{x["id"]: x for x in [*d["nodes"], *d["lights"]]}}
+        for n in d["nodes"]:
+            del n["name"]
+            if n["asset"]:
+                n["asset"] = files[("glb", n["asset"])]
+            if n["text"]:
+                n["text"] = [words[n["id"]], n["text"]["extrude"], n["text"]["bevel"]]   # the drawn letters: they hold the size, the font and its version
+        if d["background"]["hdri"]:
+            d["background"]["hdri"] = files[("hdri", d["background"]["hdri"])]
+        for t in self.sg.tracks:
+            o = of[t.target]
+            if t.property == "opacity":
+                o["material"] = {**o["material"], "opacity": None} if o["material"] else None
+            elif t.property in ("focalLength", "power"):
+                o[t.property] = None
+            else:
+                o["transform"][t.property] = None
+        self.base = hashlib.sha256(json.dumps([how, d, [[t.target, t.property] for t in self.sg.tracks]], sort_keys=True).encode()).hexdigest()
+
+    def key(self, n: int) -> str:
+        """Its moment is in it as the values it has then, so a scene that stands still for a while is drawn once."""
+        return hashlib.sha256(json.dumps([self.base, *self.at(n)]).encode()).hexdigest()
+
+
 # ---- the scene in Blender. Everything hangs under one empty turned 90° about X, so the scene's own Y-up numbers are used as they are.
 def linear(c: str) -> tuple[float, float, float]:
     v = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
@@ -218,9 +287,9 @@ def linear(c: str) -> tuple[float, float, float]:
 
 
 class Builder:
-    def __init__(self, bpy, sg, assets, engine: str):
-        self.bpy, self.sg, self.assets, self.eevee = bpy, sg, assets, engine == "eevee"
-        self.scene, self.objects, self.shaders, self.notes = bpy.context.scene, {}, {}, []
+    def __init__(self, bpy, sg, assets, letters: dict, engine: str):
+        self.bpy, self.sg, self.assets, self.letters, self.eevee = bpy, sg, assets, letters, engine == "eevee"
+        self.scene, self.objects, self.shaders = bpy.context.scene, {}, {}
         self.fades = {t.target for t in sg.tracks if t.property == "opacity"}
         self.root = self.empty("root")
         self.root.rotation_euler = (math.pi / 2, 0, 0)
@@ -304,10 +373,7 @@ class Builder:
         return me
 
     def words(self, n):
-        from text_shape import outline
-        t = n.text
-        splines, notes = outline(t.value, t.size, self.assets.get(("font", t.font)) if t.font else None)
-        self.notes += [f"{n.id}: {x}" for x in notes]
+        t, splines = n.text, self.letters[n.id]
         c = self.bpy.data.curves.new(n.id, "CURVE")
         c.dimensions, c.fill_mode, c.resolution_u = "2D", "BOTH", 12
         bevel = min(t.bevel, t.extrude / 2) if t.extrude else 0
@@ -333,6 +399,11 @@ class Builder:
             self.bpy.data.objects.remove(x)
         if not any(x.type == "MESH" for x in new):
             raise Stop(2, f'"{n.asset}" has no shape in it')
+        # its own animation isn't played (the scene's tracks move things): it stands as in the first moment of it, like in the light view
+        self.scene.frame_set(0)
+        for x in list(self.bpy.data.actions):
+            self.bpy.data.actions.remove(x)
+        self.scene.frame_set(1)
         back = self.empty(n.id + ".up", o)      # the importer turned it Z-up
         back.rotation_euler = (-math.pi / 2, 0, 0)
         for x in new:
@@ -378,6 +449,9 @@ class Builder:
             self.place(self.objects[li.id], li.transform)
         self.camera()
         self.world()
+        if self.sg.motionBlur.enabled and not self.eevee:
+            for o in self.scene.objects:   # a part moves with what it hangs on
+                o.cycles.motion_steps, o.cycles.use_deform_motion = STEPS, False
 
     def camera(self) -> None:
         c, d = self.sg.camera, self.bpy.data.cameras.new("camera")
@@ -422,21 +496,24 @@ class Builder:
             last = mix
         t.links.new(last.outputs[0], out.inputs["Surface"])
 
-    def at(self, f: float) -> None:
-        for t in self.sg.tracks:
-            o, v = self.objects[t.target], value_at(t.keys, f)
-            if t.property == "position":
-                o.location = v
-            elif t.property == "rotation":
-                o.rotation_euler = [math.radians(x) for x in v]
-            elif t.property == "scale":
-                o.scale = v
-            elif t.property == "focalLength":
-                o.data.lens = v
+    def at(self, blur: bool, values: list) -> None:
+        self.scene.render.use_motion_blur = blur
+        for t, v in zip(self.sg.tracks, values):
+            o = self.objects[t.target]
+            if t.property in MOVES:
+                who, what = o.data if t.property == "focalLength" else o, MOVES[t.property]
+                if who.animation_data and not blur:
+                    who.animation_data_clear()   # left by a blurred frame
+                for when, x in zip(OPEN, v) if blur else [(0, v)]:
+                    setattr(who, what, [math.radians(q) for q in x] if t.property == "rotation" else x)
+                    if blur:
+                        who.keyframe_insert(what, frame=1 + when)
             elif t.property == "power":
                 o.data.energy = max(0, v)
             else:
                 self.shaders[t.target].inputs["Alpha"].default_value = min(1, max(0, v))
+        if blur:
+            self.scene.frame_set(1)
 
 
 def Default():
@@ -486,6 +563,11 @@ def settings(bpy, scene, a, sg) -> tuple[str, str]:
         r.use_persistent_data = True
     r.resolution_x, r.resolution_y = a.res
     r.resolution_percentage, r.film_transparent, r.use_file_extension, r.use_overwrite = 100, sg.transparent, True, True
+    r.use_motion_blur, r.motion_blur_shutter = False, 1   # (Builder.at turns it on for the frames that need it)
+    if hasattr(r, "motion_blur_position"):
+        r.motion_blur_position = "CENTER"
+    if a.engine == "eevee":
+        scene.eevee.motion_blur_steps = len(OPEN) - 1
     if a.threads:
         r.threads_mode, r.threads = "FIXED", a.threads
     i = r.image_settings
@@ -574,26 +656,54 @@ def run(argv: list[str], cancel: Cancel, janitor: Janitor) -> None:
         import addon_utils
         addon_utils.enable("cycles")
     scene = bpy.context.scene
-    b = Builder(bpy, sg, assets, a.engine)
-    b.build()
+    letters, notes = {}, []
+    for n in sg.nodes:
+        if n.text:
+            from text_shape import outline
+            letters[n.id], more = outline(n.text.value, n.text.size, assets.get(("font", n.text.font)) if n.text.font else None)
+            notes += [f"{n.id}: {x}" for x in more]
     device, look = settings(bpy, scene, a, sg)
-    count, setup = last - first + 1, time.monotonic() - t0
-    say("start", engine=a.engine, device=device, frames=count, res=f"{a.res[0]}x{a.res[1]}", samples=a.samples, notes=b.notes)
+    show, cache, keys, b = Frames(sg, a.fps), None, {}, None
+    if a.cache_dir:
+        from frame_cache import FrameCache
+        cache = FrameCache(a.cache_dir, int(a.cache_max_mb * 1048576))
+        own = [sha(Path(__file__).resolve().parent / x) for x in ("render_scene.py", "scene_model.py")]   # (another version of this program may draw otherwise)
+        show.describe(own, bpy.app.version_string, bpy.app.build_hash.decode(), a.engine, device, look, a.res, a.samples, not a.no_denoise, words=letters, files={k: sha(p) for k, p in assets.items()})
+        keys = {f: show.key(f) for f in range(first, last + 1)}
+        cancel.check()
+
+    def build() -> Builder:
+        x = Builder(bpy, sg, assets, letters, a.engine)
+        x.build()
+        return x
+    if cache is None or not all(cache.has(k) for k in set(keys.values())):   # (nothing to draw: nothing to build)
+        b = build()
+    count, setup, reused = last - first + 1, time.monotonic() - t0, 0
+    say("start", engine=a.engine, device=device, frames=count, res=f"{a.res[0]}x{a.res[1]}", samples=a.samples, notes=notes)
     frames = tmp / "frames"
     frames.mkdir()
     t1 = time.monotonic()
     for n, f in enumerate(range(first, last + 1), 1):
         cancel.check()
         t = time.monotonic()
-        b.at(f * sg.fps / a.fps)
         p = frames / f"frame_{f:06d}.png"
+        if cache and cache.get(keys[f], p):
+            reused += 1
+            say("frame", frame=f, done=n, total=count, seconds=round(time.monotonic() - t, 3), reused=True)
+            continue
+        b = b or build()             # (they were all there, and one was cleared meanwhile)
+        b.at(*show.at(f))
         scene.render.filepath = str(p)
         done = bpy.ops.render.render(write_still=True)
         cancel.check()
         if "FINISHED" not in done or not p.is_file():
             raise Stop(3, f"frame {f} wasn't made")
+        if cache:
+            cache.put(keys[f], p)
         say("frame", frame=f, done=n, total=count, seconds=round(time.monotonic() - t, 3))
     render, t2 = time.monotonic() - t1, time.monotonic()
+    if cache and cache.problem:
+        notes.append(cache.problem)
     if a.format == "mp4":
         say("encode")
         video(cancel, frames, first, a.fps, tmp / "video.mp4")
@@ -603,8 +713,8 @@ def run(argv: list[str], cancel: Cancel, janitor: Janitor) -> None:
     manifest = {
         "version": VERSION, "scene_id": sg.id, "scene_sha256": hashlib.sha256(raw).hexdigest(), "blender": bpy.app.version_string,
         "engine": a.engine, "device": device, "samples": a.samples, "res": {"width": a.res[0], "height": a.res[1]}, "fps": a.fps,
-        "frames": {"first": first, "last": last, "count": count, "of": total}, "format": a.format, "alpha": "straight" if sg.transparent else "none", "view_transform": look,
-        "notes": b.notes, "timings": {"setup": round(setup, 3), "render": round(render, 3), "encode": round(encode, 3), "total": round(time.monotonic() - t0, 3)}, "files": files,
+        "frames": {"first": first, "last": last, "count": count, "of": total}, "reused": reused, "motion_blur": show.shutter, "format": a.format, "alpha": "straight" if sg.transparent else "none", "view_transform": look,
+        "notes": notes, "timings": {"setup": round(setup, 3), "render": round(render, 3), "encode": round(encode, 3), "total": round(time.monotonic() - t0, 3)}, "files": files,
     }
     (tmp / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", "utf-8")
     cancel.check()
@@ -613,7 +723,7 @@ def run(argv: list[str], cancel: Cancel, janitor: Janitor) -> None:
         out.rmdir()
     os.rename(tmp, out)
     cancel.tmp = None
-    say("done", out=str(out), files=len(files), seconds=manifest["timings"]["total"])
+    say("done", out=str(out), files=len(files), reused=reused, seconds=manifest["timings"]["total"])
 
 
 def main(argv: list[str]) -> int:

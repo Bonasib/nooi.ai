@@ -35,6 +35,8 @@ export const PROXY_BUDGET = { nodes: 300, lights: 12, triangles: 250_000 } as co
 export const SceneGraph = z.strictObject({
   schemaVersion: z.literal(1), id: Id, fps: z.number().min(1).max(240), durationFrames: z.number().int().min(1).max(36_000), resolution: z.strictObject({ width: z.number().int().min(16).max(8192), height: z.number().int().min(16).max(8192) }),
   transparent: z.boolean().default(false), background: z.strictObject({ color: Color.optional(), hdri: RelPath.optional() }).prefault({}), nodes: z.array(SceneNode).max(2000), lights: z.array(SceneLight).max(64).default([]), camera: CameraPath, tracks: z.array(SceneTrack).max(1000).default([]),
+  /** What moves is smeared, as a real camera's shutter does. `shutter`: the part of a frame it stays open, around the frame's moment (0.5 = film's 180°). Blender only. */
+  motionBlur: z.strictObject({ enabled: z.boolean().default(false), shutter: Unit.default(0.5) }).prefault({}),
 }).superRefine((s, c) => {
   const bad = (message: string) => c.addIssue({ code: "custom", message }), node = new Map(s.nodes.map((n) => [n.id, n])), light = new Set(s.lights.map((l) => l.id));
   const ids = [...s.nodes, ...s.lights].map((x) => x.id); if (new Set(ids).size !== ids.length) bad("every id is used once"); if (ids.includes("camera")) bad("“camera” is the camera's own name");

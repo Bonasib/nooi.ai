@@ -145,32 +145,6 @@ export function ExportDialog() {
   );
 }
 
-// ---------------- ⌘K: every command and panel by name
-export function Palette() {
-  const { t } = useTranslation(); const [q, setQ] = useState(""); const [i, setI] = useState(0);
-  const items = useMemo(() => {
-    const list: { title: string; run: () => void; kbd?: string }[] = [
-      { title: t("act.split"), run: A.split, kbd: "S" }, { title: t("act.delete"), run: () => A.del(false), kbd: "Del" }, { title: t("act.rippleDelete"), run: () => A.del(true), kbd: "Shift+Del" },
-      { title: t("act.duplicate"), run: A.duplicate, kbd: "Ctrl+D" }, { title: t("act.undo"), run: A.undo, kbd: "Ctrl+Z" }, { title: t("act.redo"), run: A.redo, kbd: "Ctrl+Shift+Z" },
-      { title: t("act.marker"), run: A.marker, kbd: "M" }, { title: t("preview.play"), run: () => playerRef.current?.toggle(), kbd: "Space" }, { title: t("top.export"), run: () => ui.set({ exportOpen: true }), kbd: "Ctrl+E" },
-      { title: t("insp.freeze"), run: A.freeze }, { title: t("insp.detach"), run: A.detach }, { title: t("insp.reverse"), run: A.reverse }, { title: t("text.add"), run: () => A.addText("title"), kbd: "T" },
-      { title: t("tl.snap"), run: () => ui.set({ snap: !ui.get().snap }), kbd: "N" }, { title: t("top.projects"), run: () => ui.set({ projectsOpen: true }) },
-      ...(["select", "ripple", "roll", "slip", "slide"] as const).map((x) => ({ title: t("tool.label") + ": " + t("tool." + x), run: () => ui.set({ tool: x }) })),
-      ...(["media", "stock", "templates", "titles", "transitions", "effects", "light", "audio", "stickers"] as const).map((x) => ({ title: t("palette.panel") + ": " + t("rail." + x), run: () => ui.set({ rail: x, panelOpen: true }) })),
-      ...Object.entries(COMMANDS).slice(0, 0).map(([k]) => ({ title: k, run: () => undefined })),
-    ];
-    const s = q.trim().toLowerCase(); return s ? list.filter((x) => x.title.toLowerCase().includes(s)) : list;
-  }, [q, t]);
-  const go = (k: number) => { const x = items[k]; if (!x) return; ui.set({ paletteOpen: false }); setTimeout(x.run, 0); };
-  return (
-    <Modal title={t("palette.open")} onClose={() => ui.set({ paletteOpen: false })}>
-      <input className="ns-input" autoFocus value={q} placeholder={t("palette.search")} onChange={(e) => { setQ(e.target.value); setI(0); }} data-testid="palette-q"
-        onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); setI(Math.min(items.length - 1, i + 1)); } if (e.key === "ArrowUp") { e.preventDefault(); setI(Math.max(0, i - 1)); } if (e.key === "Enter") go(i); }} aria-label={t("palette.search")} />
-      <ul className="pal" role="listbox">{items.map((x, k) => <li key={x.title} role="option" aria-selected={k === i}><button type="button" onClick={() => go(k)}>{x.title}{x.kbd && <kbd>{x.kbd}</kbd>}</button></li>)}</ul>
-    </Modal>
-  );
-}
-
 // ---------------- Projects: this device and the account
 export function Projects() {
   const { t } = useTranslation(); const [local, setLocal] = useState<{ id: string; name: string; updated: number }[]>([]); const [cloud, setCloud] = useState<{ id: string; name: string; updated: number }[] | null>(null);

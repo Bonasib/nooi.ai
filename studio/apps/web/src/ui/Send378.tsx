@@ -20,7 +20,7 @@ const film = (p: Project, k: (n: number) => void, signal: AbortSignal) => { cons
 
 export function VersionsDialog() {
   const { t } = useTranslation(); const ar = useUI((s) => s.lang) === "ar"; const p = useProject(); const here = aspectOf(p.width, p.height);
-  const [shapes, setShapes] = useState<Aspect[]>([here]); const [langs, setLangs] = useState<string[]>([]); const [run, setRun] = useState<{ i: number; n: number; k: number; name: string } | null>(null); const [out, setOut] = useState<{ name: string; url?: string; blob?: Blob }[]>([]); const [err, setErr] = useState(""); const ab = useRef<AbortController | null>(null);
+  const [shapes, setShapes] = useState<Aspect[]>([here]); const [langs, setLangs] = useState<string[]>([]); const [run, setRun] = useState<{ i: number; n: number; k: number; name: string } | null>(null); const [out, setOut] = useState<{ name: string; url?: string; blob?: Blob }[]>([]); const [err, setErr] = useState(""); const ab = useRef<AbortController | null>(null); useEffect(() => () => ab.current?.abort(), []);   /* (v393) closed any other way than its button: the film stops being made too */
   const words = words378(p).length, voice = p.tracks.some((x) => x.clips.some((c) => c.type === "media" && !!p.assets[c.asset]?.script)); const ls: (string | null)[] = langs.length ? langs : [null];
   const list = ls.flatMap((lang) => shapes.map((aspect) => ({ lang, aspect }))).filter((v) => v.lang || v.aspect !== here); const nameL = (id: string | null) => { const x = LANGS378.find((y) => y[0] === id); return x ? (ar ? x[2] : x[1]) : ""; };
   const label = (v: { lang: string | null; aspect: Aspect }) => [nameL(v.lang), v.aspect].filter(Boolean).join(" · "); const tog = <T,>(l: T[], x: T) => (l.includes(x) ? l.filter((y) => y !== x) : [...l, x]);
@@ -48,7 +48,7 @@ export function VersionsDialog() {
 }
 
 export function ReviewDialog() {
-  const { t } = useTranslation(); const ar = useUI((s) => s.lang) === "ar"; const p = useProject(); const [, tick] = useState(0); const [run, setRun] = useState<{ k: number; step: string } | null>(null); const [err, setErr] = useState(""); const [sure, setSure] = useState(""); const ab = useRef<AbortController | null>(null); const [me, setMe] = useState(api.me);
+  const { t } = useTranslation(); const ar = useUI((s) => s.lang) === "ar"; const p = useProject(); const [, tick] = useState(0); const [run, setRun] = useState<{ k: number; step: string } | null>(null); const [err, setErr] = useState(""); const [sure, setSure] = useState(""); const ab = useRef<AbortController | null>(null); useEffect(() => () => ab.current?.abort(), []);   /* (v393) closed any other way than its button: the film stops being made too */ const [me, setMe] = useState(api.me);
   useEffect(() => { const f = () => tick((n) => n + 1); rev378.ls.add(f); void api.init().then(() => { setMe({ ...api.me }); void loadReviews378(); }); const tm = setInterval(() => void loadReviews378(), 20000); return () => { rev378.ls.delete(f); clearInterval(tm); }; }, []);
   const close = () => { ab.current?.abort(); ui.set({ revOpen: false }); }; const link = (tk: string) => (at("/review/" + tk).startsWith("http") ? at("/review/" + tk) : location.origin + at("/review/" + tk));
   const copy = async (tk: string) => { const u = link(tk); try { if (NATIVE || !navigator.clipboard) throw 0; await navigator.clipboard.writeText(u); toast(t("rev378.copied"), "ok"); } catch { window.prompt(t("rev378.copyBy"), u); } };

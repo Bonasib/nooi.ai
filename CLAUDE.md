@@ -2706,3 +2706,12 @@ The owner sent the target card (two columns; media with play · sound · length;
 - A new project never replaces the open one: `fresh()` saves it first; "Projects" lists what is on this device.
 - `infra/env.example`: comments on lines of their own — Docker reads `KEY=   # note` as the value. `forge.yml` runs its own version's `forge.sh`.
 - Test: `tests/v392.py` (ports 8921/8922; `FORGE=http://…` also renders on a real motion server).
+
+## v393 The rest of the development plan
+- nooi Studio: `editor-core/stack393.ts` holds the sums. A clip's effects are one pass as always until the customer changes their order (`fxOrder`): then one pass each (`fxPasses`, `Compositor.passes`); effects measured on the clip's own picture (`ON_PICTURE`) stay in the first. An effect's settings beside its amount: `EFFECT_PARAMS` + `fxUniforms` (the shader's defaults are the old numbers). New effects go at the END of `EFFECTS278`; the shader has 112 slots.
+- `clip.brush` = motion brush (flow map in the picture's own places, a whole number of loops per clip). `tr.align` / `tr.ease`, `transHeld` = frames that stand still. `alignSound` = two recordings lined up. `readReference` = a video's cuts and camera moves (hard cuts only).
+- `apps/web/src/registry393.ts` is the ONE list of actions: name, keys, `why()` it can't run. The keyboard, Ctrl+K and the `?` sheet read it; add a shortcut there only.
+- `FX393` (effect alone, "before") is for the preview only, never an export. Touch targets are 44 px through `::after` on `.ns-btn`, `.chip`….
+- A dialog that makes a film aborts it when it closes in ANY way (a film left running froze v378 on slow machines).
+- SceneForge: GLB models in the light 3D view (`model.ts`), Blender frames kept by content (`frame_cache.py`), motion blur in Blender. The page leaves `motionBlur` out unless it is on: a motion server from before it refuses names it doesn't know.
+- Tests: `tests/v393.py` (port 8933), `tests/v393_site.py`, `editor-core/test/v393.test.ts`.
