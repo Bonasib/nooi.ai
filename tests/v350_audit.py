@@ -17,6 +17,7 @@ srv = subprocess.Popen(["node", ROOT + "/server.js"], cwd=D, env=env, stdout=sub
 JS = r"""
 async ({v, tab, skip, deep, lang}) => {
   const W = ms => new Promise(r => setTimeout(r, ms));
+  if (typeof forge392 === 'function') forge392 = () => {};   // (leaves for the motion studio: v392 has its own test)
   const R = window.__aud = window.__aud || {errs: []};
   const clean = () => { document.getElementById('modalRoot').innerHTML = ''; document.querySelectorAll('#pop336,#pop345,#tnp279,.at87,#xpf200,#st204').forEach(e => e.remove()); };
   const home = () => { clean(); if (S.lang !== lang) setUILang(lang); if (tab) S.adminTab = tab; if (S.view !== v) { S.view = v; } try { renderAll() } catch (e) { R.errs.push([v + ':render', String(e).slice(0, 200)]) } };
