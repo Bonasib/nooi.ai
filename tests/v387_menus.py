@@ -12,11 +12,17 @@ def chk(n, ok, info=None):
     if not ok: fails.append(n)
 ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True)
 EX = json.load(open(ROOT + "/lib/ex365.json")); WANT = {m[0]: EX[m[1]][m[2]] for m in re.findall(r'(\w+): \["(\w+)", "(\w+)"[,\]]', open(ROOT + "/lib/menu387.js").read())}
+F390 = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", f"import {{FILMS390 as f}} from '{ROOT}/lib/menu390.js';console.log(JSON.stringify(f))"])); FILMED = {"world", "coloring"}   # (v390)
 GONE = "greet342"   # a clip that is not on the server: its tool must stay a line
 for i, (v, f) in enumerate(WANT.items()):
     if v == GONE: continue
     if CL and os.path.exists(f"{CL}/{f}"): shutil.copy(f"{CL}/{f}", D + "/media/" + f)
     else: ff("-f", "lavfi", "-i", f"testsrc2=s=752x560:r=24:d=5,hue=h={i*24}", "-c:v", "libx264", "-pix_fmt", "yuv420p", D + "/media/" + f)
+for i, f in enumerate(sorted({EX[c[0]][c[1]] for x in F390.values() for c in x["clips"]})):
+    if os.path.exists(D + "/media/" + f): continue
+    if CL and os.path.exists(f"{CL}/{f}"): shutil.copy(f"{CL}/{f}", D + "/media/" + f)
+    else: ff("-f", "lavfi", "-i", f"testsrc2=s=752x560:r=24:d=5,hue=h={i*31}", "-c:v", "libx264", "-pix_fmt", "yuv420p", D + "/media/" + f)
+ALL = set(WANT) - {GONE} | set(F390) | FILMED
 ff("-f", "lavfi", "-i", "testsrc2=s=480x300:r=24:d=4", "-c:v", "libvpx-vp9", "-b:v", "300k", "-deadline", "realtime", "-cpu-used", "8", D + "/play.webm"); PLAY = open(D + "/play.webm", "rb").read()   # (the test browser has no H.264)
 env = {k: v for k, v in os.environ.items() if not re.match("LLM_|ANTHROPIC_|NVIDIA_|OPENAI_|KIE_|FAL_|GOOGLE_|GEMMA_|FIREBASE_|NOOI_|RENDER_|MINIMAX|WHISPER", k)}
 srv = subprocess.Popen(["node", ROOT + "/server.js"], cwd=D, env=dict(env, PORT=str(PORT), SECRET_KEY="g" * 40, FIREBASE_PROJECT_ID="", PUBLIC_BASE_URL=B, NV_AUTOCHECK="false", EX365_DELAY_MS="50"), stdout=open(D + "/log", "w"), stderr=subprocess.STDOUT)
@@ -24,7 +30,7 @@ menu = {}
 for _ in range(400):
     try: menu = json.load(urllib.request.urlopen(B + "/v1/examples365", timeout=2)).get("menu") or {}
     except Exception: pass
-    if len(menu) >= len(WANT) - 1: break
+    if len(menu) >= len(ALL): break
     time.sleep(.3)
 SETUP = "()=>{S.langAsked=true;S.lang='%s';S.user={name:'T',method:'google'};AU.showAuth=false;setUILang('%s');document.getElementById('modalRoot').innerHTML='';document.getElementById('langsug')?.remove();TN279.sig='';renderAll()}"
 CARDS = "()=>{const p=document.getElementById('tnp279'),r=p.getBoundingClientRect();return{cards:[...p.querySelectorAll('.mc387')].map(c=>c.dataset.go),lines:[...p.querySelectorAll('.tnt279:not(.mc387)')].map(c=>c.dataset.go),in:r.left>=0&&r.right<=innerWidth&&p.scrollWidth<=p.clientWidth+1,stills:[...p.querySelectorAll('.mf387 img')].every(i=>i.naturalWidth===360),w:r.width,playing:[...p.querySelectorAll('.mc387.on387')].map(c=>c.dataset.go),shown:[...p.querySelectorAll('video.go387')].filter(v=>getComputedStyle(v).opacity>.5).length}}"
@@ -32,7 +38,7 @@ async def page(b, lang, w, h, **k):
     c = await b.new_context(viewport={"width": w, "height": h}, **k); pg = await c.new_page(); pg.errs = []; pg.films = []
     await pg.add_init_script("window.__tn279=true;window.__tn282=true"); pg.on("pageerror", lambda e: pg.errs.append(str(e)))
     async def film(r): pg.films.append(r.request.url); await r.fulfill(body=PLAY, content_type="video/webm", headers={"accept-ranges": "none"})
-    await pg.route("**/media/menu387-*.mp4", film); return c, pg
+    await pg.route(re.compile(r"/(media/menu387-|menu390/).*\.mp4"), film); return c, pg
 async def site(b, lang, w, h, **k):
     c, pg = await page(b, lang, w, h, **k); await pg.goto(B + "/"); await pg.wait_for_function("typeof S!=='undefined'&&typeof FILM387!=='undefined'", timeout=30000); await pg.evaluate(SETUP % (lang, lang)); await pg.wait_for_timeout(500)
     if k.get("color_scheme"): await pg.evaluate("t=>{document.documentElement.dataset.theme=t}", k["color_scheme"])
@@ -42,13 +48,13 @@ async def open_(pg, sec):
     if await e.is_visible(): await e.hover(); await pg.wait_for_timeout(700)
     else: await pg.evaluate(f"tnOpen279('{sec}',document.querySelector('#main>.topm .more279'))"); await pg.wait_for_timeout(500)
 async def main():
-    chk("every clip that is there has its small film and still, the missing one is left out", set(menu) == set(WANT) - {GONE}, [sorted(menu), sorted(WANT)])
-    big = max(os.path.getsize(D + m["src"]) for m in menu.values()); chk(f"a menu film is light (the largest: {big//1024} KB)", big < 700_000, big)
+    chk("every clip that is there has its small film and still, the missing one is left out", set(menu) == ALL, [sorted(menu), sorted(ALL)])
+    big = max(os.path.getsize(D + ("/public" if m["src"].startswith("/menu390/") else "") + m["src"]) for m in menu.values()); chk(f"a menu film is light (the largest: {big//1024} KB)", big < 700_000, big)
     async with async_playwright() as p:
         b = await p.chromium.launch()
         for lang, w, h, k in (("en", 1440, 860, {}), ("ar", 1280, 800, {}), ("en", 1054, 761, {}), ("ar", 800, 1000, {"color_scheme": "light"})):
             c, pg = await site(b, lang, w, h, **k); T = f"{lang} {w}: "
-            for sec in ("video", "image", "edit", "chars", "studios336"):
+            for sec in ("explore", "video", "image", "edit", "audio", "chars", "calendar", "more", "studios336"):
                 pg.films.clear(); await open_(pg, sec); r = await pg.evaluate(CARDS);
                 chk(T + f"{sec}: films as cards, the rest as lines, inside the window", len(r["cards"]) >= 2 and set(r["cards"]) <= set(menu) and not set(r["lines"]) & set(menu) and r["in"] and r["stills"], r)
                 if sec == "video": chk(T + "a tool whose clip is gone keeps its line", GONE in r["lines"], r)

@@ -2688,3 +2688,9 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Stock & AI tabs are grouped in `STOCK380` (Panels.tsx): a new AI tool goes in one group. MCP edit `layout` (laptop, words, speaker).
 - Test: `tests/v389.py` (ports 8896/8897; `ONLY=server,en,ar`, `LAY=wall`).
 - (v389) Films are small and faces whole: `MENU387` has a crop around the face for each menu film ([middle x, middle y, width], start, still; 4:3, 360×270) — a new clip needs its own; the card is the film beside its words, on the site and in both editors. On Home words never lie over a picture: a tool is a small picture beside them, a template a square above them (block v389); pictures are cut from the bottom (`object-position:50% 22%`).
+
+## v390 A film for the menu tools that had only an icon
+- `lib/menu390.js` `FILMS390`: view → nooi's own clips (ex365.json) in their places on a 360×270 film, with a see-through drawing of how the tool works over them (`lib/menu390/<view>.webm`, drawn by `python3 scripts/menu390/make.py [view]` from `draw.html`). The server puts each together once (`menuFilms387`). Moved a place? Run make.py for that view again: the holes come from the same list.
+- 3D World and Coloring book are filmed from the tools themselves (`scripts/menu390/world.py` → `public/menu390/`).
+- Face swap and Sketch to life stay a line until there is a real result to show: a film never shows a result the tool didn't make.
+- Test: `tests/v387_menus.py`.
