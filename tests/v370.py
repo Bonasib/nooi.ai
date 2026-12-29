@@ -26,7 +26,7 @@ for _ in range(60):
     try: urllib.request.urlopen(B + "/v1/health", timeout=1); break
     except Exception: time.sleep(.3)
 P = "window.__studio.editor.project"
-SHOT = "async(t)=>{const X=window.__studio,pl=X.player.current||X.player;pl.pause();pl.seek(t);await new Promise(r=>setTimeout(r,350));pl.render&&pl.render();const c=document.querySelector('.stage canvas');return c.toDataURL('image/png').split(',')[1]}"
+SHOT = "async(t)=>{const X=window.__studio,pl=X.player.current||X.player;pl.pause();pl.seek(t);for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,i?100:350));if(!pl.clock?.waitPic)break}pl.render&&pl.render();const c=document.querySelector('.stage canvas');return c.toDataURL('image/png').split(',')[1]}"
 async def shot(pg, t, name=None):
     im = Image.open(io.BytesIO(base64.b64decode(await pg.evaluate(SHOT, t)))).convert("RGB")
     if SH and name: im.save(f"{SH}/{name}.png")
