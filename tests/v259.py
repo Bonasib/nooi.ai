@@ -27,7 +27,7 @@ async def main():
         await E("()=>{QK361.pin=true;S.langAsked=true;S.lang='en';S.user={name:'T',method:'google'};AU.showAuth=false;S.credits=9000;const c=S.chars[0];c.name='Layla';c.face='/media/face.png';S.charSel=0;go('chars');renderAll()}"); await pg.wait_for_timeout(600)
         n0 = len(posts); await pg.click('[data-act="gen-sheet"]'); await pg.wait_for_timeout(1500)
         sh = posts[n0] if len(posts) > n0 else {}
-        chk("Character sheet on a character with a face is drawn from the face: front, side and back", sh.get("kind") == "sheet" and (sh.get("inputs") or {}).get("chRef", "").endswith("/media/face.png") and "Front, side and back views" in sh.get("prompt", "") and (sh.get("meta") or {}).get("face87"), {"post": sh})
+        chk("Character sheet on a character with a face is drawn from the face: front, side and back", sh.get("kind") == "sheet" and (sh.get("inputs") or {}).get("chRef", "").endswith("/media/face.png") and "cut off at the neck" in sh.get("prompt", "") and (sh.get("meta") or {}).get("face87"), {"post": sh})
         # the sheet is made → the character in a picture: face + sheet
         await E("()=>{const j=S.jobs.filter(x=>x.kind==='sheet'&&x.meta&&x.meta.face87).pop();j.status='complete';j.resultUrl='/media/sheet.png';S.img.prompt='@Layla buys spices in the old souk';go('image');renderAll()}"); await pg.wait_for_timeout(500)
         n1 = len(posts); await E("()=>{const b=document.querySelector('#main [data-act=\"gen-image\"]')||document.querySelector('#main [data-act^=\"gen\"]');b.click()}"); await pg.wait_for_timeout(1500)

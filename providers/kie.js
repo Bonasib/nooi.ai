@@ -18,6 +18,7 @@ import { sendOnce, readFetch } from "../lib/once387.js";   // v387: a paid task 
 import { inLine, JOBCTX } from "../lib/line124.js";   // v124: new tasks leave at the pace Kie takes them (20 per 10 s)
 import { presetVoiceId } from "../lib/voicepresets.js";   // v97: the Voice page example you heard = the voice you get
 import { PICTURE_WORDS } from "../lib/picturewords.js";   // v100: a picture with no words still tells the engine what to do
+import { vrefWords395 } from "../lib/vref395.js";   // v395
 import { refsOf130, takesRefs130, tagWords130, seedanceRefs130 } from "../lib/refs130.js";   // v130: reference pictures with # names
 import { kling4Input, keepRefs161, castNames161 } from "../lib/kling161.js";   // v161: Kling 4.0 — the characters' faces and voices in one pass
 import { plan165, faceDirection165, faceShort165, isFileName165, plainText165 } from "../lib/face165.js";   // v165: a living face and an acted voice for talking avatars
@@ -196,7 +197,8 @@ export function kieInput(model, p) {
   const img0 = startImg(p) || (refs.length && !refsOn ? refs[0].url : undefined), img = img0 ? absUrl(img0) : undefined, end = inp.vEnd ? absUrl(inp.vEnd) : undefined, dur = Math.round(+p.dur || 5), audio = !!(p.meta?.audio);
   const prompt = refs.length && !refsOn ? tagWords130(fullPrompt(p), refs, (i) => refs[i].tag) || PICTURE_WORDS.video : fullPrompt(p) || (img0 ? PICTURE_WORDS.video : "");
   if (refsOn) { const r = seedanceRefs130(fullPrompt(p), refs.map((x) => ({ ...x, url: absUrl(x.url) })), { start: startImg(p) ? img : undefined, end, style: !p.meta?.styleChosen136 });
-    return drop({ prompt: r.prompt, reference_image_urls: r.pics, generate_audio: audio, resolution: pickRes(p, ["480p", "720p", "1080p", "4k"], "720p"), aspect_ratio: snapAR(p.aspect, ["1:1", "4:3", "3:4", "16:9", "9:16", "21:9"]), duration: clamp(dur, 4, 15), web_search: false }); }
+    const vr = (Array.isArray(p.meta?.vref395) ? p.meta.vref395 : []).slice(0, 3);   // v395: clips that show how a thing works or a person moves
+    return drop({ prompt: r.prompt + (vr.length ? "\n" + vrefWords395(vr) : ""), reference_image_urls: r.pics, reference_video_urls: vr.length ? vr.map((v) => absUrl(v.url)) : undefined, generate_audio: audio, resolution: pickRes(p, ["480p", "720p", "1080p", "4k"], "720p"), aspect_ratio: snapAR(p.aspect, ["1:1", "4:3", "3:4", "16:9", "9:16", "21:9"]), duration: clamp(dur, 4, 15), web_search: false }); }
   // Motion Control: the character in the photo performs the movement of the video (orientation: follow the video or the photo)
   // the engine needs a prompt: the client's words (if any) plus what Motion Control is for
   if (/motion-control/.test(m)) return drop({ prompt: (String(p.prompt || "").trim() ? String(p.prompt).trim().replace(/[.\s]*$/, ". ") : "") + "The person in the picture performs exactly the same movements as the person in the video, natural and smooth.", input_urls: [absUrl(inp.mcChar || img0)], video_urls: [absUrl(inp.mcMove)], mode: pickRes(p, ["720p", "1080p"], "720p"),
