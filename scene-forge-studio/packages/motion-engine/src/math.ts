@@ -1,5 +1,5 @@
 // The curves, springs and matrices of the motion core. Pure functions of their inputs: the same frame always gives the same picture.
-import type { Animated, EaseT, SpringT } from "@forge/contracts";
+import { type Animated, type EaseT, type ExprEnv, readExpr, runExpr, type SpringT } from "@forge/contracts";
 export type V2 = readonly [number, number]; export type Mat = readonly [number, number, number, number, number, number];   // a b c d e f (as in canvas: x' = ax + cy + e)
 export const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v), mix = (a: number, b: number, t: number) => a + (b - a) * t;
 /** The frame shown at a moment (never one early because of a rounding of 0.1 + 0.2). */
@@ -39,13 +39,15 @@ export function between<T>(a: T, b: T, t: number): T {
   return (a as number[]).map((v, i) => mix(v, (b as number[])[i]!, t)) as T;
 }
 /** What an animated value is at a frame (the frame may be between two: motion blur). */
-export function valueAt<T>(a: Animated<T>, f: number, fps: number): T {
-  if (typeof a !== "object" || a === null || Array.isArray(a)) return a as T;
+export function valueAt<T>(a: Animated<T>, f: number, fps: number, env?: Partial<ExprEnv>): T {
+  if (typeof a !== "object" || a === null || Array.isArray(a)) return a as T; if ("expr" in a) { const x = a as { expr: string; of: Animated<T> }; return runExpr(x.expr, valueAt(x.of, f, fps), { t: f / fps, f, fps, ...env }); }
   if ("spring" in a) { const s = a as { spring: SpringT; from: T; to: T; at: number }; return between(s.from, s.to, spring(s.spring)((f - s.at) / fps)); }
   const k = (a as { keys: { f: number; v: T; ease: EaseT }[] }).keys, n = k.length; if (f <= k[0]!.f) return k[0]!.v; if (f >= k[n - 1]!.f) return k[n - 1]!.v;
   let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (k[m]!.f <= f) lo = m; else hi = m; } const p = k[lo]!, q = k[hi]!; return between(p.v, q.v, ease(p.ease, (f - p.f) / (q.f - p.f)));
 }
-export const isAnimated = (a: unknown): a is { keys: unknown[] } | { spring: unknown } => typeof a === "object" && a !== null && !Array.isArray(a) && ("keys" in a || "spring" in a);
+export const isAnimated = (a: unknown): a is { keys: unknown[] } | { spring: unknown } | { expr: string; of: unknown } => typeof a === "object" && a !== null && !Array.isArray(a) && ("keys" in a || "spring" in a || "expr" in a);
+/** The frame after which a value stays as it is (a formula that goes on by itself: never). */
+export function endOf(a: unknown, fps: number): number { if (!isAnimated(a)) return -1e9; if ("expr" in a) { let m = true; try { m = readExpr(a.expr).moves; } catch { /* said when it was read */ } return m ? Infinity : endOf(a.of, fps); } const k = a as unknown as { keys?: { f: number }[]; at?: number }; return k.keys ? k.keys[k.keys.length - 1]!.f : k.at! + fps * 4; }
 
 // ---- 2D matrices
 export const ID: Mat = [1, 0, 0, 1, 0, 0];

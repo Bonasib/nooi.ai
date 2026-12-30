@@ -1,16 +1,16 @@
 // What a request needs and what it costs — worked out before anything is reserved, so what can't work is said at once and costs nothing.
-import type { RenderRequest, TimelineGraph } from "@forge/contracts"; import type { Config, Mockable } from "./config.ts"; import { HttpError } from "./errors.ts"; import type { Store } from "./store.ts";
+import { filesOfLayer, type RenderRequest, type TimelineGraph } from "@forge/contracts"; import type { Config, Mockable } from "./config.ts"; import { HttpError } from "./errors.ts"; import type { Store } from "./store.ts";
 type Seq = { src: string; first: number; frames: number; fps: number };
 export const sequenceOf = (r: RenderRequest, id: string): Seq => { const a = r.timeline.assets.find((x) => x.id === id); if (a?.kind !== "sequence") throw new HttpError(400, "bad_request", `${id} isn't a sequence`); return a; };
 export function size(r: RenderRequest) { const c = r.timeline.comps.find((k) => k.id === (r.comp ?? r.timeline.main))!, from = r.output.fromFrame ?? 0, to = Math.min(r.output.toFrame ?? c.durationFrames, c.durationFrames), s = r.output.scale; return { from, frames: to - from, fps: c.fps, seconds: (to - from) / c.fps, width: Math.round(c.width * s), height: Math.round(c.height * s) }; }
 /** The project's files it uses (by their names in the project); sequences are made by its scenes and masks. */
 export function filesOf(r: RenderRequest): string[] {
-  const need = new Set<string>(), used = new Set(r.timeline.audio.map((a) => a.asset)); for (const c of r.timeline.comps) for (const l of c.layers) { if ("asset" in l) used.add(l.asset); for (const e of l.effects) if (e.type === "lut") used.add(e.asset); }
+  const need = new Set<string>(), used = new Set(r.timeline.audio.map((a) => a.asset)); for (const c of r.timeline.comps) for (const l of c.layers) for (const a of filesOfLayer(l)) used.add(a);
   for (const a of r.timeline.assets) if (a.kind !== "sequence" && (used.has(a.id) || a.kind === "font")) need.add(a.src);
   for (const s of r.scenes) { if (s.scene.background.hdri) need.add(s.scene.background.hdri); for (const n of s.scene.nodes) { if (n.asset) need.add(n.asset); if (n.text?.font) need.add(n.text.font); } } for (const m of r.masks) need.add(m.input); return [...need];
 }
 /** The timeline without the files nothing uses: the renderer opens every file that is listed. */
-export const pruned = (t: TimelineGraph): TimelineGraph => { const used = new Set([...t.audio.map((a) => a.asset), ...t.comps.flatMap((c) => c.layers.flatMap((l) => ["asset" in l ? l.asset : "", ...l.effects.map((e) => (e.type === "lut" ? e.asset : ""))]))]); return { ...t, assets: t.assets.filter((a) => a.kind === "font" || used.has(a.id)) }; };
+export const pruned = (t: TimelineGraph): TimelineGraph => { const used = new Set([...t.audio.map((a) => a.asset), ...t.comps.flatMap((c) => c.layers.flatMap(filesOfLayer))]); return { ...t, assets: t.assets.filter((a) => a.kind === "font" || used.has(a.id)) }; };
 /** Sequences that a layer shows but nothing in this request makes. */
 export const unmade = (r: Pick<RenderRequest, "timeline" | "scenes" | "masks">) => { const made = new Set([...r.scenes, ...r.masks].map((x) => x.assetId)), used = new Set(r.timeline.comps.flatMap((c) => c.layers.flatMap((l) => ("asset" in l ? [l.asset] : [])))); return r.timeline.assets.filter((a) => a.kind === "sequence" && used.has(a.id) && !made.has(a.id)).map((a) => a.id); };
 

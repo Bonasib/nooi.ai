@@ -118,12 +118,12 @@ Free licences only: no paid service and no package with a commercial licence. Re
 | Server frames | playwright-core + Chromium, run headless | Apache-2.0 · BSD-3-Clause |
 | Server video and sound | FFmpeg, run as a separate program | LGPL / GPL |
 | MP4 in the browser | WebCodecs + mp4-muxer 5.2.2 | MIT |
-| 3D view | three.js 0.188 | MIT |
+| 3D view and 3D worlds | three.js 0.188; every phone, desk, plant and mark is our own geometry | MIT |
 | Page | React 19, Vite 8 | MIT |
 | Phone pairing code | qrcode-generator 2.0.4 | MIT |
 | Final 3D renders | Blender 5.3 (or the bpy module), run as a separate program in its own container | GPL-3.0 |
 | Masks, tracking, depth (weights downloaded, never committed) | BiRefNet_lite (MIT) · U²-Net, MODNet, EfficientSAM-Ti, Depth Anything V2 Small, SAM 2.1 tiny (Apache-2.0) · ONNX Runtime (MIT) | see `workers/ai-vfx-worker/MODELS.md` |
-| Fonts | Geist, IBM Plex Sans Arabic, Anton, Lalezar | OFL-1.1 |
+| Fonts | Geist, IBM Plex Sans Arabic, Anton, Lalezar; and (v399) Cairo, Tajawal, Amiri, Aref Ruqaa, Rakkas, Reem Kufi, Bebas Neue, Playfair Display, Space Grotesk, Caveat, Syne, Unbounded, Instrument Serif, IBM Plex Mono | OFL-1.1 |
 
 Left out because of their licence: BRIA RMBG weights and Depth Anything V2 Base / Large (non-commercial), Redis 7.4 and later (Valkey instead).
 n8n is not free software (Sustainable Use License): the studio only sends signed webhooks to one you run yourself.

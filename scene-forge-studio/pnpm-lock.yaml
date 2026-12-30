@@ -97,6 +97,13 @@ importers:
       playwright-core:
         specifier: ^1.56.0
         version: 1.66.1
+      three:
+        specifier: 0.188.0
+        version: 0.188.0
+    devDependencies:
+      '@types/three':
+        specifier: 0.188.0
+        version: 0.188.0
 
   services/orchestrator:
     dependencies:
