@@ -2793,3 +2793,10 @@ The owner sent the target card (two columns; media with play · sound · length;
 - `living.ts` = 36 moves written as formulas; a new one is one entry there. Drawings may have 12,000 letters; `heavy` ones show a still.
 - A frame counts as "like" its reference only by numbers AND by looking: right cuts and sound don't make a film good.
 - Test: `tests/v403.py` (port 8403, no server needed; `ONLY=en|ar`, `SHOTS=dir`).
+
+## v404 Layers by material · a video's sounds · v405 motion by talking and energy
+- `PAINT_PARTS` (contracts `parts.ts`) = the layers of a rebuilt film: add only at the end (a stroke keeps the number). People are seen by a net on the device (`public/eyes404/people.onnx`); below `sure` 0.7 (drawings) nothing is taken and the thing is touched instead (EfficientSAM, `follow` in `Rebuild.tsx`). All layers together are always the whole picture: what is hardly there stays in the backdrop's `parts`.
+- `ears.ts` finds, names and matches sounds; run `npx tsx scripts/ears-lib.ts` (motion-engine) after sounds are added to `public/sfx368` or `UI_SOUNDS`.
+- Energy (`energy.ts`): everything it adds is marked (`+0*405`, soft 0.0405, layers `energy…`) and `calm` takes exactly that away; the client's own formulas and entrances are never replaced.
+- Motion by talking (`ai-adapters/src/vibe.ts`): plain wishes in `understand`, the rest written by the site's text AI as commands, tried on a copy, mistakes sent back. A new kind of change = a `VibeOp` + its line in `vibePrompt`.
+- Tests: `tests/v404.py` (8404), `tests/v405.py` (8405).

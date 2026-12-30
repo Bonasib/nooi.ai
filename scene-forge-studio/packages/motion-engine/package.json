@@ -7,6 +7,8 @@
   ".": "./src/index.ts",
   "./film": "./src/film.ts",
   "./painter": "./src/paint.ts",
+  "./ears": "./src/ears.ts",
+  "./vibe": "./src/vibe.ts",
   "./server": "./src/server/index.ts"
  },
  "scripts": {

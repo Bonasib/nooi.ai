@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { animated, Color, Ease, Formula, Frame, Id, moving, Num, RelPath, SCHEMA_VERSION, SpringConfig, Unit, Vec2, Vec3 } from "./common.ts";
 import { codeProblem } from "./code.ts";
+import { PAINT_PARTS } from "./parts.ts";
 const AN = moving(Num), AU = moving(Unit), A2 = moving(Vec2), A3 = moving(Vec3), AC = animated(Color);
 const Size = z.number().int().min(16).max(8192), Fps = z.number().min(1).max(240), Len = z.number().int().min(1).max(36_000);
 export const BLEND_MODES = ["normal", "multiply", "screen", "overlay", "darken", "lighten", "difference", "add"] as const;
@@ -149,7 +150,7 @@ export const Layer = z.discriminatedUnion("type", [
     reveal: z.strictObject({ amount: AU, caret: Color.optional(), hot: Color.optional() }).optional() }),
   z.strictObject({ ...common, type: z.literal("image"), asset: Id, ...fit }),
   /** A rebuilt film: every stroke is drawn anew at any size. `drawn` = how much of the painting is there, big strokes first; `brush` = how fat the strokes are; `boil` = how much they stir; `relief` = thick paint that catches the light from `light` degrees. */
-  z.strictObject({ ...common, type: z.literal("painting"), asset: Id, ...fit, startFrame: z.number().int().min(0).default(0), pace: z.number().min(0).max(8).default(1), loop: z.boolean().default(false), drawn: AU.default(1), brush: AN.default(1), /** only these layers of the scene, as the analysis found them; without it all of them */ parts: z.array(z.enum(["backdrop", "moving", "light"])).min(1).max(3).optional(), boil: AU.default(0), relief: AU.default(0), light: AN.default(-60) }),
+  z.strictObject({ ...common, type: z.literal("painting"), asset: Id, ...fit, startFrame: z.number().int().min(0).default(0), pace: z.number().min(0).max(8).default(1), loop: z.boolean().default(false), drawn: AU.default(1), brush: AN.default(1), /** only these layers of the scene, as the analysis found them; without it all of them */ parts: z.array(z.enum(PAINT_PARTS)).min(1).max(PAINT_PARTS.length).optional(), boil: AU.default(0), relief: AU.default(0), light: AN.default(-60) }),
   z.strictObject({ ...common, type: z.literal("video"), asset: Id, ...fit, ...timed }),
   z.strictObject({ ...common, type: z.literal("sequence"), asset: Id, ...fit, ...timed }),
   z.strictObject({ ...common, type: z.literal("precomp"), comp: Id, ...fit, ...timed }),
