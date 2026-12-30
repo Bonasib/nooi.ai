@@ -25,7 +25,7 @@ export const AuditReport = z.strictObject({ at: z.number().int(), commit: z.stri
 
 // ---- the agent bridge: one JSON command at a time (or a list), the same for a local model, an MCP client, or the studio's own page
 const inComp = { comp: Id.optional() };
-export const AnimatedProperty = z.enum(["position", "scale", "rotation", "opacity", "anchor", "size", "color", "radius", "strokeWidth", "timeRemap"]);
+export const AnimatedProperty = z.enum(["position", "scale", "rotation", "opacity", "anchor", "size", "color", "radius", "strokeWidth", "timeRemap", "tilt", "angle"]);
 export const AgentCommand = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("create_layer"), ...inComp, layer: Layer, index: z.number().int().min(0).max(500).optional() }),
   z.strictObject({ op: z.literal("update_layer"), ...inComp, layer: Id, set: z.record(z.string().max(40), z.unknown()) }),

@@ -4,7 +4,10 @@ import type { Animated, BlendMode, Composition, Effect, Layer, TimelineGraph } f
 import { apply, ID, isAnimated, type Mat, move, mul, size, turn, valueAt } from "./math.ts";
 type Flat<T> = T extends { type: string } ? { [K in keyof T]: T[K] extends Animated<infer _V> | infer _ ? unknown : T[K] } : never;
 export type FlatEffect = { type: Effect["type"]; id: string } & Record<string, unknown>;
-export interface Draw { layer: Layer; frame: number; matrix: Mat; opacity: number; blend: BlendMode; effects: FlatEffect[]; mask: { draw: Draw; mode: "alpha" | "luma"; inverted: boolean } | null; source: number | null; sub: number; seconds: number }
+export interface Draw { layer: Layer; frame: number; matrix: Mat; opacity: number; blend: BlendMode; effects: FlatEffect[]; mask: { draw: Draw; mode: "alpha" | "luma"; inverted: boolean } | null; source: number | null; sub: number; seconds: number; /** leaned in depth: degrees, and how far the eye is */ tilt: Tilt | null }
+export type Tilt = { x: number; y: number; d: number };
+/** A point of a layer (from its anchor) after leaning in depth, and how much farther it is than the anchor (1 = as far). */
+export function lean(t: Tilt | null, x: number, y: number): [number, number, number] { if (!t) return [x, y, 1]; const a = (t.x * Math.PI) / 180, b = (t.y * Math.PI) / 180, z = -y * Math.sin(a), X = x * Math.cos(b) + z * Math.sin(b), Z = z * Math.cos(b) - x * Math.sin(b), w = (t.d + Z) / t.d; return [X / w, (y * Math.cos(a)) / w, w]; }
 export type { Flat };
 export const compOf = (t: TimelineGraph, id: string): Composition => { const c = t.comps.find((x) => x.id === id); if (!c) throw new Error("no composition called " + id); return c; };
 
@@ -34,8 +37,9 @@ export function evaluate(t: TimelineGraph, compId: string, frame: number, sub = 
   const one = (l: Layer): Draw => { const s = l.motionBlur ? sub : 0, at = (x: Layer) => frame - x.start + (x.motionBlur ? sub : 0), o = { v: 1 }, matrix = place(l, comp, at, o), local = frame - l.start;
     let source: number | null = null, inner = 0; if ("speed" in l) { const of = l.type === "precomp" ? (() => { const c = compOf(t, l.comp); return { fps: c.fps, frames: c.durationFrames }; })() : (() => { const a = t.assets.find((x) => x.id === l.asset) as { fps: number; frames: number }; return a; })();
       source = sourceFrame(l, local, comp.fps, of); if (l.type === "precomp" && s && l.freezeFrame === undefined) { const step = l.timeRemap !== undefined ? valueAt(l.timeRemap, local + s, comp.fps) - valueAt(l.timeRemap, local, comp.fps) : (s / comp.fps) * l.speed * of.fps; inner = step; } }
+    const ti = l.transform.tilt === undefined ? null : valueAt(l.transform.tilt as Animated<[number, number]>, local + s, comp.fps), tilt = ti && (ti[0] || ti[1]) ? { x: ti[0], y: ti[1], d: l.transform.distance ?? 2200 } : null;
     const m = l.mask && comp.layers.find((x) => x.id === l.mask!.layer);
-    return { layer: l, frame: local + s, matrix, opacity: o.v, blend: l.blendMode, effects: l.effects.filter((e) => e.enabled).map((e) => flatten(e, local + s, comp.fps)), mask: m ? { draw: one(m), mode: l.mask!.mode, inverted: l.mask!.inverted } : null, source, sub: inner, seconds: (frame + (l.motionBlur ? sub : 0)) / comp.fps }; };
+    return { layer: l, frame: local + s, matrix, opacity: o.v, blend: l.blendMode, effects: l.effects.filter((e) => e.enabled).map((e) => flatten(e, local + s, comp.fps)), mask: m ? { draw: one(m), mode: l.mask!.mode, inverted: l.mask!.inverted } : null, source, sub: inner, seconds: (frame + (l.motionBlur ? sub : 0)) / comp.fps, tilt }; };
   return comp.layers.filter((l) => l.enabled && !masks.has(l.id) && l.type !== "null" && frame >= l.inFrame && frame < l.outFrame).map(one).filter((d) => d.opacity > 0);
 }
 /** How fast a layer moves at a frame: pixels a second (and degrees, and scale), from its curve. */
@@ -51,5 +55,5 @@ export function neededFrames(t: TimelineGraph, compId: string, from: number, to:
   for (let f = from; f < to; f++) walk(compId, f); for (const c of t.comps) for (const l of c.layers) for (const e of l.effects) if (e.type === "lut") add(e.asset, 0); return out;
 }
 /** Two corners of a layer drawn at w×h, for the editor's box. */
-export const corners = (m: Mat, anchor: readonly [number, number], w: number, h: number): [number, number][] => { const n = mul(m, move(-anchor[0] * w, -anchor[1] * h)); return ([[0, 0], [w, 0], [w, h], [0, h]] as const).map((p) => apply(n, p)); };
+export const corners = (m: Mat, anchor: readonly [number, number], w: number, h: number, tilt: Tilt | null = null): [number, number][] => ([[0, 0], [w, 0], [w, h], [0, h]] as const).map(([x, y]) => { const q = lean(tilt, x - anchor[0] * w, y - anchor[1] * h); return apply(m, [q[0], q[1]]); });
 export { ID };

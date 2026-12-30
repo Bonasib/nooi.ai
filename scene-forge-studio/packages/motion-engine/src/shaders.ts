@@ -14,13 +14,24 @@ export const VERT_FULL = `#version 300 es
 out vec2 uv; void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
 /** A layer's own picture put where its matrix says (row 0 of every picture is its top). */
 export const VERT_QUAD = `#version 300 es
-uniform mat3 m; uniform vec2 res; uniform vec2 sz; out vec2 uv; void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1);uv=p;vec2 q=(m*vec3(p*sz,1.)).xy/res;gl_Position=vec4(q.x*2.-1.,q.y*2.-1.,0.,1.);}`;
+uniform mat3 m; uniform vec2 res; uniform vec2 sz; uniform vec3 tl; uniform vec2 piv; out vec2 uv; void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1);uv=p;vec2 l=p*sz;float w=1.;if(tl.z>0.){vec2 v=l-piv;float z=-v.y*sin(tl.x),X=v.x*cos(tl.y)+z*sin(tl.y),Z=z*cos(tl.y)-v.x*sin(tl.y);w=max((tl.z+Z)/tl.z,.02);l=vec2(X,v.y*cos(tl.x))/w+piv;}vec2 q=(m*vec3(l,1.)).xy/res;gl_Position=vec4((q*2.-1.)*w,0.,w);}`;
 export const FRAG: Record<string, string> = {
   // what comes from outside (sRGB numbers, any kind of alpha) → premultiplied linear light, pixel for pixel
   ingest: H + `uniform int mode; void main(){vec4 c=texelFetch(a,ivec2(gl_FragCoord.xy),0); if(mode==2)c.a=1.; else if(mode==1)c=un(c); o=vec4(lin(clamp(c.rgb,0.,1.))*c.a,c.a);}`,
   // edges are softened by how much of the pixel the picture covers
-  quad: H + `uniform float opacity; uniform vec2 sz; uniform float lod; void main(){vec4 c=lod>.5?texture(a,uv):textureLod(a,uv,0.);vec2 w=fwidth(uv);vec2 e=clamp(min(uv,1.-uv)/max(w,1e-6)+.5,0.,1.);o=c*e.x*e.y*opacity;}`,
+  quad: H + `uniform float opacity; uniform vec2 sz; uniform float lod; uniform vec2 crop; uniform float radius; void main(){vec2 q=(uv-.5)*crop+.5;vec4 c=lod>.5?texture(a,q):textureLod(a,q,0.);vec2 w=fwidth(uv);float k;if(radius>0.){float r=min(radius,min(sz.x,sz.y)*.5);vec2 g=abs((uv-.5)*sz)-(sz*.5-r);float d=length(max(g,0.))+min(max(g.x,g.y),0.)-r;vec2 z=w*sz;k=clamp(.5-d/max(max(z.x,z.y),1e-6),0.,1.);}else{vec2 e=clamp(min(uv,1.-uv)/max(w,1e-6)+.5,0.,1.);k=e.x*e.y;}o=c*k*opacity;}`,
   color: H + `uniform vec4 color; void main(){vec2 w=fwidth(uv);vec2 e=clamp(min(uv,1.-uv)/max(w,1e-6)+.5,0.,1.);o=color*e.x*e.y;}`,
+  // living colour: mixed as the eye sees it (not in linear light), with a grain too fine to see that keeps the bands away
+  gradient: H + `uniform vec2 sz; uniform float opacity; uniform float radius; uniform int kind; uniform int n; uniform float ang; uniform float t; uniform float soft; uniform float seed; uniform vec3 k0; uniform vec3 k1; uniform vec3 k2; uniform vec3 k3; uniform vec3 k4; uniform vec3 k5; float hh(float n){return fract(sin(n*127.1)*43758.5453);}
+    vec3 K(int i){return enc(i==0?k0:i==1?k1:i==2?k2:i==3?k3:i==4?k4:k5);}
+    void main(){vec2 p=(uv-.5)*sz;float m=min(sz.x,sz.y);vec3 c;
+    if(kind==0){vec2 q=p/m;vec2 half_=sz/m*.5;float e=mix(9.,1.6,soft);q+=.06*vec2(sin(q.y*3.1+t*.7+seed),cos(q.x*2.7-t*.6+seed));c=K(0)*.35;float W=.35;for(int i=0;i<n;i++){float a=hh(seed+float(i)*3.7),b=hh(seed+float(i)*5.3+1.);vec2 at=half_*vec2(sin(t*(.23+.31*a)+a*6.28+float(i)*2.4),cos(t*(.27+.29*b)+b*6.28+float(i)*1.7));vec2 d=(q-at)/(.55+.45*a);float w=exp(-dot(d,d)*e);c+=K(i)*w;W+=w;}c/=W;}
+    else{float x;if(kind==1){float r=radians(ang);vec2 d=vec2(cos(r),sin(r));x=dot(p,d)/(abs(d.x)*sz.x+abs(d.y)*sz.y)+.5;}else x=length(p/sz)*1.4142;x=clamp(x,0.,1.)*float(n-1);int i=min(int(x),n-2);c=mix(K(i),K(i+1),smoothstep(0.,1.,x-float(i)));}
+    c+=(hash(int(gl_FragCoord.x),int(gl_FragCoord.y),7)-.5)/200.;vec2 w=fwidth(uv)*sz;float r=min(radius,m*.5);vec2 g=abs(p)-(sz*.5-r);float d=length(max(g,0.))+min(max(g.x,g.y),0.)-r;float k=clamp(.5-d/max(w.x,w.y),0.,1.)*opacity;o=vec4(lin(clamp(c,0.,1.))*k,k);}`,
+  // what is behind (b), blurred (a), through the shape of the glass (c)
+  glass: H + `uniform sampler2D b; uniform sampler2D c; uniform float k; uniform float light; void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 s=texelFetch(b,p,0);vec4 g=texture(a,uv);o=mix(s,vec4(g.rgb*light,g.a),clamp(texelFetch(c,p,0).a*k,0.,1.));}`,
+  edge: H + `uniform sampler2D b; uniform sampler2D c; uniform float width; uniform float strength; uniform float ang; uniform vec2 mid; uniform int n; uniform vec3 k0; uniform vec3 k1; uniform vec3 k2; uniform vec3 k3; uniform vec3 k4; vec3 K(int i){i=i%n;return enc(i==0?k0:i==1?k1:i==2?k2:i==3?k3:k4);}
+    void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 s=texelFetch(a,p,0);vec2 q=gl_FragCoord.xy-mid;float x=fract(atan(q.y,q.x)/6.2831853+ang/360.)*float(n);vec3 col=lin(mix(K(int(x)),K(int(x)+1),smoothstep(0.,1.,fract(x))));float d=distance(gl_FragCoord.xy,texelFetch(b,p,0).xy);float line=clamp(width+.5-d,0.,1.);float g=clamp(1.7*texture(c,uv).a*strength,0.,1.);float k=max(line*min(strength,1.),g);o=s+vec4(col,1.)*k*(1.-s.a);}`,
   copy: H + `uniform float k; void main(){o=texelFetch(a,ivec2(gl_FragCoord.xy),0)*k;}`,
   // two pictures → one, the way the blend mode says (W3C compositing, in linear light)
   blend: H + `uniform sampler2D b; uniform int mode; void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 s=texelFetch(a,p,0),d=texelFetch(b,p,0);vec3 S=un(s).rgb,D=un(d).rgb,B=S;

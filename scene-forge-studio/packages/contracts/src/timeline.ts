@@ -20,11 +20,13 @@ export const EFFECTS = {
   grade: { exposure: AN.default(0), contrast: AN.default(1), saturation: AN.default(1), temperature: AN.default(0), tint: AN.default(0), lift: z.tuple([Num, Num, Num]).default([0, 0, 0]), gamma: z.tuple([Num, Num, Num]).default([1, 1, 1]), gain: z.tuple([Num, Num, Num]).default([1, 1, 1]) },
   lut: { asset: Id, mix: AU.default(1) },
   vignette: { amount: AU.default(0.4), softness: AU.default(0.6) },
+  /** A line of light running round the layer, its colours turning with `angle`, and their glow outside it. */
+  edgeLight: { colors: z.array(Color).min(2).max(5).default(["#4d7cff", "#ff3d6e", "#ffb23e", "#5cf08a"]), width: AN.default(5), radius: AN.default(40), strength: AN.default(1), angle: AN.default(0) },
 } as const;
 export type EffectType = keyof typeof EFFECTS;
 const base = { id: Id, enabled: z.boolean().default(true) };
 const fx = <K extends EffectType>(k: K) => z.strictObject({ ...base, type: z.literal(k), ...EFFECTS[k] });
-export const Effect = z.discriminatedUnion("type", [fx("neonGlow"), fx("halftone"), fx("paperCutout"), fx("doodleOutline"), fx("chromaticAberration"), fx("filmGrain"), fx("glitch"), fx("blur"), fx("dropShadow"), fx("stroke"), fx("grade"), fx("lut"), fx("vignette")]);
+export const Effect = z.discriminatedUnion("type", [fx("neonGlow"), fx("halftone"), fx("paperCutout"), fx("doodleOutline"), fx("chromaticAberration"), fx("filmGrain"), fx("glitch"), fx("blur"), fx("dropShadow"), fx("stroke"), fx("grade"), fx("lut"), fx("vignette"), fx("edgeLight")]);
 export const Asset = z.discriminatedUnion("kind", [
   z.strictObject({ id: Id, kind: z.literal("image"), src: RelPath, alpha: z.enum(["straight", "premultiplied", "ignore"]).default("straight") }),
   z.strictObject({ id: Id, kind: z.literal("svg"), src: RelPath }),
@@ -35,7 +37,9 @@ export const Asset = z.discriminatedUnion("kind", [
   z.strictObject({ id: Id, kind: z.literal("font"), src: RelPath, family: z.string().regex(/^[\p{L}\p{N} _-]{1,60}$/u), weight: z.number().int().min(100).max(900).default(400) }),
   z.strictObject({ id: Id, kind: z.literal("lut"), src: RelPath.refine((s) => /\.cube$/i.test(s), "a .cube file") }),
 ]);
-export const Transform2 = z.strictObject({ anchor: A2.default([0.5, 0.5]), position: A2.default([0.5, 0.5]), scale: A2.default([1, 1]), rotation: AN.default(0), opacity: AU.default(1) });
+export const Transform2 = z.strictObject({ anchor: A2.default([0.5, 0.5]), position: A2.default([0.5, 0.5]), scale: A2.default([1, 1]), rotation: AN.default(0), opacity: AU.default(1),
+  /** Leaned in depth round its anchor: degrees about the level line (the top goes away) and about the upright one; `distance` = how far the eye is, in pixels. */
+  tilt: A2.optional(), distance: z.number().min(100).max(1e5).optional() });
 const common = {
   id: Id, name: z.string().max(200).optional(), enabled: z.boolean().default(true),
   /** Shown from inFrame up to (not including) outFrame, in its composition's frames. start = where its own frame 0 is. */
@@ -44,15 +48,25 @@ const common = {
   /** Seen only where another layer is (alpha) or is bright (luma). The mask layer itself isn't drawn. */
   mask: z.strictObject({ layer: Id, mode: z.enum(["alpha", "luma"]).default("alpha"), inverted: z.boolean().default(false) }).optional(),
   effects: z.array(Effect).max(16).default([]),
+  /** Glass: what is behind the layer is seen through its shape, blurred (whatever the layer's own opacity). */
+  backdrop: z.strictObject({ blur: AN.default(30), brightness: AN.default(1), amount: AU.default(1) }).optional(),
 };
 /** For what has its own time (video, sequence, precomp): its frame at each of the layer's frames, or one frame held. */
 const timed = { speed: z.number().min(0.01).max(100).default(1), timeRemap: animated(z.number().min(0).max(36_000)).optional(), freezeFrame: z.number().min(0).max(36_000).optional(), loop: z.boolean().default(false) };
-const fit = { fit: z.enum(["none", "contain", "cover"]).default("contain") };
-export const TextAnimator = z.strictObject({ by: z.enum(["word", "line", "all"]).default("word"), from: z.strictObject({ y: Num.default(0), x: Num.default(0), opacity: Unit.default(0), scale: z.number().min(0).max(20).default(1), rotation: Num.default(0), blur: z.number().min(0).max(200).default(0) }).prefault({}), stagger: z.number().min(0).max(600).default(3), duration: z.number().min(1).max(3600).default(18), at: z.number().min(0).max(36_000).default(0), spring: SpringConfig.optional() });
+const fit = { fit: z.enum(["none", "contain", "cover"]).default("contain"), /** a card: the picture fills this width × height (pixels), its middle kept */ box: A2.optional(), /** round corners */ radius: AN.optional() };
+export const TextAnimator = z.strictObject({ by: z.enum(["word", "line", "all"]).default("word"), from: z.strictObject({ y: Num.default(0), x: Num.default(0), opacity: Unit.default(0), scale: z.number().min(0).max(20).default(1), rotation: Num.default(0), blur: z.number().min(0).max(200).default(0), /** letters start this far apart and close up (joined scripts: not used) */ tracking: z.number().min(0).max(400).optional(), color: Color.optional() }).prefault({}), stagger: z.number().min(0).max(600).default(3), duration: z.number().min(1).max(3600).default(18), at: z.number().min(0).max(36_000).default(0), spring: SpringConfig.optional(),
+  /** The line stays centred on the words that have come so far. */ gather: z.boolean().optional(),
+  /** How they leave, from the layer's frame `at`. */ out: z.strictObject({ at: z.number().min(0).max(36_000), stagger: z.number().min(0).max(600).default(1), duration: z.number().min(1).max(3600).default(10), to: z.strictObject({ y: Num.default(0), x: Num.default(0), opacity: Unit.default(0), scale: z.number().min(0).max(20).default(1), blur: z.number().min(0).max(200).default(0) }).prefault({}) }).optional() });
 export const Layer = z.discriminatedUnion("type", [
   z.strictObject({ ...common, type: z.literal("solid"), color: AC, size: A2.optional() }),
-  z.strictObject({ ...common, type: z.literal("shape"), shape: z.enum(["rect", "ellipse", "path"]), size: A2.default([400, 400]), radius: AN.default(0), path: z.string().max(100_000).regex(/^[MmLlHhVvCcSsQqTtAaZz0-9eE.,+\-\s]*$/, "an SVG path").optional(), fill: AC.optional(), stroke: AC.optional(), strokeWidth: AN.default(0), trim: z.strictObject({ start: AU.default(0), end: AU.default(1) }).optional() }),
-  z.strictObject({ ...common, type: z.literal("text"), text: z.string().min(1).max(5000), font: z.string().max(200).default("Geist, IBM Plex Sans Arabic, sans-serif"), weight: z.number().int().min(100).max(900).default(700), size: AN.default(96), color: AC.default("#ffffff"), align: z.enum(["start", "center", "end"]).default("center"), direction: z.enum(["auto", "rtl", "ltr"]).default("auto"), lineHeight: z.number().min(0.5).max(4).default(1.3), letterSpacing: Num.default(0), maxWidth: z.number().min(0.05).max(1).default(0.86), outline: z.strictObject({ color: Color, width: z.number().min(0).max(100) }).optional(), animator: TextAnimator.optional() }),
+  z.strictObject({ ...common, type: z.literal("shape"), shape: z.enum(["rect", "ellipse", "path"]), size: A2.default([400, 400]), radius: AN.default(0), path: z.string().max(100_000).regex(/^[MmLlHhVvCcSsQqTtAaZz0-9eE.,+\-\s]*$/, "an SVG path").optional(), fill: AC.optional(), stroke: AC.optional(), strokeWidth: AN.default(0), trim: z.strictObject({ start: AU.default(0), end: AU.default(1) }).optional(), /** the path turns into this one (the same commands in the same order) as `amount` goes 0 → 1 */ morph: z.strictObject({ path: z.string().max(100_000), amount: AU }).optional() }),
+  /** Living colour: `mesh` = soft clouds of the colours drifting; `linear` along `angle`; `radial` from the middle. */
+  z.strictObject({ ...common, type: z.literal("gradient"), style: z.enum(["mesh", "linear", "radial"]).default("mesh"), colors: z.array(AC).min(2).max(6), size: A2.optional(), radius: AN.default(0), angle: AN.default(90), flow: z.number().min(0).max(10).default(1), soft: Unit.default(0.6), seed: z.number().int().min(0).max(1e6).default(1) }),
+  z.strictObject({ ...common, type: z.literal("text"), text: z.string().min(1).max(5000), font: z.string().max(200).default("Geist, IBM Plex Sans Arabic, sans-serif"), weight: z.number().int().min(100).max(900).default(700), size: AN.default(96), color: AC.default("#ffffff"), align: z.enum(["start", "center", "end"]).default("center"), direction: z.enum(["auto", "rtl", "ltr"]).default("auto"), lineHeight: z.number().min(0.5).max(4).default(1.3), letterSpacing: Num.default(0), maxWidth: z.number().min(0.05).max(1).default(0.86), outline: z.strictObject({ color: Color, width: z.number().min(0).max(100) }).optional(), animator: TextAnimator.optional(),
+    /** A number that counts, drawn in place of `text`; every digit keeps its place. */
+    number: z.strictObject({ value: AN, decimals: z.number().int().min(0).max(4).default(0), prefix: z.string().max(12).default(""), suffix: z.string().max(12).default(""), group: z.boolean().default(true), digits: z.enum(["latn", "arab"]).default("latn") }).optional(),
+    /** Typed: this part of the letters is there; `caret` = a cursor after them, `hot` = the colour of the newest letters. */
+    reveal: z.strictObject({ amount: AU, caret: Color.optional(), hot: Color.optional() }).optional() }),
   z.strictObject({ ...common, type: z.literal("image"), asset: Id, ...fit }),
   z.strictObject({ ...common, type: z.literal("video"), asset: Id, ...fit, ...timed }),
   z.strictObject({ ...common, type: z.literal("sequence"), asset: Id, ...fit, ...timed }),
@@ -63,11 +77,11 @@ export const Layer = z.discriminatedUnion("type", [
   z.strictObject({ ...common, type: z.literal("null") }),
 ]);
 export const Composition = z.strictObject({ id: Id, width: Size, height: Size, fps: Fps, durationFrames: Len, background: Color.optional(), layers: z.array(Layer).max(500) });
-export const AudioClip = z.strictObject({ id: Id, asset: Id, startFrame: z.number().int().min(0).max(36_000).default(0), fromSeconds: z.number().min(0).max(36_000).default(0), seconds: z.number().positive().max(36_000).optional(), gainDb: z.number().min(-60).max(24).default(0), fadeIn: z.number().min(0).max(60).default(0), fadeOut: z.number().min(0).max(60).default(0) });
+export const AudioClip = z.strictObject({ id: Id, asset: Id, startFrame: z.number().int().min(0).max(36_000).default(0), fromSeconds: z.number().min(0).max(36_000).default(0), seconds: z.number().positive().max(36_000).optional(), gainDb: z.number().min(-60).max(24).default(0), /** −1 left … 1 right */ pan: z.number().min(-1).max(1).optional(), fadeIn: z.number().min(0).max(60).default(0), fadeOut: z.number().min(0).max(60).default(0) });
 export const TimelineGraph = z.strictObject({
   schemaVersion: z.literal(SCHEMA_VERSION), id: Id, name: z.string().max(200).optional(), main: Id, comps: z.array(Composition).min(1).max(100), assets: z.array(Asset).max(1000).default([]), audio: z.array(AudioClip).max(200).default([]),
   /** Only in the final export: `samples` pictures over `shutterAngle`/360 of a frame are averaged. */
-  motionBlur: z.strictObject({ enabled: z.boolean().default(false), shutterAngle: z.number().min(0).max(720).default(180), samples: z.number().int().min(2).max(64).default(8) }).prefault({}),
+  motionBlur: z.strictObject({ enabled: z.boolean().default(false), shutterAngle: z.number().min(0).max(720).default(180), samples: z.number().int().min(2).max(64).default(8), /** as many pictures as the fastest thing needs, up to `samples` (none where nothing moves) */ adaptive: z.boolean().optional() }).prefault({}),
   output: z.strictObject({ colorSpace: z.enum(["srgb", "rec709"]).default("rec709"), loudness: z.number().min(-40).max(-5).default(-14) }).prefault({}),
 }).superRefine((t, c) => {
   const bad = (message: string) => c.addIssue({ code: "custom", message }), comps = new Map(t.comps.map((x) => [x.id, x])), assets = new Map(t.assets.map((x) => [x.id, x]));
@@ -78,6 +92,7 @@ export const TimelineGraph = z.strictObject({
       if (l.parent) { let p: string | undefined = l.parent, i = 0; while (p) { if (!L.has(p)) { bad(`${at}: no layer called ${p}`); break; } if (p === l.id || i++ > 500) { bad(`${at} hangs on itself`); break; } p = L.get(p)!.parent; } }
       if (l.mask) { const m = L.get(l.mask.layer); if (!m) bad(`${at}: no mask layer called ${l.mask.layer}`); else if (m.id === l.id || m.mask) bad(`${at}: its mask can't be itself or a masked layer`); else if (m.type === "null" || m.type === "adjustment") bad(`${at}: a ${m.type} can't be a mask`); }
       if ("asset" in l) { const a = assets.get(l.asset); if (!a) bad(`${at}: no file called ${l.asset}`); else if (!want[l.type]!.includes(a.kind)) bad(`${at}: ${l.asset} is a ${a.kind}, not for a ${l.type} layer`); }
+      if (l.type === "shape" && l.morph && l.path && l.morph.path.replace(/-?[\d.]+(e-?\d+)?/gi, "").replace(/[\s,]/g, "") !== l.path.replace(/-?[\d.]+(e-?\d+)?/gi, "").replace(/[\s,]/g, "")) bad(`${at}: a path turns only into one with the same commands`);
       if (l.type === "shape" && (l.shape === "path") !== !!l.path) bad(`${at}: a path shape needs its path, and only it`);
       for (const e of l.effects) if (e.type === "lut" && assets.get(e.asset)?.kind !== "lut") bad(`${at}: ${e.asset} isn't a .cube file`);
     } }
