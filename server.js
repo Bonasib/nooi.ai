@@ -7,6 +7,7 @@ import path from "path";
 import fs from "fs";
 import { requireUser, firebaseWebConfig } from "./lib/auth.js";
 import { user, save, uid } from "./lib/store.js";
+import { registerFilm395 } from "./lib/film395.js"; import "./lib/mask395.js";   // v395: the film plan, place / take checks, blind tests; a painted fix laid on the untouched original
 import { registerRoom380 } from "./lib/room380.js";   // v380: Edit Room
 import { registerStock378 } from "./lib/stock378.js"; import { registerReview378 } from "./lib/review378.js"; import { registerSkills378 } from "./lib/skills378.js";   // v378: stock library · client review links · ready skills and the nooi command
 import { editEngine378, ownFile380 } from "./lib/jobs.js";
@@ -443,7 +444,7 @@ registerSketch(app);
 registerWorld(app); registerWorld287(app, requireUser);
 registerV88(app, requireUser); registerSmall386(app); startKeepMedia(); startBucket388(); authHooks182.files = bucketFor; registerScrub131(app, requireUser); registerEdit145(app, requireUser); registerProxy196(app, requireUser); registerExport202(app);
 registerEdit147(app, requireUser);
-registerEdit148(app, requireUser); registerStudio371(app, requireUser); registerStock378(app, requireUser); registerReview378(app, requireUser); registerRoom380(app, requireUser, ownFile380); registerSkills378(app); registerEdit149(app, requireUser, isStaff); registerCaptions169(app, requireUser, isStaff); registerMotion150(app, requireUser);
+registerEdit148(app, requireUser); registerStudio371(app, requireUser); registerStock378(app, requireUser); registerReview378(app, requireUser); registerFilm395(app, requireUser); registerRoom380(app, requireUser, ownFile380); registerSkills378(app); registerEdit149(app, requireUser, isStaff); registerCaptions169(app, requireUser, isStaff); registerMotion150(app, requireUser);
 registerIngest(app);
 registerExplore(app); registerExplore200(app); registerSocial204(app); registerShowcase(app); registerCast273(app); registerCastViews366(app); registerGifts(app); registerInvoices(app); registerRefer173(app); registerLaunch182(app, requireUser);
 registerExamples365(app);   // (v365) the moving examples of the options

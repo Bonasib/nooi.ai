@@ -2722,3 +2722,14 @@ The owner sent the target card (two columns; media with play · sound · length;
 - A dialog that makes a film aborts it when it closes in ANY way (a film left running froze v378 on slow machines).
 - SceneForge: GLB models in the light 3D view (`model.ts`), Blender frames kept by content (`frame_cache.py`), motion blur in Blender. The page leaves `motionBlur` out unless it is on: a motion server from before it refuses names it doesn't know.
 - Tests: `tests/v394.py` (port 8934), `tests/v394_site.py`, `editor-core/test/v393.test.ts`.
+
+## v395 The film plan (Video → Film plan) · auditions · fixes that keep the picture
+- The page is `public/film395/` (`kit.js` = ready scripts, lessons, the 30 days; `film.js`), loaded when opened; server `lib/film395.js`. State `S.film395`. Icons in `film.js` must exist in `ICONS`.
+- No video without an approved picture of everyone and everything in the shot (`gate`). `words()` writes a shot: its first line is size, angle, lens; then who, times, the camera's path (`mapWords`). Kling 4.0 gets people by @name; Seedance gets every approved picture as a reference (never one first picture).
+- `take` / `place` checks: 1 credit, given back when the AI doesn't answer. A retake carries ONE change. Blind tests: `POST /v1/arena395` (one vote per pair).
+- `meta.vref395` = clips that show how a thing works, Seedance only, their seconds are in `priceOf`.
+- Character sheets are `sheetWords395`: the body cut at the neck and one large face. Elements keep 2048 px (`big395`).
+- "Fix a part": `lib/mask395.js` lays only the painted area on the untouched original.
+- The editor compares the account's copy after the answer arrives (`cloudSaving395`): its own save was once taken for another device's.
+- `toEnglish` refuses an answer much shorter than the words.
+- Test: `tests/v395.py` (ports 8395/8396; `ONLY=server|en|ar`, `P395=` another port, `SHOTS=dir`).

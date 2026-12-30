@@ -58,3 +58,15 @@ how: Engines draw unreadable letters. Ask for no text, no signs with words, no w
 how_ar: المحركات ترسم حروفاً غير مقروءة. اطلب بلا نصوص ولا لافتات مكتوبة ولا علامات مائية، وأضف العناوين والشعارات لاحقاً في المحرر.
 when: every engine prompt
 tags: video, image, ads
+
+## A place needs a landmark
+ar: المكان يحتاج إلى معلم
+how: One large object (a counter, a sofa, a truck) lets you say where people stand and keeps them there from shot to shot. Show the place from a three-quarter angle: a flat wall makes the engine invent the sides.
+how_ar: شيء كبير واحد (منضدة أو أريكة أو شاحنة) يتيح لك تحديد مكان الأشخاص ويبقيهم فيه من لقطة إلى أخرى. أظهر المكان بزاوية ثلاثة أرباع: الجدار المسطح يجعل المحرك يخترع الجوانب.
+when: places and rooms
+
+## Say the camera's path like a clock
+ar: صف مسار الكاميرا كالساعة
+how: With the landmark in the middle: "starts at 5 o'clock, travels clockwise to 9, always facing the middle". It says the direction, the length and what stays in view.
+how_ar: اجعل المعلم في الوسط: «تبدأ عند الساعة 5 وتدور مع عقارب الساعة إلى 9 متجهة نحو الوسط دائماً». هذا يحدد الاتجاه والمسافة وما يبقى ظاهراً.
+when: a camera that moves around something

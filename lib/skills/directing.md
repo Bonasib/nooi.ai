@@ -52,3 +52,21 @@ how: When a character or product must look exact, make and approve the still ima
 how_ar: عندما يجب أن تكون الشخصية أو المنتج دقيقين، اصنع الصورة الثابتة واعتمدها أولاً ثم حرّكها. الفيديو يحافظ على ما ثبّتته الصورة.
 when: recurring characters and products
 tags: video, image
+
+## Every shot field filled
+ar: كل خانات اللقطة مملوءة
+how: Size with angle and lens, what happens, the line, the seconds. Put the size, angle and lens in the first line of the shot. A shot missing one of them isn't ready to be made.
+how_ar: الحجم مع الزاوية والعدسة، وما يحدث، والجملة، والثواني. اكتب الحجم والزاوية والعدسة في السطر الأول من اللقطة. اللقطة الناقصة ليست جاهزة.
+when: films and stories with several shots
+
+## Give the situation, not the face
+ar: أعطِ الموقف لا ملامح الوجه
+how: "He just lost his job and hides it" makes a real expression. "Left brow down, lips tight" makes a mask.
+how_ar: «فقد عمله للتو ويخفي ذلك» يصنع تعبيراً حقيقياً. أما «الحاجب للأسفل والشفتان مشدودتان» فيصنع قناعاً.
+when: people and acting
+
+## One change per retake
+ar: تغيير واحد في كل إعادة
+how: Fix what breaks first (melting hands, sizes that change), then what makes no sense, then what isn't beautiful, one change at a time.
+how_ar: أصلح أولاً ما ينكسر (أيدٍ تذوب وأحجام تتغير)، ثم ما لا يُعقل، ثم ما ليس جميلاً، تغييراً واحداً في كل مرة.
+when: a take came back wrong

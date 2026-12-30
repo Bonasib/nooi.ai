@@ -10187,7 +10187,7 @@ if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListen
 // ---- character looks: the picture engine gets the whole character (not just its name), real looks replace the drawn previews
 addJob=(o=>function(j){if(j&&(j.kind==="look"||j.kind==="sheet")&&j.meta&&j.meta.char&&!j.meta.lp79){const c=S.chars.find(x=>x.id===j.meta.char);if(c){
     const keep=/same person as the reference photo/.test(j.prompt||"")?" The same person as the reference photo: keep the exact face, hair and identity.":"",d=String(charPrompt(c,"en")||c.name).replace(/\s+/g," ").trim().replace(/\.$/,"");
-    j.prompt=(j.kind==="look"?"Portrait of "+d+". Waist-up, facing the camera, natural expression, plain soft studio background, sharp focus, the same identity in every picture.":"Character reference sheet of "+d+". Front, side and back views plus four facial expressions on a plain white background, the same design and colours in every view.")+keep;
+    j.prompt=(j.kind==="look"?"Portrait of "+d+". Waist-up, facing the camera, natural expression, plain soft studio background, sharp focus, the same identity in every picture.":sheetWords395(d))+keep;
     j.meta=Object.assign({},j.meta,{lp79:1})}}return o(j)})(addJob);
 // the first real look that finishes becomes the character's look (once — the client can pick any other)
 setInterval(()=>{let ch=false;for(const c of S.chars||[]){if(c.autoLook79)continue;const sel=c.lookSeed;if(sel&&!(c.looks||[]).includes(sel))continue;
@@ -11952,7 +11952,7 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
 // looks are real photos of a real-looking (fictional) person — never a caption, a meme or a drawing — unless the character is drawn on purpose
 addJob=(o=>function(j){if(j&&(j.kind==="look"||j.kind==="sheet")&&j.meta&&j.meta.char&&!j.meta.lp79){const c=charById(j.meta.char);if(c){const art=normChar(c).art,real=!art||art==="realistic"||art==="cinematic";
     const keep=/same person as the reference photo/.test(j.prompt||"")?" The same person as the reference photo: keep the exact face, hair and identity.":"",d=String(charPrompt(c,"en")||c.name).replace(/\s+/g," ").trim().replace(/\.$/,"");
-    j.prompt=(j.kind==="look"?"Portrait of "+d+". Waist-up, facing the camera, natural expression, plain soft studio background, sharp focus, the same identity in every picture.":"Character reference sheet of "+d+". Front, side and back views plus four facial expressions on a plain white background, the same design and colours in every view.")+keep+
+    j.prompt=(j.kind==="look"?"Portrait of "+d+". Waist-up, facing the camera, natural expression, plain soft studio background, sharp focus, the same identity in every picture.":sheetWords395(d))+keep+
       (real?" Photorealistic photograph of a real-looking person (a fictional person, not any real individual): natural skin texture, real hair, real fabric, soft natural light, 85mm lens, sharp focus. No text, no caption, no logo, no watermark, no frame, not a drawing.":"");
     j.meta=Object.assign({},j.meta,{lp79:1});if(real&&(!j.model||!IMG_MODELS[j.model]||["auto","dotimg","sdxl","flux"].includes(j.model)))j.model=M.chRef?LOOK87():FACE87()}}return o(j)})(addJob);
 // make the character real: one portrait from its description (and from its photo, when it was made from one)
@@ -12407,7 +12407,7 @@ loadSlot=(o=>function(slot,file){o(slot,file);const m=M[slot];if(!m||!(file inst
 function addMics(){}document.querySelectorAll(".micbtn").forEach(b=>b.remove());
 document.addEventListener("input",e=>{const t=e.target;if(!t||t.tagName!=="TEXTAREA"||!t.closest("#main")||t.closest(".ed,#edwrap,.edstage"))return;t.style.height="auto";t.style.height=Math.min(t.scrollHeight+2,420)+"px"});
 // only the site's own wording (a client's words that start the same way — "UGC style ad …", "Full-body photo of …" — stay)
-const INTERNAL88=[/^Turn this rough hand-drawn sketch into /,/^Vertical UGC selfie photo for a social ad:/,/^UGC-style vertical ad: /,/^UGC social ad, handheld selfie video: /,/^The first frame of a video: [\s\S]*Photorealistic, cinematic, natural light\./,/^Portrait of [\s\S]{0,600}\. Waist-up, facing the camera, natural expression/,/^Character reference sheet of [\s\S]{0,600}\. Front, side and back views plus four facial expressions/,/^Full-body photo of the same person as the reference photo/,/^Full-body character turnaround reference of the same character/,/^Studio product reference of exactly the same /,/^A seamless 360-degree equirectangular panorama/];
+const INTERNAL88=[/^Character sheet of [\s\S]{0,600}\. Three panels side by side/,/^Turn this rough hand-drawn sketch into /,/^Vertical UGC selfie photo for a social ad:/,/^UGC-style vertical ad: /,/^UGC social ad, handheld selfie video: /,/^The first frame of a video: [\s\S]*Photorealistic, cinematic, natural light\./,/^Portrait of [\s\S]{0,600}\. Waist-up, facing the camera, natural expression/,/^Character reference sheet of [\s\S]{0,600}\. Front, side and back views plus four facial expressions/,/^Full-body photo of the same person as the reference photo/,/^Full-body character turnaround reference of the same character/,/^Studio product reference of exactly the same /,/^A seamless 360-degree equirectangular panorama/];
 // lines the site adds after the client's words (who is who, keep the faces, the photoreal look): cut off, the words stay
 const TAIL88=[/\n?[^\n]*= the person in reference picture \d[\s\S]*$/,/\s*Keep these people exactly as they appear[\s\S]*$/,/\s*Photorealistic photograph of a real-looking person[\s\S]*$/];
 function words88(t){t=String(t||"");if(INTERNAL88.some(r=>r.test(t))){const m=/Subject: ([^.]{1,200})\./.exec(t);return m?m[1].trim():""}
@@ -27643,7 +27643,7 @@ if(!DROPS336.some(d=>d[2]==="Film setup, palettes & camera moves"))DROPS336.unsh
 //  · a video on an engine that starts from one picture: read into the words on the server (v178), like the # pictures.
 ICONS.pin339='<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>';
 ICONS.prop339='<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>';
-const EL339_MAX=24,EKIND339={loc:["Location","مكان","Locations","الأماكن","the place"],prop:["Prop","غرض","Props","الأغراض","the object"]};
+const EL339_MAX=80,EKIND339={loc:["Location","مكان","Locations","الأماكن","the place"],prop:["Prop","غرض","Props","الأغراض","the object"]};
 const els339=()=>(Array.isArray(S.el339)?S.el339:(S.el339=[]));
 const elById339=id=>els339().find(e=>e.id===id);
 const elTag339=e=>{let t=String(e.name||"").trim().replace(/[^\p{L}\p{N}_]+/gu,"_").replace(/^_+|_+$/g,"").slice(0,20);return t||("el"+e.id.slice(-4))};
@@ -27653,7 +27653,9 @@ const elSwap339=(t,e,to)=>String(t||"").replace(new RegExp("@("+reEsc87(String(e
 const elSlot339=e=>({type:"image",remote:e.url,url:e.url,name:"el-"+e.id+".jpg"});
 const elWhat339=e=>EKIND339[e.k]?EKIND339[e.k][4]:"the object";
 // a picture made small enough to keep (512 px, JPEG)
-function elShrink339(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=Math.min(1,512/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*s)),h=Math.max(1,Math.round(im.height*s)),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);URL.revokeObjectURL(u);c.toBlob(b=>b?ok({blob:b,data:c.toDataURL("image/jpeg",.82)}):no(new Error("picture")),"image/jpeg",.86)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("picture"))};im.src=u})}
+async function big395(file){try{const im=await createImageBitmap(file),k=Math.min(1,2048/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext("2d").drawImage(im,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,"image/jpeg",.93))}catch(e){return null}}   // v395: the engines get a place or a thing at up to 2048 px (it was 512); the page keeps the small one
+function elShrink339(file){return elShrink0(file).then(async r=>Object.assign(r,{big:await big395(file)}))}
+function elShrink0(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=Math.min(1,512/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*s)),h=Math.max(1,Math.round(im.height*s)),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);URL.revokeObjectURL(u);c.toBlob(b=>b?ok({blob:b,data:c.toDataURL("image/jpeg",.82)}):no(new Error("picture")),"image/jpeg",.86)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("picture"))};im.src=u})}
 // ---- jobs that name @location / @prop
 addJob=(o=>function(j){if(!j||!["image","video"].includes(j.kind)||(j.meta&&(j.meta.el339||j.meta.ugc||j.meta.face87||j.meta.sketch||j.meta.showcase||j.meta.nw)))return o(j);
   const es=elsIn339(j.prompt);if(!es.length)return o(j);
@@ -27712,7 +27714,7 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
     const it={id:uid(),k,name,d:d.trim(),url:P.data,at:Date.now()};els339().push(it);EL339.pend=null;persist();sheet87(fid);toast(L("Saved — type @"+name+" in any prompt.","حُفظ — اكتب @"+name+" في أي وصف."),{type:"ok"});
     if(API.mode==="server"&&P.blob){API.upload(P.blob,"el-"+it.id+".jpg").then(r=>{if(r&&r.url){it.url=r.url;persist()}}).catch(()=>{})}}},true);
 document.addEventListener("change",async e=>{const inp=e.target;if(!inp||!inp.matches||!inp.matches("input[data-el339file]"))return;const f=inp.files&&inp.files[0];if(!f)return;
-  try{const r=await elShrink339(f),nm=f.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim().slice(0,40);const cur=(document.getElementById("el339n")||{}).value;EL339.pend={blob:r.blob,data:r.data,name:cur||nm};
+  try{const r=await elShrink339(f),nm=f.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim().slice(0,40);const cur=(document.getElementById("el339n")||{}).value;EL339.pend={blob:r.big||r.blob,data:r.data,name:cur||nm};
     const b=document.querySelector(".el339b");elRe339(b?b.dataset.for:"");const n=document.getElementById("el339n");if(n&&!cur)n.value=EL339.pend.name}catch(err){toast(L("That picture couldn't be read.","تعذّرت قراءة تلك الصورة."),{type:"warn"})}},true);
 // the Characters chip says it holds places and things too
 chip87=(o=>function(forId){const h=o(forId),n=els339().length;return n?h.replace('<b class="mono">@</b>','<b class="mono">@</b><i class="n339">+'+n+"</i>"):h})(chip87);
@@ -28076,7 +28078,7 @@ async function make344(){const g=RL344();if(RUN344.busy)return;
       catch(e){toast(L("The picture couldn't be uploaded — try again.","تعذّر رفع الصورة — حاول مرة أخرى."),{type:"warn"});return}}
     const asp=typeof ar343==="function"?ar343(M.rl344):"1:1",made=[],title=fix?L("Fixed part","جزء معدّل"):L("Relit","إضاءة جديدة")+" · "+L(...(LIGHT344.find(x=>x[0]===g.light)||LIGHT344[0]).slice(1,3));
     for(let i=0;i<g.n;i++){const job={kind:"image",prompt:fix?fixPrompt344(g):lightPrompt344(g),title:title+(g.n>1?" · "+(i+1):""),model:m,aspect:asp,cost:each,
-        meta:{rl344:{gid,i,mode:g.mode,light:g.light,dir:g.dir,fix:fix?String(g.fix||"").slice(0,200):"",orig,aspect:asp},keepWords:true}};
+        meta:{rl344:{gid,i,mode:g.mode,light:g.light,dir:g.dir,fix:fix?String(g.fix||"").slice(0,200):"",orig,aspect:asp,mask:fix?MK344.strokes.map(q=>({r:Math.round(q.r*1e4)/1e4,p:q.p.filter((_,k)=>k%Math.max(1,Math.ceil(q.p.length/160))===0||k===q.p.length-1).map(v=>[Math.round(v[0]*1e4)/1e4,Math.round(v[1]*1e4)/1e4])})):undefined},keepWords:true}};
       const j=inputsUrl?addJob(Object.assign(job,{inputsUrl})):withSlots87(fix?{iRef:M.rl344,iRef2:new File([blob],"marked.jpg",{type:"image/jpeg"})}:{iRef:M.rl344},()=>addJob(job));if(!j)break;made.push(j)}
     if(made.length){RUN344.orig[gid]=orig||M.rl344.url;persist();toast(fix?L("Changing that part — usually under a minute.","نغيّر هذا الجزء — عادةً أقل من دقيقة."):L("Relighting — usually under a minute.","نغيّر الإضاءة — عادةً أقل من دقيقة."),{type:"info"})}}
   catch(e){toast(L("The picture couldn't be read — add it again.","تعذّرت قراءة الصورة — أضفها مرة أخرى."),{type:"warn"})}
@@ -31525,6 +31527,28 @@ renderView=(o=>function(){const r=o.apply(this,arguments);try{const at=CR391.at,
 (()=>{const st=document.createElement("style"),L394="html:not(:lang(en)):not(:lang(ar)) ";st.textContent=`${L394}#main .cz98 .rf130>:is(.add98,.t136),${L394}#main .cz98[data-v393] .rf130>:is(.add98,.t136),${L394}#main .cz98 .cz98m>.add98,${L394}#main .cz98[data-v393] .o93.cd355{height:auto!important;max-height:none!important}
 ${L394}#main .cz98 .rf130>:is(.add98,.t136) small,${L394}#main .cz98[data-v393] .rf130 :is(small,.ca364 b),${L394}#main .cz98 .cz98m>.add98 small{overflow-wrap:anywhere;hyphens:auto;white-space:normal;max-width:100%}
 ${L394}#main .cz98[data-v393] .o93 .o93v,${L394}#main .cz98[data-v393] .o93.cd355 .o93v{white-space:normal!important;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.2}`;document.head.appendChild(st)})();
+
+/* ================= v395: THE FILM PLAN — idea → approved pictures → shot list → takes, checked from the bottom up → finish =================
+   The page itself is public/film395/ (kit.js: ready scripts, lessons, the 30 days; film.js), loaded when it is opened. Server:
+   lib/film395.js. Also here: a character sheet the engines read better — the body from the front and the back without its small
+   blurred head, and ONE large face — and doors on the Characters page to auditions and new versions of a character. */
+function sheetWords395(d){return"Character sheet of "+String(d||"").trim().replace(/[.\s]+$/,"")+". Three panels side by side on one plain neutral mid-grey background and nothing else: left, the full body from the front, cut off at the neck so no head is seen; middle, the full body from the back, also cut off at the neck; right, one large three-quarter close-up of the face filling about a third of the picture. Only one face in the whole picture. The face isn't perfectly symmetrical, a small light is reflected in the eyes and the colour of the eyes is clear. The same clothes and colours in every panel, soft light from one side, no coloured edge light, no writing."}
+SLOTS_FOR.sheet=[...new Set([...(SLOTS_FOR.sheet||[]),"chRef","iRef2"])];
+if(!ICONS.film395)ICONS.film395='<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h2M8 12h2M8 16h2M12.5 8H16M12.5 12H16M12.5 16H16"/>';
+if(!ICONS.undo&&ICONS.refresh)ICONS.undo='<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>';
+const FILM0={p:null};
+function film395Load(){return FILM0.p||(FILM0.p=loadScript("/film395/kit.js").then(()=>loadScript("/film395/film.js")).catch(e=>{FILM0.p=null;throw e}))}
+VIEWS.film395=()=>{if(window.FILM395)return FILM395.view();film395Load().then(()=>{if(S.view==="film395")renderView()}).catch(()=>toast(L("That page couldn't be loaded — try again.","تعذّر تحميل الصفحة — حاول مرة أخرى."),{type:"warn"}));return'<div class="view film395"><h1>'+L("Film plan","خطة الفيلم")+'</h1><p class="mute"><i class="star79"></i></p></div>'};
+(()=>{const n=["Film plan","خطة الفيلم"],d=["A short film step by step: story, approved faces and places, shot list, takes.","فيلم قصير خطوة بخطوة: القصة، والوجوه والأماكن المعتمدة، وقائمة اللقطات، والمحاولات."];
+  if(!TOOLS82.some(t=>t[1]==="film395")){const k=TOOLS82.findIndex(t=>t[1]==="drama346");TOOLS82.splice(k>=0?k:TOOLS82.length,0,["video","film395","film395",...n])}
+  const h=HUBS.find(x=>x[0]==="video");if(h&&!h[4].some(t=>t[0]==="film395")){const k=h[4].findIndex(t=>t[0]==="drama346");h[4].splice(k>=0?k:h[4].length,0,["film395",...n])}
+  if(!ALLNAV.some(x=>x[0]==="film395"))ALLNAV.push(["film395","film395",...n]);TOOLDESC.film395=d;if(typeof FEATURE_OF_VIEW!=="undefined")FEATURE_OF_VIEW.film395="video";
+  if(!STUDIOS336.some(x=>x[0]==="film395"))STUDIOS336.unshift(["film395","film",...d]);
+  if(!DROPS336.some(x=>x[0]==="film395"))DROPS336.unshift(["film395",0,...n,"Approve every face and place as a picture, fill the shot list, make small takes, change one thing at a time.","اعتمد كل وجه ومكان كصورة، واملأ قائمة اللقطات، واصنع محاولات صغيرة، وغيّر شيئاً واحداً في كل مرة."])})();
+// the Characters page: many faces, one pick · a new version of the open character
+VIEWS.chars=(o=>function(){const h=o.apply(this,arguments);if(typeof h!=="string")return h;const c=S.chars[S.charSel],box='<div class="panel door395"><div><b>'+esc(L("Auditions","تجارب الأداء"))+'</b><p class="small mute">'+esc(L("See 4, 8 or 12 faces for one part, pick one, then its clothes. A changed outfit or a scar becomes a version of its own.","شاهد 4 أو 8 أو 12 وجهاً لدور واحد واختر واحداً ثم ملابسه. وتغيّر الملابس أو الندبة يصبح نسخة مستقلة."))+'</p></div><div class="row"><button class="btn sm primary" data-act="cast395">'+ic("char")+esc(L("Start auditions","ابدأ التجارب"))+"</button>"+(c&&face87(c)?'<button class="btn sm" data-act="state395" data-id="'+esc(c.id)+'">'+ic("plus")+esc(L("New version of "+c.name,"نسخة جديدة من "+c.name))+"</button>":"")+"</div></div>",i=h.lastIndexOf("</div>");return i>0?h.slice(0,i)+box+h.slice(i):h+box})(VIEWS.chars);
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="cast395"],[data-act="state395"]');if(!a)return;e.preventDefault();film395Load().then(()=>a.dataset.act==="cast395"?FILM395.cast():FILM395.state(a.dataset.id)).catch(()=>toast(L("That page couldn't be loaded — try again.","تعذّر تحميل الصفحة — حاول مرة أخرى."),{type:"warn"}))});
+(()=>{const st=document.createElement("style");st.textContent=`.door395{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:16px}.door395 p{margin:4px 0 0;max-width:56ch}.door395 .row{display:flex;gap:8px;flex-wrap:wrap}.door395 svg{width:16px;height:16px}`;document.head.appendChild(st)})();
 
 /* ================= LOOP + BOOT ================= */
 let playing=true;
