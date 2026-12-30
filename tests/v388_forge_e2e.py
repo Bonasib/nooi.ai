@@ -21,7 +21,7 @@ try:
     ok(h["ok"] and h["ffmpeg"], "the studio's server answers through the site", h)
     with sync_playwright() as p:
         b = p.chromium.launch(args=["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]); c = b.new_context(viewport={"width": 1360, "height": 860}, accept_downloads=True); g = c.new_page(); errs = []; g.on("pageerror", lambda e: errs.append(str(e)))
-        g.goto(B + "/forge/?lang=en"); g.get_by_test_id("add-text").click(); g.get_by_test_id("add-shape").click(); g.get_by_test_id("shape-rect").click(); g.wait_for_function("__forge.get().server&&__forge.get().server.ok", timeout=15000)
+        g.goto(B + "/forge/?edit&lang=en"); g.get_by_test_id("add-text").click(); g.get_by_test_id("add-shape").click(); g.get_by_test_id("shape-rect").click(); g.wait_for_function("__forge.get().server&&__forge.get().server.ok", timeout=15000)
         g.evaluate("""()=>{const f=__forge,t=structuredClone(f.get().timeline);t.comps[0].durationFrames=15;t.comps[0].layers.forEach(l=>{l.outFrame=15});f.set({timeline:t,picked:null})}""")
         g.get_by_test_id("export").click(); g.locator(".modal select").nth(0).select_option("server"); g.locator(".modal select").nth(1).select_option("0.5"); g.get_by_test_id("go").click()
         g.wait_for_selector('[data-testid=made], .modal .err', timeout=150000); e = g.locator(".modal .err"); ok(e.count() == 0, "the export on the server ends", e.inner_text() if e.count() else "")

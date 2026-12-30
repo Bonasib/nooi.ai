@@ -47,7 +47,7 @@ export const Asset = z.discriminatedUnion("kind", [
   z.strictObject({ id: Id, kind: z.literal("model"), src: RelPath.refine((s) => /\.glb$/i.test(s), "a .glb file") }),
 ]);
 /** What a 3D world is furnished with (drawn by motion-engine/src/world-kit.ts). `model` = a file of yours. */
-export const PROPS = ["phone", "laptop", "monitor", "panel", "desk", "table", "chair", "divider", "board", "shelf", "cup", "tumbler", "plant", "lamp", "headphones", "keyboard", "mouse", "books", "pencils", "clock", "speaker", "notes", "cove", "floor", "box", "sphere", "cylinder", "ring", "icon", "wave", "group", "model"] as const;
+export const PROPS = ["phone", "laptop", "monitor", "panel", "desk", "table", "chair", "divider", "board", "shelf", "cup", "tumbler", "plant", "lamp", "headphones", "keyboard", "mouse", "books", "pencils", "clock", "speaker", "notes", "cove", "floor", "box", "sphere", "cylinder", "ring", "icon", "wave", "group", "model", "glasses", "key", "pen", "column"] as const;
 export const LIGHTS = ["day", "studio", "sunset", "night"] as const;
 /** A thing in a world. One unit is 10 centimetres, y is up; degrees. Things stand on their y (panels, phones and plain shapes have their middle there). */
 export const WorldThing = z.strictObject({

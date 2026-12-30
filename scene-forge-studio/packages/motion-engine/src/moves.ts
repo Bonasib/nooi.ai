@@ -3,7 +3,7 @@
 import type { Animated, WorldLayer, WorldThingInput } from "@forge/contracts"; import { valueAt } from "./math.ts";
 type V3 = [number, number, number]; type Kind = WorldThingInput["kind"];
 /** [English, Arabic, group] of everything a world can hold. */
-export const THINGS: Record<Kind, readonly [string, string, "screens" | "room" | "desk" | "shapes"]> = {
+export const THINGS: Record<Kind, readonly [string, string, "screens" | "room" | "desk" | "shapes"]> = { glasses: ["Glasses", "نظارة", "desk"], key: ["Key", "مفتاح", "desk"], pen: ["Pen", "قلم حبر", "desk"], column: ["Column", "عمود", "room"],
   phone: ["Phone", "هاتف", "screens"], laptop: ["Laptop", "حاسوب محمول", "screens"], monitor: ["Monitor", "شاشة", "screens"], panel: ["Floating card", "بطاقة طافية", "screens"],
   desk: ["Desk", "مكتب", "room"], table: ["Round table", "طاولة دائرية", "room"], chair: ["Chair", "كرسي", "room"], divider: ["Curved screen", "فاصل منحنٍ", "room"], board: ["Pin board", "لوحة حائط", "room"], shelf: ["Shelf", "رف", "room"], plant: ["Plant", "نبتة", "room"], cove: ["Studio sweep", "خلفية استديو", "room"], floor: ["Floor", "أرضية", "room"],
   cup: ["Cup", "كوب", "desk"], tumbler: ["Paper cup", "كوب ورقي", "desk"], lamp: ["Desk lamp", "مصباح مكتب", "desk"], headphones: ["Headphones", "سماعات", "desk"], keyboard: ["Keyboard", "لوحة مفاتيح", "desk"], mouse: ["Mouse", "فأرة", "desk"], books: ["Books", "كتب", "desk"], pencils: ["Pencil cup", "كوب أقلام", "desk"], clock: ["Clock", "ساعة", "desk"], speaker: ["Speaker", "مكبر صوت", "desk"], notes: ["Sticky notes", "أوراق ملاحظات", "desk"],

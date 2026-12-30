@@ -230247,7 +230247,11 @@
              "icon",
              "wave",
              "group",
-             "model"
+             "model",
+             "glasses",
+             "key",
+             "pen",
+             "column"
             ]
            },
            "enabled": {
