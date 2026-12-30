@@ -67,6 +67,7 @@ try:
             # fix a part: nothing painted → waits; paint a stroke → the copy has magenta there and nowhere else
             pg.click("[data-set='rl344.mode'][data-val='fix']"); pg.click("[data-set='rl344.n'][data-val='1']"); pg.wait_for_timeout(500)
             ok(pg.evaluate("!!document.getElementById('mk344')") and pg.evaluate("document.querySelector('[data-act=rl344-make]').disabled"), pre + "fix: the paint layer shows, Make waits for paint")
+            pg.evaluate("document.getElementById('mk344').scrollIntoView({block:'center'})"); pg.wait_for_timeout(200)
             bx = pg.evaluate("(()=>{const r=document.getElementById('mk344').getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()")
             pg.mouse.move(bx[0] + bx[2] * .2, bx[1] + bx[3] * .3); pg.mouse.down(); pg.mouse.move(bx[0] + bx[2] * .4, bx[1] + bx[3] * .35, steps=6); pg.mouse.up(); pg.wait_for_timeout(300)
             r = pg.evaluate("async()=>{const bl=await marked344(),im=await createImageBitmap(bl),c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);const g=(u,v)=>[...x.getImageData(Math.round(u*im.width),Math.round(v*im.height),1,1).data];return {n:MK344.strokes.length,w:im.width,a:g(.3,.33),b:g(.8,.8)}}")

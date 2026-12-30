@@ -2733,3 +2733,11 @@ The owner sent the target card (two columns; media with play · sound · length;
 - The editor compares the account's copy after the answer arrives (`cloudSaving395`): its own save was once taken for another device's.
 - `toEnglish` refuses an answer much shorter than the words.
 - Test: `tests/v395.py` (ports 8395/8396; `ONLY=server|en|ar`, `P395=` another port, `SHOTS=dir`).
+
+## v396 The tools work together
+- "Use it in…" (`USE396`, `useSheet396`): on an opened result, the studios' own results and the long-press menu. A new tool that takes a picture or a video gets one line there (it must fill its own slot, then `go`).
+- "From my library" under every picture box: `PICK396` = page → [its file input, the slot it fills]; paste and drop use the same list (`take396`). A new picture box gets a line there.
+- The main button of a long tool stays in view: one line in `TOOL118` (never a second pinned button).
+- Motion studio starts from ideas (`IDEA396` → `forge392`). Hooks and the content plan follow the page's language until the user picks one.
+- Test: `tests/v396.py` (port 8397; `ONLY=en|ar`, `SHOTS=dir`).
+- When GitHub's machines can't reach the server (Deploy fails at "Connect", the site answers): `deploy/pull.sh` installs the published version from the server itself (one line in hPanel's Browser terminal).
