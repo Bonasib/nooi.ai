@@ -1,5 +1,5 @@
 // The compositor's shaders. Pictures travel as premultiplied linear light in 16-bit floats; only the last pass turns them into sRGB numbers.
-const H = `#version 300 es
+export const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D;
 in vec2 uv; out vec4 o; uniform sampler2D a; uniform vec2 res; uniform float px;
 vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
@@ -10,6 +10,7 @@ float hash(int x,int y,int z){return float(h1(h1(h1(0x9e3779b9u,x),y),z))/429496
 float noise(vec2 p,int s){ivec2 i=ivec2(floor(p));vec2 f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i.x,i.y,s),hash(i.x+1,i.y,s),f.x),mix(hash(i.x,i.y+1,s),hash(i.x+1,i.y+1,s),f.x),f.y);}
 vec4 un(vec4 c){return c.a>0.?vec4(c.rgb/c.a,c.a):vec4(0.);}
 `;
+const H = HEAD;
 export const VERT_FULL = `#version 300 es
 out vec2 uv; void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
 /** A layer's own picture put where its matrix says (row 0 of every picture is its top). */
@@ -72,6 +73,7 @@ export const FRAG: Record<string, string> = {
   reveal: H + `uniform vec4 bx; uniform int kind; uniform float k; uniform float ang; uniform float soft; uniform float n; uniform int away; float E(float x,float q,float s){return 1.-smoothstep(q*(1.+s)-s,q*(1.+s),x);} void main(){vec2 S=max(bx.zw-bx.xy,1.);vec2 p=(gl_FragCoord.xy-bx.xy)/S;float r=radians(ang);vec2 d=vec2(cos(r),sin(r)),e=vec2(-d.y,d.x);float w=abs(d.x)*S.x+abs(d.y)*S.y,h=abs(e.x)*S.x+abs(e.y)*S.y;vec2 c=(p-.5)*S;float x=dot(c,d)/w+.5,y=dot(c,e)/h+.5,s=max(soft,1.5/w),m=1.;if(away==1)x=1.-x;
     if(kind==0)m=E(x,k,s);else if(kind==1)m=E(length(c)/length(S*.5),k,max(soft,3./length(S)));else if(kind==2){float q=fract(atan(c.x,-c.y)/6.2831853);if(away==1)q=1.-q;m=k>=1.?1.:E(q,k,max(soft*.3,.002));}else if(kind==3)m=E(fract(x*n),k,max(soft,1.5*n/w));else if(kind==4){float i=floor(clamp(y,0.,.9999)*n);m=E(x,clamp(k*1.6-i/n*.6,0.,1.),s);}
     else if(kind==5){vec2 g=vec2(n,max(1.,floor(n*S.y/S.x+.5))),i=floor(clamp(p,0.,.9999)*g);float q=clamp(k*1.7-hash(int(i.x),int(i.y),3)*.7,0.,1.);vec2 f=abs(fract(p*g)-.5)*2.;m=E(max(f.x,f.y),q,max(soft,3.*g.x/S.x));}else if(kind==6){float q=noise(gl_FragCoord.xy/(26.*px),5)*.62+noise(gl_FragCoord.xy/(8.*px),9)*.38;m=E(clamp((q-.12)/.76,0.,1.),k,max(soft,.05));}
+    else if(kind==7){float g=length(S)/(n*2.),q=length(c)/length(S*.5);vec2 f=mat2(.8660,.5,-.5,.8660)*c/g;f=fract(f)-.5;float R=clamp((k*1.7-q*.7)*1.1,0.,1.)*.78;m=1.-smoothstep(R-1.5/g,R+1.5/g,length(f));}else if(kind==8){float q=(noise(vec2(y*9.,2.),7)-.5)*.10+(noise(vec2(y*46.,5.),9)-.5)*.035+(noise(vec2(y*150.,1.),11)-.5)*.012;m=E(x+q,k*1.16-.08,1.5/w);}
     if(k>=1.)m=1.;if(k<=0.)m=0.;o=texelFetch(a,ivec2(gl_FragCoord.xy),0)*clamp(m,0.,1.);}`,
   // --- bent, pressed and smeared
   wave: H + `uniform float amount,len,t; uniform vec2 dir; void main(){vec2 p=gl_FragCoord.xy;float q=dot(p,dir)/len*6.2831853-t;vec2 e=vec2(-dir.y,dir.x);o=textureLod(a,(p-e*sin(q)*amount)/res,0.);}`,

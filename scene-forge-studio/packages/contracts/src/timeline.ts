@@ -1,6 +1,7 @@
 // TimelineGraph: a 2D motion project — compositions made of layers, bottom layer first. Everything is worked out from the frame number.
 import { z } from "zod";
 import { animated, Color, Ease, Formula, Frame, Id, moving, Num, RelPath, SCHEMA_VERSION, SpringConfig, Unit, Vec2, Vec3 } from "./common.ts";
+import { codeProblem } from "./code.ts";
 const AN = moving(Num), AU = moving(Unit), A2 = moving(Vec2), A3 = moving(Vec3), AC = animated(Color);
 const Size = z.number().int().min(16).max(8192), Fps = z.number().min(1).max(240), Len = z.number().int().min(1).max(36_000);
 export const BLEND_MODES = ["normal", "multiply", "screen", "overlay", "darken", "lighten", "difference", "add"] as const;
@@ -47,7 +48,7 @@ export const Asset = z.discriminatedUnion("kind", [
   z.strictObject({ id: Id, kind: z.literal("model"), src: RelPath.refine((s) => /\.glb$/i.test(s), "a .glb file") }),
 ]);
 /** What a 3D world is furnished with (drawn by motion-engine/src/world-kit.ts). `model` = a file of yours. */
-export const PROPS = ["phone", "laptop", "monitor", "panel", "desk", "table", "chair", "divider", "board", "shelf", "cup", "tumbler", "plant", "lamp", "headphones", "keyboard", "mouse", "books", "pencils", "clock", "speaker", "notes", "cove", "floor", "box", "sphere", "cylinder", "ring", "icon", "wave", "group", "model"] as const;
+export const PROPS = ["phone", "laptop", "monitor", "panel", "desk", "table", "chair", "divider", "board", "shelf", "cup", "tumbler", "plant", "lamp", "headphones", "keyboard", "mouse", "books", "pencils", "clock", "speaker", "notes", "cove", "floor", "box", "sphere", "cylinder", "ring", "icon", "wave", "group", "model", "glasses", "key", "pen", "column"] as const;
 export const LIGHTS = ["day", "studio", "sunset", "night"] as const;
 /** A thing in a world. One unit is 10 centimetres, y is up; degrees. Things stand on their y (panels, phones and plain shapes have their middle there). */
 export const WorldThing = z.strictObject({
@@ -69,7 +70,7 @@ export const Transform2 = z.strictObject({ anchor: A2.default([0.5, 0.5]), posit
   /** Squash and stretch: pulled long (over 0) or pressed flat (under 0), its area kept. */ squash: moving(z.number().min(-0.95).max(8)).optional(),
   /** Pulled long along its own movement, the more the faster it goes (0: not, 1: as cartoons do). */ stretch: moving(z.number().min(0).max(4)).optional() });
 /** How a layer comes and goes (motion-engine/src/appear.ts draws them). */
-export const APPEAR = ["fade", "slide", "push", "rise", "pop", "zoom", "drop", "spin", "roll", "flip", "swing", "stretch", "squash", "whip", "blur", "glitch", "wipe", "iris", "clock", "blinds", "bars", "checker", "dissolve", "draw"] as const;
+export const APPEAR = ["fade", "slide", "push", "rise", "pop", "zoom", "drop", "spin", "roll", "flip", "swing", "stretch", "squash", "whip", "blur", "glitch", "wipe", "iris", "clock", "blinds", "bars", "checker", "dissolve", "draw", "halftone", "torn", "curtain", "drapes", "blind", "page", "cube", "doors", "folds", "warp", "liquid", "ink", "burn", "shatter", "portal", "ripple", "melt", "slices", "tiles", "leak", "behind", "frost", "blueprint", "smoke", "mosh"] as const;
 export const Appear = z.strictObject({ kind: z.enum(APPEAR), frames: z.number().min(1).max(3600).default(18), delay: z.number().min(0).max(3600).default(0), ease: Ease.optional(), spring: SpringConfig.optional(), /** the way it travels, degrees: 0 right, 90 down, 180 left, 270 up */ angle: z.number().min(-3600).max(3600).optional(), amount: z.number().min(0).max(5).default(1), /** how soft a wipe's edge is */ soft: Unit.default(0.04), /** strips, tiles */ count: z.number().int().min(2).max(80).default(8) });
 const common = {
   id: Id, name: z.string().max(200).optional(), enabled: z.boolean().default(true),
@@ -106,6 +107,8 @@ export const Layer = z.discriminatedUnion("type", [
   z.strictObject({ ...common, type: z.literal("solid"), color: AC, size: A2.optional() }),
   z.strictObject({ ...common, type: z.literal("shape"), shape: z.enum(["rect", "ellipse", "path", ...SHAPES]), size: A2.default([400, 400]), radius: AN.default(0), path: SvgPath.optional(), ...Drawing, fill: AC.optional(), stroke: AC.optional(), strokeWidth: AN.default(0), trim: z.strictObject({ start: AU.default(0), end: AU.default(1), /** moves the drawn part along the line (1 = once round) */ offset: AN.optional() }).optional(), /** the path turns into this one as `amount` goes 0 → 1 */ morph: z.strictObject({ path: SvgPath, amount: AU }).optional() }),
   /** Living colour: `mesh` = soft clouds of the colours drifting; `linear` along `angle`; `radial` from the middle. */
+  /** Drawn by a program of its own (GLSL, code.ts): vec4 draw(vec2 p, float t). */
+  z.strictObject({ ...common, type: z.literal("code"), code: z.string().min(20).superRefine((c, x) => { const no = codeProblem(c); if (no) x.addIssue({ code: "custom", message: "the drawing's code: " + no }); }), colors: z.array(AC).length(4).default(["#0b0d08", "#c1ff72", "#6a5cf5", "#ffffff"]), values: z.array(AU).length(3).default([0.5, 0.5, 0.5]), size: A2.optional(), radius: AN.default(0), pace: z.number().min(0).max(10).default(1) }),
   z.strictObject({ ...common, type: z.literal("gradient"), style: z.enum(["mesh", "linear", "radial"]).default("mesh"), colors: z.array(AC).min(2).max(6), size: A2.optional(), radius: AN.default(0), angle: AN.default(90), flow: z.number().min(0).max(10).default(1), soft: Unit.default(0.6), seed: z.number().int().min(0).max(1e6).default(1) }),
   z.strictObject({ ...common, type: z.literal("text"), text: z.string().min(1).max(5000), font: z.string().max(200).default("Geist, IBM Plex Sans Arabic, sans-serif"), weight: z.number().int().min(100).max(900).default(700), size: AN.default(96), color: AC.default("#ffffff"), /** more than one colour, across the words */ colors: z.array(Color).min(2).max(6).optional(), colorAngle: AN.optional(), /** every letter (word, line) moving by a formula: `i` which one, `n` how many */ each: z.strictObject({ by: z.enum(["letter", "word", "line"]).default("letter"), x: Formula.optional(), y: Formula.optional(), rotation: Formula.optional(), scale: Formula.optional(), opacity: Formula.optional() }).optional(),
     /** a marker behind the lines, drawn as `amount` goes 0 → 1 */ highlight: z.strictObject({ color: Color.default("#d9f43b"), amount: AU.default(1), pad: z.number().min(0).max(200).default(12), radius: z.number().min(0).max(400).default(8) }).optional(),

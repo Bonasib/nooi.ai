@@ -5,6 +5,7 @@
  "type": "module",
  "exports": {
   ".": "./src/index.ts",
+  "./film": "./src/film.ts",
   "./server": "./src/server/index.ts"
  },
  "scripts": {

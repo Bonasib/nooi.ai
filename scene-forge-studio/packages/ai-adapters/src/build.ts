@@ -1,10 +1,14 @@
 // Plan → TimelineGraph, SceneGraph, CampaignSpec. Plain code: the same plan always gives the same documents, and every layer stays editable.
 // A layer's `start` is where it comes in, so its keyframes and its text animation count from its own first frame.
-import { CampaignSpec, type CameraPath, type EffectInput, type LayerInput, type MotionStylePreset, PLATFORMS, problems, SAFE_AREAS, SceneGraph, type SceneNode, TimelineGraph, type TimelineInput } from "@forge/contracts";
-import type { z } from "zod"; import { AdapterError } from "./errors.ts"; import type { Aspect, Language, Look, Plan } from "./plan.ts"; import { ARABIC, LATIN, WIDTHS } from "./widths.ts"; import { presetById, STYLE_PRESETS, WHOLE_PICTURE } from "./presets.ts";
+import { type Appear, CampaignSpec, type CameraPath, type EffectInput, type LayerInput, type MotionStylePreset, PLATFORMS, problems, SAFE_AREAS, SceneGraph, type SceneNode, TimelineGraph, type TimelineInput } from "@forge/contracts";
+import type { z } from "zod"; import { AdapterError } from "./errors.ts"; import { autoCues, BLOCKS, CODE_ART, transitionCues, type Cue, FILM, type Look as Colours, type MusicStyle, thingFor } from "@forge/motion-engine/film"; import { cutsFor, drawingFor } from "./cuts.ts"; import type { FilmPart } from "./draws.ts"; import type { Aspect, Language, Look, Plan } from "./plan.ts"; import { ARABIC, LATIN, WIDTHS } from "./widths.ts"; import { presetById, STYLE_PRESETS, WHOLE_PICTURE } from "./presets.ts";
 export const FPS = 30; export const SCENE_ASSET = "scene3d";
 export type BuildInput = { brief: string; plan: Plan; language: Language; aspects: Aspect[]; seconds: number; id?: string };
-export type Built = { timeline: TimelineGraph; scene?: SceneGraph; campaign: CampaignSpec };
+export type Built = { timeline: TimelineGraph; scene?: SceneGraph; campaign: CampaignSpec; sound: Sound };
+/** Sounds are named, not carried: the music is made, and the files are fetched, by the page (web-studio/src/sound.ts). */
+export type Sound = { music: { style: MusicStyle; bpm: number; seed: number; /** seconds where its drums come in */ drop: number }; cues: Cue[] };
+// each look's music; the tempi are those whose beat is a whole number of frames (120 → 15, 100 → 18, 90 → 20)
+const NIGHT: [MusicStyle, number] = ["garage", 120], BRIGHT: [MusicStyle, number] = ["house", 120], LIGHT: [MusicStyle, number] = ["pop", 100], CALM: [MusicStyle, number] = ["glow", 90], TUNE: Record<string, [MusicStyle, number]> = { "neon-glow": NIGHT, halftone: LIGHT, "paper-cutout": LIGHT, "doodle-outline": LIGHT, chromatic: NIGHT, "film-grain": CALM, glitch: NIGHT, clean: BRIGHT, luxury: CALM, retro: LIGHT, "soft-pastel": CALM, "bold-pop": BRIGHT };
 
 // ---- colour
 const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255) as [number, number, number];
@@ -37,16 +41,31 @@ const ANIM: Record<MotionStylePreset["animator"], (rtl: boolean, px: number) => 
   slide: (rtl, px) => ({ by: "line", from: { x: px * (rtl ? 2.4 : -2.4), opacity: 0 }, stagger: 5, duration: 18 }), none: () => undefined };
 
 /** Opening · beats · end, in whole frames that add up to the asked length. */
-export function sections(seconds: number, beats: number[]): { from: number; to: number }[] {
-  const total = Math.round(seconds * FPS), want = [3, ...beats, Math.min(3, Math.max(1.5, seconds * 0.22))], sum = want.reduce((a, b) => a + b, 0); let at = 0, acc = 0;
-  return want.map((s, i) => { acc += s; const to = i === want.length - 1 ? total : Math.round((acc / sum) * total), r = { from: at, to }; at = to; return r; });
+export function sections(seconds: number, beats: number[]): { from: number; to: number }[] { return cut(seconds, [3, ...beats, endOf(seconds)].map((want) => ({ want, least: 0 }))); }
+const endOf = (seconds: number) => Math.min(3, Math.max(1.5, seconds * 0.22));
+/** Parts one after another: each as long as it likes, in proportion, but never under its least; the cuts on the music's beat. */
+function cut(seconds: number, parts: { want: number; least: number }[], beat = 1): { from: number; to: number }[] {
+  const total = Math.round(seconds * FPS); let lo = 0, hi = 100; for (let i = 0; i < 60; i++) { const k = (lo + hi) / 2; if (parts.reduce((a, p) => a + Math.max(p.least, p.want * k), 0) > seconds) hi = k; else lo = k; } let at = 0, acc = 0;
+  return parts.map((p, i) => { acc += Math.max(p.least, p.want * lo); const to = i === parts.length - 1 ? total : Math.max(at + 1, Math.min(total - (parts.length - 1 - i), Math.round((acc * FPS) / beat) * beat)), r = { from: at, to }; at = to; return r; });
 }
+type Span = { from: number; to: number }; type Film = { /** when each line's words are seen (null: a scene has its place, or there was no room) */ lines: (Span | null)[]; end: Span | null; parts: (FilmPart & Span)[]; beat: number };
+/** The film's parts in time. What there is no room for goes: beats of words first, from the last; then a scene, whose lines come back as words. */
+export function film(i: Pick<BuildInput, "plan" | "seconds">, beat: number): Film {
+  const { beats, cta } = i.plan.words, all = i.plan.look.scenes ?? []; let scenes = [...all], skip = new Set<number>();
+  for (;;) { const used = new Map(scenes.flatMap((s) => s.lines.map((n) => [n, s] as const))), units: { line?: number; scene?: FilmPart; end?: true; want: number; least: number }[] = []; [3, ...beats.map((b) => b.seconds)].forEach((want, n) => { const s = used.get(n); if (s) { if (s.lines[0] === n) units.push({ scene: s, want: FILM[s.scene]!.best, least: FILM[s.scene]!.least }); } else if (!skip.has(n)) units.push({ line: n, want: scenes.length && !n ? 2.4 : want, least: n ? 1.2 : 1.5 }); }); if (cta) units.push({ end: true, want: endOf(i.seconds), least: 1.5 });
+    if (scenes.length && units.reduce((a, u) => a + u.least, 0) > i.seconds) { const spare = units.filter((u) => u.line).at(-1); if (spare) skip.add(spare.line!); else { scenes = scenes.slice(0, -1); skip = new Set(); } continue; }
+    const t = cut(i.seconds, scenes.length ? units : units.map((u) => ({ want: u.want, least: 0 })), beat); return { beat, lines: [0, ...beats.map((_, n) => n + 1)].map((n) => t[units.findIndex((u) => u.line === n)] ?? null), end: t[units.findIndex((u) => u.end)] ?? null, parts: units.flatMap((u, n) => (u.scene ? [{ ...u.scene, ...t[n]! }] : [])) }; }
+}
+/** The film's colours as the engine's scenes take them. */
+const colours = (pal: readonly string[]): Colours => { const bg = pal[0]!, ink = readable(bg, pal[1]!), dark = lum(bg) < 0.22, a = pal[2]!, accent = contrast(bg, a) >= 1.6 ? a : contrast(bg, pal[3] ?? a) >= 1.6 ? pal[3]! : ink, two = pal[3] ?? mix(accent, bg, 0.4); return { bg, ink, mute: readable(bg, mix(ink, bg, 0.35), 3.2), card: mix(bg, dark ? "#ffffff" : "#ffffff", dark ? 0.09 : 0.72), line: mix(bg, ink, 0.2), accent, on: readable(accent, bg), dark, glow: [bg, mix(bg, accent, dark ? 0.24 : 0.2), mix(bg, two, dark ? 0.16 : 0.22), mix(bg, accent, dark ? 0.1 : 0.08)], tones: [accent, mix(accent, bg, 0.45), two, mix(two, ink, 0.25)] }; };
+/** Big numbers in thousands or millions, all of a scene in the same unit and none rounded (the engine counts to 100,000). */
+export const shown = (ns: FilmPart["numbers"], ar: boolean): FilmPart["numbers"] => { const top = Math.max(0, ...ns.map((n) => Math.abs(n.value))), [k, unit] = top <= 1e5 ? [1, ""] : top < 1e6 ? [1e3, ar ? " ألف" : "K"] : top < 1e9 ? [1e6, ar ? " مليون" : "M"] : [1e9, ar ? " مليار" : "B"]; return k === 1 ? ns : ns.map((n) => ({ ...n, value: +(n.value / k).toPrecision(12), suffix: (unit + (n.suffix ? " " + n.suffix : "")).slice(0, 12) })); };
 
-function composition(aspect: Aspect, i: BuildInput, preset: MotionStylePreset, look: Look, scene: { frames: number } | null): z.input<typeof TimelineGraph>["comps"][number] {
+function composition(aspect: Aspect, i: BuildInput, preset: MotionStylePreset, look: Look, scene: { frames: number } | null, F: Film, out: { comps: z.input<typeof TimelineGraph>["comps"]; cues: Cue[] }): z.input<typeof TimelineGraph>["comps"][number] {
   const size = PLATFORMS[aspect], W = size.width, H = size.height, short = Math.min(W, H), rtl = i.language === "ar", total = Math.round(i.seconds * FPS);
   const ins = SAFE_AREAS[aspect]!.reduce((a, s) => a.map((v, k) => Math.max(v, s.insets[k]!)) as typeof a, [0, 0, 0, 0] as [number, number, number, number]), side = Math.max(ins[0], ins[2]);   // (the same on both sides, so centred words stay centred)
   const pal = (look.palette && look.palette.length >= 3 ? look.palette : preset.palette), bg = pal[0]!, text = readable(bg, pal[1]!), accent = pal[2]!, accent2 = pal[3] ?? mix(accent, bg, 0.4), tall = H > W * 1.1;
-  const layers: LayerInput[] = [], secs = sections(i.seconds, i.plan.words.beats.map((b) => b.seconds)), own = preset.effects.filter((e) => !WHOLE_PICTURE.has(e.type)), all = preset.effects.filter((e) => WHOLE_PICTURE.has(e.type));
+  const layers: LayerInput[] = [], own = preset.effects.filter((e) => !WHOLE_PICTURE.has(e.type)), all = preset.effects.filter((e) => WHOLE_PICTURE.has(e.type));
   // the place of the words: left, top, right, bottom in parts of the frame
   const L = side, R = 1 - side, T = ins[1], B = 1 - ins[3], half = look.layout === "side" && !tall;
   const area = half ? (rtl ? [0.52, T, R, B] : [L, T, 0.48, B]) : look.layout === "lower" || (look.layout === "side" && tall) || (scene && tall) ? [L, T + (B - T) * 0.5, R, B] : [L, T, R, B]; const [x0, y0, x1, y1] = area as [number, number, number, number];
@@ -56,6 +75,7 @@ function composition(aspect: Aspect, i: BuildInput, preset: MotionStylePreset, l
   layers.push({ id: "background", name: "Background", type: "solid", color: bg, outFrame: total });
   const drift = look.camera === "static" ? 0.02 : 0.08, orb = (id: string, name: string, color: string, x: number, y: number, k: number, d: number): LayerInput => ({ id, name, type: "shape", shape: "ellipse", size: [short * k, short * k], fill: color, outFrame: total, transform: { position: { keys: [{ f: 0, v: [x, y], ease: "easeInOut" }, { f: Math.max(1, total - 1), v: [x + drift * d, y - drift * 0.7], ease: "easeInOut" }] }, opacity: 0.42 }, effects: [{ id: "soft", type: "blur", radius: Math.round(short * 0.14) }] });
   layers.push(orb("orb_a", "Soft light 1", accent, 0.18, 0.2, 0.9, 1), orb("orb_b", "Soft light 2", accent2, 0.86, 0.82, 0.8, -1));
+  const art = scene ? null : drawingFor(i.brief), A = art ? CODE_ART[art]! : null; if (A) { layers.splice(1, 2, { id: "drawing", name: i.language === "ar" ? A.ar : A.en, type: "code", code: A.code, colors: [bg, accent, accent2, mix(accent, text, 0.5)], outFrame: total, transform: { opacity: 0.5 } }); }
   if (scene) { const at: [number, number] = half ? [rtl ? 0.27 : 0.73, 0.5] : tall ? [0.5, T + (B - T) * 0.24] : [0.5, look.layout === "lower" ? 0.36 : 0.5]; layers.push({ id: "objects", name: "3D objects", type: "sequence", asset: SCENE_ASSET, fit: "contain", loop: scene.frames < total, outFrame: total, transform: { position: at, scale: tall ? [1, 1] : half ? [0.86, 0.86] : [0.8, 0.8], opacity: { keys: [{ f: 0, v: 0, ease: "easeOut" }, { f: 12, v: 1, ease: "linear" }] } } }); }
 
   // ---- the sections' words
@@ -73,13 +93,18 @@ function composition(aspect: Aspect, i: BuildInput, preset: MotionStylePreset, l
     word(id, main ? "Headline" : `Beat · ${a}`.slice(0, 80), s, a, f, top + f.height / 2 / H, { color: cardText, effects: true });
     if (g) word(`${id}_note`, "Small words", s, b, g, top + (f.height + gap + g.height / 2) / H, { color: mix(cardText, bg, 0.12), weight: 500, delay: Math.min(8, Math.floor((s.to - s.from) / 5)) });
   };
-  const { headline, subline, cta, beats } = i.plan.words; pair("headline", secs[0]!, headline, subline, 0.17, true); beats.forEach((b, n) => pair(`beat_${n + 1}`, secs[n + 1]!, b.title, b.note, 0.145, false));
+  const { headline, subline, cta, beats } = i.plan.words; if (F.lines[0]) pair("headline", F.lines[0], headline, subline, 0.17, true); beats.forEach((b, n) => { const s = F.lines[n + 1]; if (s) pair(`beat_${n + 1}`, s, b.title, b.note, 0.145, false); });
   // ---- the end: the headline once more, smaller, and the button
-  const end = secs.at(-1)!, f = fit(headline, roomW, cardH * 0.5, short * 0.12, LH, 3, DISPLAY), c = fit(cta, roomW * 0.8, short * 0.12, short * 0.06, 1.3, 1), bw = Math.min(roomW, widthOf(cta) * c.size * 1.04 + c.size * 2), bh = c.size * 2.1, gap = c.size * 0.9, top = (y0 + y1) / 2 - (f.height + gap + bh) / 2 / H, by = top + (f.height + gap + bh / 2) / H;
+  if (F.end) { const end = F.end, f = fit(headline, roomW, cardH * 0.5, short * 0.12, LH, 3, DISPLAY), c = fit(cta, roomW * 0.8, short * 0.12, short * 0.06, 1.3, 1), bw = Math.min(roomW, widthOf(cta) * c.size * 1.04 + c.size * 2), bh = c.size * 2.1, gap = c.size * 0.9, top = (y0 + y1) / 2 - (f.height + gap + bh) / 2 / H, by = top + (f.height + gap + bh / 2) / H;
   word("end_headline", "Headline · end", end, headline, f, top + f.height / 2 / H, { color: cardText, effects: true, last: true });
   const bx = half ? (rtl ? x1 - bw / 2 / W : x0 + bw / 2 / W) : (x0 + x1) / 2, cf = end.from + Math.min(8, Math.floor((end.to - end.from) / 4)), pop = { spring: { stiffness: 190, damping: 12 }, from: [0.5, 0.5] as [number, number], to: [1, 1] as [number, number], at: 0 }, see = { keys: [{ f: 0, v: 0, ease: "easeOut" as const }, { f: 5, v: 1, ease: "linear" as const }] };
   layers.push({ id: "cta_button", name: "Button", type: "shape", shape: "rect", size: [bw, bh], radius: bh / 2, fill: accent, inFrame: cf, outFrame: total, start: cf, transform: { position: [bx, by], scale: pop, opacity: see } });
-  layers.push({ id: "cta", name: "Call to action", type: "text", text: cta, font: BODY, size: c.size, weight: 700, color: readable(accent, bg), align: "center", direction: rtl ? "rtl" : "ltr", lineHeight: 1.3, maxWidth: Math.min(1, Math.max(0.05, (bw * 1.05) / W)), inFrame: cf, outFrame: total, start: cf, transform: { position: [bx, by], scale: pop, opacity: see } });
+  layers.push({ id: "cta", name: "Call to action", type: "text", text: cta, font: BODY, size: c.size, weight: 700, color: readable(accent, bg), align: "center", direction: rtl ? "rtl" : "ltr", lineHeight: 1.3, maxWidth: Math.min(1, Math.max(0.05, (bw * 1.05) / W)), inFrame: cf, outFrame: total, start: cf, transform: { position: [bx, by], scale: pop, opacity: see } }); }
+  // ---- what is drawn: each scene a composition of its own, over the words' background, in on the beat and away again before words
+  out.cues.push(...autoCues({ id: "w", width: W, height: H, fps: FPS, durationFrames: total, layers: layers.filter((l) => l.type === "text").map((l) => ({ ...l, enabled: true, transform: { position: l.transform?.position ?? [0.5, 0.5] } })) } as never).map((c) => ({ ...c, db: (c.db ?? 0) - 3 })));
+  const turns = cutsFor(i.brief, preset.id);
+  F.parts.forEach((p, n) => { const id = `${compId(aspect)}_scene_${n + 1}`, next = F.parts.some((q) => q.from === p.to), words = !next && p.to < total, to = Math.min(total, p.to + (next ? 18 : words ? 12 : 0)), B = BLOCKS[p.scene]!, S = FILM[p.scene]!, b = B.make({ id, width: W, height: H, fps: FPS, frames: to - p.from, beat: F.beat, colors: colours(pal), plain: true, wave: !!S.own, title: p.title, words: p.words, thing: thingFor([p.title, ...p.words, i.brief].join(" ")), numbers: shown(p.numbers, i.language === "ar") }), come: z.input<typeof Appear> | undefined = !p.from ? undefined : S.enter === "push" ? { kind: "push", frames: 16, angle: rtl ? 0 : 180, ease: [0.7, 0, 0.1, 1] } : { kind: turns[n % turns.length]!, frames: 20 };
+    out.comps.push(...(b.comps as typeof out.comps)); layers.push({ id: `scene_${n + 1}`, name: i.language === "ar" ? B.ar : B.en, type: "precomp", comp: b.main, fit: "none", inFrame: p.from, outFrame: to, start: p.from, ...(come ? { enter: come } : {}), ...(words ? { exit: { kind: "zoom", frames: 12, amount: 0.8, ease: "easeIn" } } : {}) }); if (come) out.cues.push(...transitionCues(come.kind, come.frames ?? 18, FPS).map((c) => ({ ...c, f: c.f + p.from, db: (c.db ?? 0) - 2 }))); out.cues.push(...b.cues.filter((c) => c.f < p.to - p.from).map((c) => ({ ...c, f: c.f + p.from }))); });
   if (all.length) layers.push({ id: "look", name: `Look · ${preset.name.en}`, type: "adjustment", outFrame: total, effects: all.map((e) => ({ ...e }) as EffectInput) });
   return { id: compId(aspect), width: W, height: H, fps: FPS, durationFrames: total, background: bg, layers };
 }
@@ -103,9 +128,9 @@ function sceneOf(id: string, look: Look, seconds: number, accent: string): Scene
 export function withPictures(t: TimelineGraph, assets: { id: string; src: string; svg?: boolean }[]): TimelineGraph {
   if (!assets.length) return t; const q = structuredClone(t) as unknown as TimelineInput; q.assets = [...(q.assets ?? []), ...assets.map((a) => ({ id: a.id, kind: a.svg ? "svg" as const : "image" as const, src: a.src }))];
   for (const c of q.comps) {
-    const n = c.durationFrames, k = Math.min(assets.length, Math.max(1, Math.floor(n / FPS))), bg = c.background ?? "#000000", mixin = Math.min(12, Math.floor(n / k / 3)), pics: LayerInput[] = assets.slice(0, k).map((a, i) => { const from = Math.round((i * n) / k), to = Math.round(((i + 1) * n) / k), end = Math.min(n, to + (i < k - 1 ? mixin : 0)), len = end - from, up: [number, number] = [1, 1], big: [number, number] = [1.1, 1.1];
-      return { id: `picture_${i + 1}`, name: `Picture ${i + 1}`, type: "image", asset: a.id, fit: "cover", inFrame: from, outFrame: end, start: from, transform: { scale: { keys: [{ f: 0, v: i % 2 ? big : up, ease: "linear" }, { f: Math.max(1, len - 1), v: i % 2 ? up : big, ease: "linear" }] }, ...(i ? { opacity: { keys: [{ f: 0, v: 0, ease: "easeInOut" as const }, { f: Math.max(1, mixin), v: 1, ease: "linear" as const }] } } : {}) } }; });
-    c.layers = c.layers!.filter((l) => l.id !== "orb_a" && l.id !== "orb_b"); const at = c.layers.findIndex((l) => l.id === "background") + 1; c.layers.splice(at, 0, ...pics, { id: "shade", name: "Shade", type: "solid", color: bg, outFrame: n, transform: { opacity: 0.45 } });
+    const n = c.durationFrames, k = Math.min(assets.length, Math.max(1, Math.floor(n / FPS))), bg = c.background ?? "#000000", mixin = Math.min(22, Math.floor(n / k / 3)), turns = cutsFor(t.name ?? "", "clean"), pics: LayerInput[] = assets.slice(0, k).map((a, i) => { const from = Math.round((i * n) / k), to = Math.round(((i + 1) * n) / k), end = Math.min(n, to + (i < k - 1 ? mixin : 0)), len = end - from, up: [number, number] = [1, 1], big: [number, number] = [1.1, 1.1];
+      return { id: `picture_${i + 1}`, name: `Picture ${i + 1}`, type: "image", asset: a.id, fit: "cover", inFrame: from, outFrame: end, start: from, transform: { scale: { keys: [{ f: 0, v: i % 2 ? big : up, ease: "linear" }, { f: Math.max(1, len - 1), v: i % 2 ? up : big, ease: "linear" }] }, } , ...(i && mixin > 7 ? { enter: { kind: turns[(i - 1) % turns.length]!, frames: mixin } } : i ? { enter: { kind: "fade" as const, frames: Math.max(1, mixin) } } : {}) }; });
+    c.layers = c.layers!.filter((l) => l.id !== "orb_a" && l.id !== "orb_b" && l.id !== "drawing"); const at = c.layers.findIndex((l) => l.id === "background") + 1; c.layers.splice(at, 0, ...pics, { id: "shade", name: "Shade", type: "solid", color: bg, outFrame: n, transform: { opacity: 0.45 } });
   }
   return parse(TimelineGraph, q, "timeline");
 }
@@ -115,9 +140,10 @@ export function build(i: BuildInput): Built {
   const { look, words } = i.plan, preset = presetById(look.preset) ?? STYLE_PRESETS[0]!, id = i.id ?? "p_" + hash(JSON.stringify([i.brief, i.plan, i.seconds, i.aspects])), pal = look.palette && look.palette.length >= 3 ? look.palette : preset.palette;
   if (!i.aspects.length || new Set(i.aspects).size !== i.aspects.length) throw new AdapterError("config", "each shape once, at least one");
   const scene = sceneOf(id, look, i.seconds, pal[2]!);
+  const [style, bpm] = TUNE[preset.id] ?? BRIGHT, F = film(i, 1800 / bpm), made = i.aspects.map(() => ({ comps: [] as TimelineInput["comps"], cues: [] as Cue[] })), seed = 1 + (parseInt(hash(i.brief).slice(0, 6), 36) % 97);
   const t: TimelineInput = { schemaVersion: 1, id, name: words.headline.slice(0, 200), main: compId(i.aspects[0]!), motionBlur: { enabled: true, shutterAngle: 180, samples: 8 },
-    comps: i.aspects.map((a) => composition(a, i, preset, look, scene ? { frames: scene.durationFrames } : null)),
+    comps: i.aspects.flatMap((a, n) => [composition(a, i, preset, look, scene ? { frames: scene.durationFrames } : null, F, made[n]!), ...made[n]!.comps]),
     assets: scene ? [{ id: SCENE_ASSET, kind: "sequence", src: `${SCENE_ASSET}/frames/frame_%06d.png`, first: 0, frames: scene.durationFrames, fps: FPS, alpha: "straight" }] : [] };
   const campaign = parse(CampaignSpec, { schemaVersion: 1, id: `${id}_campaign`, brief: i.brief, language: i.language, headline: words.headline, subline: words.subline, cta: words.cta, palette: pal.slice(0, 6), stylePreset: preset.id, seconds: i.seconds, aspects: i.aspects }, "campaign");
-  return { timeline: parse(TimelineGraph, t, "timeline"), ...(scene ? { scene } : {}), campaign };
+  return { timeline: parse(TimelineGraph, t, "timeline"), ...(scene ? { scene } : {}), campaign, sound: { music: { style, bpm, seed, drop: ((F.parts[0]?.from ?? F.lines.find((x) => x && x.from)?.from) || 0) / FPS }, cues: made[0]!.cues.sort((x, y) => x.f - y.f) } };
 }
