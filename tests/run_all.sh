@@ -394,3 +394,5 @@ echo "▶ v395: the film plan — approved pictures before video, the shot list,
 echo "▶ v396: the tools work together — use a result in the next tool, take a picture from the library, the main button in reach"; python3 tests/v396.py
 echo "▶ v402: figures, their poses and clothes, and solid words in the motion studio"; python3 tests/v402.py
 echo "▶ v403: a film rebuilt out of strokes, materials and glass, living moves, the warp cage"; python3 tests/v403.py
+echo "▶ v404: a rebuilt film taken apart by its materials, and a video's sounds named and replaced"; python3 tests/v404.py
+echo "▶ v405: motion by talking — calm, dynamic, hyperdynamic, and changes said in words"; python3 tests/v405.py

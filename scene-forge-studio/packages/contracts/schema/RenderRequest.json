@@ -299651,14 +299651,25 @@
             },
             "parts": {
              "minItems": 1,
-             "maxItems": 3,
+             "maxItems": 14,
              "type": "array",
              "items": {
               "type": "string",
               "enum": [
                "backdrop",
                "moving",
-               "light"
+               "light",
+               "skin",
+               "hair",
+               "cloth",
+               "metal",
+               "glass",
+               "stone",
+               "wood",
+               "fire",
+               "water",
+               "plant",
+               "thing"
               ]
              }
             },

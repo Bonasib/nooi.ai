@@ -48,3 +48,5 @@ export async function openDoc(d: Doc): Promise<boolean> { const t = TimelineGrap
 export const dropDoc = (id: string) => tx("doc", "readwrite", (o) => o.delete("p:" + id));
 export const rename = (name: string) => { set({ name }); later(); }; export { uid };
 (window as unknown as Record<string, unknown>).__forge = { get, set, run, addLayer, editTimeline, undo, redo, setScene };
+/** A whole new state of the same project, as one step back. */
+export function setTimelineStep(t: TimelineGraph): boolean { const r = TimelineGraph.safeParse(t); if (!r.success) { say(r.error.issues[0]!.message, true); return false; } const c = r.data.comps.find((x) => x.id === s.comp); if (!c) return false; remember(""); set({ timeline: r.data, picked: c.layers.some((l) => l.id === s.picked) ? s.picked : null, frame: Math.min(s.frame, c.durationFrames - 1) }); later(); return true; }
