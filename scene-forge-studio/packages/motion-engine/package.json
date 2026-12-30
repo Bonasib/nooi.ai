@@ -16,6 +16,10 @@
  "dependencies": {
   "@forge/contracts": "workspace:*",
   "playwright-core": "^1.56.0",
-  "esbuild": "^0.25.0"
+  "esbuild": "^0.25.0",
+  "three": "0.188.0"
+ },
+ "devDependencies": {
+  "@types/three": "0.188.0"
  }
 }

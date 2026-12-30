@@ -1,7 +1,7 @@
 // TimelineGraph: a 2D motion project — compositions made of layers, bottom layer first. Everything is worked out from the frame number.
 import { z } from "zod";
-import { animated, Color, Frame, Id, Num, RelPath, SCHEMA_VERSION, SpringConfig, Unit, Vec2 } from "./common.ts";
-const AN = animated(Num), AU = animated(Unit), A2 = animated(Vec2), AC = animated(Color);
+import { animated, Color, Frame, Id, Num, RelPath, SCHEMA_VERSION, SpringConfig, Unit, Vec2, Vec3 } from "./common.ts";
+const AN = animated(Num), AU = animated(Unit), A2 = animated(Vec2), A3 = animated(Vec3), AC = animated(Color);
 const Size = z.number().int().min(16).max(8192), Fps = z.number().min(1).max(240), Len = z.number().int().min(1).max(36_000);
 export const BLEND_MODES = ["normal", "multiply", "screen", "overlay", "darken", "lighten", "difference", "add"] as const;
 export const PLATFORMS = { "9:16": { width: 1080, height: 1920 }, "1:1": { width: 1080, height: 1080 }, "16:9": { width: 1920, height: 1080 }, "4:5": { width: 1080, height: 1350 } } as const;
@@ -36,7 +36,25 @@ export const Asset = z.discriminatedUnion("kind", [
   z.strictObject({ id: Id, kind: z.literal("audio"), src: RelPath }),
   z.strictObject({ id: Id, kind: z.literal("font"), src: RelPath, family: z.string().regex(/^[\p{L}\p{N} _-]{1,60}$/u), weight: z.number().int().min(100).max(900).default(400) }),
   z.strictObject({ id: Id, kind: z.literal("lut"), src: RelPath.refine((s) => /\.cube$/i.test(s), "a .cube file") }),
+  /** A 3D object of your own, for a world layer. */
+  z.strictObject({ id: Id, kind: z.literal("model"), src: RelPath.refine((s) => /\.glb$/i.test(s), "a .glb file") }),
 ]);
+/** What a 3D world is furnished with (drawn by motion-engine/src/world-kit.ts). `model` = a file of yours. */
+export const PROPS = ["phone", "laptop", "monitor", "panel", "desk", "table", "chair", "divider", "board", "shelf", "cup", "tumbler", "plant", "lamp", "headphones", "keyboard", "mouse", "books", "pencils", "clock", "speaker", "notes", "cove", "floor", "box", "sphere", "cylinder", "ring", "icon", "wave", "group", "model"] as const;
+export const LIGHTS = ["day", "studio", "sunset", "night"] as const;
+/** A thing in a world. One unit is 10 centimetres, y is up; degrees. Things stand on their y (panels, phones and plain shapes have their middle there). */
+export const WorldThing = z.strictObject({
+  id: Id, name: z.string().max(200).optional(), kind: z.enum(PROPS), enabled: z.boolean().optional(), /** moves with this one */ parent: Id.optional(),
+  position: A3.default([0, 0, 0]), rotation: A3.default([0, 0, 0]), scale: AN.default(1), size: Vec3.optional(), radius: z.number().min(0).max(1000).optional(),
+  color: Color.optional(), color2: Color.optional(), finish: z.enum(["matte", "clay", "gloss", "metal", "glass", "glow"]).optional(), seed: z.number().int().min(0).max(1e6).optional(),
+  /** an outline to raise (icon): M L H V C Z */ path: z.string().max(20_000).regex(/^[MLHVCZz0-9eE.,\-\s]*$/, "an outline of M L H V C Z").optional(),
+  /** what its screen plays, from the layer's frame `at` */ screen: z.strictObject({ comp: Id, at: z.number().int().min(-36_000).max(36_000).default(0), speed: z.number().min(0.01).max(100).default(1), freezeFrame: z.number().min(0).max(36_000).optional(), loop: z.boolean().default(false) }).optional(),
+  /** a panel without its card: only what the composition draws floats there */ clear: z.boolean().optional(),
+  /** a panel's: how much it is there */ opacity: AU.optional(), /** a laptop's lid: 0 closed … 1 open */ open: AU.optional(), asset: Id.optional(),
+});
+const World = z.strictObject({ light: z.enum(LIGHTS).default("day"), /** degrees the light is turned by */ turn: AN.default(0), exposure: AN.default(1), /** shadows of leaves or a window's bars falling in from outside */ shade: z.enum(["none", "leaves", "window"]).default("none"), background: Color.optional(), /** what is far fades into the background from here to twice as far (units) */ fog: z.number().min(1).max(1e4).optional(),
+  camera: z.strictObject({ position: A3.default([0, 6, 24]), target: A3.default([0, 3, 0]), fov: animated(z.number().min(4).max(120)).default(30), roll: AN.default(0), /** what is sharp: so far away (default: the target) */ focus: animated(z.number().min(0.05).max(1e4)).optional(), /** how soft the rest gets */ blur: AU.default(0) }).prefault({}),
+  things: z.array(WorldThing).max(400).default([]) });
 export const Transform2 = z.strictObject({ anchor: A2.default([0.5, 0.5]), position: A2.default([0.5, 0.5]), scale: A2.default([1, 1]), rotation: AN.default(0), opacity: AU.default(1),
   /** Leaned in depth round its anchor: degrees about the level line (the top goes away) and about the upright one; `distance` = how far the eye is, in pixels. */
   tilt: A2.optional(), distance: z.number().min(100).max(1e5).optional() });
@@ -71,6 +89,8 @@ export const Layer = z.discriminatedUnion("type", [
   z.strictObject({ ...common, type: z.literal("video"), asset: Id, ...fit, ...timed }),
   z.strictObject({ ...common, type: z.literal("sequence"), asset: Id, ...fit, ...timed }),
   z.strictObject({ ...common, type: z.literal("precomp"), comp: Id, ...fit, ...timed }),
+  /** A 3D world seen by a moving camera: devices whose screens play compositions, furniture, floating cards, your own 3D files. */
+  z.strictObject({ ...common, type: z.literal("world"), size: A2.optional(), radius: AN.optional(), ...World.shape }),
   /** Its effects change everything under it, as much as its opacity says, where its mask lets them. */
   z.strictObject({ ...common, type: z.literal("adjustment") }),
   /** Not seen: other layers can hang on it (parent). */
@@ -94,12 +114,16 @@ export const TimelineGraph = z.strictObject({
       if ("asset" in l) { const a = assets.get(l.asset); if (!a) bad(`${at}: no file called ${l.asset}`); else if (!want[l.type]!.includes(a.kind)) bad(`${at}: ${l.asset} is a ${a.kind}, not for a ${l.type} layer`); }
       if (l.type === "shape" && l.morph && l.path && l.morph.path.replace(/-?[\d.]+(e-?\d+)?/gi, "").replace(/[\s,]/g, "") !== l.path.replace(/-?[\d.]+(e-?\d+)?/gi, "").replace(/[\s,]/g, "")) bad(`${at}: a path turns only into one with the same commands`);
       if (l.type === "shape" && (l.shape === "path") !== !!l.path) bad(`${at}: a path shape needs its path, and only it`);
+      if (l.type === "world") { const T = new Map(l.things.map((q) => [q.id, q])); if (T.size !== l.things.length) bad(`${at}: two things have the same id`);
+        for (const q of l.things) { const w = `${at}/${q.id}`; if (q.parent) { let p: string | undefined = q.parent, i = 0; while (p) { if (!T.has(p)) { bad(`${w}: no thing called ${p}`); break; } if (p === q.id || i++ > 400) { bad(`${w} hangs on itself`); break; } p = T.get(p)!.parent; } } if (q.screen && !comps.has(q.screen.comp)) bad(`${w}: no composition called ${q.screen.comp}`); if (q.kind === "model" ? assets.get(q.asset ?? "")?.kind !== "model" : q.asset && !["image", "svg"].includes(assets.get(q.asset)?.kind ?? "")) bad(`${w}: ${q.asset ?? "no file"} isn't a ${q.kind === "model" ? "3D file" : "picture"}`); if (q.asset && q.screen) bad(`${w}: a picture or a composition, not both`); } }
       for (const e of l.effects) if (e.type === "lut" && assets.get(e.asset)?.kind !== "lut") bad(`${at}: ${e.asset} isn't a .cube file`);
     } }
   for (const a of t.audio) if (!["audio", "video"].includes(assets.get(a.asset)?.kind || "")) bad(`sound ${a.id}: ${a.asset} has no sound`);
-  const walk = (id: string, up: string[]): void => { if (up.includes(id)) { bad(`composition ${id} is inside itself`); return; } if (up.length > 12) { bad("compositions are nested too deep"); return; } const k = comps.get(id); if (!k) { bad(`no composition called ${id}`); return; } for (const l of k.layers) if (l.type === "precomp") walk(l.comp, [...up, id]); };
+  const walk = (id: string, up: string[]): void => { if (up.includes(id)) { bad(`composition ${id} is inside itself`); return; } if (up.length > 12) { bad("compositions are nested too deep"); return; } const k = comps.get(id); if (!k) { bad(`no composition called ${id}`); return; } for (const l of k.layers) { if (l.type === "precomp") walk(l.comp, [...up, id]); if (l.type === "world") for (const q of l.things) if (q.screen) walk(q.screen.comp, [...up, id]); } };
   for (const k of t.comps) walk(k.id, []);
 });
-export type TimelineGraph = z.infer<typeof TimelineGraph>; export type TimelineInput = z.input<typeof TimelineGraph>; export type Composition = z.infer<typeof Composition>; export type Layer = z.infer<typeof Layer>; export type LayerInput = z.input<typeof Layer>; export type Effect = z.infer<typeof Effect>; export type EffectInput = z.input<typeof Effect>; export type Asset = z.infer<typeof Asset>; export type BlendMode = (typeof BLEND_MODES)[number]; export type TextAnimator = z.infer<typeof TextAnimator>; export type Transform2 = z.infer<typeof Transform2>;
+export type TimelineGraph = z.infer<typeof TimelineGraph>; export type TimelineInput = z.input<typeof TimelineGraph>; export type Composition = z.infer<typeof Composition>; export type Layer = z.infer<typeof Layer>; export type LayerInput = z.input<typeof Layer>; export type Effect = z.infer<typeof Effect>; export type EffectInput = z.input<typeof Effect>; export type Asset = z.infer<typeof Asset>; export type BlendMode = (typeof BLEND_MODES)[number]; export type TextAnimator = z.infer<typeof TextAnimator>; export type Transform2 = z.infer<typeof Transform2>; export type WorldThing = z.infer<typeof WorldThing>; export type WorldThingInput = z.input<typeof WorldThing>; export type WorldLayer = Extract<Layer, { type: "world" }>;
 /** The parts of the picture each platform covers with its own buttons (left, top, right, bottom — parts of the frame). */
 export const SAFE_AREAS: Record<string, { name: string; insets: [number, number, number, number] }[]> = { "9:16": [{ name: "TikTok", insets: [0.06, 0.12, 0.14, 0.21] }, { name: "Reels", insets: [0.06, 0.13, 0.12, 0.2] }, { name: "Shorts", insets: [0.05, 0.1, 0.13, 0.18] }], "1:1": [{ name: "Feed", insets: [0.05, 0.05, 0.05, 0.05] }], "16:9": [{ name: "Title safe", insets: [0.05, 0.05, 0.05, 0.05] }], "4:5": [{ name: "Feed", insets: [0.05, 0.05, 0.05, 0.05] }] };
+/** The files a layer uses, those of the things in a 3D world among them. */
+export const filesOfLayer = (l: Layer): string[] => [...("asset" in l ? [l.asset] : []), ...(l.type === "world" ? l.things.flatMap((q) => (q.asset ? [q.asset] : [])) : []), ...l.effects.flatMap((e) => (e.type === "lut" ? [e.asset] : []))];

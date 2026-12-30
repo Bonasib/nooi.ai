@@ -118,7 +118,7 @@ Free licences only: no paid service and no package with a commercial licence. Re
 | Server frames | playwright-core + Chromium, run headless | Apache-2.0 · BSD-3-Clause |
 | Server video and sound | FFmpeg, run as a separate program | LGPL / GPL |
 | MP4 in the browser | WebCodecs + mp4-muxer 5.2.2 | MIT |
-| 3D view | three.js 0.188 | MIT |
+| 3D view and 3D worlds | three.js 0.188; every phone, desk, plant and mark is our own geometry | MIT |
 | Page | React 19, Vite 8 | MIT |
 | Phone pairing code | qrcode-generator 2.0.4 | MIT |
 | Final 3D renders | Blender 5.3 (or the bpy module), run as a separate program in its own container | GPL-3.0 |
