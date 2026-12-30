@@ -1,6 +1,6 @@
 // RenderJob, RenderResult, CampaignSpec, MotionStylePreset, AuditReport, and the commands an agent may give.
 import { z } from "zod";
-import { Color, Ease, Frame, Id, Num, RelPath, SCHEMA_VERSION, Unit, Vec2 } from "./common.ts";
+import { Color, Ease, Formula, Frame, Id, Num, RelPath, SCHEMA_VERSION, Unit, Vec2 } from "./common.ts";
 import { SceneGraph } from "./scene.ts";
 import { Effect, Layer, TimelineGraph } from "./timeline.ts";
 export const STAGES = ["prep", "ai_mask", "blender_render", "motion_composite", "audio_mix", "upload"] as const;
@@ -25,7 +25,7 @@ export const AuditReport = z.strictObject({ at: z.number().int(), commit: z.stri
 
 // ---- the agent bridge: one JSON command at a time (or a list), the same for a local model, an MCP client, or the studio's own page
 const inComp = { comp: Id.optional() };
-export const AnimatedProperty = z.enum(["position", "scale", "rotation", "opacity", "anchor", "size", "color", "radius", "strokeWidth", "timeRemap", "tilt", "angle"]);
+export const AnimatedProperty = z.enum(["position", "scale", "rotation", "opacity", "anchor", "size", "color", "radius", "strokeWidth", "timeRemap", "tilt", "angle", "skew", "squash", "stretch"]);
 export const AgentCommand = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("create_layer"), ...inComp, layer: Layer, index: z.number().int().min(0).max(500).optional() }),
   z.strictObject({ op: z.literal("update_layer"), ...inComp, layer: Id, set: z.record(z.string().max(40), z.unknown()) }),
@@ -35,6 +35,14 @@ export const AgentCommand = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("set_keyframe"), ...inComp, layer: Id, property: AnimatedProperty, frame: z.number().min(-36_000).max(36_000), value: z.union([Num, Vec2, Color]), ease: Ease.default("easeInOut") }),
   z.strictObject({ op: z.literal("remove_keyframe"), ...inComp, layer: Id, property: AnimatedProperty, frame: z.number() }),
   z.strictObject({ op: z.literal("apply_style_preset"), ...inComp, layer: Id, preset: Id }),
+  /** A formula in place of (or over) the keyframes: `value` is what they give. null takes it away. */
+  z.strictObject({ op: z.literal("set_expression"), ...inComp, layer: Id, property: AnimatedProperty, expr: Formula.nullable() }),
+  z.strictObject({ op: z.literal("duplicate_layer"), ...inComp, layer: Id, as: Id }),
+  /** Two layers in place of one, cut at a frame of the composition. */ z.strictObject({ op: z.literal("split_layer"), ...inComp, layer: Id, frame: Frame, as: Id }),
+  /** Several layers put into a composition of their own, one layer in their place. */ z.strictObject({ op: z.literal("group_layers"), ...inComp, layers: z.array(Id).min(1).max(200), as: Id, name: z.string().max(200).optional() }),
+  z.strictObject({ op: z.literal("align_layers"), ...inComp, layers: z.array(Id).min(1).max(200), to: z.enum(["left", "center", "right", "top", "middle", "bottom", "spread_x", "spread_y"]), frame: Frame.default(0) }),
+  /** One after another in time, so many frames apart, in the order given. */ z.strictObject({ op: z.literal("stagger_layers"), ...inComp, layers: z.array(Id).min(2).max(200), gap: z.number().int().min(-600).max(600) }),
+  /** From one layer to the next: they overlap for `frames`, the first going and the second coming (motion-engine/src/appear.ts, TRANSITIONS). null takes it away. */ z.strictObject({ op: z.literal("set_transition"), ...inComp, from: Id, to: Id, kind: z.string().max(40).nullable(), frames: z.number().int().min(2).max(300).default(16), angle: z.number().min(-360).max(360).optional() }),
   z.strictObject({ op: z.literal("render_preview"), ...inComp, frame: Frame.default(0), width: z.number().int().min(64).max(1920).default(640) }),
 ]);
 export type RenderRequest = z.infer<typeof RenderRequest>; export type RenderJob = z.infer<typeof RenderJob>; export type RenderResult = z.infer<typeof RenderResult>; export type CampaignSpec = z.infer<typeof CampaignSpec>; export type MotionStylePreset = z.infer<typeof MotionStylePreset>; export type MaskRequest = z.infer<typeof MaskRequest>; export type AgentCommand = z.infer<typeof AgentCommand>; export type AgentCommandInput = z.input<typeof AgentCommand>; export type Stage = (typeof STAGES)[number]; export type JobStatus = z.infer<typeof JobStatus>; export type AuditReport = z.infer<typeof AuditReport>;

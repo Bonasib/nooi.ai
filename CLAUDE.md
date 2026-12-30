@@ -2748,3 +2748,12 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Ready scenes `phone3d`, `desk3d`, `office3d`, `product3d`, `logo3d` (`worlds.ts`), what screens show in `screens.ts`; their pictures in the dialog are `apps/web-studio/src/stills`.
 - What reads a layer's files uses `filesOfLayer` (contracts), never `"asset" in l`: a world's things have files too.
 - After a merge run Actions → Motion studio server (`on`): the server draws with its own copy of the engine.
+
+## v399 The maker's tools of the motion studio: lines, layers, transitions, nodes, formulas
+- Any moving value may be `{expr, of}` (`contracts/src/expr.ts`: our own small language, never `eval`). A new function goes in `EXPR_FUNCTIONS` only; the panel lists it by itself.
+- Lines and shapes: `draw.ts` turns every shape into points (`outlineOf`), so trim, taper, hand-drawn, blended colours, copies and one shape becoming another work on all of them. A new shape: `SHAPES` + a case in `outlineOf`.
+- Coming / going: `APPEAR` + `APPEARS` + a case in `comingAt`; between two layers: `TRANSITIONS` (`appear.ts`). The tests go through every one (at rest in the middle, never an empty frame between the two).
+- The tools on layers are commands too (`tools.ts`, `jobs.ts`): the editor, the API and MCP use the same ones. Say what a new one does in `TELL` (orchestrator `mcp.ts`).
+- Panels: `Craft.tsx` (what a layer can do), `Graph.tsx` (curves, nodes).
+- The graphics driver can stop in the middle of an export (memory): the picture is then black or an old one. `Compositor.lost` / `ContextLost` say so and the frame is drawn again; anything that reads the canvas must check it.
+- Look at a long render for black or frozen frames (`ffmpeg -vf blackdetect,freezedetect`) before showing it to anyone.
