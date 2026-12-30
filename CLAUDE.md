@@ -2740,3 +2740,4 @@ The owner sent the target card (two columns; media with play · sound · length;
 - The main button of a long tool stays in view: one line in `TOOL118` (never a second pinned button).
 - Motion studio starts from ideas (`IDEA396` → `forge392`). Hooks and the content plan follow the page's language until the user picks one.
 - Test: `tests/v396.py` (port 8397; `ONLY=en|ar`, `SHOTS=dir`).
+- When GitHub's machines can't reach the server (Deploy fails at "Connect", the site answers): `deploy/pull.sh` installs the published version from the server itself (one line in hPanel's Browser terminal).
