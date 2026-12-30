@@ -1,0 +1,11 @@
+// What a drawing written as code may be: one function `vec4 draw(vec2 p, float t)` in GLSL, with nothing that could hold the graphics chip up,
+// read anything, or step outside itself. The same check for the editor, the API and a language model's answer.
+export const CODE_MAX = 6000;
+/** null: fine. Otherwise what is wrong, in words. */
+export function codeProblem(code: string): string | null {
+  if (code.length > CODE_MAX) return `longer than ${CODE_MAX} letters`; const s = code.replace(/\/\/[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, ""); if (!/\bvec4\s+draw\s*\(\s*vec2\s+\w+\s*,\s*float\s+\w+\s*\)\s*\{/.test(s)) return "it needs the function vec4 draw(vec2 p, float t) { … }";
+  const no = /#|\\|\b(?:while|do|goto|discard|uniform|layout|precision|buffer|shared|inout|out|sampler\w*|image\w*|texture\w*|texelFetch\w*|gl_\w+|main|in)\b/.exec(s); if (no) return `"${no[0]}" isn't allowed here`; if (/[^\x09\x0a\x0d\x20-\x7e]/.test(s)) return "letters only GLSL knows, please";
+  let deep = 0; const open: number[] = [], counts: number[] = []; let most = 0; const tok = s.matchAll(/\bfor\s*\(([^;]*);([^;]*);([^)]*)\)|\bfor\b|[{}]/g); let wait = 0; for (const m of tok) { if (m[0] === "{") { deep++; open.push(wait); wait = 0; } else if (m[0] === "}") { deep--; if (open.pop()) counts.pop(); if (deep < 0) return "a } too many"; } else { const a = /^\s*int\s+(\w+)\s*=\s*(\d{1,3})\s*$/.exec(m[1] ?? ""), b = /^\s*(\w+)\s*<=?\s*(\d{1,3})\s*$/.exec(m[2] ?? ""), c = /^\s*(?:(\w+)\s*\+\+|\+\+\s*(\w+))\s*$/.exec(m[3] ?? ""); if (!a || !b || !c || a[1] !== b[1] || (c[1] ?? c[2]) !== a[1]) return "loops only like for (int i = 0; i < 40; i++)"; const rest = s.slice(m.index + m[0].length); if (!/^\s*\{/.test(rest)) return "put { } round what a loop repeats"; const n = Math.max(1, +b[2]! - +a[2]! + 1); if (new RegExp(`\\b${a[1]}\\s*(?:[-+*/]?=[^=]|--)`).test(rest.slice(0, block(rest)))) return "a loop's counter can't be changed inside it"; counts.push(n); wait = 1; const all = counts.reduce((x, y) => x * y, 1); most = Math.max(most, all); if (all > 512) return "loops inside loops: 512 rounds at most"; } }
+  if (deep) return "a } is missing"; return null;
+}
+const block = (s: string) => { let d = 0; for (let i = 0; i < s.length; i++) { if (s[i] === "{") d++; else if (s[i] === "}" && !--d) return i; } return s.length; };

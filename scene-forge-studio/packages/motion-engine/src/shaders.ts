@@ -1,5 +1,5 @@
 // The compositor's shaders. Pictures travel as premultiplied linear light in 16-bit floats; only the last pass turns them into sRGB numbers.
-const H = `#version 300 es
+export const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D;
 in vec2 uv; out vec4 o; uniform sampler2D a; uniform vec2 res; uniform float px;
 vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
@@ -10,6 +10,7 @@ float hash(int x,int y,int z){return float(h1(h1(h1(0x9e3779b9u,x),y),z))/429496
 float noise(vec2 p,int s){ivec2 i=ivec2(floor(p));vec2 f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i.x,i.y,s),hash(i.x+1,i.y,s),f.x),mix(hash(i.x,i.y+1,s),hash(i.x+1,i.y+1,s),f.x),f.y);}
 vec4 un(vec4 c){return c.a>0.?vec4(c.rgb/c.a,c.a):vec4(0.);}
 `;
+const H = HEAD;
 export const VERT_FULL = `#version 300 es
 out vec2 uv; void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
 /** A layer's own picture put where its matrix says (row 0 of every picture is its top). */
