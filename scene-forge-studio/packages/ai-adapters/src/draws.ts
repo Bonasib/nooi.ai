@@ -1,6 +1,6 @@
 // What the director may draw with: the scenes of motion-engine/src/film.ts. The model names one for some lines of the film and fills in
 // words and numbers; here that is checked, in sentences it can put right, and only what holds goes on to build.ts.
-import { z } from "zod"; import { BLOCKS, FILM, type FilmScene } from "@forge/motion-engine/film"; import type { Words } from "./plan.ts";
+import { z } from "zod"; import { BLOCKS, FILM, type FilmScene, thingFor } from "@forge/motion-engine/film"; import type { Words } from "./plan.ts";
 export type SceneNumber = { value: number; label: string; prefix?: string; suffix?: string };
 export type FilmPart = { scene: string; /** the lines it stands for: 0 the headline, 1 … the beats */ lines: number[]; title: string; words: string[]; numbers: SceneNumber[] };
 const latin = (t: string) => t.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x6f0)).replace(/٪/g, "%").replace(/(\d)[,\u066c](?=\d{3}(?!\d))/g, "$1").replace(/(\d)\u066b(?=\d)/g, "$1.");
@@ -41,3 +41,15 @@ export function checkScenes(raw: unknown, w: Words, brief: string, seconds: numb
   if (per.length > 1 && !good.some((g) => g.numbers.length > 1) && !wrong.length && (has.has("bars") || has.has("board"))) wrong.push(`scenes: the brief gives the numbers ${per.join(", ")} — show them with the scene bars`);
   return { good: good.sort((a, b) => a.lines[0]! - b.lines[0]!), wrong };
 }
+/** The name a brief gives: in quotes, or after "called". */
+export const nameIn = (brief: string): string => { const m = brief.match(/«([^»]{1,30})»|“([^”]{1,30})”|"([^"]{1,30})"/u) ?? brief.match(/(?:called|named)\s+([\p{Lu}\d][\p{L}\d.&'-]*(?:\s[\p{Lu}\d][\p{L}\d.&'-]*)?)/u) ?? brief.match(/(?:اسمه|اسمها|يسمى|تسمى|باسم)\s+(\p{L}[\p{L}\d]*)/u); return plain(m?.slice(1).find(Boolean)); };
+/** What a brief plainly asks to see, without a language model: used when it chose nothing that holds. Goes through the same checks. */
+export function guessScenes(w: Words, brief: string, seconds: number): FilmPart[] {
+  const name = nameIn(brief), per = percentsIn(brief), beats = w.beats.map((b) => plain(b.title)), all = beats.map((_, i) => i + 1), ar = /\p{Script=Arabic}/u.test(w.headline), is = (r: RegExp) => r.test(brief), no = { title: "", words: [] as string[], numbers: [] as SceneNumber[] }, short = (n: number) => [name, plain(w.headline), ...beats].find((t) => t && t.length <= n) ?? "", want: FilmPart[] = [];
+  if (per.length > 1 && all.length) want.push({ ...no, scene: "bars", lines: all, numbers: per.slice(0, 6).map((value) => ({ value, label: "", suffix: "%" })) });
+  else if ((name || plain(w.headline).length <= 16) && is(/\blogo\b|شعار|لوغو|لوجو/iu)) want.push({ ...no, scene: "ring", lines: [0], title: name || plain(w.headline) });
+  else if (name && all.length > 1 && is(/\bapp\b|\bwebsite\b|تطبيق|موقع إلكتروني/iu)) want.push({ ...no, scene: "phone3d", lines: all.slice(0, 4), title: name, words: beats.slice(0, 4) });
+  else if (is(/countdown|count down|عد تنازلي|عدّ تنازلي|العد التنازلي/iu)) want.push({ ...no, scene: "clock", lines: [0], title: short(16) });
+  else if (is(/before\s*(?:and|&|\/)\s*after|قبل\s*(?:و|\/)\s*بعد/iu)) want.push({ ...no, scene: "scan", lines: [all.length ? 1 : 0], words: ar ? ["قبل", "بعد"] : ["Before", "After"] });
+  else if (thingFor(brief) && short(14) && is(/\bad\b|\badvert|\bproduct|\blaunch|إعلان|اعلان|منتج|إطلاق/iu)) { const title = short(14), line = beats.find((t) => t !== title && t.length <= 26); if (line) want.push({ ...no, scene: "poster", lines: [0], title, words: [line] }); }
+  return checkScenes(want, w, brief, seconds).good; }
