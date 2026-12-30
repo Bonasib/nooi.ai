@@ -1,6 +1,6 @@
 // What a drawing written as code may be: one function `vec4 draw(vec2 p, float t)` in GLSL, with nothing that could hold the graphics chip up,
 // read anything, or step outside itself. The same check for the editor, the API and a language model's answer.
-export const CODE_MAX = 6000;
+export const CODE_MAX = 12000;
 /** null: fine. Otherwise what is wrong, in words. */
 export function codeProblem(code: string): string | null {
   if (code.length > CODE_MAX) return `longer than ${CODE_MAX} letters`; const s = code.replace(/\/\/[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, ""); if (!/\bvec4\s+draw\s*\(\s*vec2\s+\w+\s*,\s*float\s+\w+\s*\)\s*\{/.test(s)) return "it needs the function vec4 draw(vec2 p, float t) { … }";
