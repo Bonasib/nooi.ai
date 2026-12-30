@@ -244,7 +244,7 @@ async def page(b):
     # the opened video offers Edit with words and Merge videos
     await E("id=>{S.lastVideo=id;go('video');renderAll();const st=ST98();st.lb='video';renderView()}", ids["jl1"]); await pg.wait_for_timeout(600)
     btn = await E("()=>[...document.querySelectorAll('.lb98 [data-act]')].map(b=>b.dataset.act).filter(a=>['extend-job','snd134','ew135','mg135'].includes(a))")
-    await pg.locator('.lb98 [data-act="mg135"]').first.click(); await pg.wait_for_timeout(400)
+    await pg.locator('.lb98 [data-act="mg135"]').first.click(timeout=12000); await pg.wait_for_timeout(400)
     s1 = await E("()=>({tiles:document.querySelectorAll('#modalRoot .mg135t').length,sel:[...document.querySelectorAll('#modalRoot .mg135t[aria-pressed=\"true\"]')].map(x=>x.dataset.id),go:document.querySelector('#modalRoot [data-act=\"mg135-go\"]').disabled,styles:[...document.querySelectorAll('#modalRoot [data-act=\"mg135-style\"] b')].map(x=>x.textContent)})")
     await pg.locator(f'#modalRoot .mg135t[data-id="{ids["jl2"]}"]').click(); await pg.wait_for_timeout(200)
     s2 = await E("()=>({n:[...document.querySelectorAll('#modalRoot .mg135n')].map(x=>x.textContent),go:document.querySelector('#modalRoot [data-act=\"mg135-go\"]').disabled,note:document.getElementById('mg135n').textContent})")
@@ -282,7 +282,7 @@ async def main():
         b = await p.chromium.launch()
         for f in (phone, page):
             try: await f(b)
-            except Exception as e: fails.append(f.__name__ + " crashed: " + str(e)[:300])
+            except Exception as e: fails.append(f.__name__ + " crashed: " + str(e)[-1500:])
         await b.close()
 
 env = {k: v for k, v in os.environ.items() if not k.startswith(("LLM_", "ANTHROPIC_", "NVIDIA_", "ELEVENLABS_", "OPENAI_", "KIE_", "FAL_", "GOOGLE_", "DASHSCOPE_", "FIREBASE_", "LOCAL_LLM", "GEMMA_", "FREE_PERIOD", "NOOI_STAGE", "SWAP_ENGINE", "WAN_"))}
