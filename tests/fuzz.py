@@ -2,7 +2,7 @@ import asyncio, json
 from playwright.async_api import async_playwright
 import os, pathlib
 PAGE=os.environ.get("NOOI_URL") or pathlib.Path(__file__).resolve().parent.parent.joinpath("public/index.html").as_uri()
-SKIP={"forge392","wld-rec","wld-glb","wld-shot","crew-export","tx-csv","erp-csv","drw-go","dictate","vc-rec","vc-play","theme-toggle","cb-print","cb-png","adm-csv","uni-run","trk-run","cb-build","cb-hd","adm-rm","adm-send","adm-suspend","adm-feat","sup-new","dl-blender","dl-unity","sk-dl","copy","buy","signout","reset","ed-export","export-bg","export-grade","s3d-turntable","snap","export-json","subs-file","s3d-glb","view-landing","to-auth","an-close","close-sheet","media-clear","auth-guest","auth-oauth","del-ch","frame-del","del-char","post-del","ed-del","slot-clear","subs-clear","s3d-clear","llm-test","acct"}
+SKIP={"forge392","idea396","wld-rec","wld-glb","wld-shot","crew-export","tx-csv","erp-csv","drw-go","dictate","vc-rec","vc-play","theme-toggle","cb-print","cb-png","adm-csv","uni-run","trk-run","cb-build","cb-hd","adm-rm","adm-send","adm-suspend","adm-feat","sup-new","dl-blender","dl-unity","sk-dl","copy","buy","signout","reset","ed-export","export-bg","export-grade","s3d-turntable","snap","export-json","subs-file","s3d-glb","view-landing","to-auth","an-close","close-sheet","media-clear","auth-guest","auth-oauth","del-ch","frame-del","del-char","post-del","ed-del","slot-clear","subs-clear","s3d-clear","llm-test","acct"}
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch();ctx=await b.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True);pg=await ctx.new_page()
