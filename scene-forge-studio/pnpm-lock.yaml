@@ -72,13 +72,12 @@ importers:
       '@forge/contracts':
         specifier: workspace:*
         version: link:../contracts
-      zod:
-        specifier: ^4.1.0
-        version: 4.6.7
-    devDependencies:
       '@forge/motion-engine':
         specifier: workspace:*
         version: link:../motion-engine
+      zod:
+        specifier: ^4.1.0
+        version: 4.6.7
 
   packages/contracts:
     dependencies:
