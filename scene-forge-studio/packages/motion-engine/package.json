@@ -6,6 +6,7 @@
  "exports": {
   ".": "./src/index.ts",
   "./film": "./src/film.ts",
+  "./painter": "./src/paint.ts",
   "./server": "./src/server/index.ts"
  },
  "scripts": {

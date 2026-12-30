@@ -393,3 +393,4 @@ echo "▶ v394: the site — failures in plain words, prices that fit, a crew th
 echo "▶ v395: the film plan — approved pictures before video, the shot list, takes with one change, a blind test, auditions, a fix that keeps the rest"; python3 tests/v395.py
 echo "▶ v396: the tools work together — use a result in the next tool, take a picture from the library, the main button in reach"; python3 tests/v396.py
 echo "▶ v402: figures, their poses and clothes, and solid words in the motion studio"; python3 tests/v402.py
+echo "▶ v403: a film rebuilt out of strokes, materials and glass, living moves, the warp cage"; python3 tests/v403.py

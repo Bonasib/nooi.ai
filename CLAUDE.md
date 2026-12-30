@@ -2784,3 +2784,12 @@ The owner sent the target card (two columns; media with play · sound · length;
 - With motion blur a frame looks at the ones beside it: `renderTimeline` takes one more frame of every video on both sides, and the pictures of a frame stay (`held`) while the next is made ready.
 - A client's reference film, its frames and its music never go into the repository.
 - Test: `tests/v402.py` (port 8402, no server needed).
+
+## v403 Rebuild a film out of strokes · materials, light and glass · living moves
+- `painter.ts` measures a picture and paints it again with ovals (12 bytes each; `PAINT_LEVELS`), carries them along with what moves (`flow`), and says how close it is (`compare`). `painting.ts` = the file (.npt: numbers only, no picture). The same oval is drawn on the graphics chip (`VERT_STROKE`): change one, change both (`test/v403.test.ts` compares them). A layer of type `painting` shows it.
+- `sorter.ts` finds three layers: backdrop, what moves, lights. Skin, metal and hair were tried by colour and roughness and were wrong on real scenes: that needs a vision model, never a guess.
+- The dialog is `Rebuild.tsx` + `paint.worker.ts` (12 s at most, all on the device). `@forge/motion-engine/painter` = only the painter, for workers.
+- New effects: bloom, relight (a lamp; a ray from every pixel to it), palette, texture (10 materials), mesh, glass (6 kinds), sparkle, foil, cage. A picture that must be bent goes through `Compositor.net` (a real net of triangles): solving the bend in a shader hung the graphics driver.
+- `living.ts` = 36 moves written as formulas; a new one is one entry there. Drawings may have 12,000 letters; `heavy` ones show a still.
+- A frame counts as "like" its reference only by numbers AND by looking: right cuts and sound don't make a film good.
+- Test: `tests/v403.py` (port 8403, no server needed; `ONLY=en|ar`, `SHOTS=dir`).

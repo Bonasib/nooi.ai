@@ -26,6 +26,15 @@ export const EFFECTS = {
   /** Swells out of (or, under 0, sinks into) its middle. */ bulge: { amount: AN.default(0.5), size: AN.default(500) },
   twist: { angle: AN.default(90), size: AN.default(600) }, pixelate: { size: AN.default(16) },
   /** Smeared away from the middle, or along a line. */ zoomBlur: { amount: AU.default(0.2) }, directionalBlur: { distance: AN.default(60), angle: AN.default(0) },
+  /** A net laid over the layer: `cols` × `rows` points, row by row, each moved by a part of the layer's width and height ([0, 0] = where it was). None = nothing moved. */ cage: { cols: z.number().int().min(2).max(6).default(3), rows: z.number().int().min(2).max(6).default(3), points: z.array(A2).max(36).default([]) },
+  /** Glints: small stars of light that come and go where the layer is bright (`rate` times a second, `count` = how close together). */ sparkle: { amount: AU.default(0.8), size: AN.default(26), count: AU.default(0.4), rate: AN.default(0.8), color: AC.default("#ffffff"), seed: z.number().int().min(0).max(1e6).default(1) },
+  /** Bloom: only what is bright spills its own light over what is around it, near and far. */ bloom: { from: AU.default(0.6), radius: AN.default(60), strength: AN.default(0.9), warm: AU.default(0) },
+  /** Relight: a lamp over a flat picture. Its shapes are read from its own light and dark, and a ray goes from every pixel to the lamp to see what stands in the way. */ relight: { at: A2.default([0.25, 0.15]), height: AN.default(0.35), color: AC.default("#ffd9a0"), strength: AN.default(1), dark: AU.default(0.45), depth: AN.default(1), shadow: AU.default(0.7), gloss: AU.default(0.25) },
+  /** Palette: the whole picture in four colours of yours, dark to light. */ palette: { mix: AU.default(1), c1: AC.default("#10131f"), c2: AC.default("#7a2f4f"), c3: AC.default("#f08a4b"), c4: AC.default("#fff1d0"), keep: AU.default(0.2) },
+  /** What the layer is made of: its surface, lit from `light` degrees. */ texture: { kind: z.enum(["canvas", "paper", "concrete", "metal", "wood", "leather", "scales", "fabric", "gold", "marble"]).default("canvas"), amount: AU.default(0.6), scale: AN.default(1), light: AN.default(-60), seed: z.number().int().min(0).max(1e6).default(1) },
+  /** The picture as a net of triangles: each in the colour under it, with its edges drawn. */ mesh: { size: AN.default(46), fill: AU.default(1), lines: AU.default(0.35), color: AC.default("#ffffff"), stir: AU.default(0), relief: AU.default(0.35), seed: z.number().int().min(0).max(1e6).default(1) },
+  /** Seen through glass that bends it. */ glass: { kind: z.enum(["ribbed", "bubbles", "broken", "drops", "frosted", "lens"]).default("ribbed"), size: AN.default(60), strength: AU.default(0.6), angle: AN.default(0), shine: AU.default(0.5), rainbow: AU.default(0.3), seed: z.number().int().min(0).max(1e6).default(1) },
+  /** Foil: the colours of a soap film running over the layer. */ foil: { mix: AU.default(0.6), scale: AN.default(1), speed: AN.default(0.25), angle: AN.default(25) },
   duotone: { color: AC.default("#10131a"), paper: AC.default("#d9f43b"), mix: AU.default(1) },
   /** The layer's own lines in light on the dark: `mix` 0 = the picture, 1 = lines only. */ neonLines: { color: AC.default("#d9f43b"), strength: AN.default(1), width: AN.default(2), mix: AU.default(1) },
   /** Painted in oil: strokes as long as `size`, laid along what is drawn; `canvas` = how much of the cloth and the relief of the paint is seen. */ paint: { size: AN.default(6), canvas: AU.default(0.35), mix: AU.default(1) },
@@ -38,7 +47,7 @@ export const EFFECTS = {
 export type EffectType = keyof typeof EFFECTS;
 const base = { id: Id, enabled: z.boolean().default(true) };
 const fx = <K extends EffectType>(k: K) => z.strictObject({ ...base, type: z.literal(k), ...EFFECTS[k] });
-export const Effect = z.discriminatedUnion("type", [fx("neonGlow"), fx("halftone"), fx("paperCutout"), fx("doodleOutline"), fx("chromaticAberration"), fx("filmGrain"), fx("glitch"), fx("blur"), fx("dropShadow"), fx("stroke"), fx("grade"), fx("lut"), fx("vignette"), fx("edgeLight"), fx("wave"), fx("bulge"), fx("twist"), fx("pixelate"), fx("zoomBlur"), fx("directionalBlur"), fx("duotone"), fx("shine"), fx("neonLines"), fx("burst"), fx("paint"), fx("ink")]);
+export const Effect = z.discriminatedUnion("type", [fx("neonGlow"), fx("halftone"), fx("paperCutout"), fx("doodleOutline"), fx("chromaticAberration"), fx("filmGrain"), fx("glitch"), fx("blur"), fx("dropShadow"), fx("stroke"), fx("grade"), fx("lut"), fx("vignette"), fx("edgeLight"), fx("wave"), fx("bulge"), fx("twist"), fx("pixelate"), fx("zoomBlur"), fx("directionalBlur"), fx("duotone"), fx("shine"), fx("neonLines"), fx("burst"), fx("paint"), fx("ink"), fx("cage"), fx("sparkle"), fx("foil"), fx("bloom"), fx("relight"), fx("palette"), fx("texture"), fx("mesh"), fx("glass")]);
 export const Asset = z.discriminatedUnion("kind", [
   z.strictObject({ id: Id, kind: z.literal("image"), src: RelPath, alpha: z.enum(["straight", "premultiplied", "ignore"]).default("straight") }),
   z.strictObject({ id: Id, kind: z.literal("svg"), src: RelPath }),
@@ -48,6 +57,8 @@ export const Asset = z.discriminatedUnion("kind", [
   z.strictObject({ id: Id, kind: z.literal("audio"), src: RelPath }),
   z.strictObject({ id: Id, kind: z.literal("font"), src: RelPath, family: z.string().regex(/^[\p{L}\p{N} _-]{1,60}$/u), weight: z.number().int().min(100).max(900).default(400) }),
   z.strictObject({ id: Id, kind: z.literal("lut"), src: RelPath.refine((s) => /\.cube$/i.test(s), "a .cube file") }),
+  /** A film painted again out of brush strokes (motion-engine/src/painter.ts): numbers only, no picture of it. */
+  z.strictObject({ id: Id, kind: z.literal("painting"), src: RelPath.refine((s) => /\.npt$/i.test(s), "a .npt file"), width: Size, height: Size, fps: Fps, frames: Len }),
   /** A 3D object of your own, for a world layer. */
   z.strictObject({ id: Id, kind: z.literal("model"), src: RelPath.refine((s) => /\.glb$/i.test(s), "a .glb file") }),
 ]);
@@ -117,7 +128,8 @@ const Drawing = {
   /** dashes: how long, how far apart, moved on by */ dash: z.strictObject({ on: z.number().min(0).max(5000).default(24), off: z.number().min(0).max(5000).default(16), offset: AN.default(0) }).optional(), cap: z.enum(["round", "butt", "square"]).optional(), join: z.enum(["round", "miter", "bevel"]).optional(),
   /** how thick it is from its start to its end (1 = strokeWidth): what a pen pressed */ widths: z.array(z.number().min(0).max(8)).min(2).max(600).optional(),
   /** the ends thinner (0 = a point) */ taper: z.strictObject({ start: AU.default(0), end: AU.default(0), /** how much of the line each takes */ length: Unit.default(0.35) }).optional(), /** arrow heads on any line */ heads: z.enum(["start", "end", "both"]).optional(), headSize: AN.optional(),
-  /** drawn by hand: how far off, drawn anew so many times a second */ hand: z.strictObject({ amount: AN.default(4), size: z.number().min(4).max(2000).default(60), fps: z.number().min(0).max(60).default(6), seed: z.number().int().min(0).max(1e6).default(1) }).optional(), /** corners rounded by this much */ smooth: AN.optional(),
+  /** drawn by hand: how far off, drawn anew so many times a second */ hand: z.strictObject({ amount: AN.default(4), size: z.number().min(4).max(2000).default(60), fps: z.number().min(0).max(60).default(6), seed: z.number().int().min(0).max(1e6).default(1) }).optional(), /** a string that was plucked: how far it swings (pixels), in how many parts, how often a second, and how soon it dies out (0 = never) */ pluck: z.strictObject({ amount: AN.default(24), waves: z.number().int().min(1).max(24).default(3), speed: AN.default(6), fade: z.number().min(0).max(20).default(0) }).optional(),
+  /** corners rounded by this much */ smooth: AN.optional(),
   /** again and again, each moved, turned and sized from the one before; `each` = formulas of i and n instead */ repeat: z.strictObject({ count: moving(z.number().min(1).max(200)).default(6), offset: A2.default([0, 0]), rotation: AN.default(0), scale: AN.default(1), fade: AU.default(1), /** round the middle, so far out (pixels) */ around: AN.optional(), /** each begins its own keyframes this many frames later */ stagger: z.number().min(0).max(600).default(0), each: z.strictObject({ x: Formula.optional(), y: Formula.optional(), rotation: Formula.optional(), scale: Formula.optional(), opacity: Formula.optional() }).optional() }).optional(),
 };
 export const Layer = z.discriminatedUnion("type", [
@@ -136,6 +148,8 @@ export const Layer = z.discriminatedUnion("type", [
     /** Typed: this part of the letters is there; `caret` = a cursor after them, `hot` = the colour of the newest letters. */
     reveal: z.strictObject({ amount: AU, caret: Color.optional(), hot: Color.optional() }).optional() }),
   z.strictObject({ ...common, type: z.literal("image"), asset: Id, ...fit }),
+  /** A rebuilt film: every stroke is drawn anew at any size. `drawn` = how much of the painting is there, big strokes first; `brush` = how fat the strokes are; `boil` = how much they stir; `relief` = thick paint that catches the light from `light` degrees. */
+  z.strictObject({ ...common, type: z.literal("painting"), asset: Id, ...fit, startFrame: z.number().int().min(0).default(0), pace: z.number().min(0).max(8).default(1), loop: z.boolean().default(false), drawn: AU.default(1), brush: AN.default(1), /** only these layers of the scene, as the analysis found them; without it all of them */ parts: z.array(z.enum(["backdrop", "moving", "light"])).min(1).max(3).optional(), boil: AU.default(0), relief: AU.default(0), light: AN.default(-60) }),
   z.strictObject({ ...common, type: z.literal("video"), asset: Id, ...fit, ...timed }),
   z.strictObject({ ...common, type: z.literal("sequence"), asset: Id, ...fit, ...timed }),
   z.strictObject({ ...common, type: z.literal("precomp"), comp: Id, ...fit, ...timed }),
@@ -156,7 +170,7 @@ export const TimelineGraph = z.strictObject({
 }).superRefine((t, c) => {
   const bad = (message: string) => c.addIssue({ code: "custom", message }), comps = new Map(t.comps.map((x) => [x.id, x])), assets = new Map(t.assets.map((x) => [x.id, x]));
   if (comps.size !== t.comps.length) bad("two compositions have the same id"); if (assets.size !== t.assets.length) bad("two files have the same id"); if (!comps.has(t.main)) bad(`the main composition ${t.main} isn't there`);
-  const want: Record<string, string[]> = { image: ["image", "svg"], video: ["video"], sequence: ["sequence"] };
+  const want: Record<string, string[]> = { image: ["image", "svg"], video: ["video"], sequence: ["sequence"], painting: ["painting"] };
   for (const k of t.comps) { const L = new Map(k.layers.map((l) => [l.id, l])); if (L.size !== k.layers.length) bad(`${k.id}: two layers have the same id`);
     for (const l of k.layers) { const at = `${k.id}/${l.id}`; if (l.outFrame <= l.inFrame) bad(`${at} ends before it starts`);
       if (l.parent) { let p: string | undefined = l.parent, i = 0; while (p) { if (!L.has(p)) { bad(`${at}: no layer called ${p}`); break; } if (p === l.id || i++ > 500) { bad(`${at} hangs on itself`); break; } p = L.get(p)!.parent; } }
