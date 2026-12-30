@@ -2774,3 +2774,13 @@ The owner sent the target card (two columns; media with play · sound · length;
 - A layer of type `code` is a drawing in GLSL, `vec4 draw(vec2 p, float t)`. Only `codeProblem` (contracts `code.ts`) decides what code is allowed; it runs on customers' and servers' graphics, so never loosen it without thinking of a loop that never ends. Ready ones: `CODE_ART`. From words: `writeCode` (ai-adapters) sends the driver's own complaint back to the text AI; not yet tried on the live one.
 - Living examples in dialogs are `<Live kind>` (one small compositor for all, 7 ms a frame at most): never films of the engine.
 - The director's cuts and moving grounds come from the brief's own words (`ai-adapters/src/cuts.ts`).
+
+## v402 Figures, ice and paint: what six reference films asked of the engine
+- World things in `world-figure.ts`: `figure` (one of `POSES`, going `to` another by `open`; `wear` = `WEARS`), tower, crystal, chain, axe, locomotive, crater. Figures are original: never dress one as a known character, in examples too.
+- `world-action.ts`: `form` pulls a figure or a `face` out of shape (neck, bulk, head, grin, jaw, squash, more `arms` with `fan` and `reach`), `marquee`, `particles` (`spray`; a speck's place is a formula of its number and the time, never a step from the frame before), chains with a second path (`pathTo`, `form.path`). Things that live by the clock have `Prop.live`.
+- Drawing: `widths` (pen pressure), points of a path on the picture and joining shapes (`Nodes.tsx`), saved colours (`Color` in `ui.tsx`). `Guide.tsx` = a reference to match, kept in the browser only: never put it in the timeline or its assets.
+- Effects `paint`, `ink`, `burst`, `neonLines`; a gradient `field` (a net of colours); `pin` = four corners in a layer's transform; text `align: "spread"`. Neon is light added: it doesn't show on a light ground.
+- Ready scenes `duel3d`, `wall3d`, `ice3d` (`worlds2.ts`).
+- With motion blur a frame looks at the ones beside it: `renderTimeline` takes one more frame of every video on both sides, and the pictures of a frame stay (`held`) while the next is made ready.
+- A client's reference film, its frames and its music never go into the repository.
+- Test: `tests/v402.py` (port 8402, no server needed).

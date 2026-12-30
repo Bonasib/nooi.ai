@@ -19,3 +19,5 @@ Copyright 2017 The Syne Project Authors (https://gitlab.com/bonjour-monde/fonder
 Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded)
 Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
 Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
+Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)

@@ -33,7 +33,10 @@ const h1 = (n: number, s: number) => { let h = Math.imul((n | 0) ^ 0x9e3779b9, 0
 /** As a hand would draw it: wandering off by up to `amount`, a wave every `size`. */
 export function byHand(l: Line, amount: number, size: number, seed: number): Line { const L = lengthOf(l), n = Math.max(8, Math.min(1500, Math.ceil(L / Math.max(3, size / 6)))), r = resample(l, n), loop = l.closed ? Math.max(3, Math.round(L / size)) : 0; return { ...r, p: r.p.map((q, i) => { const x = loop ? (i / n) * loop : ((i / (n - 1)) * L) / size; return [q[0] + vn(x, seed, loop) * amount, q[1] + vn(x, seed + 77, loop) * amount]; }) }; }
 /** The outline a layer's numbers give at a frame, in a box sw × sh. */
-export function outlineOf(l: Shape, frame: number, fps: number, sw: number, sh: number, copy = { i: 0, n: 1 }): Line[] {
+/** The pen's own thickness along each line. */
+const weigh = (L: Line[], w?: number[]): Line[] => (!w ? L : L.map((l) => { const n = Math.max(l.p.length, Math.min(400, w.length * 2)), r = l.p.length >= n ? l : resample(l, n), at = [0]; for (let i = 1; i < r.p.length; i++) at.push(at[i - 1]! + near(r.p[i - 1]!, r.p[i]!)); const all = at[at.length - 1]! || 1; return { ...r, w: at.map((d) => { const x = (d / all) * (w.length - 1), i = Math.min(w.length - 2, Math.floor(x)); return w[i]! + (w[i + 1]! - w[i]!) * (x - i); }) }; }));
+export function outlineOf(l: Shape, frame: number, fps: number, sw: number, sh: number, copy = { i: 0, n: 1 }): Line[] { return weigh(outline(l, frame, fps, sw, sh, copy), l.widths); }
+function outline(l: Shape, frame: number, fps: number, sw: number, sh: number, copy = { i: 0, n: 1 }): Line[] {
   const v = <T,>(a: Animated<T> | undefined, or: T): T => (a === undefined ? or : valueAt(a, frame, fps, { i: copy.i, n: copy.n })), at = (x: number, y: number): Pt => [(sw * (1 + x)) / 2, (sh * (1 + y)) / 2], round = (n: number, r: (k: number) => number, from = -Math.PI / 2): Pt[] => Array.from({ length: n }, (_, k) => { const a = from + (k / n) * TAU, q = r(k); return at(Math.cos(a) * q, Math.sin(a) * q); }), S = l.shape, ph = v(l.phase, 0); let out: Line[];
   const sides = (d: number) => clamp(Math.round(v(l.sides, d)), 2, 400), inner = (d: number) => v(l.inner, d);
   switch (S) {
@@ -54,5 +57,5 @@ export function outlineOf(l: Shape, frame: number, fps: number, sw: number, sh: 
   if (l.morph) out = morphLines(out, parsePath(l.morph.path), v(l.morph.amount as Animated<number>, 0)); const sm = v(l.smooth, 0); if (sm > 0) out = out.map((q) => rounded(q, sm)); if (l.hand) { const a = v(l.hand.amount as Animated<number>, 0), g = l.hand.seed + (l.hand.fps ? Math.floor((frame / fps) * l.hand.fps + 1e-6) * 13 : 0) + copy.i * 101; if (a > 0) out = out.map((q, i) => byHand(q, a, l.hand!.size, g + i * 7)); } return out;
 }
 /** Something here that the plain drawing of raster.ts doesn't do. */
-export const isDrawn = (l: Shape, drawn: number): boolean => !["rect", "ellipse", "path"].includes(l.shape) || drawn < 1 || !!(l.paint || l.dash || l.taper || l.heads || l.hand || l.smooth || l.repeat || l.cap || l.join || l.trim?.offset !== undefined) || (!!l.morph && (l.shape !== "path" || shapeOf(l.path!) !== shapeOf(l.morph.path)));
+export const isDrawn = (l: Shape, drawn: number): boolean => !["rect", "ellipse", "path"].includes(l.shape) || drawn < 1 || !!(l.paint || l.dash || l.taper || l.widths || l.heads || l.hand || l.smooth || l.repeat || l.cap || l.join || l.trim?.offset !== undefined) || (!!l.morph && (l.shape !== "path" || shapeOf(l.path!) !== shapeOf(l.morph.path)));
 const shapeOf = (d: string) => d.replace(/-?[\d.]+(e-?\d+)?/gi, "").replace(/[\s,]/g, "");

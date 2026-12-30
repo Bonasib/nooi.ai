@@ -10,6 +10,31 @@ export const codeShader = (code: string, H: string) => H + HEADER + code + `\nvo
 export { codeProblem };
 export interface CodeArt { en: string; ar: string; colors: [string, string, string, string]; v: [number, number, number]; /** what the knobs do */ knobs?: [string, string][]; code: string }
 export const CODE_ART: Record<string, CodeArt> = {
+  hills: { en: "Green hills", ar: "تلال خضراء", colors: ["#1c6fd0", "#a9d4f4", "#8fb653", "#1f3f1c"], v: [0.5, 0.5, 0.5], knobs: [["How fast you fly", "سرعة الطيران"]], code: `float hh(vec2 q){ return .62 * fbm(q * .55) + .30 * noise(q * 1.1 + 4.) + .05 * noise(q * 4.) ; }
+vec4 draw(vec2 p, float t){
+  vec2 s = p + vec2(t * .010, 0.); vec3 sky = mix(c1, c2, smoothstep(-.55, .12, p.y)); float a = fbm(s * 2.1 + 3.), puff = fbm(s * 5. + a * 1.6), m = smoothstep(.44, .62, a * .55 + puff * .5 + .30 * smoothstep(-.30, .02, p.y) - .12), lit = fbm(s * 5. + a * 1.6 + vec2(.05, -.07)); sky = mix(sky, mix(vec3(.70, .78, .90), vec3(1.), smoothstep(-.06, .10, puff - lit + .05)), m);
+  vec3 ro = vec3(t * .10 * v1, 1.05, t * .12 * v1), rd = normalize(vec3(p.x * 1.05, -p.y * 1.02 - .10, 1.)); float d = .4, hit = 0.; if (rd.y < .16) { for (int i = 0; i < 110; i++) { vec3 q = ro + rd * d; float h = q.y - hh(q.xz); if (h < .0025 * d) { hit = 1.; break; } d += max(h * .46, .010 * d); if (d > 14.) { break; } } if (d <= 14.) { hit = 1.; } }
+  if (hit < .5) return vec4(sky, 1.);
+  vec3 q = ro + rd * d; float e = .012 * d + .004, h0 = hh(q.xz); vec3 n = normalize(vec3(h0 - hh(q.xz + vec2(e, 0.)), e, h0 - hh(q.xz + vec2(0., e)))), L = normalize(vec3(.62, .52, -.30)); float dif = clamp(dot(n, L), 0., 1.), sh = 1.; for (int i = 1; i < 9; i++) { vec3 r = q + L * (.09 * float(i)); sh = min(sh, .5 + 5. * (r.y - hh(r.xz))); } sh = clamp(sh, .22, 1.);
+  float blade = noise(q.xz * vec2(90., 60.)) * smoothstep(5., .8, d), tone = noise(q.xz * 1.7); vec3 g = mix(c4, c3, clamp(dif * sh * 1.25 + .10 * (blade - .5) * 3., 0., 1.)) * (.82 + .30 * tone); g += c3 * pow(clamp(1. - n.y, 0., 1.), 2.) * .25 * sh; g = mix(g, c2, 1. - exp(-max(0., d - 2.) * .10)); return vec4(g, 1.);
+}` },
+  mountains: { en: "Snowy mountains", ar: "جبال ثلجية", colors: ["#4d93cc", "#cfe4f2", "#4a5568", "#ffffff"], v: [0.5, 0.5, 0.5], code: `float hgt(vec2 p, int n){ float v = 0., a = 1., s = 0.; mat2 m = mat2(1.6, 1.2, -1.2, 1.6); for (int i = 0; i < 9; i++) { if (i >= n) { break; } float r = 1. - abs(2. * noise(p) - 1.); r *= r; v += a * r * (i == 0 ? 1. : .35 + .65 * v / s); s += a; p = m * p; a *= .46; } return v / s * 1.5; }
+vec4 draw(vec2 p, float t){
+  vec3 sky = mix(c1, c2, smoothstep(-.5, .12, p.y)), ro = vec3(t * .035, .66, 0.), rd = normalize(vec3(p.x * .82, -p.y * .8 + .17, 1.)), c; sky = mix(sky, vec3(1.), .75 * smoothstep(.5, .76, fbm(vec2(p.x * 1.6 - t * .015, p.y * 4.))) * smoothstep(.1, -.4, p.y));
+  float d = 1.3, step_ = 0., hit = 0.; for (int i = 0; i < 70; i++) { vec3 q = ro + rd * d; float h = q.y - hgt(q.xz * .62 + 4., 4) * smoothstep(1.2, 3.4, d); if (h < .003 * d) { hit = 1.; break; } d += max(h * .42, .014 * d); if (d > 11.) { break; } } if (d <= 11.) { hit = 1.; }
+  if (hit < .5) return vec4(sky, 1.);
+  vec3 q = ro + rd * d; vec2 u = q.xz * .62 + 4.; float e = .004 * d, h0 = hgt(u, 8), hx = hgt(u + vec2(e, 0.), 8), hz = hgt(u + vec2(0., e), 8); vec3 n = normalize(vec3((h0 - hx) / e * .62, 1., (h0 - hz) / e * .62)), L = normalize(vec3(-.6, .62, -.55)); float dif = clamp(dot(n, L), 0., 1.), steep = 1. - n.y;
+  vec3 snow = mix(vec3(.44, .57, .78), vec3(1.05, 1.02, .97), smoothstep(.0, .75, dif)), rock = c3 * (.45 + .9 * dif); c = mix(snow, rock, smoothstep(.56, .74, steep + .16 * (noise(u * 40.) - .5))); c = mix(c, c2, 1. - exp(-max(0., d - 2.) * .10)); return vec4(c, 1.);
+}` },
+  sky: { en: "Sky and clouds", ar: "سماء وغيوم", colors: ["#4fb0dd", "#bfe6f2", "#ffffff", "#ffffff"], v: [0.5, 0.5, 0.5], code: `vec4 draw(vec2 p, float t){ vec2 q = p + vec2(t * .012, 0.); float a = fbm(q * 1.5 + 3.), b = fbm(q * 3.4 + a * 1.4 - t * .02), d = smoothstep(.40, .80, a * .62 + b * .48); float lit = fbm(q * 3.4 + a * 1.4 + vec2(.06, -.09) - t * .02); vec3 sky = mix(c1, c2, smoothstep(-.6, .7, p.y)); vec3 cl = mix(vec3(.80, .83, .92), vec3(1.), smoothstep(-.12, .14, b - lit + .06)); return vec4(mix(sky, cl, d * .95), 1.); }` },
+  fire: { en: "Wall of fire", ar: "جدار من نار", colors: ["#5a0a02", "#e8420c", "#ffab2e", "#fff3c0"], v: [0.4, 0.4, 0.5], knobs: [["Speed", "السرعة"], ["Height", "الارتفاع"]], code: `vec4 draw(vec2 p, float t){
+  float y = .5 - p.y, s = 1. + 1.6 * v1; vec2 q = vec2(p.x * 2.6, y * 1.7 - t * .9 * s); float w = fbm(q * 1.2 + vec2(0., -t * .5)); q.x += (w - .5) * 1.3 * y; float f = fbm(q * vec2(2.1, 1.25) + w), g = f * 1.45 - y * (2.3 - 1.2 * v2) + .10, k = clamp(g * 1.6, 0., 1.);
+  vec3 c = mix(c1, c2, smoothstep(.0, .45, k)); c = mix(c, c3, smoothstep(.35, .75, k)); c = mix(c, c4, smoothstep(.70, 1., k)); float a = smoothstep(.02, .30, k);
+  for (int i = 0; i < 40; i++) { float n = float(i), l = fract(t * (.18 + .3 * rnd(vec2(n, 1.))) * s + rnd(vec2(n, 2.))); vec2 o = vec2((rnd(vec2(n, 3.)) - .5) * 1.9 + .07 * sin(t * 2.6 + n * 3. + l * 7.), .55 - l * 1.15); float e = smoothstep(.006 * (1.3 - l), 0., length(p - o)) * (1. - l); c = mix(c, c3 * 1.4, e); a = max(a, e); }
+  return vec4(c, a);
+}` },
+  snow: { en: "Falling snow", ar: "ثلج يتساقط", colors: ["#ffffff", "#cfeeff", "#ffffff", "#ffffff"], v: [0.4, 0.5, 0.5], knobs: [["Speed", "السرعة"], ["How much", "الكثافة"]], code: `// flakes at five distances
+vec4 draw(vec2 p, float t){ float a = 0.; vec3 c = c1; for (int k = 0; k < 5; k++) { float f = float(k), n = 16. - f * 2.6; vec2 q = p * n; q.y += -t * (1.1 + f * .25) * (.6 + v1); q.x += sin(t * .5 + f * 2. + p.y * 3.) * .5 + f * 5.3; vec2 id = floor(q), g = fract(q) - .5, o = vec2(rnd(id + f * 17.) - .5, rnd(id + f * 31.) - .5) * .7; float on = step(.72 - v2 * .3, rnd(id + f * 7.)), r = .05 + .07 * rnd(id + f * 3.); a = max(a, on * smoothstep(r, r * .25, length(g - o)) * (.45 + f * .12)); } return vec4(mix(c2, c1, a), a); }` },
   aurora: { en: "Northern lights", ar: "شفق قطبي", colors: ["#02060f", "#5cf08a", "#36b3ff", "#c1ff72"], v: [0.5, 0.5, 0.5], code: `vec4 draw(vec2 p, float t){
   vec3 c = mix(c1, c1 * 2.2, .5 - p.y);
   for (int i = 0; i < 5; i++) {

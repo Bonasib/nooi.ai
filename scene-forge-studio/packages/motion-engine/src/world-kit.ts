@@ -1,10 +1,10 @@
 // What a 3D world is furnished with: devices whose screens play a composition, furniture, small things for a table, plants, a studio
 // sweep, primitives and extruded outlines. One unit is 10 centimetres; y is up; things stand on their own y = 0 and look towards +z
 // (a panel, a phone and the primitives have their middle at 0). Everything is made here, no files.
-import * as T from "three"; import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"; import { hash } from "./math.ts";
+import * as T from "three"; import type { WorldThing } from "@forge/contracts"; import { act } from "./world-figure.ts"; import { ACTION } from "./world-action.ts"; import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"; import { hash } from "./math.ts"; import { more } from "./world-more.ts";
 export type Finish = "matte" | "clay" | "gloss" | "metal" | "glass" | "glow";
-export interface PropAsk { kind: string; color?: string; color2?: string; finish?: Finish; size?: [number, number, number]; radius?: number; path?: string; seed?: number; clear?: boolean }
-export interface Prop { group: T.Group; /** the surfaces its composition plays on */ screens: T.Mesh[]; /** how far across its screen is (units) */ span: [number, number]; open?: (k: number) => void }
+export interface PropAsk { kind: string; color?: string; color2?: string; finish?: Finish; size?: [number, number, number]; radius?: number; path?: string; seed?: number; clear?: boolean; text?: string; font?: string; pose?: WorldThing["pose"]; to?: WorldThing["to"]; wear?: WorldThing["wear"]; form?: WorldThing["form"]; pathTo?: string; spray?: WorldThing["spray"]; blink?: number }
+export interface Prop { group: T.Group; /** the surfaces its composition plays on */ screens: T.Mesh[]; /** how far across its screen is (units) */ span: [number, number]; open?: (k: number) => void; /** by the clock, by what is pulled out of shape, and by where it is seen from */ live?: (x: { t: number; form: Record<string, number>; eye: T.Camera }) => void }
 const TAU = Math.PI * 2, rad = Math.PI / 180;
 /** The film curve, only on what is lit: a screen keeps the very colours of its composition. */
 export const CURVE = `vec3 forgeCurve(vec3 x){ x *= .82; float p = max(x.r, max(x.g, x.b)); vec3 c = clamp((x * (2.2 * x + .06)) / (x * (2.05 * x + .85) + .16), 0., 1.); return mix(c, vec3(max(c.r, max(c.g, c.b))), smoothstep(3., 16., p) * .7); }`;
@@ -91,4 +91,5 @@ export const KIT: Record<string, { color: string; color2: string; screen?: boole
   /** nothing to see: other things hang on it */
   group: { color: "#ffffff", color2: "#ffffff", make: () => P(new T.Group()) },
 };
+for (const [k, v] of [...Object.entries(more(screen)), ...Object.entries(act), ...Object.entries(ACTION)]) KIT[k] = v;
 export const makeProp = (a: PropAsk): Prop => { const k = KIT[a.kind]; if (!k) throw new Error("no thing called " + a.kind); return k.make({ ...a, color: a.color ?? k.color, color2: a.color2 ?? k.color2 }); };
