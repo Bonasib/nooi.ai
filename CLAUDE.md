@@ -2757,3 +2757,9 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Panels: `Craft.tsx` (what a layer can do), `Graph.tsx` (curves, nodes).
 - The graphics driver can stop in the middle of an export (memory): the picture is then black or an old one. `Compositor.lost` / `ContextLost` say so and the frame is drawn again; anything that reads the canvas must check it.
 - Look at a long render for black or frozen frames (`ffmpeg -vf blackdetect,freezedetect`) before showing it to anyone.
+
+## v400 The motion studio's panel, and a director that doesn't write the shot list on the screen
+- Layout: the settings stand beside the preview only; the timeline always has the whole width (`"prev insp" / "tl tl"`). The panel can be hidden (`setPanel`), the timeline made taller (`Grab`); both are kept in the browser (`kept` / `keep`). The project's own settings must fit without scrolling at 1054 × 761 (tested).
+- Director: `shot` (what is seen) is asked for BEFORE the words, and `stageDirections` sends back lines that describe the picture; after the tries the best answer is used, never an error. Try a change of the prompt on the real text AI: the first wording passed the tests and still failed there.
+- `shot` isn't drawn yet: the film is still words over a look. Next step: docs/CLAUDE_CODE_HANDOFF.md.
+- A ready scene in an empty project gives the project its own length.
