@@ -69,7 +69,7 @@ export const Transform2 = z.strictObject({ anchor: A2.default([0.5, 0.5]), posit
   /** Squash and stretch: pulled long (over 0) or pressed flat (under 0), its area kept. */ squash: moving(z.number().min(-0.95).max(8)).optional(),
   /** Pulled long along its own movement, the more the faster it goes (0: not, 1: as cartoons do). */ stretch: moving(z.number().min(0).max(4)).optional() });
 /** How a layer comes and goes (motion-engine/src/appear.ts draws them). */
-export const APPEAR = ["fade", "slide", "push", "rise", "pop", "zoom", "drop", "spin", "roll", "flip", "swing", "stretch", "squash", "whip", "blur", "glitch", "wipe", "iris", "clock", "blinds", "bars", "checker", "dissolve", "draw"] as const;
+export const APPEAR = ["fade", "slide", "push", "rise", "pop", "zoom", "drop", "spin", "roll", "flip", "swing", "stretch", "squash", "whip", "blur", "glitch", "wipe", "iris", "clock", "blinds", "bars", "checker", "dissolve", "draw", "halftone", "torn"] as const;
 export const Appear = z.strictObject({ kind: z.enum(APPEAR), frames: z.number().min(1).max(3600).default(18), delay: z.number().min(0).max(3600).default(0), ease: Ease.optional(), spring: SpringConfig.optional(), /** the way it travels, degrees: 0 right, 90 down, 180 left, 270 up */ angle: z.number().min(-3600).max(3600).optional(), amount: z.number().min(0).max(5).default(1), /** how soft a wipe's edge is */ soft: Unit.default(0.04), /** strips, tiles */ count: z.number().int().min(2).max(80).default(8) });
 const common = {
   id: Id, name: z.string().max(200).optional(), enabled: z.boolean().default(true),
