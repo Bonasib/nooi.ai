@@ -2807,3 +2807,7 @@ The owner sent the target card (two columns; media with play · sound · length;
 - `Word.tsx`: the machine's speed is counted between the browser's own frames, never between the ones drawn (that spiral made the name coarse). Never below one pixel a point; slower machines get the still.
 - `.seg3` belongs to the rebuild dialog, `.picks` to the first page. A new class in `app.css`: grep first.
 - Test: `tests/v406.py` (port 8406, no server needed; `SHOTS=dir`). The live results and what is left: docs/CLAUDE_CODE_HANDOFF.md.
+
+## v407 A change doesn't hide words, and is answered in Arabic
+- `covers` (`ai-adapters/src/seen.ts`): a new filled rect / ellipse that hides words which could be read before is sent back once, like `lies`. Under the words, see-through or an outline is fine. `inTongue` = an Arabic answer when the model answers an Arabic wish in English.
+- `logo3d` in a tall picture: a smaller mark, a name sized by its length. Draw a changed 3D scene in all three shapes (`test/draw-blocks.ts`).
