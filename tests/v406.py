@@ -20,6 +20,7 @@ with sync_playwright() as p:
         T = f"{lang}{size[0]}"; g = b.new_context(viewport={"width": size[0], "height": size[1]}, device_scale_factor=2 if size[0] < 1440 else 1).new_page(); errs = []; asked = []; g.on("pageerror", lambda e: errs.append(str(e)))
         shot = lambda n: os.environ.get("SHOTS") and g.screenshot(path=f"{os.environ['SHOTS']}/{T}-{n}.png")
         def ai(r):
+            if r.request.post_data_json.get("task") == "was it done": return r.fulfill(json={"done": True, "why": ""})
             q = r.request.post_data_json["prompt"]; asked.append(q)
             r.fulfill(json=LOOK if "Choose how it looks" in q else WORDS if "Write the words on screen" in q else RINGS if "حلقات" in q.split("\n\n")[-1] or "حلقات" in q[-1500:] else SLAM(0.5 if "lies on the words" not in q else 0.22))
         g.route("**/v1/llm/json", ai); g.goto(f"http://127.0.0.1:{PORT}/forge/index.html?lang={lang}"); g.wait_for_selector(".picks"); g.wait_for_timeout(1500); shot("home")

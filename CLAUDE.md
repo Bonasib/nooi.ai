@@ -2825,3 +2825,20 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Simple 3D bodies never pass for a painted film: match it with strokes, or say it is another style.
 - What worked and what didn't: docs/MOTION_LESSONS.md. A client's film or project file never goes into the repository.
 - Test: `tests/v409.py` (port 8409, no server needed; `NOOI=file` opens a real one).
+
+## v410 The whole film from the motion studio's box
+- Pictures, videos, a script or "made by engines" in the box open the Scenes page (`Story.tsx`); words alone still go to the director. `ai-adapters/src/story.ts` is all the thinking: `scriptIn` (the client's own script: its words, order and times are never changed), `storyPrompt` / `readStory` (files that exist, no numbers of its own, no part twice), `plainStory` (without the AI), `wishesIn` (what the words ask for), `pace`, `spans` (on the beat, never where somebody speaks), `storyFilm`.
+- `motion-engine/src/clips.ts`: the best parts of a video (`momentsOf`) and speech without silences (`talkOf`), measured on the device.
+- `makers.ts` = the site's engines: the price first (`/v1/jobs/quote`), nothing sent before the tap, jobs kept in the draft (`forge.story`) and followed again after a reload. Only a picture the client asks to animate is uploaded; the text AI sees one sheet of small stills.
+- A scene whose picture isn't made yet is drawn by code, so the film can always be built.
+- Not yet tried with the real engines or the live text AI. Test: `tests/v410.py` (port 8410, everything outside is a stand-in).
+
+## v411 A film taken apart into elements · what the studio's QA report found
+- "Take a film apart" (`Elements.tsx`, `elements.worker.ts`): `peel` (`elements.ts`) finds the ground and every flat-coloured thing on a picture, `Follower` (`follow.ts`) follows each from its first frame to its last and writes it with as few keys as possible, `elementLayers` (`relay.ts`) makes the timeline. What no shape can say is painted (`cutout.ts`): photos, and in filmed shots people and the place, each in a layer. A change there: run `test/elements.test.ts`, then look at real films; similarity is shown by the tool itself.
+- Videos are read by `film.ts` (mediabunny, one frame after another), never by jumping a `<video>`; the export asks it for every moment, so one clip may stand at two moments.
+- "Say it" answers truly: `judge.ts` shows the text AI the film before and after; what isn't what was asked is made again, then told and NOT laid in (`doubt`; the client may take it anyway). `crowds` = words that grew into others. A thing (cup, phone, watch) is a ready scene (op `scene`), never a box. Colours inside scenes are listed for the model (`inside`).
+- Errors go through `tell()` (Arabic too). What is in the first page's box stays (`KEPT`) until a film is made of it.
+- Times in scenes are whole frames at any tempo (`K` in `blocks.ts`). `toggle` only when the brief names two states. `isFast` = more shots.
+- A walking foot is placed and the leg follows (`walk` in `cartoon.ts`): keep `STRIDE`.
+- `/v1/llm/json`: cut or slightly wrong JSON is mended (`mendJson`), then asked once more.
+- Test: `tests/v411.py` (port 8411, no server needed; `ONLY=apart|filmed|say|small`).

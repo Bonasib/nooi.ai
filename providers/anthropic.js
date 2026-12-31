@@ -54,9 +54,13 @@ async function llmDirect(prompt, { maxTokens = 8000, system, timeoutMs = 120000,
     return out;
   } finally { clearTimeout(t); }
 }
+/** An answer that was cut off or has small slips (a comma too many, a line break inside words) → the object, as far as it goes. */
+export function mendJson(text) { let out = "", str = false, esc = false; const st = [], good = []; for (const c of text) { if (str) { if (esc) { esc = false; out += c; continue; } if (c === "\\") { esc = true; out += c; continue; } if (c === '"') { str = false; out += c; good.push([out.length, st.slice()]); continue; } out += c === "\n" ? "\\n" : c === "\t" ? "\\t" : c === "\r" ? "" : c; continue; } if (c === '"') { str = true; out += c; continue; } if (c === "{" || c === "[") st.push(c === "{" ? "}" : "]"); if (c === "}" || c === "]") { if (st.at(-1) !== c) break; st.pop(); out = out.replace(/,\s*$/, ""); } out += c; if (c === "}" || c === "]") good.push([out.length, st.slice()]); if (!st.length) break; } const close = (t, s) => { try { const v = JSON.parse(t.replace(/[,:]\s*$/, "") + s.slice().reverse().join("")); return v && typeof v === "object" ? v : undefined; } catch { return undefined; } }; if (!st.length) return close(out, []); for (let i = good.length - 1; i >= 0 && i > good.length - 60; i--) { const v = close(out.slice(0, good[i][0]), good[i][1]); if (v !== undefined && Object.keys(v).length) return v; } return undefined; }
 export async function llmJson(prompt, opts) {
   const text = await llm(prompt + "\n\nRespond with only the JSON object — no prose, no code fences.", opts);
   const s = text.indexOf("{"), e = text.lastIndexOf("}");
-  if (s < 0 || e < 0) throw new Error("LLM did not return JSON");
-  return JSON.parse(text.slice(s, e + 1));
+  if (s >= 0) { if (e > s) try { return JSON.parse(text.slice(s, e + 1)); } catch { /* put right below */ } const m = mendJson(text.slice(s)); if (m !== undefined) return m; }
+  // asked once more, with what came back; then it is told in words
+  if (!opts?.again411) return llmJson(prompt + "\n\nYour last answer wasn't valid JSON" + (text ? " (it began: " + text.slice(0, 120).replace(/\s+/g, " ") + ")" : "") + ". Answer again, shorter, with one complete JSON object.", { ...opts, again411: true });
+  throw Object.assign(new Error("The text AI's answer couldn't be read. Try again."), { code: 502, errorAr: "تعذّرت قراءة جواب الذكاء النصي. أعد المحاولة." });
 }

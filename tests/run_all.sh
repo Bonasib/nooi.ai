@@ -399,3 +399,6 @@ echo "▶ v405: motion by talking — calm, dynamic, hyperdynamic, and changes s
 
 echo "▶ v406: motion studio — a change by words is really seen, a sharp name, choices in a row"; python3 tests/v406.py
 echo "▶ v409: cartoons, a project in one file opened in a clean browser"; python3 tests/v409.py
+echo "▶ v410: the whole film from the box — files cut and placed, a script followed, what is missing made by engines"; python3 tests/v410.py
+echo "▶ v411: a cut-off answer of the text AI is mended"; node tests/v411.mjs
+echo "▶ v411: a film taken apart into elements — a layer each; the studio's QA fixes (export, honest answers, what is kept)"; python3 tests/v411.py

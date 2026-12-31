@@ -1,7 +1,7 @@
 // Ready scenes in 3D: a phone in a room of light with cards round it, a desk its film studio is on, an office of nine desks, a
 // product on its stand, a mark in the dark. Each is one `world` layer over ordinary ones, its camera and every thing in it keyed on the
 // beat; the screens are those of screens.ts. They are blocks like the flat ones (blocks.ts) and are put in the same way.
-import type { Composition } from "@forge/contracts"; import { type A, type Block, type BlockAsk, BLOCKS, type Cue, K, OUT, Page, SNAP } from "./blocks.ts"; import { hash } from "./math.ts"; import { directionOf } from "./raster.ts"; import { type Screen, type ScreenAsk, type ScreenName, SCREENS } from "./screens.ts";
+import type { Composition } from "@forge/contracts"; import { tidy, type A, type Block, type BlockAsk, BLOCKS, type Cue, K, OUT, Page, SNAP } from "./blocks.ts"; import { hash } from "./math.ts"; import { directionOf } from "./raster.ts"; import { type Screen, type ScreenAsk, type ScreenName, SCREENS } from "./screens.ts";
 export interface WorldAsk extends BlockAsk { /** cut-out figures standing at the desks (pictures without a background) */ people?: string[]; /** what is on a stand instead of the paper cup */ model?: string; /** the names on the desks */ names?: [string, string][] }
 type V3 = [number, number, number]; const GO: A = [0.6, 0, 0.1, 1], IO: A = [0.65, 0, 0.35, 1];
 export const TINTS = ["#c5dc62", "#ef8f6b", "#8fb6e8", "#c3a5e6", "#f0c65a", "#7fc49b", "#f0a9bd", "#e2c9a0", "#6fc0c4"];
@@ -16,7 +16,7 @@ export class Stage extends Page {
   float(x: number, y: number, z: number, seed: number, from: V3 | null = null, at = 0, n = 26): A { const k: [number, A, A?][] = [], f0 = from ? at + n : 0, end = this.a.frames; if (from) { if (at > 0) k.push([0, from, "hold"]); k.push([at, from, OUT]); } for (let f = f0; f < end + 30; f += 30) { const q = (f / this.fps) * 1.1 + seed * 2.4; k.push([f, [x + Math.sin(q * 0.7) * 0.05, y + Math.sin(q) * 0.075, z], "easeInOut"]); } return K(...k); }
   pop(at: number, to = 1): A { return at > 0 ? K([0, 0.0001, "hold"], [at, 0.0001, SNAP], [at + 14, to]) : to; }
   world(camera: A, o: A = {}) { return this.put("world", { name: "3D", camera, things: this.things, ...o }); }
-  done(): Block { return { comps: [...this.extra, this.comp()], main: this.id, cues: this.cues }; }
+  done(): Block { return { comps: tidy([...this.extra, this.comp()]), main: this.id, cues: this.cues }; }
   /** in a narrow picture the same things need the camera farther away */ get back() { return Math.max(1, Math.min(1.75, (1.25 * this.h) / this.w)); }
   backdrop(colors: string[], o: A = {}) { if (this.a.fill !== false) this.put("gradient", { name: "Background", style: "mesh", colors, flow: 1.1, soft: 0.85, seed: 7, ...o }); }
 }
