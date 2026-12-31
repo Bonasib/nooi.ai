@@ -83,6 +83,8 @@ export const KIT: Record<string, { color: string; color2: string; screen?: boole
   box: { color: "#d9f43b", color2: "#ffffff", make: (a) => { const [w, h, d] = a.size ?? [1, 1, 1], r = a.radius ?? 0.1; return P(G(mesh(slab(w, h, d, r, Math.min(r, d * 0.3)), mat(a.color, a.finish)))); } },
   sphere: { color: "#d9f43b", color2: "#ffffff", make: (a) => { const s = a.size ?? [1, 1, 1], g = new T.SphereGeometry(0.5, 56, 36); g.scale(...s); return P(G(mesh(g, mat(a.color, a.finish)))); } },
   cylinder: { color: "#d9f43b", color2: "#ffffff", make: (a) => { const s = a.size ?? [1, 1, 1], g = cyl(0.5, 0.5, 1, 64); g.translate(0, -0.5, 0); g.scale(...s); return P(G(mesh(g, mat(a.color, a.finish)))); } },
+  /** its point up; `radius` = how wide the top is, in parts of the foot (0: a point) */
+  cone: { color: "#d9f43b", color2: "#ffffff", make: (a) => { const s = a.size ?? [1, 1, 1], g = new T.CylinderGeometry(0.5 * Math.min(1, a.radius ?? 0), 0.5, 1, 56); g.scale(...s); return P(G(mesh(g, mat(a.color, a.finish)))); } },
   ring: { color: "#d9f43b", color2: "#ffffff", make: (a) => { const s = a.size ?? [1, 1, 1], g = new T.TorusGeometry(0.38, 0.12, 28, 72); g.scale(...s); return P(G(mesh(g, mat(a.color, a.finish ?? "gloss")))); } },
   icon: { color: "#d9f43b", color2: "#ffffff", make: (a) => P(G(mesh(extrude(outline(a.path ?? "M12 1.5C15 1.5 14 6 17.5 6.5C22 7 22.5 10 22.5 12C22.5 14 22 17 17.5 17.5C14 18 15 22.5 12 22.5C9 22.5 10 18 6.5 17.5C2 17 1.5 14 1.5 12C1.5 10 2 7 6.5 6.5C10 6 9 1.5 12 1.5Z", a.size?.[0] ?? 1), a.size?.[2] ?? 0.24, a.radius ?? 0.07, 18, 5), mat(a.color, a.finish ?? "gloss")))) },
   /** nooi's wave as one round tube */

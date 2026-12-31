@@ -402,3 +402,4 @@ echo "▶ v409: cartoons, a project in one file opened in a clean browser"; pyth
 echo "▶ v410: the whole film from the box — files cut and placed, a script followed, what is missing made by engines"; python3 tests/v410.py
 echo "▶ v411: a cut-off answer of the text AI is mended"; node tests/v411.mjs
 echo "▶ v411: a film taken apart into elements — a layer each; the studio's QA fixes (export, honest answers, what is kept)"; python3 tests/v411.py
+echo "▶ v413: a shot drawn from its description, the client's identity, one scene made again"; python3 tests/v413.py
