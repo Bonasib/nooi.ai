@@ -13,15 +13,17 @@ export const beatsFor = (seconds: number, fast = false): number => Math.max(0, f
 const line = (max: number, lang: Language, min = 1) => z.string().trim().min(min, "write it — it is empty").max(max, `at most ${max} characters`).refine((t) => !/[\r\n<>{}]|https?:/.test(t), "one plain line, without line breaks, markup or addresses")
   .refine((t) => !t || (lang === "ar" ? ARABIC.test(t) || !LATIN.test(t) : !ARABIC.test(t)), lang === "ar" ? "write it in Arabic" : "write it in English");
 export const wordsSchema = (lang: Language, seconds: number, fast = false) => { const n = beatsFor(seconds, fast); return z.strictObject({
-  headline: line(60, lang).refine((t) => lang === "en" || ARABIC.test(t), "write it in Arabic"), subline: line(90, lang, 0), cta: line(28, lang, 0),
+  /** what is seen behind the headline */ shot: z.string().max(240).optional(), headline: line(60, lang).refine((t) => lang === "en" || ARABIC.test(t), "write it in Arabic"), subline: line(90, lang, 0), cta: line(28, lang, 0),
   beats: z.array(z.strictObject({ /** what is seen, asked for before the words so it never ends up among them */ shot: z.string().max(240).optional(), title: line(42, lang), note: line(80, lang, 0), seconds: z.number().min(1).max(10) })).max(n, `at most ${n} beats fit in ${seconds} seconds`),
 }).superRefine((w, c) => { const plain = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim(), seen = new Set([plain(w.headline)]); w.beats.forEach((b, i) => { const t = plain(b.title); if (seen.has(t)) c.addIssue({ code: "custom", path: ["beats", i, "title"], message: "says the same as the headline or another beat — give it an idea of its own, or leave the beat out" }); seen.add(t); if (b.note && plain(b.note) === t) c.addIssue({ code: "custom", path: ["beats", i, "note"], message: "repeats its title — say something else, or \"\"" }); }); }); };
+/** One scene written again. */
+export const partSchema = (lang: Language, head: boolean) => z.object({ shot: z.string().max(240).default(""), title: line(head ? 60 : 42, lang), note: line(head ? 90 : 80, lang, 0).default(""), scene: z.unknown().optional() });
 export const lookSchema = z.strictObject({
   preset: z.enum(STYLE_PRESETS.map((p) => p.id) as [string, ...string[]]), layout: z.enum(keys(LAYOUTS)), camera: z.enum(keys(CAMERAS)),
   palette: z.array(Color).min(3).max(4).nullable(),
   objects: z.array(z.strictObject({ shape: z.enum(SHAPES), color: Color, finish: z.enum(FINISHES), place: z.enum(PLACES), size: z.number().min(0.3).max(1.5), move: z.enum(MOVES) })).max(4),
 });
-export type Words = z.infer<ReturnType<typeof wordsSchema>>; export type Look = z.infer<typeof lookSchema> & { /** what is drawn instead of written (draws.ts) */ scenes?: FilmPart[] }; export type Plan = { words: Words; look: Look };
+export type Words = z.infer<ReturnType<typeof wordsSchema>>; export type Look = z.infer<typeof lookSchema> & { /** what is drawn instead of written (draws.ts) */ scenes?: FilmPart[]; /** a line's picture (0 the headline, 1 … the beats): which try it is, or none at all */ shots?: Record<string, { take?: number; off?: boolean }> }; export type Plan = { words: Words; look: Look };
 /** The JSON Schema a local server turns into a grammar. Patterns are left out (a grammar of them is slow); Zod checks them. A text's longest length stays, but looser: it stops a small model that would write for ever, and a line cut there is still seen as too long. */
 export function grammar(s: z.ZodType): Record<string, unknown> {
   const strip = (v: unknown): unknown => { if (Array.isArray(v)) return v.map(strip); if (!v || typeof v !== "object") return v; const o: Record<string, unknown> = {}; for (const [k, x] of Object.entries(v)) if (!["$schema", "minLength", "pattern", "format"].includes(k) || typeof x === "object") o[k] = k === "maxLength" ? Math.ceil(Number(x) * 1.6) : strip(x); return o; };

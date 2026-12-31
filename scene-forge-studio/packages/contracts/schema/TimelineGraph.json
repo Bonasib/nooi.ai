@@ -510626,7 +510626,8 @@
                "crater",
                "face",
                "marquee",
-               "particles"
+               "particles",
+               "cone"
               ]
              },
              "enabled": {

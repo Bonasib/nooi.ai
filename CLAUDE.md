@@ -2851,3 +2851,10 @@ The owner sent the target card (two columns; media with play · sound · length;
 - What the project's check refuses is said by `refused()` (`tell.ts`), never in the schema's own words.
 - On touch nothing that is tapped is under 36 px (`pointer:coarse` at the end of `app.css`).
 - Test: `tests/v411.py` (`ONLY=apart|hard`), `motion-engine/test/elements.test.ts`.
+
+## v413 The shot is drawn, the client's identity, one scene made again
+- `motion-engine/src/shots.ts`: `readShot` reads a plain sentence (English, Arabic) into who, what, where, when, how; `drawShot` draws it (a 3D world of simple parts, cartoon people, weather, camera). A new thing = one entry in `ITEMS` (its words and its bricks, standing on y = 0): the model is told of it by itself (`DRAWABLE`). Words are matched whole, and a word inside another ("ice cream") doesn't count. `shotGround` = what the words stand on: colours come from the film's own ground.
+- In the director's film a line has a ready scene, a drawn shot, or words alone (`shotOf`): quotes, logo films and films with the client's own pictures draw nothing. `Built.film` = when each part is seen.
+- `ai-adapters/src/brand.ts` puts an identity on any finished timeline as layers named `brand_…` (`withBrand`, `withoutBrand`); the card adds 2 s, so the director is asked for less (`roomFor`). Kept on the device (`Brand.tsx`), the mark is never uploaded.
+- `remake.ts`: a film remembers what it was made from (`Made`, saved with the project and in `.nooi`). `assemble` must give the same film every time; one scene is changed with `putTake` and only its layers, compositions and sounds are swapped (`swapPart`, by layer names: `headline`, `beat_n`, `shot_n`, `scene_n`). Keep those names. Films made before this have no scenes to remake.
+- Test: `tests/v413.py` (port 8413, no server needed; `ONLY=ar1054|en1440|ar390`, `SHOTS=dir`). The first real text AI answers should be looked at.
