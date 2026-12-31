@@ -2815,3 +2815,13 @@ The owner sent the target card (two columns; media with play · sound · length;
 ## v408 A circle behind the button leaves the title whole
 - `hidden` (`ai-adapters/src/seen.ts`) measures words line by line; `tucks` puts a new shape under the words it hides by itself, without asking the model again. Not when the client asks to cover or hide (`HIDE` in `vibe.ts`).
 - The first page without WebGL: the still name must not widen the page (`tests/v406.py` draws it without graphics). `logo3d` in a tall picture stays inside the safe area.
+
+## v409 Cartoons, a project in one file, and what the films left behind
+- `cartoon` layers: `motion-engine/src/cartoon.ts` draws a character from the frame alone (`ACTS`, `MOODS`, lips from the letters, blinking by seed). A new act = one pose function there + its name in `TOON_ACTS` (contracts). Characters to begin with: `CAST` in `toons.ts`, with the ready scenes toonwalk, toontalk, toonteach, toondance. A walk moves `STRIDE.walk` heights a second, or the feet slide. A 3D world has `look: real | toon | ink`.
+- Drawings that used to live only in films are in `code-film.ts` (`FILM_ART`): each needs two names, three named knobs, a seed that shows and a sound; `test/v409.test.ts` checks it. Edges come from `res`, never `fwidth`. `icefire` can be taken apart (`ICE_LAYERS`).
+- `.nooi` = a zip of `project.json` and `files/` (`web-studio/src/nooi-file.ts`): everything in one that is opened is a stranger's. Files get new names; no project is written over.
+- A text can be a `line` of pieces that make room for each other and turn into other words. The reference panel measures how far a film is from its reference (`measure.ts`).
+- A reference on the first page (`Reference.tsx`): `recipe.ts` reads a film or a picture on the device (shots by `cutsFrom`, after the camera's own move is taken out; colours, light, shadow, curves, texture, effects, hits, beat), only what can be measured. "Like it" gives the director `recipeLike` (palette, pace, beat, a layer of light); "the same film" is `match.ts`: shots painted several at once, level `match` of `Painter` adds strokes until a picture reaches its goal, `heat.ts` gives fire and ice layers of their own. A new row = a measurement in `Analyst` + a line in `recipeSays` + a test.
+- Simple 3D bodies never pass for a painted film: match it with strokes, or say it is another style.
+- What worked and what didn't: docs/MOTION_LESSONS.md. A client's film or project file never goes into the repository.
+- Test: `tests/v409.py` (port 8409, no server needed; `NOOI=file` opens a real one).
