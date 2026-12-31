@@ -16,6 +16,7 @@ with sync_playwright() as p:
         if os.environ.get("ONLY") and os.environ["ONLY"] != lang: continue
         ar = lang == "ar"; asked = []; g = b.new_context(viewport={"width": size[0], "height": size[1]}).new_page(); errs = []; g.on("pageerror", lambda e: errs.append(str(e)))
         def ai(r):
+            if r.request.post_data_json.get("task") == "was it done": return r.fulfill(json={"done": True, "why": ""})
             asked.append(r.request.post_data_json); r.fulfill(json={"say": "x", "do": [{"op": "living", "layer": "nobody", "move": "ball"}]} if len(asked) == 1 else {"say": "حلقات ذهبية خلف الكلام." if ar else "Golden rings behind the words.", "do": [{"op": "draw", "name": "Rings", "colors": ["#000000", "#ffcc33", "#ffffff", "#aa7700"], "under": True, "lines": RINGS}]})
         g.route("**/v1/llm/json", ai); g.goto(f"http://127.0.0.1:{PORT}/forge/index.html?edit&lang={lang}"); g.wait_for_function("window.__forge"); shot = lambda n: os.environ.get("SHOTS") and g.screenshot(path=f"{os.environ['SHOTS']}/v405-{lang}-{n}.png")
         g.evaluate("""()=>{const F=__forge;F.addLayer({type:'gradient',style:'mesh',colors:['#0b1020','#1f3bff','#0b3b2c','#060706']});F.addLayer({type:'shape',shape:'star',size:[420,420],fill:'#c1ff72',transform:{position:[.5,.34]}});F.addLayer({type:'text',text:'NOOI',size:260,weight:900,transform:{position:[.5,.62]}});F.set({picked:null})}""")

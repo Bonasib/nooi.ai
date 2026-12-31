@@ -8,10 +8,11 @@ const keys = <T extends object>(o: T) => Object.keys(o) as [keyof T & string, ..
 const ARABIC = /[\u0600-\u06ff\u0750-\u077f]/, LATIN = /[A-Za-z]{2}/;
 export const languageOf = (t: string): Language => ((t.match(/[\u0600-\u06ff]/g) ?? []).length * 2 > (t.match(/[A-Za-z]/g) ?? []).length ? "ar" : "en");
 /** How many beats have room between the opening and the end. */
-export const beatsFor = (seconds: number): number => Math.max(0, Math.min(6, Math.floor((seconds - 4) / 1.5)));
+export const beatsFor = (seconds: number, fast = false): number => Math.max(0, fast ? Math.min(10, Math.floor((seconds - 3) / 1.4)) : Math.min(6, Math.floor((seconds - 4) / 1.5)));
+/** A brief that wants speed: more and shorter lines. */ export const isFast = (brief: string): boolean => /\b(fast|quick|rapid|energetic|punchy|snappy|hype|dynamic)\b|سريع|بسرعة|حماسي|حيوي|طاقة عالية|إيقاع (?:عالٍ|قوي)/iu.test(brief);
 const line = (max: number, lang: Language, min = 1) => z.string().trim().min(min, "write it — it is empty").max(max, `at most ${max} characters`).refine((t) => !/[\r\n<>{}]|https?:/.test(t), "one plain line, without line breaks, markup or addresses")
   .refine((t) => !t || (lang === "ar" ? ARABIC.test(t) || !LATIN.test(t) : !ARABIC.test(t)), lang === "ar" ? "write it in Arabic" : "write it in English");
-export const wordsSchema = (lang: Language, seconds: number) => { const n = beatsFor(seconds); return z.strictObject({
+export const wordsSchema = (lang: Language, seconds: number, fast = false) => { const n = beatsFor(seconds, fast); return z.strictObject({
   headline: line(60, lang).refine((t) => lang === "en" || ARABIC.test(t), "write it in Arabic"), subline: line(90, lang, 0), cta: line(28, lang, 0),
   beats: z.array(z.strictObject({ /** what is seen, asked for before the words so it never ends up among them */ shot: z.string().max(240).optional(), title: line(42, lang), note: line(80, lang, 0), seconds: z.number().min(1).max(10) })).max(n, `at most ${n} beats fit in ${seconds} seconds`),
 }).superRefine((w, c) => { const plain = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim(), seen = new Set([plain(w.headline)]); w.beats.forEach((b, i) => { const t = plain(b.title); if (seen.has(t)) c.addIssue({ code: "custom", path: ["beats", i, "title"], message: "says the same as the headline or another beat — give it an idea of its own, or leave the beat out" }); seen.add(t); if (b.note && plain(b.note) === t) c.addIssue({ code: "custom", path: ["beats", i, "note"], message: "repeats its title — say something else, or \"\"" }); }); }); };

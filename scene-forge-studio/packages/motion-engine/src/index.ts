@@ -3,3 +3,4 @@ export * from "./cartoon.ts"; export * from "./measure.ts"; export * from "./mat
 export { MIX_KINDS, MIXES, type MixKind } from "./mix.ts";
 export * from "./code.ts";
 export * from "./cuts.ts";
+export { colourWord, elementLayers, type Named, type Relay } from "./relay.ts"; export type { Element, Read } from "./follow.ts";
