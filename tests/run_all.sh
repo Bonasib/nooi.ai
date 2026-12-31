@@ -398,3 +398,4 @@ echo "▶ v404: a rebuilt film taken apart by its materials, and a video's sound
 echo "▶ v405: motion by talking — calm, dynamic, hyperdynamic, and changes said in words"; python3 tests/v405.py
 
 echo "▶ v406: motion studio — a change by words is really seen, a sharp name, choices in a row"; python3 tests/v406.py
+echo "▶ v409: cartoons, a project in one file opened in a clean browser"; python3 tests/v409.py

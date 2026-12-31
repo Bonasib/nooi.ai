@@ -1,14 +1,15 @@
 // Drawings written as code (GLSL): the helpers they can use, and ready ones that are alive. `p` is the place, its middle at 0, y down, the
 // shorter side from -.5 to .5; `t` seconds; c1…c4 the layer's colours; v1…v3 its three knobs (0 … 1). It answers red, green, blue, how opaque.
-import { codeProblem } from "@forge/contracts";
+import { codeProblem } from "@forge/contracts"; import { FILM_ART } from "./code-film.ts";
 export const CODE_HELP = `float rnd(vec2 p); float noise(vec2 p); float fbm(vec2 p); mat2 rot(float radians); vec3 hue(float h); float box(vec2 p, vec2 half); float line(vec2 p, vec2 a, vec2 b); float glow(float distance, float size); const float PI, TAU;`;
 const HEADER = `const float PI=3.14159265,TAU=6.2831853; uniform float T_,v1,v2,v3; uniform vec3 c1,c2,c3,c4;
-float rnd(vec2 p){return hash(int(floor(p.x)),int(floor(p.y)),7);} float noise(vec2 p){return noise(p,3);} float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p,11+i);p=p*2.02+vec2(13.7,9.2);a*=.5;}return v/.96875;}
+uniform int SEED_; float rnd(vec2 p){return hash(int(floor(p.x)),int(floor(p.y)),7+SEED_);} float noise(vec2 p){return noise(p,3+SEED_);} float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p,11+i+SEED_);p=p*2.02+vec2(13.7,9.2);a*=.5;}return v/.96875;}
 mat2 rot(float r){float c=cos(r),s=sin(r);return mat2(c,s,-s,c);} vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);} float box(vec2 p,vec2 b){vec2 d=abs(p)-b;return length(max(d,0.))+min(max(d.x,d.y),0.);}
 float line(vec2 p,vec2 a,vec2 b){vec2 q=p-a,d=b-a;return length(q-d*clamp(dot(q,d)/max(dot(d,d),1e-6),0.,1.));} float glow(float d,float s){return s/max(abs(d),s*.12);}\n#line 1\n`;
 export const codeShader = (code: string, H: string) => H + HEADER + code + `\nvoid main(){vec2 p=(gl_FragCoord.xy-.5*res)/min(res.x,res.y);vec4 q=draw(p,T_);q=clamp(vec4(isnan(q.x)?0.:q.x,isnan(q.y)?0.:q.y,isnan(q.z)?0.:q.z,isnan(q.w)?0.:q.w),0.,1.);o=vec4(lin(q.rgb)*q.a,q.a);}`;
 export { codeProblem };
-export interface CodeArt { en: string; ar: string; colors: [string, string, string, string]; v: [number, number, number]; /** what the knobs do */ knobs?: [string, string][]; /** real glass, metal and fire: slow without a good graphics chip, so its tile is a still */ heavy?: boolean; code: string }
+export type Knob = number | { keys: { f: number; v: number; ease?: string }[] };
+export interface CodeArt { en: string; ar: string; colors: [string, string, string, string]; /** the knobs at first: numbers, or keys when it is a thing that happens */ v: [Knob, Knob, Knob]; /** its sound in the library */ sound?: string; /** a surface: it only breathes */ still?: boolean; /** what the knobs do */ knobs?: [string, string][]; /** real glass, metal and fire: slow without a good graphics chip, so its tile is a still */ heavy?: boolean; code: string }
 export const CODE_ART: Record<string, CodeArt> = {
   hills: { en: "Green hills", ar: "تلال خضراء", colors: ["#1c6fd0", "#a9d4f4", "#8fb653", "#1f3f1c"], v: [0.5, 0.5, 0.5], knobs: [["How fast you fly", "سرعة الطيران"]], code: `float hh(vec2 q){ return .62 * fbm(q * .55) + .30 * noise(q * 1.1 + 4.) + .05 * noise(q * 4.) ; }
 vec4 draw(vec2 p, float t){
@@ -171,3 +172,6 @@ vec4 draw(vec2 p, float t){
   col += vec3(1., .42, .12) * .10 * exp(-dot(p, p) * 3.); col = col / (1. + col * .28) * 1.12; col *= 1. - .55 * dot(p * vec2(.75, 1.), p); return vec4(col, 1.);
 }` },
 };
+Object.assign(CODE_ART, FILM_ART); export { FILM_ART, ICE_LAYERS } from "./code-film.ts";
+/** The ready drawing a layer's code came from: its knobs have names. */
+const BY_CODE = new Map(Object.entries(CODE_ART).map(([k, a]) => [a.code, k])); export const artOf = (code: string): CodeArt | undefined => CODE_ART[BY_CODE.get(code) ?? ""];
