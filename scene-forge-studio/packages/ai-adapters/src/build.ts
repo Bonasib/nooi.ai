@@ -3,7 +3,7 @@
 import { type Appear, CampaignSpec, type CameraPath, type EffectInput, type LayerInput, type MotionStylePreset, PLATFORMS, problems, SAFE_AREAS, SceneGraph, type SceneNode, TimelineGraph, type TimelineInput } from "@forge/contracts";
 import type { z } from "zod"; import { AdapterError } from "./errors.ts"; import { autoCues, BLOCKS, CODE_ART, transitionCues, type Cue, FILM, type Look as Colours, type MusicStyle, thingFor } from "@forge/motion-engine/film"; import { cutsFor, drawingFor } from "./cuts.ts"; import { type FilmPart, logoOnly } from "./draws.ts"; import type { Aspect, Language, Look, Plan } from "./plan.ts"; import { ARABIC, LATIN, WIDTHS } from "./widths.ts"; import { presetById, STYLE_PRESETS, WHOLE_PICTURE } from "./presets.ts";
 export const FPS = 30; export const SCENE_ASSET = "scene3d";
-export type BuildInput = { brief: string; plan: Plan; language: Language; aspects: Aspect[]; seconds: number; id?: string };
+export type BuildInput = { brief: string; plan: Plan; language: Language; aspects: Aspect[]; seconds: number; id?: string; /** the music's speed, when it is known */ bpm?: number };
 export type Built = { timeline: TimelineGraph; scene?: SceneGraph; campaign: CampaignSpec; sound: Sound };
 /** Sounds are named, not carried: the music is made, and the files are fetched, by the page (web-studio/src/sound.ts). */
 export type Sound = { music: { style: MusicStyle; bpm: number; seed: number; /** seconds where its drums come in */ drop: number }; cues: Cue[] };
@@ -141,7 +141,7 @@ export function build(i: BuildInput): Built {
   const { look, words } = i.plan, preset = presetById(look.preset) ?? STYLE_PRESETS[0]!, id = i.id ?? "p_" + hash(JSON.stringify([i.brief, i.plan, i.seconds, i.aspects])), pal = look.palette && look.palette.length >= 3 ? look.palette : preset.palette;
   if (!i.aspects.length || new Set(i.aspects).size !== i.aspects.length) throw new AdapterError("config", "each shape once, at least one");
   const scene = sceneOf(id, look, i.seconds, pal[2]!);
-  const [style, bpm] = TUNE[preset.id] ?? BRIGHT, F = film(i, 1800 / bpm), made = i.aspects.map(() => ({ comps: [] as TimelineInput["comps"], cues: [] as Cue[] })), seed = 1 + (parseInt(hash(i.brief).slice(0, 6), 36) % 97);
+  const [style, own] = TUNE[preset.id] ?? BRIGHT, bpm = i.bpm && i.bpm >= 60 && i.bpm <= 200 ? Math.round(i.bpm) : own, F = film(i, 1800 / bpm), made = i.aspects.map(() => ({ comps: [] as TimelineInput["comps"], cues: [] as Cue[] })), seed = 1 + (parseInt(hash(i.brief).slice(0, 6), 36) % 97);
   const t: TimelineInput = { schemaVersion: 1, id, name: words.headline.slice(0, 200), main: compId(i.aspects[0]!), motionBlur: { enabled: true, shutterAngle: 180, samples: 8 },
     comps: i.aspects.flatMap((a, n) => [composition(a, i, preset, look, scene ? { frames: scene.durationFrames } : null, F, made[n]!), ...made[n]!.comps]),
     assets: scene ? [{ id: SCENE_ASSET, kind: "sequence", src: `${SCENE_ASSET}/frames/frame_%06d.png`, first: 0, frames: scene.durationFrames, fps: FPS, alpha: "straight" }] : [] };
