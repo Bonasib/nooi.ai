@@ -2,6 +2,7 @@
 import type { TimelineGraph } from "@forge/contracts"; import { glbInfo } from "@forge/motion-engine"; import { addAsset, addLayer, get, keepFile, readFile, say, set, setScene, uid, editTimeline } from "./store.ts"; import { L } from "./i18n.ts"; import { whyNot } from "./model.ts"; import { fresh } from "./store.ts"; import { type Bad, NooiError, readNooi, writeNooi } from "./nooi-file.ts";
 const urls = new Map<string, string>(); export const urlOf = (src: string) => urls.get(src) ?? "missing:" + src;
 export async function restore(t: TimelineGraph) { for (const a of t.assets) if (!urls.has(a.src) && a.kind !== "sequence") { const b = await readFile(a.src).catch(() => undefined); if (b) urls.set(a.src, URL.createObjectURL(b)); } }
+export const restoreSrc = async (src: string) => { if (!urls.has(src)) { const b = await readFile(src).catch(() => undefined); if (b) urls.set(src, URL.createObjectURL(b)); } };
 /** A file of this project, from this device (after a reload a 3D file has no address yet). */
 export const blobOf = async (src: string) => { const u = urls.get(src), b = u ? await (await fetch(u)).blob() : await readFile(src).catch(() => undefined); if (!b) throw new Error("gone"); return b; }, bytesOf = async (src: string) => (await blobOf(src)).arrayBuffer();
 /** A model goes into the 3D scene at its own size, standing in the middle. Its errors: model.ts, whyNot. */

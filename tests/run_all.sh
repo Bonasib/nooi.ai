@@ -399,3 +399,4 @@ echo "▶ v405: motion by talking — calm, dynamic, hyperdynamic, and changes s
 
 echo "▶ v406: motion studio — a change by words is really seen, a sharp name, choices in a row"; python3 tests/v406.py
 echo "▶ v409: cartoons, a project in one file opened in a clean browser"; python3 tests/v409.py
+echo "▶ v410: the whole film from the box — files cut and placed, a script followed, what is missing made by engines"; python3 tests/v410.py

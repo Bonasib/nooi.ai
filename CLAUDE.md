@@ -2825,3 +2825,10 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Simple 3D bodies never pass for a painted film: match it with strokes, or say it is another style.
 - What worked and what didn't: docs/MOTION_LESSONS.md. A client's film or project file never goes into the repository.
 - Test: `tests/v409.py` (port 8409, no server needed; `NOOI=file` opens a real one).
+
+## v410 The whole film from the motion studio's box
+- Pictures, videos, a script or "made by engines" in the box open the Scenes page (`Story.tsx`); words alone still go to the director. `ai-adapters/src/story.ts` is all the thinking: `scriptIn` (the client's own script: its words, order and times are never changed), `storyPrompt` / `readStory` (files that exist, no numbers of its own, no part twice), `plainStory` (without the AI), `wishesIn` (what the words ask for), `pace`, `spans` (on the beat, never where somebody speaks), `storyFilm`.
+- `motion-engine/src/clips.ts`: the best parts of a video (`momentsOf`) and speech without silences (`talkOf`), measured on the device.
+- `makers.ts` = the site's engines: the price first (`/v1/jobs/quote`), nothing sent before the tap, jobs kept in the draft (`forge.story`) and followed again after a reload. Only a picture the client asks to animate is uploaded; the text AI sees one sheet of small stills.
+- A scene whose picture isn't made yet is drawn by code, so the film can always be built.
+- Not yet tried with the real engines or the live text AI. Test: `tests/v410.py` (port 8410, everything outside is a stand-in).

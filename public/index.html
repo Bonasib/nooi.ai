@@ -31119,6 +31119,7 @@ async function pic392(m,name){if(!m)return null;let b=m.file instanceof Blob?m.f
   if(/^image\/(png|jpeg|webp)$/.test(b.type)&&b.size<8e6)return{name,blob:b};
   const i=await createImageBitmap(b),k=Math.min(1,2560/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);return{name,blob:await new Promise(o=>c.toBlob(o,"image/jpeg",.92))}}
 async function forge392(o){o=o||{};if(forge392.on)return;forge392.on=true;let lost=0;const pics=[];
+  for(const f of o.vids||[])pics.push({name:f.name,blob:f});
   for(const[m,n]of o.pics||[]){try{const p=await pic392(m,n);if(p&&p.blob)pics.push(p);else lost++}catch(e){lost++}}
   const words=words392(o.words);
   try{if(words||pics.length)await box392({words,pics,seconds:o.seconds,aspect:o.aspect,at:Date.now()})}
@@ -31132,7 +31133,7 @@ PH361.motion=["A 12-second launch film for a coffee brand: warm, a big headline,
 modes262=(o=>function(){const h=o.apply(this,arguments);return FORGE392()?h.replace(/<\/div>$/,'<button type="button" role="tab" aria-selected="false" data-act="forge392">'+ic("forge388")+esc(L("Motion graphics","موشن جرافيك"))+"</button></div>"):h})(modes262);
 send361=(o=>function(){if(KIND361()!=="motion"||!FORGE392())return o.apply(this,arguments);const q=document.getElementById("qk361");forge392({words:((q&&q.value)||"").trim()})})(send361);
 // a picture dropped on Home while "Motion" is chosen goes with the words
-routeFiles=(o=>function(files){const f=[...(files||[])].filter(x=>/^image\//.test(x.type));if(S.view==="home"&&!fullHome361()&&S.user&&KIND361()==="motion"&&FORGE392()&&f.length){const q=document.getElementById("qk361");forge392({words:((q&&q.value)||"").trim(),pics:f.slice(0,8).map(x=>[{file:x},x.name])});return}return o.apply(this,arguments)})(routeFiles);
+routeFiles=(o=>function(files){const f=[...(files||[])].filter(x=>/^(image|video)\//.test(x.type));if(S.view==="home"&&!fullHome361()&&S.user&&KIND361()==="motion"&&FORGE392()&&f.length){const q=document.getElementById("qk361");forge392({words:((q&&q.value)||"").trim(),vids:f.filter(x=>/^video/.test(x.type)).slice(0,6),pics:f.filter(x=>/^image/.test(x.type)).slice(0,8).map(x=>[{file:x},x.name])});return}return o.apply(this,arguments)})(routeFiles);
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="forge392"]');if(!a)return;e.preventDefault();forge392((ALIAS82[S.view]||S.view)==="video"?video392():{})});
 
 
