@@ -1,6 +1,8 @@
 // A film's pictures, by time. Read one after another with the browser's own decoder, so a film with few whole pictures (most of what clients send)
 // is read as fast as any other; several places can be read at once. Where the browser can't be asked that way, a <video> is moved from place to place.
 import { L } from "./i18n.ts"; export const cantPlay = () => new Error(L("This browser can't play that video.", "هذا المتصفح لا يشغّل هذا الفيديو."));
+/** The speed a painting is kept at: a film of 29.97 pictures a second stands in a project of 30, and a painting a thousandth slower than it would show every picture one late. */
+export const even = (fps: number) => (Math.abs(fps / Math.round(fps) - 1) < 0.004 ? Math.round(fps) : fps);
 export type Canvas = OffscreenCanvas | HTMLCanvasElement | HTMLVideoElement; interface Got { canvas: OffscreenCanvas | HTMLCanvasElement; timestamp: number; duration: number }
 interface Cursor { it: AsyncGenerator<Got, void, unknown>; now: Got | null; next: Got | null; used: number; busy: Promise<unknown> }
 export interface Size { /** at most this long a side */ most?: number; w?: number; h?: number }

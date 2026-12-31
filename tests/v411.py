@@ -1,6 +1,6 @@
 """v411: a film taken apart into elements (a layer each, with keys), and what the second look at the studio found: the same clip at two moments in an export,
 an honest answer when a change by words didn't come out, what is kept after a failure, typed colours, projects with pictures, a phone's preview.
-Port 8411. Run: python3 tests/v411.py (ONLY=apart|filmed|say|small, SHOTS=dir)"""
+Port 8411. Run: python3 tests/v411.py (ONLY=apart|hard|filmed|say|small, SHOTS=dir)"""
 import functools, http.server, json, os, subprocess, sys, tempfile, threading
 from playwright.sync_api import sync_playwright
 PORT = int(os.environ.get("PORT", "8411")); R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); bad = []; TMP = tempfile.mkdtemp(prefix="nooi-411-"); ONLY = os.environ.get("ONLY", ""); SHOTS = os.environ.get("SHOTS")
@@ -15,6 +15,9 @@ VP = ("-c:v", "libvpx", "-b:v", "3M", "-pix_fmt", "yuv420p")
 # drawn: a red box goes right, a yellow circle comes at 1 s and a white bar goes at 1.5 s, on dark blue
 DRAWN = f"{TMP}/drawn.webm"; ff("-f", "lavfi", "-i", "color=0x101840:s=640x360:r=24:d=2", "-f", "lavfi", "-i", "color=0xe03030:s=120x80:r=24:d=2", "-f", "lavfi", "-i", "color=white:s=300x24:r=24:d=2",
   "-filter_complex", "[0][1]overlay=x='60+160*t':y=140[a];[a][2]overlay=x=170:y=300:enable='lt(t,1.5)'[b];[b]format=rgba,geq=r='if(gte(T,1)*lt(hypot(X-520,Y-80),40),250,r(X,Y))':g='if(gte(T,1)*lt(hypot(X-520,Y-80),40),210,g(X,Y))':b='if(gte(T,1)*lt(hypot(X-520,Y-80),40),40,b(X,Y))'", *VP, DRAWN)
+# the hard ones, drawn by code: dark cards on dark with a sentence typed letter by letter, a photo that flies in blurred, a tiny textured thing
+HARD = f"{TMP}/hard.webm"; ff("-f", "lavfi", "-i", "color=0x0e0f12:s=640x360:r=30000/1001:d=1.5", "-f", "lavfi", "-i", "color=0x1f2127:s=220x120:r=30000/1001:d=1.5", "-f", "lavfi", "-i", "color=0x2a2636:s=180x90:r=30000/1001:d=1.5", "-f", "lavfi", "-i", "mandelbrot=s=140x100:r=30000/1001:start_scale=2:end_scale=2", "-f", "lavfi", "-i", "mandelbrot=s=16x16:r=30000/1001:start_scale=0.4:end_scale=0.4",
+  "-filter_complex", "[0][1]overlay=x=40:y=40[a];[a][2]overlay=x='400-60*t':y=220[b];[3]trim=duration=1.5,gblur=sigma=5:enable='lt(t,0.35)'[ph];[b][ph]overlay=x='-140+300*min(t,1)':y=200:shortest=1[c];[c][4]overlay=x=600:y=20:shortest=1[d];[d]" + ",".join(f"drawtext=text='{ch}':x={60 + i * 17}:y=84:fontsize=28:fontcolor=white:enable='gte(t,{i * 0.09:.2f})'" for i, ch in enumerate("typedline")), *VP, HARD)
 FILMED = f"{TMP}/filmed.webm"; ff("-f", "lavfi", "-i", "mandelbrot=s=320x180:r=8:start_scale=2:end_scale=1:end_pts=20", "-t", "1", *VP, FILMED)
 C = "__forge.get().timeline.comps.find(c=>c.id===__forge.get().comp)"
 with sync_playwright() as p:
@@ -46,7 +49,13 @@ with sync_playwright() as p:
         if red and yel and wh:
             ok(yel["s"] == "ellipse" and abs(yel["a"] - 24) <= 1, "the circle is a circle and comes on its frame", yel); ok(abs(wh["b"] - 36) <= 1, "the bar goes on its frame", wh); k = red["p"].get("keys") if isinstance(red["p"], dict) else None
             ok(bool(k) and len(k) <= 4 and k[-1]["v"][0] - k[0]["v"][0] > 0.4, "the box moves by a few keys", red["p"])
+        ok(float(pg.get_by_test_id("el-things").inner_text().strip("\u2066\u2069% ")) > 85, "and where its elements are", pg.get_by_test_id("el-things").inner_text()); ok(pg.get_by_test_id("el-missing").inner_text().strip() == "0", "nothing left undrawn", pg.get_by_test_id("el-missing").inner_text())
         pg.get_by_test_id("el-open").click(); ok(pg.locator("[data-testid=el-report]").count() == 0, "and the timeline is there"); snap(pg, "apart-timeline"); ok(not errs, "no errors", errs); ctx.close()
+    if ONLY in ("", "apart", "hard"):
+        ctx, pg, errs = page(); apart(pg, HARD); report(pg, 150); snap(pg, "hard"); T = "__forge.get().timeline"; n = pg.evaluate(C + ".layers.length"); t = pg.evaluate(C + ".layers.map(l=>({n:l.name,t:l.type,s:l.shape,a:l.inFrame,b:l.outFrame,size:l.size,f:l.fill}))"); things = float(pg.get_by_test_id("el-things").inner_text().strip("\u2066\u2069% ")); ok(n < 20, "a hard film: few layers, not a heap", n); ok(things > 80, "like the film where its elements are", (things, t)); ok(pg.get_by_test_id("el-missing").inner_text().strip() in ("0", "1"), "nothing much left undrawn", pg.get_by_test_id("el-missing").inner_text())
+        ok(sum(1 for l in t if l["t"] == "shape" and l["s"] == "rect" and l["b"] - l["a"] >= 34) >= 2, "the dark cards are boxes that stand to the end", t); sizes = pg.evaluate(T + ".assets.filter(a=>a.kind==='painting').map(a=>[a.width,a.height])"); ok(sizes and all(min(q) >= 16 for q in sizes), "what is painted has a size the project takes", sizes)
+        # what the project can't take is said in the client's language, and nothing is lost
+        before = pg.evaluate(C + ".layers.length"); said = pg.evaluate("(()=>{const f=__forge;f.editTimeline(t=>{const c=t.comps.find(x=>x.id===f.get().comp);for(let i=0;i<520;i++)c.layers.push({...structuredClone(c.layers[0]),id:'z'+i});});return f.get().note.text})()"); ok("500" in said and "Too" not in said and "array" not in said, "too many layers: said in Arabic", said); ok(pg.evaluate(C + ".layers.length") == before, "and nothing was changed"); ok(not errs, "no errors", errs); ctx.close()
     if ONLY in ("", "filmed"):
         ctx, pg, errs = page("en"); apart(pg, FILMED); report(pg, 90); alike = float(pg.get_by_test_id("el-alike").inner_text().strip("% ")); t = pg.evaluate(C + ".layers.map(l=>l.type+':'+l.name)"); ok(alike > 85 and any(x.startswith("painting") for x in t), "a filmed shot is painted, as a layer", (alike, t)); snap(pg, "filmed"); ok(not errs, "no errors", errs); ctx.close()
     if ONLY in ("", "say"):
