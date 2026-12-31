@@ -37,4 +37,11 @@ with sync_playwright() as p:
         ok(q["scene"] < q["code"] < q["words"], T + ": the drawing is over the scene and under the words", q); ok(len(asked) - n == 1, T + ": and it is really seen, looked at once", asked[-1][-300:]); g.evaluate("__forge.set({frame:100})"); g.wait_for_timeout(900); shot("rings"); g.evaluate("__forge.set({frame:250})"); g.wait_for_timeout(900); shot("rings-words")
         ok(not errs, T + ": no page errors", errs[:3])
     b.close()
+    b = p.chromium.launch(args=["--no-sandbox", "--disable-gpu", "--disable-3d-apis"])   # no graphics at all: the still name must not push the box off the screen
+    for w in (360, 390, 600, 1054):
+        g = b.new_page(viewport={"width": w, "height": 800}); g.goto(f"http://127.0.0.1:{PORT}/forge/index.html?lang=ar"); g.locator(".word img").wait_for(); g.wait_for_timeout(600)
+        q = g.evaluate("['.word','.ask'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [Math.round(r.left),Math.round(r.right)]})"); ok(all(x[0] >= 0 and x[1] <= w for x in q), f"no graphics, {w}px: the name and the box fit the screen", q)
+        if os.environ.get("SHOTS"): g.screenshot(path=f"{os.environ['SHOTS']}/flat-{w}.png")
+        g.close()
+    b.close()
 print("FAILED: " + ", ".join(bad) if bad else "all ok"); sys.exit(bool(bad))
