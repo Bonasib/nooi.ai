@@ -2800,3 +2800,10 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Energy (`energy.ts`): everything it adds is marked (`+0*405`, soft 0.0405, layers `energy…`) and `calm` takes exactly that away; the client's own formulas and entrances are never replaced.
 - Motion by talking (`ai-adapters/src/vibe.ts`): plain wishes in `understand`, the rest written by the site's text AI as commands, tried on a copy, mistakes sent back. A new kind of change = a `VibeOp` + its line in `vibePrompt`.
 - Tests: `tests/v404.py` (8404), `tests/v405.py` (8405).
+
+## v406 A change by words is really seen
+- `ai-adapters/src/seen.ts` (`lies`, `laid`, `lastScene`) and `web-studio/src/seen.ts` (small frames drawn with and without the new layer) judge what "Say it" made. They only ask again (twice at most); the best answer is kept. In `vibe.ts` a model's frames count from when a layer is first seen; film frames are understood too.
+- `logoOnly` briefs: the headline is the name, one line at most before it, and the film ends on it. `oneStyle` = one kind of digits; bars take their labels from the brief when the model repeats a word.
+- `Word.tsx`: the machine's speed is counted between the browser's own frames, never between the ones drawn (that spiral made the name coarse). Never below one pixel a point; slower machines get the still.
+- `.seg3` belongs to the rebuild dialog, `.picks` to the first page. A new class in `app.css`: grep first.
+- Test: `tests/v406.py` (port 8406, no server needed; `SHOTS=dir`). The live results and what is left: docs/CLAUDE_CODE_HANDOFF.md.
