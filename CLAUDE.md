@@ -2811,3 +2811,7 @@ The owner sent the target card (two columns; media with play · sound · length;
 ## v407 A change doesn't hide words, and is answered in Arabic
 - `covers` (`ai-adapters/src/seen.ts`): a new filled rect / ellipse that hides words which could be read before is sent back once, like `lies`. Under the words, see-through or an outline is fine. `inTongue` = an Arabic answer when the model answers an Arabic wish in English.
 - `logo3d` in a tall picture: a smaller mark, a name sized by its length. Draw a changed 3D scene in all three shapes (`test/draw-blocks.ts`).
+
+## v408 A circle behind the button leaves the title whole
+- `hidden` (`ai-adapters/src/seen.ts`) measures words line by line; `tucks` puts a new shape under the words it hides by itself, without asking the model again. Not when the client asks to cover or hide (`HIDE` in `vibe.ts`).
+- The first page without WebGL: the still name must not widen the page (`tests/v406.py` draws it without graphics). `logo3d` in a tall picture stays inside the safe area.
