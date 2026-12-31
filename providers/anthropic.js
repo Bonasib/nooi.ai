@@ -21,18 +21,23 @@ const directInfo = () => ({
 export const llmInfo = () => mmText237() ? { provider: "minimax", model: mmText237().model, base: mmText237().base } : localOn() ? localInfo() : nvOn("text") ? { provider: "nvidia", model: nvCfg().text, base: nvCfg().chat } : directInfo();
 // Model per tier — cheap for small jobs, strongest for hard ones (story, storyboard, rare languages, site analysis)
 export const modelFor = (tier) => TXT()?.model && !process.env.LLM_MODEL_FAST && !process.env.LLM_MODEL_STRONG ? TXT().model : tier === "quick" ? (process.env.LLM_MODEL_FAST || process.env.LLM_MODEL) : tier === "complex" ? (process.env.LLM_MODEL_STRONG || process.env.LLM_MODEL) : process.env.LLM_MODEL;
+// v414: somebody is waiting for a small answer (opts.firstMs): a writer that doesn't answer in that time gives way to the next one, and for three minutes the next one is asked first
+const slow414 = new Map(), SLOW_MS = 180000;
+const firstTry = async (who, opts, others, ask) => { if (!opts.firstMs || !others) return ask(opts.timeoutMs || 120000); const t0 = Date.now(); try { const r = await ask(Math.min(opts.firstMs, opts.timeoutMs || 120000)); slow414.delete(who); return r; } catch (e) { if (Date.now() - t0 >= opts.firstMs - 500) slow414.set(who, Date.now()); throw e; } };
+const isSlow = (who, opts, others) => !!opts.firstMs && others && Date.now() - (slow414.get(who) || 0) < SLOW_MS;
 export async function llm(prompt, opts = {}) {
   // v237: everything on MiniMax — its text AI answers first (pictures too: MiniMax-M3 reads them); the others take over if it fails
   if (mmText237() && !(opts.provider === "claude" || opts.provider === "qwen")) {
     try { return await llmDirect(prompt, { ...opts, provider: "minimax" }); }
     catch (e) { if (!localOn() && !nvOn("text") && !claudeOrQwen()) throw e; console.warn("MiniMax text AI failed → the next text AI:", e.message.slice(0, 160)); } }
   // your own text AI (Gemma …) first when it is set; the others take over if it fails
-  if (localOn() && !opts.noLocal && !(opts.provider === "claude" || opts.provider === "qwen") && !(opts.images?.length && !localVision())) {
-    try { return await localChat(prompt, { system: opts.system, maxTokens: Math.min(opts.maxTokens || 4000, 16000), timeoutMs: opts.timeoutMs || 120000, images: opts.images }); }
-    catch (e) { if (!nvOn("text") && !claudeOrQwen()) throw e; console.warn("Local text AI failed → the next text AI:", e.message.slice(0, 160)); } }
+  const after = claudeOrQwen() || !!mmTextAny326();
+  if (localOn() && !isSlow("local", opts, nvOn("text") || after) && !opts.noLocal && !(opts.provider === "claude" || opts.provider === "qwen") && !(opts.images?.length && !localVision())) {
+    try { return await firstTry("local", opts, nvOn("text") || after, (timeoutMs) => localChat(prompt, { system: opts.system, maxTokens: Math.min(opts.maxTokens || 4000, 16000), timeoutMs, images: opts.images })); }
+    catch (e) { if (!nvOn("text") && !after) throw e; console.warn("Local text AI failed → the next text AI:", e.message.slice(0, 160)); } }
   // NVIDIA AI runs the site's text & vision when it's switched on; Claude / Qwen take over if NVIDIA fails
-  if (nvOn(opts.images?.length ? "vision" : "text") && !(opts.provider === "claude" || opts.provider === "qwen")) {
-    try { return await nvChat(prompt, { images: opts.images, system: opts.system, maxTokens: Math.min(opts.maxTokens || 4000, 16000), timeoutMs: opts.timeoutMs || 120000 }); }
+  if (nvOn(opts.images?.length ? "vision" : "text") && !isSlow("nvidia", opts, after) && !(opts.provider === "claude" || opts.provider === "qwen")) {
+    try { return await firstTry("nvidia", opts, after, (timeoutMs) => nvChat(prompt, { images: opts.images, system: opts.system, maxTokens: Math.min(opts.maxTokens || 4000, 16000), timeoutMs })); }
     catch (e) { if (!claudeOrQwen() && !mmTextAny326()) throw e; console.warn("NVIDIA text AI failed → the next text AI:", e.message.slice(0, 160)); } }
   // (v326) no Claude / Qwen: MiniMax's text AI when its key is saved (the owner's pay-as-you-go key), even without "everything on MiniMax"
   if (!claudeOrQwen() && mmTextAny326() && !mmText237() && !(opts.provider === "claude" || opts.provider === "qwen")) return llmDirect(prompt, { ...opts, provider: "minimax" });

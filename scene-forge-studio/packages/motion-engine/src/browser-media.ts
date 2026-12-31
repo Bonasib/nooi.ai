@@ -4,14 +4,16 @@ const nameAt = (pattern: string, n: number) => pattern.replace(/%0([1-9])d/, (_,
 export interface MediaOptions { /** a project file's address */ url: (src: string) => string; /** the export gives each frame of a video as a picture; without it a <video> plays */ videoFrame?: (asset: string, frame: number) => string; /** any moment of a video as a picture of its own (the export in the browser) */ videoPicture?: (src: string, seconds: number) => Promise<ImageBitmap>; /** keep this many frames of videos and numbered pictures */ keep?: number }
 export class BrowserMedia implements Media {
   private pics = new Map<string, Picture | Promise<unknown>>(); private texts = new Map<string, string>(); private videos = new Map<string, { el: HTMLVideoElement; at: number; want: number; busy: Promise<void> | null }>(); /** Called when something that was missing has arrived. */ onload: (() => void) | null = null; failed = new Map<string, string>();
-  constructor(private t: TimelineGraph, private o: MediaOptions) {}
-  use(t: TimelineGraph) { this.t = t; }
+  constructor(private t: TimelineGraph, private o: MediaOptions) { this.use(t); }
+  use(t: TimelineGraph) { this.t = t; for (const a of t.assets) { const src = (a as { src?: string }).src ?? "", was = this.srcs.get(a.id); if (was === undefined) this.srcs.set(a.id, src); else if (was !== src) { this.srcs.set(a.id, src); this.forget(a.id); } } }
+  /** what each file's address was: another file under the same name (a new logo in place of the old one) is another picture */ private srcs = new Map<string, string>(); private turn = new Map<string, number>();
+  private forget(id: string) { this.turn.set(id, (this.turn.get(id) ?? 0) + 1); this.texts.delete(id); this.models.delete(id); this.failed.delete(id); this.videos.get(id)?.el.removeAttribute("src"); this.videos.delete(id); this.twice.delete(id); this.turns.delete(id); }
   private async image(url: string, svg: boolean): Promise<{ image: ImageBitmap; width: number; height: number }> {
     if (url.startsWith("missing:")) throw new Error("not on this device");
     if (svg) { const i = new Image(); i.crossOrigin = "anonymous"; i.src = url; await i.decode(); const w = i.naturalWidth || 1000, h = i.naturalHeight || 1000, k = Math.min(4, Math.max(1, 2048 / Math.max(w, h))), c = new OffscreenCanvas(Math.round(w * k), Math.round(h * k)); c.getContext("2d")!.drawImage(i, 0, 0, c.width, c.height); return { image: await createImageBitmap(c, { premultiplyAlpha: "none" }), width: c.width, height: c.height }; }
     const r = await fetch(url); if (!r.ok) throw new Error(`HTTP ${r.status}`); const b = await createImageBitmap(await r.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" }); return { image: b, width: b.width, height: b.height };
   }
-  private key(asset: string, frame: number) { const a = this.t.assets.find((x) => x.id === asset); return a && (a.kind === "sequence" || a.kind === "video") ? asset + "@" + frame : asset; }
+  private key(asset: string, frame: number) { const a = this.t.assets.find((x) => x.id === asset); const n = this.turn.get(asset), k = n ? `${asset}~${n}` : asset; return a && (a.kind === "sequence" || a.kind === "video") ? k + "@" + frame : k; }
   get(asset: string, frame: number): Picture | null { const a = this.t.assets.find((x) => x.id === asset); if (!a) return null; if (a.kind === "video" && !this.o.videoFrame && !this.o.videoPicture && !this.pics.has(this.key(asset, frame))) return this.playing(asset, frame); const p = this.pics.get(this.key(asset, frame)); if (p && !(p instanceof Promise)) return p; if (!p) void this.load(asset, frame).catch(() => {}); return null; }
   text(asset: string): string | null { const t = this.texts.get(asset); if (t === undefined) void this.load(asset, 0).catch(() => {}); return t ?? null; }
   load(asset: string, frame: number): Promise<unknown> {

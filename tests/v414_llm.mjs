@@ -1,0 +1,10 @@
+// v414: a text AI that doesn't answer in time gives way to the next one, and isn't waited for again right after. Run: node tests/v414_llm.mjs
+import http from "node:http"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nooi-llm-")); process.chdir(dir); let slow = 0, quick = 0, bad = 0; const ok = (c, w, d = "") => { console.log((c ? "  ok   " : "  FAIL ") + w + (c ? "" : "  -> " + d)); if (!c) bad++; };
+const serve = (f) => new Promise((r) => { const s = http.createServer((q, a) => { q.resume(); q.on("end", () => f(q, a)); }).listen(0, "127.0.0.1", () => r(s)); }), say = (a, t) => { a.setHeader("content-type", "application/json"); a.end(JSON.stringify({ choices: [{ message: { content: t } }] })); };
+const A = await serve((q, a) => { slow++; setTimeout(() => { try { say(a, '{"by":"slow"}'); } catch {} }, 6000); }), B = await serve((q, a) => { quick++; say(a, '{"by":"quick"}'); });
+Object.assign(process.env, { LOCAL_LLM_URL: `http://127.0.0.1:${A.address().port}/v1`, LOCAL_LLM_MODEL: "slow", NVIDIA_API_KEY: "nvapi-test", NVIDIA_BASE_URL: `http://127.0.0.1:${B.address().port}/v1`, NVIDIA_TEXT_MODEL: "quick" }); for (const k of ["ANTHROPIC_API_KEY", "LLM_API_KEY", "LLM_BASE_URL", "MINIMAX_API_KEY"]) delete process.env[k];
+const { llmJson } = await import("../providers/anthropic.js".replace("..", new URL("..", import.meta.url).pathname.replace(/\/$/, "")));
+let t = Date.now(), r = await llmJson("hello", { tier: "quick", firstMs: 700 }); ok(r.by === "quick" && Date.now() - t < 4000, "the next one answers in time", JSON.stringify(r) + " " + (Date.now() - t)); ok(slow === 1, "the first one was asked first", slow);
+t = Date.now(); r = await llmJson("again", { tier: "quick", firstMs: 700 }); ok(r.by === "quick" && slow === 1 && Date.now() - t < 600, "right after, nobody waits for it again", slow + " " + (Date.now() - t));
+t = Date.now(); r = await llmJson("no hurry", { tier: "quick" }); ok(r.by === "slow", "a request that isn't in a hurry still waits for the first", JSON.stringify(r)); console.log(bad ? `FAILED ${bad}` : "ALL OK"); process.exit(bad ? 1 : 0);
