@@ -24,7 +24,7 @@ with sync_playwright() as p:
         def open_(pg): pg.goto(f"http://127.0.0.1:{PORT}/forge/index.html?edit&lang={lang}"); pg.wait_for_function("window.__forge")
         open_(g); T = lang
         g.get_by_test_id("add-toon").click(); g.get_by_test_id("toon-noor").wait_for(); g.wait_for_timeout(700)
-        ok(g.locator(".toons .style").count() == 12, T + ": twelve characters", g.locator(".toons .style").count())
+        ok(g.locator(".toons .style").count() == 14, T + ": fourteen characters", g.locator(".toons .style").count())
         ok(g.evaluate("[...document.querySelectorAll('.tooncv')].slice(0,4).every(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>200))"), T + ": they are drawn in their tiles"); shot("dialog")
         g.get_by_test_id("place-toonhills").click(); g.get_by_test_id("add-toon").click(); g.get_by_test_id("toon-adam").click(); g.wait_for_timeout(400)
         order = g.evaluate(f"({C}).layers.map(l=>l.type)"); ok(order.index("code") < order.index("cartoon"), T + ": the place is behind the character", order)
