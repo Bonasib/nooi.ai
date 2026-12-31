@@ -396,3 +396,5 @@ echo "▶ v402: figures, their poses and clothes, and solid words in the motion 
 echo "▶ v403: a film rebuilt out of strokes, materials and glass, living moves, the warp cage"; python3 tests/v403.py
 echo "▶ v404: a rebuilt film taken apart by its materials, and a video's sounds named and replaced"; python3 tests/v404.py
 echo "▶ v405: motion by talking — calm, dynamic, hyperdynamic, and changes said in words"; python3 tests/v405.py
+
+echo "▶ v406: motion studio — a change by words is really seen, a sharp name, choices in a row"; python3 tests/v406.py
