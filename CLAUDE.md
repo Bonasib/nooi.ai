@@ -2842,3 +2842,12 @@ The owner sent the target card (two columns; media with play · sound · length;
 - A walking foot is placed and the leg follows (`walk` in `cartoon.ts`): keep `STRIDE`.
 - `/v1/llm/json`: cut or slightly wrong JSON is mended (`mendJson`), then asked once more.
 - Test: `tests/v411.py` (port 8411, no server needed; `ONLY=apart|filmed|say|small`).
+
+## v412 A film taken apart that can be worked with
+- `Apart` (`motion-engine/src/apart.ts`) is the whole work, the same in the page (`elements.worker.ts` only carries pictures) and in a script: follow → `sift` (the pieces of one thing, or a line of letters, are one layer; what is seen for a moment is no layer; the small ones stand in groups; `SHOWN` = under 60 in sight) → the layers are drawn beside the film: `judge` + `drop` (a shape the film doesn't show goes) → `beside` + `rest` (what no shape can say is painted with strokes, under the shapes and over them). Never a box of one colour in place of a picture.
+- The page's part is `web-studio/src/apart-film.ts` (`takeApart`, `layShots`, `check`). A layer that isn't sound is left out and counted; the rest is kept.
+- Judge the tool by `alikeThings` ("where the elements are") and `undrawn`, never by the whole picture: an empty ground makes 97 % of a covered screen. Then look at five pairs of pictures.
+- A painting's file holds its own speed: 29.97 in a project of 30 showed every picture one late (`even` in `apart-film.ts`). No file under 16 px, no composition over 400 layers (`nest`), an outline over 24,000 letters is a texture.
+- What the project's check refuses is said by `refused()` (`tell.ts`), never in the schema's own words.
+- On touch nothing that is tapped is under 36 px (`pointer:coarse` at the end of `app.css`).
+- Test: `tests/v411.py` (`ONLY=apart|hard`), `motion-engine/test/elements.test.ts`.

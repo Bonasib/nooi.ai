@@ -31,7 +31,7 @@
     },
     "comps": {
      "minItems": 1,
-     "maxItems": 100,
+     "maxItems": 2000,
      "type": "array",
      "items": {
       "type": "object",
