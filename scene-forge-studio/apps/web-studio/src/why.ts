@@ -1,0 +1,3 @@
+// Why a 3D file can't be taken. (Apart from model.ts: that one brings three.js with it, and the first page has no need of it.)
+import { L } from "./i18n.ts";
+export const whyNot = (e: unknown) => { const m = (e as Error)?.message; return m === "not_glb" ? L("it isn't a .glb file", "ليس ملف ‎.glb") : m === "broken" ? L("the file is broken", "الملف تالف") : m === "outside" ? L("it points to other files — export it with everything embedded", "يشير إلى ملفات أخرى — صدّره بكل محتواه داخله") : m === "heavy" ? L("it is too heavy for this view; Blender draws it", "أثقل من هذا العرض؛ يرسمه Blender") : m === "gone" ? L("its file isn't on this device", "ملفه غير موجود على هذا الجهاز") : L("this view can't read its kind of data", "لا يقرأ هذا العرض نوع بياناته"); };

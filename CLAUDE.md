@@ -2867,3 +2867,12 @@ The owner sent the target card (two columns; media with play · sound · length;
 - `bare` (store) = what an identity changed in a project (`bareOf`), given back by `giveBack`. `swapPart(now, next, line, prev)` leaves a neighbour's cut that was set by hand.
 - A server export shows its price first (`/v1/jobs/quote`; the render server's own points, not nooi credits). `firstMs` in `llm()`: the motion studio's requests give a slow text AI 40 s (`LLM_FIRST_MS`), then the next one is asked, and first for three minutes.
 - Tests: `tests/v414.py` (port 8414), `tests/v414_llm.mjs`, `ai-adapters/test/v414.test.ts` (a case for every bug), `motion-engine/test/v414.test.ts`.
+
+## v415 What the QA report of v414 found
+- `providers/anthropic.js`: whose text AI is asked goes with each question (`pref`), never a variable for everybody. The motion studio's requests give the first writer 15 s (`LLM_FIRST_MS`). `unread.ts`: only an answer that couldn't be read counts as the writer's mistake; any other 5xx is asked once more.
+- Preview: the quality never rebuilds the engine (an engine that is let go takes its canvas with it). `pace.ts` = four fixed sizes while it plays, by the time between shown frames (`gl.finish()` says nothing in Chrome); at rest it is drawn finely.
+- Films blur adaptively (`motionBlur.adaptive`), and not at all under 1.1 px. A character's picture is only as large as its acts need (`PAD` in `cartoon.ts`: measure before changing).
+- The first page is plain HTML in `index.html` (`#boot`), replaced by React; what was written there goes on (`takeBoot`). Nothing the first page imports may import three.js (`why.ts`, lazy `Scene`).
+- Ready scenes with people, a place or a list of their own are offered only to a brief that asks for them (`ASKED`, `foreign` in `draws.ts`). A name in a ring is the client's (`inBrief`). `showsIt` (`director.ts`): what the client named is drawn from the first line, and a line without a picture shows the same thing another way (`KIN`, `subjectOf` in `shots.ts`).
+- Words after a drawing wait until it has faded (`after` in `build.ts`). A line alone (a quote) is said in pieces on the beat, then whole.
+- Tests: `tests/v415.py` (port 8415), `tests/v415_llm.mjs`, `ai-adapters/test/v415.test.ts`, `web-studio/test/v415.test.ts`.

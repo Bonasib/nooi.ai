@@ -405,3 +405,5 @@ echo "▶ v411: a film taken apart into elements — a layer each; the studio's 
 echo "▶ v413: a shot drawn from its description, the client's identity, one scene made again"; python3 tests/v413.py
 echo "▶ v414: the QA report of v413 (another logo, colours given back, export price, what can be drawn)"; python3 tests/v414.py
 echo "▶ v414: a slow text AI gives way to the next"; node tests/v414_llm.mjs
+echo "▶ v415: the QA report of v414 (preview quality, first page, refused key, what was named is seen)"; python3 tests/v415.py
+echo "▶ v415: every text AI is asked with its own key, also at once"; node tests/v415_llm.mjs

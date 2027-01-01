@@ -299,7 +299,7 @@ app.post("/v1/llm/json", requireUser, wrap(async (req, res) => {
   const tier = ["quick", "default", "complex"].includes(req.body.tier) ? req.body.tier : "default";
   const cost = TEXT_PRICE[tier]; if (cost) charge(req.user.uid, cost, "AI text · " + (req.body.task || tier));
   const images = (Array.isArray(req.body.images) ? req.body.images : []).filter((d) => typeof d === "string" && d.startsWith("data:image/") && d.length < 8e6).slice(0, 2);
-  res.json(await llmJson(String(req.body.prompt || "").slice(0, 30000), { maxTokens: tier === "complex" ? 8000 : 6000, tier, images, provider: req.body.provider, ...(req.body.task === "motion studio" ? { firstMs: Number(process.env.LLM_FIRST_MS) || 40000 } : {}) }));
+  res.json(await llmJson(String(req.body.prompt || "").slice(0, 30000), { maxTokens: tier === "complex" ? 8000 : 6000, tier, images, provider: req.body.provider, ...(req.body.task === "motion studio" ? { firstMs: Number(process.env.LLM_FIRST_MS) || 15000 } : {}) }));
 }));
 
 // Shared interface translations (public: the marketing page is translated before sign-in; no credits used)
