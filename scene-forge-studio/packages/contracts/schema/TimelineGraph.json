@@ -41065,7 +41065,8 @@
             "suit",
             "dress",
             "abaya",
-            "thobe"
+            "thobe",
+            "coat"
            ]
           },
           "wear": {
@@ -41084,6 +41085,18 @@
              "headphones"
             ]
            }
+          },
+          "holds": {
+           "type": "string",
+           "enum": [
+            "phone",
+            "bag",
+            "flowers",
+            "cup",
+            "box",
+            "book",
+            "brush"
+           ]
           },
           "skin": {
            "default": "#e8b08a",

@@ -23,13 +23,14 @@ export function price(cfg: Pick<Config, "prices" | "mocked">, r: RenderRequest, 
   if (real("ai_mask")) r.masks.forEach((m, i) => { const a = sequenceOf(r, m.assetId); c += p.mask * ((done?.masks[i] ?? a.frames) / a.fps); });
   return Math.ceil(c * 1000);
 }
-export async function checkRequest(cfg: Config, store: Store, account: string, r: RenderRequest, ready: { gpu: boolean; vfx: boolean }) {
-  const bad = (m: string, more = {}) => new HttpError(400, "bad_request", m, more), z = size(r); if (!(await store.project(r.projectId, account))) throw new HttpError(404, "not_found", "No such project.");
+/** asking = only the price is asked: the project and its files needn't be on the server yet (the page sends them when the render starts) */
+export async function checkRequest(cfg: Config, store: Store, account: string, r: RenderRequest, ready: { gpu: boolean; vfx: boolean }, asking = false) {
+  const bad = (m: string, more = {}) => new HttpError(400, "bad_request", m, more), z = size(r); if (!asking && !(await store.project(r.projectId, account))) throw new HttpError(404, "not_found", "No such project.");
   if (z.frames < 1) throw bad("There is nothing to render between these frames."); if (z.seconds > cfg.maxSeconds) throw bad(`A render can be ${cfg.maxSeconds} seconds long at most.`); if (z.width * z.height > cfg.maxPixels) throw bad(`${z.width}×${z.height} is larger than this server renders.`);
   const ids = [...r.scenes, ...r.masks].map((x) => x.assetId); if (new Set(ids).size !== ids.length) throw bad("Two scenes or masks make the same sequence."); const srcs = ids.map((id) => sequenceOf(r, id).src); if (new Set(srcs).size !== srcs.length) throw bad("Two sequences have the same file name.");
   const u = unmade(r); if (u.length) throw bad(`Nothing in this request makes the sequence ${u.join(", ")}.`, { sequences: u });
   for (const s of r.scenes) { const a = sequenceOf(r, s.assetId), has = Math.max(1, Math.round((s.scene.durationFrames * a.fps) / s.scene.fps)); if (a.frames > has) throw bad(`${s.assetId} wants ${a.frames} frames, but its scene has ${has} at ${a.fps} fps.`); if (s.scene.resolution.width * s.scene.resolution.height > cfg.maxPixels) throw bad(`The scene ${s.scene.id} is larger than this server renders.`); }
-  const have = new Set((await store.assets(r.projectId, account)).map((a) => a.file)), gone = filesOf(r).filter((f) => !have.has(f)); if (gone.length) throw bad(`These files aren't in the project: ${gone.slice(0, 5).join(", ")}`, { files: gone.slice(0, 50) });
+  if (!asking) { const have = new Set((await store.assets(r.projectId, account)).map((a) => a.file)), gone = filesOf(r).filter((f) => !have.has(f)); if (gone.length) throw bad(`These files aren't in the project: ${gone.slice(0, 5).join(", ")}`, { files: gone.slice(0, 50) }); }
   if (r.scenes.length && !ready.gpu && !cfg.mocked.has("blender_render")) throw new HttpError(503, "blender_not_configured", "3D scenes can't be rendered on this server yet: no Blender is set up.");
   if (r.masks.length && !ready.vfx && !cfg.mocked.has("ai_mask")) throw new HttpError(503, "ai_worker_not_configured", "AI masks can't be made on this server yet: the AI worker isn't set up.");
 }

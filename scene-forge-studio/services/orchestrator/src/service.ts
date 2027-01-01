@@ -59,7 +59,7 @@ export async function preview(c: Ctx, p: Project, o: { comp?: string; frame: num
 // ---- renders
 /** Known only when it is: with workers elsewhere and none of them there right now, the job waits for one. */
 const ready = async (c: Ctx) => { if (c.cfg.worker.on) return { gpu: c.parts.gpu.configured, vfx: c.parts.roto.configured }; const w = await c.store.workers(), mock = c.cfg.mocked; return { gpu: !w.length || mock.has("blender_render") || w.some((x) => x.blender), vfx: !w.length || w.some((x) => x.masks) }; };
-export async function quote(c: Ctx, account: string, body: unknown) { const r = parse(RenderRequest, body); await checkRequest(c.cfg, c.store, account, r, await ready(c)); return { credits: fromM(price(c.cfg, r)), balance: fromM((await c.store.balance(account)) ?? 0) }; }
+export async function quote(c: Ctx, account: string, body: unknown) { const r = parse(RenderRequest, body); await checkRequest(c.cfg, c.store, account, r, await ready(c), true); return { credits: fromM(price(c.cfg, r)), balance: fromM((await c.store.balance(account)) ?? 0) }; }
 export async function render(c: Ctx, account: string, key: string | undefined, body: unknown, traceId: string): Promise<{ job: Job; again: boolean }> {
   if (!key || !/^[\x21-\x7e]{8,200}$/.test(key)) throw new HttpError(400, "idempotency_key", "Send an Idempotency-Key header (8 to 200 letters, new for every new render), so a request that is repeated isn't rendered or charged twice.");
   const r = parse(RenderRequest, body), bodyHash = sha256(canonical(r));

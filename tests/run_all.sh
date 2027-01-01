@@ -403,3 +403,5 @@ echo "▶ v410: the whole film from the box — files cut and placed, a script f
 echo "▶ v411: a cut-off answer of the text AI is mended"; node tests/v411.mjs
 echo "▶ v411: a film taken apart into elements — a layer each; the studio's QA fixes (export, honest answers, what is kept)"; python3 tests/v411.py
 echo "▶ v413: a shot drawn from its description, the client's identity, one scene made again"; python3 tests/v413.py
+echo "▶ v414: the QA report of v413 (another logo, colours given back, export price, what can be drawn)"; python3 tests/v414.py
+echo "▶ v414: a slow text AI gives way to the next"; node tests/v414_llm.mjs
