@@ -42,7 +42,7 @@ function place(l: Layer, comp: Composition, frameOf: (x: Layer) => number, opaci
  * frame + sub, but what is on screen and which picture of a video plays stay those of the whole frame.
  */
 export function evaluate(t: TimelineGraph, compId: string, frame: number, sub = 0): Draw[] {
-  const comp = lively(compOf(t, compId)); if (compId === t.main) setMoment(t, (frame + sub) / comp.fps, comp.fps); const masks = new Set(comp.layers.filter((l) => l.enabled && l.mask).map((l) => l.mask!.layer));
+  const comp = lively(compOf(t, compId)); if (compId === t.main) setMoment(t, (frame + sub) / comp.fps, comp.fps); const masks = new Set(comp.layers.filter((l) => l.enabled && l.mask && !l.mask.shown).map((l) => l.mask!.layer));
   const one = (l: Layer, ago = 0): Draw => { const s = (l.motionBlur ? sub : 0) - ago, at = (x: Layer) => frame - x.start + (x.motionBlur ? sub : 0) - ago, o = { v: 1 }, matrix = place(l, comp, at, o), local = frame - l.start, C = comingAt(l, local + s, comp.fps, comp.width, comp.height);
     let source: number | null = null, inner = 0; if ("speed" in l) { const of = l.type === "precomp" ? (() => { const c = compOf(t, l.comp); return { fps: c.fps, frames: c.durationFrames }; })() : (() => { const a = t.assets.find((x) => x.id === l.asset) as { fps: number; frames: number }; return a; })();
       source = sourceFrame(l, local, comp.fps, of); if (l.type === "precomp" && s && l.freezeFrame === undefined) { const step = l.timeRemap !== undefined ? valueAt(l.timeRemap, local + s, comp.fps) - valueAt(l.timeRemap, local, comp.fps) : (s / comp.fps) * l.speed * of.fps; inner = step; } }

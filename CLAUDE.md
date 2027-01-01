@@ -2905,3 +2905,10 @@ The owner sent the target card (two columns; media with play · sound · length;
 - "Break this frame into elements" stands until its scene ends (`untilNext`), and asks the picture itself whether it is a photo (`likePhoto`).
 - Compositor: `free` takes a picture off the card's sockets before it is drawn on. Without it a whole frame came out black where a 3D cut-out lay under film grain. A drawing whose code never reads `t` is drawn once and kept (`stills`).
 - Test: `tests/v418.py` (port 8418; `ONLY=film|market`), `*/test/qa417.test.ts`.
+
+## v419 The studio's room, words with a target, scenes marked by hand
+- `Shell.tsx` is the editor's room (tools and scenes | picture, the line that changes it | settings; time below). Every tool stands once in the list `T` in `main.tsx`: the library and the old row are both made from it. `?shell=1` = the old row; tests (webdriver) get it unless they ask for `?shell=2`.
+- The line under the picture (`Say.tsx`) has a target (`Target`: film, layer, scene) and makes a plan beside the project (`Staged`); the preview draws `shown()`. Nothing is written before Apply, and a plan whose project or target changed can't go in. `beyond` (`ai-adapters/src/scope.ts`) refuses whole answers that touch anything else.
+- `TimelineGraph.scenes` only points at stretches of time; `mask.shown` = the layer that masks is drawn too. After a merge: update the motion server.
+- What of the brief is there, partly there and missing: docs/FORGE_BRIEF_419.md.
+- Test: `tests/v419.py` (port 8419; `ONLY=room|say|scene`).
