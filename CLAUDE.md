@@ -2912,3 +2912,10 @@ The owner sent the target card (two columns; media with play · sound · length;
 - `TimelineGraph.scenes` only points at stretches of time; `mask.shown` = the layer that masks is drawn too. After a merge: update the motion server.
 - What of the brief is there, partly there and missing: docs/FORGE_BRIEF_419.md.
 - Test: `tests/v419.py` (port 8419; `ONLY=room|say|scene`).
+
+## v420 Tools of the video editor, copied into the motion studio
+- Copied, never moved: the video editor keeps its own. What comes here is drawn by code as layers that can be changed.
+- Captions (`motion-engine/src/captions.ts`, `Captions.tsx`): words with their moments (heard by `/v1/captions169`, typed, or .srt) → one layer a word, one composition a phrase. They are kept in `block` (`scene: "captions"`): `layCaptions` draws them again from other words, another look.
+- "add captions" under the picture opens the window (`forge:open`).
+- Next, in this order: voice and dialects, transitions and effects, green screen and cut-out of a filmed person, studio light, hand tracking, opening a project in the other editor.
+- Test: `tests/v420.py` (port 8420).

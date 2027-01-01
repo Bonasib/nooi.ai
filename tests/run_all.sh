@@ -420,3 +420,4 @@ echo "▶ v418: a website's plan keeps to its link, pictures left out, own produ
 echo "▶ v419: the motion studio's room, English and Arabic, computer to phone"; ONLY=room python3 tests/v419.py
 echo "▶ v419: words with a target, their plan first"; ONLY=say python3 tests/v419.py
 echo "▶ v419: scenes marked by hand, first key, nodes, rhythm, ready scenes"; ONLY=scene python3 tests/v419.py
+echo "▶ v420: captions in the motion studio: heard, typed, from a file, changed"; python3 tests/v420.py
