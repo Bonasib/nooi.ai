@@ -1,0 +1,12 @@
+// A ready scene made again with other words: its papers, markers and boxes are measured anew, so a long sentence fits as well as a short one.
+import { type TimelineGraph, TimelineGraph as Graph } from "@forge/contracts"; import { BLOCKS } from "./film.ts"; import type { BlockAsk } from "./blocks.ts";
+export type Said = { title?: string; words?: string[]; numbers?: NonNullable<BlockAsk["numbers"]> };
+type Precomp = Extract<TimelineGraph["comps"][number]["layers"][number], { type: "precomp" }>;
+/** What is kept with a scene so that it can be made again. */
+export const blockOf = (scene: string, a: BlockAsk): { scene: string; ask: Record<string, unknown> } => { const { width: _w, height: _h, fps: _f, frames: _n, ...ask } = a; return { scene, ask: JSON.parse(JSON.stringify(ask)) as Record<string, unknown> }; };
+/** What such a scene says now; null: it isn't one. */
+export const blockSays = (l: Precomp): Required<Said> | null => { if (!l.block || !BLOCKS[l.block.scene]) return null; const a = l.block.ask as Said; return { title: typeof a.title === "string" ? a.title : "", words: Array.isArray(a.words) ? a.words.map(String) : [], numbers: Array.isArray(a.numbers) ? a.numbers : [] }; };
+/** The timeline with this scene made again from other words. Throws when they can't be used. */
+export function refit(t0: TimelineGraph, comp: string, layer: string, said: Said): TimelineGraph { const t = structuredClone(t0), l = t.comps.find((c) => c.id === comp)?.layers.find((x) => x.id === layer) as Precomp | undefined, B = l?.block && BLOCKS[l.block.scene], now = t.comps.find((c) => c.id === l?.comp); if (!l?.block || !B || !now) throw new Error("this isn't a ready scene"); const id = String(l.block.ask.id ?? l.comp), mine = (x: string) => x === l.comp || x === id || x.startsWith(id + "-"), old = t.comps.filter((c) => mine(c.id));
+  /* the client's own pictures stay where they were put */ const pics = old.flatMap((c) => c.layers.flatMap((x) => (x.type === "image" && x.name === "Cut-out" ? [x.asset] : []))), ask = { ...(l.block.ask as unknown as BlockAsk), ...said, id, width: now.width, height: now.height, fps: now.fps, frames: now.durationFrames, ...(pics.length ? { pictures: [...new Set(pics)] } : {}) } as BlockAsk, b = B.make(ask);
+  t.comps = [...t.comps.filter((c) => !mine(c.id)), ...(b.comps as never[])]; l.comp = b.main; l.block = blockOf(l.block.scene, ask); return Graph.parse(t); }

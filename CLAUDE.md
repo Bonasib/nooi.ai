@@ -2896,3 +2896,12 @@ The owner sent the target card (two columns; media with play · sound · length;
 - "Check the film" (`checkup.ts`, `Checkup.tsx`): measured on the timeline, never an opinion.
 - `after-effects/` = a kit of its own (spec, `build_pipeline.jsx`, cue sheets and temp mix, animatic). The script is ES3: `tests/es3.cjs` finds the two places where ExtendScript reads code its own way. It was never run in a real After Effects here: `tests/ae_mock.cjs` proves the logic only.
 - Tests: `tests/v417.py` (port 8417), `after-effects/tests/test_kit.py`, `motion-engine/test/v417.test.ts`, `ai-adapters/test/v417.test.ts`.
+
+## v418 What the QA report of v417 found
+- `draws.ts`: `strangers` (words of no language of the film), `sharesIn` ("سبعة من كل عشرة" = 70), `unbacked` / `givesFacts` (a brief with facts is told with those facts only; a bare question is answered carefully, without numbers, and "Check the film" lists the lines to make sure of), `isSnapFilm` / `onSnap` (a snappy ad is snap scenes from the first line to the last).
+- A ready scene remembers what it was made from (`block` of a precomp): `refit` (`motion-engine/src/refit.ts`) makes it again from other words, measured anew. Put `block: blockOf(scene, ask)` wherever a scene is laid in.
+- "Check the film" puts right with one tap: `longer` (more time at a moment, inside scenes too), the first words earlier, an ending. New remarks need a name in `Checkup.tsx`.
+- Rhythm: on paper only the large words move; what moves can be chosen (words, pictures, background). "Say it": "the title" is the title, inside its scene too; what isn't understood goes to the AI, never to the whole film.
+- "Break this frame into elements" stands until its scene ends (`untilNext`), and asks the picture itself whether it is a photo (`likePhoto`).
+- Compositor: `free` takes a picture off the card's sockets before it is drawn on. Without it a whole frame came out black where a 3D cut-out lay under film grain. A drawing whose code never reads `t` is drawn once and kept (`stills`).
+- Test: `tests/v418.py` (port 8418; `ONLY=film|market`), `*/test/qa417.test.ts`.

@@ -165,7 +165,7 @@ export const Layer = z.discriminatedUnion("type", [
   z.strictObject({ ...common, type: z.literal("painting"), asset: Id, ...fit, startFrame: z.number().int().min(0).default(0), pace: z.number().min(0).max(8).default(1), loop: z.boolean().default(false), drawn: AU.default(1), brush: AN.default(1), /** only these layers of the scene, as the analysis found them; without it all of them */ parts: z.array(z.enum(PAINT_PARTS)).min(1).max(PAINT_PARTS.length).optional(), boil: AU.default(0), relief: AU.default(0), light: AN.default(-60) }),
   z.strictObject({ ...common, type: z.literal("video"), asset: Id, ...fit, ...timed }),
   z.strictObject({ ...common, type: z.literal("sequence"), asset: Id, ...fit, ...timed }),
-  z.strictObject({ ...common, type: z.literal("precomp"), comp: Id, ...fit, ...timed }),
+  z.strictObject({ ...common, type: z.literal("precomp"), comp: Id, ...fit, ...timed, /** a ready scene, and what it was made from: with other words it is made again, and everything in it fits them */ block: z.strictObject({ scene: z.string().min(1).max(40), ask: z.record(z.string().max(40), z.unknown()).refine((a) => JSON.stringify(a).length < 20_000, "too much") }).optional() }),
   /** A 3D world seen by a moving camera: devices whose screens play compositions, furniture, floating cards, your own 3D files. */
   z.strictObject({ ...common, type: z.literal("world"), size: A2.optional(), radius: AN.optional(), ...World.shape }),
   /** Its effects change everything under it, as much as its opacity says, where its mask lets them. */
