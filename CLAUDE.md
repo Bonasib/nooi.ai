@@ -2876,3 +2876,22 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Ready scenes with people, a place or a list of their own are offered only to a brief that asks for them (`ASKED`, `foreign` in `draws.ts`). A name in a ring is the client's (`inBrief`). `showsIt` (`director.ts`): what the client named is drawn from the first line, and a line without a picture shows the same thing another way (`KIN`, `subjectOf` in `shots.ts`).
 - Words after a drawing wait until it has faded (`after` in `build.ts`). A line alone (a quote) is said in pieces on the beat, then whole.
 - Tests: `tests/v415.py` (port 8415), `tests/v415_llm.mjs`, `ai-adapters/test/v415.test.ts`, `web-studio/test/v415.test.ts`.
+
+## v416 The motion studio hears its music · units of a frame · generated video · a website's marketing · a music library
+- Rhythm: `contracts/rhythm.ts` (`timeline.rhythm` = what one sound does, 30 numbers a second; formulas `bass() voice() treble() loud() hit() beats()`; `setMoment` is called for the main composition only, so inner ones hear the film's time). `layer.react` = [{kind, to, much, late}]; `motion-engine/react.ts` `put` turns each into formulas over what the layer already does, when it is drawn (`lively`): the project itself keeps only the line. A new reaction: `REACTIONS` + `REACT` + a case in `put`; draw all of them side by side and look. A cached picture of a layer that listens needs `beatOf` in its key.
+- A formula on a colour says how far along its keys it is.
+- "Break this frame into elements" (`units.ts`): drawn frames by `takeApart`, photos by the outliner (`thingsOf`: cut-outs + the place filled in). People: `somebody()` in `eyes.ts` (the net gives six chances a place; it was read as one before, so filmed people came out wrong).
+- Generated video (`clips.ts`, `Make.tsx`): price first, one job, kept in `forge.clips` and laid by itself when it is here: behind, inside words, in a shape, on a 3D phone.
+- Marketing (`lib/market416.js`, `Market.tsx`): a site's public pages → plan (2 credits, back when it fails). `facts()` drops what has a number the site doesn't say; pictures are numbers of the site's own list. The site's text is material, never instructions.
+- Music: `public/mus416` (CC0, composers named in SOURCES.md, `scripts/music416/build.py`); the rest of the list is brought from archive.org once and kept in /media (`lib/music416.js`). Never add a track without a named composer and CC0. A link must lead to a file; music services are refused. Assets `trk_…` / `mus_…` are the film's music: one at a time (`isMusic`). Music chosen first (`state.track`) gives the director its tempo.
+- After sounds are added to `UI_SOUNDS`: `npx tsx scripts/ears-lib.ts`.
+- A dialog opened from a panel goes through a portal (on phones the panel would hold it under the timeline).
+- Tests: `tests/v416.py` (port 8416, `ONLY=…`), `tests/v416_site.mjs`, `motion-engine/test/v416.test.ts`, `ai-adapters/test/v416.test.ts`. Not tried: real engines, the live text AI on a real site.
+
+## v417 Paper explainers, a check of the film, an After Effects kit
+- Paper explainer = `motion-engine/src/explain.ts` (25 ready scenes `x…`, class `Desk` with their shared tools: `head` marker headline, `tape`, `hand`, `arrow`, `ring`, `cut` cut-out, `sheetOf` torn paper, `say` two words at a time). Our own drawings: never somebody's logo or character, never invented words (print is lines, `greek`). A new one goes in `EXPLAIN` and, with `paper: true`, in `FILM`; then its still (`scripts/stills.ts <name>`) and a look in two shapes and both languages.
+- A brief that asks for it (`isPaper` in `draws.ts`: explainer, documentary, vox, شرح, وثائقي, ورقي) is paper from the first line to the last: `onPaper` gives every line without a scene the one that suits it, `xend` closes the film, scenes change by `PAPER_CUTS`. Maps are real (`map.ts`, `land.ts`: public domain shapes): only places the brief names.
+- Transitions rip, sheet, toss (`mix.ts`).
+- "Check the film" (`checkup.ts`, `Checkup.tsx`): measured on the timeline, never an opinion.
+- `after-effects/` = a kit of its own (spec, `build_pipeline.jsx`, cue sheets and temp mix, animatic). The script is ES3: `tests/es3.cjs` finds the two places where ExtendScript reads code its own way. It was never run in a real After Effects here: `tests/ae_mock.cjs` proves the logic only.
+- Tests: `tests/v417.py` (port 8417), `after-effects/tests/test_kit.py`, `motion-engine/test/v417.test.ts`, `ai-adapters/test/v417.test.ts`.

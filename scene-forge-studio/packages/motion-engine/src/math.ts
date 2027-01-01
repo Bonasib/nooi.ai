@@ -38,9 +38,10 @@ export function between<T>(a: T, b: T, t: number): T {
   if (typeof a === "string") { if (t <= 0) return a; if (t >= 1) return b; const A = hexLinear(a), B = hexLinear(b as string); return ("#" + A.map((v, i) => hex2(mix(v, B[i]!, t))).join("")) as T; }
   return (a as number[]).map((v, i) => mix(v, (b as number[])[i]!, t)) as T;
 }
+const coloured = (a: unknown): boolean => typeof a === "string" || (!!a && typeof a === "object" && "keys" in a && typeof (a as { keys: { v: unknown }[] }).keys[0]?.v === "string");
 /** What an animated value is at a frame (the frame may be between two: motion blur). */
 export function valueAt<T>(a: Animated<T>, f: number, fps: number, env?: Partial<ExprEnv>): T {
-  if (typeof a !== "object" || a === null || Array.isArray(a)) return a as T; if ("expr" in a) { const x = a as { expr: string; of: Animated<T> }; return runExpr(x.expr, valueAt(x.of, f, fps), { t: f / fps, f, fps, ...env }); }
+  if (typeof a !== "object" || a === null || Array.isArray(a)) return a as T; if ("expr" in a) { const x = a as { expr: string; of: Animated<T> }; if (coloured(x.of)) { /* a colour: how far along its keys */ const k = (x.of as unknown as { keys?: { f: number }[] }).keys; if (!k) return valueAt(x.of, f, fps); const p = clamp(runExpr(x.expr, 0, { t: f / fps, f, fps, ...env })), a0 = k[0]!.f; return valueAt(x.of, a0 + p * (k[k.length - 1]!.f - a0), fps); } return runExpr(x.expr, valueAt(x.of, f, fps), { t: f / fps, f, fps, ...env }); }
   if ("spring" in a) { const s = a as { spring: SpringT; from: T; to: T; at: number }; return between(s.from, s.to, spring(s.spring)((f - s.at) / fps)); }
   const k = (a as { keys: { f: number; v: T; ease: EaseT }[] }).keys, n = k.length; if (f <= k[0]!.f) return k[0]!.v; if (f >= k[n - 1]!.f) return k[n - 1]!.v;
   let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (k[m]!.f <= f) lo = m; else hi = m; } const p = k[lo]!, q = k[hi]!; return between(p.v, q.v, ease(p.ease, (f - p.f) / (q.f - p.f)));

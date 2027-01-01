@@ -131,3 +131,4 @@ Free licences only: no paid service and no package with a commercial licence. Re
 Left out because of their licence: BRIA RMBG weights and Depth Anything V2 Base / Large (non-commercial), Redis 7.4 and later (Valkey instead).
 n8n is not free software (Sustainable Use License): the studio only sends signed webhooks to one you run yourself.
 - **mediabunny** 1.62.1 (MPL-2.0, unmodified) — also in the motion studio (`scene-forge-studio/apps/web-studio`): reads the pictures of a video one after another.
+- **Music library** (`public/mus416`, v416) — FreePD.com tracks, CC0 1.0, kept at archive.org/details/freepd; each composer is named in `public/mus416/SOURCES.md`.

@@ -2,8 +2,8 @@
 import { z } from "zod";
 import { animated, Color, Ease, Formula, Frame, Id, moving, Num, RelPath, SCHEMA_VERSION, SpringConfig, Unit, Vec2, Vec3 } from "./common.ts";
 import { codeProblem } from "./code.ts";
-import { PAINT_PARTS } from "./parts.ts";
-const AN = moving(Num), AU = moving(Unit), A2 = moving(Vec2), A3 = moving(Vec3), AC = animated(Color);
+import { PAINT_PARTS } from "./parts.ts"; import { React, Rhythm } from "./rhythm.ts";
+const AN = moving(Num), AU = moving(Unit), A2 = moving(Vec2), A3 = moving(Vec3), /** a formula on a colour says how far along its keys it is (0 = the first, 1 = the last) */ AC = moving(Color);
 const Size = z.number().int().min(16).max(8192), Fps = z.number().min(1).max(240), Len = z.number().int().min(1).max(36_000);
 export const BLEND_MODES = ["normal", "multiply", "screen", "overlay", "darken", "lighten", "difference", "add"] as const;
 export const PLATFORMS = { "9:16": { width: 1080, height: 1920 }, "1:1": { width: 1080, height: 1080 }, "16:9": { width: 1920, height: 1080 }, "4:5": { width: 1080, height: 1350 } } as const;
@@ -101,7 +101,7 @@ export const Transform2 = z.strictObject({ anchor: A2.default([0.5, 0.5]), posit
 export const TOONS = ["person", "cat", "bear", "rabbit", "robot", "ghost"] as const, TOON_ACTS = ["stand", "walk", "run", "jump", "wave", "talk", "dance", "point", "cheer", "sit", "think", "sad", "sleep", "fly", "shy", "work"] as const, TOON_MOODS = ["happy", "calm", "sad", "angry", "surprised", "love", "wink", "sleepy", "scared"] as const;
 export const TOON_HAIR = ["none", "short", "long", "bun", "curly", "spiky", "hijab", "ghutra"] as const, TOON_OUTFITS = ["shirt", "hoodie", "suit", "dress", "abaya", "thobe", "coat"] as const, /** what is carried in the front hand */ TOON_HOLDS = ["phone", "bag", "flowers", "cup", "box", "book", "brush"] as const, TOON_WEARS = ["glasses", "beard", "cap", "bag", "cape", "tie", "headphones"] as const;
 /** How a layer comes and goes (motion-engine/src/appear.ts draws them). */
-export const APPEAR = ["fade", "slide", "push", "rise", "pop", "zoom", "drop", "spin", "roll", "flip", "swing", "stretch", "squash", "whip", "blur", "glitch", "wipe", "iris", "clock", "blinds", "bars", "checker", "dissolve", "draw", "halftone", "torn", "curtain", "drapes", "blind", "page", "cube", "doors", "folds", "warp", "liquid", "ink", "burn", "shatter", "portal", "ripple", "melt", "slices", "tiles", "leak", "behind", "frost", "blueprint", "smoke", "mosh", "scan", "flow"] as const;
+export const APPEAR = ["fade", "slide", "push", "rise", "pop", "zoom", "drop", "spin", "roll", "flip", "swing", "stretch", "squash", "whip", "blur", "glitch", "wipe", "iris", "clock", "blinds", "bars", "checker", "dissolve", "draw", "halftone", "torn", "curtain", "drapes", "blind", "page", "cube", "doors", "folds", "warp", "liquid", "ink", "burn", "shatter", "portal", "ripple", "melt", "slices", "tiles", "leak", "behind", "frost", "blueprint", "smoke", "mosh", "scan", "flow", "rip", "sheet", "toss"] as const;
 export const Appear = z.strictObject({ kind: z.enum(APPEAR), frames: z.number().min(1).max(3600).default(18), delay: z.number().min(0).max(3600).default(0), ease: Ease.optional(), spring: SpringConfig.optional(), /** the way it travels, degrees: 0 right, 90 down, 180 left, 270 up */ angle: z.number().min(-3600).max(3600).optional(), amount: z.number().min(0).max(5).default(1), /** how soft a wipe's edge is */ soft: Unit.default(0.04), /** strips, tiles */ count: z.number().int().min(2).max(80).default(8) });
 const common = {
   id: Id, name: z.string().max(200).optional(), enabled: z.boolean().default(true),
@@ -110,7 +110,7 @@ const common = {
   parent: Id.optional(), transform: Transform2.prefault({}), blendMode: z.enum(BLEND_MODES).default("normal"), motionBlur: z.boolean().default(true),
   /** Seen only where another layer is (alpha) or is bright (luma). The mask layer itself isn't drawn. */
   mask: z.strictObject({ layer: Id, mode: z.enum(["alpha", "luma"]).default("alpha"), inverted: z.boolean().default(false) }).optional(),
-  effects: z.array(Effect).max(16).default([]),
+  effects: z.array(Effect).max(16).default([]), /** what it does with the music (the project's `rhythm`) */ react: z.array(React).max(12).optional(),
   /** How it comes in at inFrame, and goes before outFrame. */ enter: Appear.optional(), exit: Appear.optional(),
   /** It is seen again where it was some frames ago, fainter each time. */ trail: z.strictObject({ count: z.number().int().min(1).max(24).default(5), gap: z.number().min(0.25).max(60).default(2), fade: Unit.default(0.6), /** each one this much of the one before it */ scale: z.number().min(0.2).max(2).default(1) }).optional(),
   /** Glass: what is behind the layer is seen through its shape, blurred (whatever the layer's own opacity). */
@@ -176,7 +176,7 @@ export const Layer = z.discriminatedUnion("type", [
 export const Composition = z.strictObject({ id: Id, width: Size, height: Size, fps: Fps, durationFrames: Len, background: Color.optional(), layers: z.array(Layer).max(500) });
 export const AudioClip = z.strictObject({ id: Id, asset: Id, startFrame: z.number().int().min(0).max(36_000).default(0), fromSeconds: z.number().min(0).max(36_000).default(0), seconds: z.number().positive().max(36_000).optional(), gainDb: z.number().min(-60).max(24).default(0), /** −1 left … 1 right */ pan: z.number().min(-1).max(1).optional(), fadeIn: z.number().min(0).max(60).default(0), fadeOut: z.number().min(0).max(60).default(0) });
 export const TimelineGraph = z.strictObject({
-  schemaVersion: z.literal(SCHEMA_VERSION), id: Id, name: z.string().max(200).optional(), main: Id, comps: z.array(Composition).min(1).max(2000), assets: z.array(Asset).max(1000).default([]), audio: z.array(AudioClip).max(200).default([]),
+  schemaVersion: z.literal(SCHEMA_VERSION), id: Id, name: z.string().max(200).optional(), main: Id, comps: z.array(Composition).min(1).max(2000), assets: z.array(Asset).max(1000).default([]), audio: z.array(AudioClip).max(200).default([]), /** what the music does, moment by moment */ rhythm: Rhythm.optional(),
   /** Only in the final export: `samples` pictures over `shutterAngle`/360 of a frame are averaged. */
   motionBlur: z.strictObject({ enabled: z.boolean().default(false), shutterAngle: z.number().min(0).max(720).default(180), samples: z.number().int().min(2).max(64).default(8), /** as many pictures as the fastest thing needs, up to `samples` (none where nothing moves) */ adaptive: z.boolean().optional() }).prefault({}),
   output: z.strictObject({ colorSpace: z.enum(["srgb", "rec709"]).default("rec709"), loudness: z.number().min(-40).max(-5).default(-14) }).prefault({}),
