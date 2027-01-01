@@ -4,3 +4,7 @@ export { MIX_KINDS, MIXES, type MixKind } from "./mix.ts";
 export * from "./code.ts";
 export * from "./cuts.ts";
 export { colourWord, elementLayers, type Named, type Relay } from "./relay.ts"; export type { Element, Read } from "./follow.ts";
+export * from "./react.ts";
+export * from "./explain.ts"; export * from "./flow.ts"; export * from "./map.ts";
+export * from "./checkup.ts";
+export * from "./widths.ts";

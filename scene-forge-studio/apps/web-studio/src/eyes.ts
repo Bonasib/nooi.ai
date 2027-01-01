@@ -9,6 +9,8 @@ async function start(url: string, m: object): Promise<Net> { const n = net(from(
 /** skin, hair and clothes (about 8 MB once), or the ear (4 MB) */ export const eyes = (what: "people" | "ears") => start("/eyes404/worker.js", { ort: from(ORT), base: from("/eyes404/"), what });
 export type Eyes = Net; export interface Mask { a: Uint8Array; iou: number } export interface People { s: number; c: Uint8Array; sure: number }
 export const fileOf = async <T,>(f: string): Promise<T> => { const r = await fetch(from("/eyes404/" + f)).catch(() => null); if (!r?.ok) throw gone(); return r.json() as Promise<T>; };
+/** Where somebody is, S × S, 0 or 255: the net gives six chances for every place, the first is “nobody”. */
+export const somebody = (q: People): Uint8Array => { const o = new Uint8Array(q.s * q.s); for (let i = 0; i < o.length; i++) o[i] = q.c[i * 6]! < 128 ? 255 : 0; return o; };
 /** a mask of one size → another; what is on: 1 */
 export function fitMask(a: Uint8Array, w: number, h: number, W: number, H: number): Uint8Array { const o = new Uint8Array(W * H); for (let y = 0; y < H; y++) { const Y = Math.min(h - 1, ((y + 0.5) * h) / H | 0) * w; for (let x = 0; x < W; x++) o[y * W + x] = a[Y + Math.min(w - 1, ((x + 0.5) * w) / W | 0)]! > 127 ? 1 : 0; } return o; }
 export const boxOf = (m: Uint8Array, w: number, h: number): { box: [number, number, number, number]; n: number } | null => { let x0 = w, y0 = h, x1 = -1, y1 = -1, n = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (m[y * w + x]) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return n ? { box: [x0 / w, y0 / h, (x1 + 1) / w, (y1 + 1) / h], n } : null; };

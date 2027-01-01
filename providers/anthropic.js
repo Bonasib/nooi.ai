@@ -6,21 +6,21 @@ import { cfg } from "../lib/settings.js";
 import { nvOn, nvChat, nvCfg } from "./nvidia.js";
 import { localOn, localChat, localInfo, localVision } from "./localtext.js";
 import { mmText237, mmTextAny326 } from "./minimax183.js";   // v237: everything on MiniMax → the text AI too
-let PREF = null;
-const TXT = () => { if (PREF === "minimax") { const m = mmText237() || mmTextAny326(); if (m) return m; } if (PREF === "claude") { const c = cfg("claude"); if (c.apiKey) return { base: "https://api.anthropic.com", key: c.apiKey, model: c.model, provider: "anthropic" }; } const q = cfg("qwentext"); if (q.apiKey) return { base: q.baseUrl || "https://token-plan.maas.qwencloudapi.com/apps/anthropic", key: q.apiKey, model: q.model, provider: "qwen" }; const c = cfg("claude"); if (c.apiKey) return { base: "https://api.anthropic.com", key: c.apiKey, model: c.model, provider: "anthropic" }; return null; };
-const BASE = () => TXT()?.base || (process.env.LLM_BASE_URL || "https://api.anthropic.com").replace(/\/+$/, "").replace(/\/v1\/messages$/, "");
-const KEY = () => TXT()?.key || process.env.LLM_API_KEY || process.env.ANTHROPIC_API_KEY || "";
+// v415: whose text AI is asked goes with each question (pref). It used to be one variable for everybody: after MiniMax had answered, the next question went to Anthropic without a key, and two questions at once could swap their keys
+const TXT = (pref) => { if (pref === "minimax") { const m = mmText237() || mmTextAny326(); if (m) return m; } if (pref === "claude") { const c = cfg("claude"); if (c.apiKey) return { base: "https://api.anthropic.com", key: c.apiKey, model: c.model, provider: "anthropic" }; } const q = cfg("qwentext"); if (q.apiKey) return { base: q.baseUrl || "https://token-plan.maas.qwencloudapi.com/apps/anthropic", key: q.apiKey, model: q.model, provider: "qwen" }; const c = cfg("claude"); if (c.apiKey) return { base: "https://api.anthropic.com", key: c.apiKey, model: c.model, provider: "anthropic" }; return null; };
+const BASE = (pref) => TXT(pref)?.base || (process.env.LLM_BASE_URL || "https://api.anthropic.com").replace(/\/+$/, "").replace(/\/v1\/messages$/, "");
+const KEY = (pref) => TXT(pref)?.key || process.env.LLM_API_KEY || process.env.ANTHROPIC_API_KEY || "";
 const claudeOrQwen = () => !!KEY() && (!!TXT()?.model || !process.env.LLM_BASE_URL || !!process.env.LLM_MODEL || TXT()?.provider === "anthropic");
 export const llmConfigured = () => !!mmText237() || localOn() || nvOn("text") || claudeOrQwen() || !!mmTextAny326();
 // Claude / Qwen themselves (what llmDirect sends) — never the model name of Gemma or NVIDIA when those answer first
-const directInfo = () => ({
-  provider: TXT()?.provider || process.env.LLM_PROVIDER || (process.env.LLM_BASE_URL ? (/qwen/i.test(process.env.LLM_BASE_URL) ? "qwen" : "custom") : "anthropic"),
-  model: TXT()?.model || process.env.LLM_MODEL || "claude-sonnet-5",
-  base: BASE()
+const directInfo = (pref) => ({
+  provider: TXT(pref)?.provider || process.env.LLM_PROVIDER || (process.env.LLM_BASE_URL ? (/qwen/i.test(process.env.LLM_BASE_URL) ? "qwen" : "custom") : "anthropic"),
+  model: TXT(pref)?.model || process.env.LLM_MODEL || "claude-sonnet-5",
+  base: BASE(pref)
 });
 export const llmInfo = () => mmText237() ? { provider: "minimax", model: mmText237().model, base: mmText237().base } : localOn() ? localInfo() : nvOn("text") ? { provider: "nvidia", model: nvCfg().text, base: nvCfg().chat } : directInfo();
 // Model per tier — cheap for small jobs, strongest for hard ones (story, storyboard, rare languages, site analysis)
-export const modelFor = (tier) => TXT()?.model && !process.env.LLM_MODEL_FAST && !process.env.LLM_MODEL_STRONG ? TXT().model : tier === "quick" ? (process.env.LLM_MODEL_FAST || process.env.LLM_MODEL) : tier === "complex" ? (process.env.LLM_MODEL_STRONG || process.env.LLM_MODEL) : process.env.LLM_MODEL;
+export const modelFor = (tier, pref) => TXT(pref)?.model && !process.env.LLM_MODEL_FAST && !process.env.LLM_MODEL_STRONG ? TXT(pref).model : tier === "quick" ? (process.env.LLM_MODEL_FAST || process.env.LLM_MODEL) : tier === "complex" ? (process.env.LLM_MODEL_STRONG || process.env.LLM_MODEL) : process.env.LLM_MODEL;
 // v414: somebody is waiting for a small answer (opts.firstMs): a writer that doesn't answer in that time gives way to the next one, and for three minutes the next one is asked first
 const slow414 = new Map(), SLOW_MS = 180000;
 const firstTry = async (who, opts, others, ask) => { if (!opts.firstMs || !others) return ask(opts.timeoutMs || 120000); const t0 = Date.now(); try { const r = await ask(Math.min(opts.firstMs, opts.timeoutMs || 120000)); slow414.delete(who); return r; } catch (e) { if (Date.now() - t0 >= opts.firstMs - 500) slow414.set(who, Date.now()); throw e; } };
@@ -44,16 +44,16 @@ export async function llm(prompt, opts = {}) {
   return llmDirect(prompt, opts);
 }
 async function llmDirect(prompt, { maxTokens = 8000, system, timeoutMs = 120000, tier, images, provider } = {}) {
-  PREF = provider === "claude" || provider === "qwen" || provider === "minimax" ? provider : null;
+  const pref = provider === "claude" || provider === "qwen" || provider === "minimax" ? provider : null;
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeoutMs);
   try {
-    const r = await fetch(BASE() + "/v1/messages", {
+    const r = await fetch(BASE(pref) + "/v1/messages", {
       method: "POST", signal: ctl.signal,
-      headers: { "x-api-key": KEY(), Authorization: "Bearer " + KEY(), "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: (PREF === "minimax" ? TXT().model : modelFor(tier)) || directInfo().model, max_tokens: maxTokens, ...(system ? { system } : {}), messages: [{ role: "user", content: images && images.length ? [...images.map((d) => { const m = /^data:(image\/[a-z+]+);base64,(.+)$/.exec(d) || []; return { type: "image", source: { type: "base64", media_type: m[1] || "image/png", data: m[2] || "" } }; }), { type: "text", text: prompt }] : prompt }] })
+      headers: { "x-api-key": KEY(pref), Authorization: "Bearer " + KEY(pref), "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model: (pref === "minimax" ? TXT(pref)?.model : modelFor(tier, pref)) || directInfo(pref).model, max_tokens: maxTokens, ...(system ? { system } : {}), messages: [{ role: "user", content: images && images.length ? [...images.map((d) => { const m = /^data:(image\/[a-z+]+);base64,(.+)$/.exec(d) || []; return { type: "image", source: { type: "base64", media_type: m[1] || "image/png", data: m[2] || "" } }; }), { type: "text", text: prompt }] : prompt }] })
     });
     const txt = await r.text(); let d; try { d = JSON.parse(txt); } catch { d = { raw: txt }; }
-    if (!r.ok) throw new Error(`LLM (${directInfo().provider}) ${r.status}: ${d.error?.message || d.message || txt.slice(0, 200)}`);
+    if (!r.ok) throw new Error(`LLM (${directInfo(pref).provider}) ${r.status}: ${d.error?.message || d.message || txt.slice(0, 200)}`);
     const out = (d.content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n");
     if (!out) throw new Error("LLM returned no text");
     return out;

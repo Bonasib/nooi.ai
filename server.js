@@ -33,7 +33,7 @@ import { registerClientErrors289 } from "./lib/clienterr289.js";
 import { registerMonitor291, noteServerError, monitorMiddleware291, errorHandler291 } from "./lib/monitor291.js";   // v291: Admin → Monitor
 import { registerProjects139 } from "./lib/projects139.js";   // v139: editor projects kept on the server
 import { registerCollab196 } from "./lib/collab196.js";   // v196: team review — comments on frames, versions, shared projects
-import { registerProxy196 } from "./lib/proxy196.js";
+import { registerProxy196 } from "./lib/proxy196.js"; import { registerMarket416 } from "./lib/market416.js"; import { registerMusic416 } from "./lib/music416.js";
 import { registerExport202, range202 } from "./lib/export202.js";
 import { registerSocial204 } from "./lib/social204.js";   // v204: profiles + permissions, stories, views, Community shelves   // v202: transparent renders (WebM alpha / ProRes 4444) + a part of the timeline   // v196: light proxies of heavy footage for the editor's preview
 import { streamTTS } from "./providers/elevenlabs.js";
@@ -299,7 +299,7 @@ app.post("/v1/llm/json", requireUser, wrap(async (req, res) => {
   const tier = ["quick", "default", "complex"].includes(req.body.tier) ? req.body.tier : "default";
   const cost = TEXT_PRICE[tier]; if (cost) charge(req.user.uid, cost, "AI text · " + (req.body.task || tier));
   const images = (Array.isArray(req.body.images) ? req.body.images : []).filter((d) => typeof d === "string" && d.startsWith("data:image/") && d.length < 8e6).slice(0, 2);
-  res.json(await llmJson(String(req.body.prompt || "").slice(0, 30000), { maxTokens: tier === "complex" ? 8000 : 6000, tier, images, provider: req.body.provider, ...(req.body.task === "motion studio" ? { firstMs: Number(process.env.LLM_FIRST_MS) || 40000 } : {}) }));
+  res.json(await llmJson(String(req.body.prompt || "").slice(0, 30000), { maxTokens: tier === "complex" ? 8000 : 6000, tier, images, provider: req.body.provider, ...(req.body.task === "motion studio" ? { firstMs: Number(process.env.LLM_FIRST_MS) || 15000 } : {}) }));
 }));
 
 // Shared interface translations (public: the marketing page is translated before sign-in; no credits used)
@@ -444,7 +444,7 @@ registerSketch(app);
 registerWorld(app); registerWorld287(app, requireUser);
 registerV88(app, requireUser); registerSmall386(app); startKeepMedia(); startBucket388(); authHooks182.files = bucketFor; registerScrub131(app, requireUser); registerEdit145(app, requireUser); registerProxy196(app, requireUser); registerExport202(app);
 registerEdit147(app, requireUser);
-registerEdit148(app, requireUser); registerStudio371(app, requireUser); registerStock378(app, requireUser); registerReview378(app, requireUser); registerFilm395(app, requireUser); registerRoom380(app, requireUser, ownFile380); registerSkills378(app); registerEdit149(app, requireUser, isStaff); registerCaptions169(app, requireUser, isStaff); registerMotion150(app, requireUser);
+registerEdit148(app, requireUser); registerStudio371(app, requireUser); registerStock378(app, requireUser); registerReview378(app, requireUser); registerFilm395(app, requireUser); registerMarket416(app, requireUser); registerMusic416(app, requireUser); registerRoom380(app, requireUser, ownFile380); registerSkills378(app); registerEdit149(app, requireUser, isStaff); registerCaptions169(app, requireUser, isStaff); registerMotion150(app, requireUser);
 registerIngest(app);
 registerExplore(app); registerExplore200(app); registerSocial204(app); registerShowcase(app); registerCast273(app); registerCastViews366(app); registerGifts(app); registerInvoices(app); registerRefer173(app); registerLaunch182(app, requireUser);
 registerExamples365(app);   // (v365) the moving examples of the options

@@ -1,0 +1,74 @@
+{
+  "version": 1, "id": "hybrid_demo", "title": "Tantalum: from page to battle", "fps": 30, "width": 1920, "height": 1080, "duration_frames": 900,
+  "style_profile": "vox_editorial", "seed": 7,
+  "settings": { "paper_boil": true, "grain": 0.35, "motion_blur": true, "loudness_lufs": -14 },
+  "fonts": { "sans": "Oswald-Bold", "serif": "PlayfairDisplay-Black", "hand": "Caveat-Bold" },
+  "palettes": {
+    "vox_editorial": { "background": "#FAF7EE", "ink": "#16140F", "accent": "#F7D534", "accent2": "#F5B800", "support": "#1F4D3A" },
+    "painterly_action_fx": { "background": "#0E2A33", "ink": "#FFF4D6", "accent": "#36D6E7", "accent2": "#FF6A2B", "support": "#F2C14E" }
+  },
+  "scenes": [
+    { "id": "hook", "start_frame": 0, "duration_frames": 90, "grid": true, "note": "The question, in the first three seconds",
+      "camera": { "move": "push", "amount": 0.35 },
+      "elements": [
+        { "id": "mark", "type": "highlighter", "x": 0.36, "y": 0.52, "w": 0.52, "h": 0.15, "start": 12 },
+        { "id": "line1", "type": "text", "role": "headline", "text": "WHY DOES THIS METAL", "x": 0.1, "y": 0.34, "size": 0.12, "align": "left", "start": 2 },
+        { "id": "line2", "type": "text", "role": "serif", "text": "refuse to melt?", "x": 0.1, "y": 0.52, "size": 0.14, "align": "left", "start": 8 },
+        { "id": "arrow", "type": "arrow", "points": [[0.2, 0.68], [0.42, 0.9], [0.68, 0.66]], "start": 34 },
+        { "id": "subject", "type": "cutout", "asset": "assets/images/subject.png", "x": 0.82, "y": 0.52, "h": 0.72, "depth": 0.8, "start": 18 }
+      ] },
+    { "id": "card", "start_frame": 90, "duration_frames": 165, "grid": true,
+      "camera": { "move": "whip_in", "direction": "left", "frames": 9 },
+      "elements": [
+        { "id": "sheet", "type": "torn_paper", "x": 0.33, "y": 0.5, "w": 0.42, "h": 0.74, "rotation": -2, "depth": 0.3, "start": 4 },
+        { "id": "photo", "type": "cutout", "asset": "assets/images/mineral.png", "matte": true, "x": 0.33, "y": 0.5, "w": 0.36, "h": 0.62, "depth": 0.5, "start": 8 },
+        { "id": "ta", "type": "card", "number": "73", "symbol": "Ta", "name": "Tantalum", "x": 0.72, "y": 0.4, "w": 0.22, "h": 0.42, "depth": 0.7, "start": 20 },
+        { "id": "said", "type": "text", "role": "note", "text": "melts at 3017 °C", "x": 0.72, "y": 0.74, "size": 0.07, "start": 60 },
+        { "id": "point", "type": "arrow", "points": [[0.55, 0.8], [0.58, 0.62], [0.62, 0.5]], "start": 72 }
+      ] },
+    { "id": "drop", "style": "painterly_action_fx", "start_frame": 255, "duration_frames": 165,
+      "camera": { "move": "drop_in", "frames": 10, "shake": 0.9 },
+      "elements": [
+        { "id": "lines", "type": "speed_lines", "start": 0, "end": 22 },
+        { "id": "hero", "type": "cutout", "asset": "assets/images/hero.png", "x": 0.36, "y": 0.58, "h": 0.86, "depth": 0.8, "start": 6 },
+        { "id": "em", "type": "embers", "start": 30 },
+        { "id": "say1", "type": "text", "role": "callout", "text": "I'm coming in. That's it.", "vo": "vo1", "x": 0.68, "y": 0.28, "size": 0.085, "start": 60, "end": 125 }
+      ],
+      "impacts": [ { "id": "glass", "type": "glass_shatter", "frame": 10, "x": 0.5, "y": 0.4, "strength": 0.9, "flash": true, "chromatic": true }, { "id": "axe", "type": "ground_crack", "frame": 46, "x": 0.36, "y": 0.86, "strength": 1, "freeze_frames": 3, "flash": true } ] },
+    { "id": "clash", "style": "painterly_action_fx", "start_frame": 420, "duration_frames": 180,
+      "camera": { "move": "whip_in", "direction": "right", "frames": 8, "shake": 1 },
+      "elements": [
+        { "id": "cyan", "type": "slash_arc", "color": "#36D6E7", "points": [[0.1, 0.2], [0.5, 0.35], [0.82, 0.85]], "start": 20 },
+        { "id": "ember", "type": "slash_arc", "color": "#FF6A2B", "points": [[0.9, 0.18], [0.55, 0.4], [0.2, 0.85]], "start": 26 },
+        { "id": "say2", "type": "text", "role": "callout", "text": "Come on.", "vo": "vo2", "x": 0.25, "y": 0.2, "size": 0.1, "start": 60, "end": 90 },
+        { "id": "say3", "type": "text", "role": "callout", "text": "I don't think so. Get out of my way.", "vo": "vo3", "x": 0.62, "y": 0.82, "size": 0.075, "start": 88, "end": 179 },
+        { "id": "smoke", "type": "smoke_wipe", "start": 156 }
+      ],
+      "impacts": [ { "id": "meet", "type": "clash", "frame": 32, "x": 0.52, "y": 0.45, "strength": 1, "freeze_frames": 4, "flash": true, "chromatic": true }, { "id": "ice", "type": "ice_shards", "frame": 92, "x": 0.7, "y": 0.5, "strength": 0.7 } ] },
+    { "id": "proof", "start_frame": 600, "duration_frames": 150, "grid": true,
+      "camera": { "move": "drift", "amount": 0.4 },
+      "elements": [
+        { "id": "mark", "type": "highlighter", "x": 0.5, "y": 0.5, "w": 0.6, "h": 0.16, "start": 24, "color": "#F5B800" },
+        { "id": "fact", "type": "text", "role": "serif", "text": "Heat is not the enemy", "x": 0.5, "y": 0.5, "size": 0.13, "start": 6 },
+        { "id": "small", "type": "text", "role": "note", "text": "it is the test", "x": 0.5, "y": 0.68, "size": 0.08, "start": 60 }
+      ] },
+    { "id": "end", "start_frame": 750, "duration_frames": 150, "grid": true,
+      "camera": { "move": "push", "amount": 0.3 },
+      "elements": [
+        { "id": "last", "type": "text", "role": "headline", "text": "THAT'S IT.", "vo": "vo4", "x": 0.5, "y": 0.44, "size": 0.24, "start": 8 },
+        { "id": "cta", "type": "text", "role": "note", "text": "watch part two", "x": 0.5, "y": 0.7, "size": 0.09, "start": 45 },
+        { "id": "under", "type": "highlighter", "x": 0.5, "y": 0.71, "w": 0.3, "h": 0.1, "start": 52 }
+      ] }
+  ],
+  "sfx_cues": [
+    { "id": "s1", "frame": 12, "tag": "marker_pop", "gain_db": -8 }, { "id": "s2", "frame": 18, "tag": "paper_tear", "gain_db": -10 }, { "id": "s3", "frame": 86, "tag": "whoosh_fast", "gain_db": -6, "pan": 0.8, "pan_to": -0.8 },
+    { "id": "s4", "frame": 94, "tag": "paper_tear", "gain_db": -9 }, { "id": "s5", "frame": 110, "tag": "ui_click", "gain_db": -10 }, { "id": "s6", "frame": 235, "tag": "riser_whoosh", "gain_db": -8 },
+    { "id": "s7", "frame": 265, "tag": "glass_shatter", "gain_db": -4 }, { "id": "s8", "frame": 301, "tag": "sub_impact", "gain_db": -2 }, { "id": "s9", "frame": 416, "tag": "whoosh_fast", "gain_db": -6, "pan": -0.8, "pan_to": 0.8 },
+    { "id": "s10", "frame": 444, "tag": "chain_rattle", "gain_db": -8, "pan": 0.4 }, { "id": "s11", "frame": 452, "tag": "sub_impact", "gain_db": -2 }, { "id": "s12", "frame": 512, "tag": "ice_crack", "gain_db": -6, "pan": 0.3 },
+    { "id": "s13", "frame": 624, "tag": "marker_pop", "gain_db": -8 }, { "id": "s14", "frame": 728, "tag": "riser_whoosh", "gain_db": -10 }, { "id": "s15", "frame": 758, "tag": "sub_impact", "gain_db": -5 }, { "id": "s16", "frame": 802, "tag": "marker_pop", "gain_db": -9 }
+  ],
+  "vo_cues": [
+    { "id": "vo1", "frame": 315, "duration_frames": 60, "text": "I'm coming in. That's it." }, { "id": "vo2", "frame": 482, "duration_frames": 24, "text": "Come on." },
+    { "id": "vo3", "frame": 512, "duration_frames": 66, "text": "I don't think so. Get out of my way." }, { "id": "vo4", "frame": 758, "duration_frames": 30, "text": "That's it." }
+  ]
+}

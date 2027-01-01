@@ -1,0 +1,6 @@
+import { expect, it } from "vitest"; import { Pace } from "../src/pace.ts"; import { unread } from "../src/unread.ts";
+it("a key that is refused isn't the writer's mistake", () => { expect(unread("LLM (anthropic) 401: Invalid bearer token")).toBe(false); expect(unread("fetch failed")).toBe(false); expect(unread("The text AI's answer couldn't be read. Try again.")).toBe(true); expect(unread("Unexpected token } in JSON at position 4")).toBe(true); });
+/** a machine whose frame takes `cost(share)` ms, shown on a 60 Hz screen, a film of 30 */
+const play = (p: Pace, seconds: number, cost: (s: number) => number) => { let t = 0; while (t < seconds * 1000) { p.frame(t, 30); t += Math.max(2, Math.ceil(cost(p.share) / 16.7)) * 16.7; } };
+it("the quality left to the studio settles", () => { const quick = new Pace(); play(quick, 20, () => 12); expect([quick.share, quick.changes]).toEqual([1, 0]); const slow = new Pace(); play(slow, 10, (s) => 20 + 45 * s * s); expect(slow.share).toBeLessThan(1); expect(slow.changes).toBeLessThan(4); const edge = new Pace(); play(edge, 60, (s) => 60 * s * s); expect(edge.changes).toBeLessThan(9); });
+it("a stop starts it anew, and one long wait changes nothing", () => { const p = new Pace(); p.frame(0, 30); p.frame(5000, 30); p.stop(); p.frame(5033, 30); expect(p.changes).toBe(0); });

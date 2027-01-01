@@ -1,0 +1,10 @@
+# made by the tools
+audio/placeholders/
+audio/*.wav
+audio/cue_sheet.*
+audio/mixdown.sh
+ae/build_report.txt
+preview/
+# your own sounds and pictures stay on your computer
+assets/*/*
+!assets/*/.gitkeep

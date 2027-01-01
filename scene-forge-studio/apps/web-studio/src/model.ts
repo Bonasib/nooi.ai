@@ -3,7 +3,7 @@ import * as THREE from "three"; import { GLTFLoader } from "three/addons/loaders
 /** More than this stops a phone's browser: the box stays and Blender draws the model. */
 export const TOO_HEAVY = 2_000_000;
 /** Why a model isn't shown, in the visitor's language. */
-export const whyNot = (e: unknown) => { const m = (e as Error)?.message; return m === "not_glb" ? L("it isn't a .glb file", "ليس ملف ‎.glb") : m === "broken" ? L("the file is broken", "الملف تالف") : m === "outside" ? L("it points to other files — export it with everything embedded", "يشير إلى ملفات أخرى — صدّره بكل محتواه داخله") : m === "heavy" ? L("it is too heavy for this view; Blender draws it", "أثقل من هذا العرض؛ يرسمه Blender") : m === "gone" ? L("its file isn't on this device", "ملفه غير موجود على هذا الجهاز") : L("this view can't read its kind of data", "لا يقرأ هذا العرض نوع بياناته"); };
+import { whyNot } from "./why.ts"; export { whyNot };
 const each = (o: THREE.Object3D, f: (m: THREE.Mesh) => void) => o.traverse((x) => { if ((x as THREE.Mesh).geometry) f(x as THREE.Mesh); }), list = (m: THREE.Material | THREE.Material[]) => (Array.isArray(m) ? m : [m]);
 interface Model { scene: THREE.Object3D; triangles: number }
 async function read(bytes: ArrayBuffer): Promise<Model> {

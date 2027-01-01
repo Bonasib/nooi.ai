@@ -405,3 +405,13 @@ echo "▶ v411: a film taken apart into elements — a layer each; the studio's 
 echo "▶ v413: a shot drawn from its description, the client's identity, one scene made again"; python3 tests/v413.py
 echo "▶ v414: the QA report of v413 (another logo, colours given back, export price, what can be drawn)"; python3 tests/v414.py
 echo "▶ v414: a slow text AI gives way to the next"; node tests/v414_llm.mjs
+echo "▶ v415: the QA report of v414 (preview quality, first page, refused key, what was named is seen)"; python3 tests/v415.py
+echo "▶ v415: every text AI is asked with its own key, also at once"; node tests/v415_llm.mjs
+echo "▶ v416: everything reacts to the rhythm"; ONLY=rhythm python3 tests/v416.py
+echo "▶ v416: a frame is broken into its elements"; ONLY=units python3 tests/v416.py
+echo "▶ v416: generated video stands in the motion"; ONLY=make python3 tests/v416.py
+echo "▶ v416: a website becomes a marketing plan and films"; ONLY=market python3 tests/v416.py
+echo "▶ v416: the free music library, own files and links, keyboard and glitch sounds"; ONLY=music python3 tests/v416.py
+echo "▶ v416: a website is read, its plan keeps to its facts, music links"; node tests/v416_site.mjs
+echo "▶ v417: paper explainers, the film check"; python3 tests/v417.py
+echo "▶ v417: the After Effects kit"; python3 after-effects/tests/test_kit.py
