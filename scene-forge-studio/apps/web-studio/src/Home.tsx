@@ -13,6 +13,7 @@ const KINDS: Kind[] = [
   { id: "numbers", name: ["Numbers", "أرقام"], say: ["This year's growth: 40% then 65% then 90%", "نمو هذا العام: ٤٠٪ ثم ٦٥٪ ثم ٩٠٪"] },
   { id: "editorial", name: ["Editorial", "مطبوع فاخر"], scenes: ["unseen", "fallen", "torn", "lens", "answer", "booklet"], look: "paper" },
   { id: "collage", name: ["Collage", "كولاج"], scenes: ["memory", "dream", "weight"], look: "paper", pics: ["cut-1.webp", "place.webp", "photo-2.webp", "photo-3.webp", "cut-2.webp"] },
+  { id: "snap", name: ["Snap ad", "إعلان خاطف"], say: ["A snappy ad for “Tidy”, an app that sorts your tasks: two friends chat about it, learn it in 5 minutes, then get it", "إعلان خاطف لتطبيق «رفيق» الذي يرتّب مهامك: محادثة بين صديقين عنه، تتعلمه في 5 دقائق، ثم حمّله الآن"] },
   { id: "explain", name: ["Paper explainer", "شرح ورقي"], say: ["An explainer: why does coffee cost more? It travels from Ethiopia to Saudi Arabia. The price of a cup: 2, 2.6, 3.1 then 5.4. Who is paid?", "فيديو شرح: لماذا ارتفع سعر القهوة؟ تسافر من إثيوبيا إلى السعودية. سعر الكوب: 2 ثم 2.6 ثم 3.1 ثم 5.4. من يربح؟"] },
   { id: "countdown", name: ["Countdown", "عد تنازلي"], say: ["A countdown to our opening tonight", "عد تنازلي لافتتاحنا الليلة"] },
   { id: "beforeafter", name: ["Before & after", "قبل وبعد"], say: ["Before and after: a grey room becomes a bright one", "قبل وبعد: غرفة رمادية تصبح مشرقة"] },
