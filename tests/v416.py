@@ -35,12 +35,12 @@ with sync_playwright() as p:
         r = g.evaluate("(()=>{const r=__forge.get().timeline.rhythm;return [r.bpm,r.beats.slice(0,3),r.bass.length,r.hits.length]})()"); ok(r[0] > 60 and r[1][0] == 0 and r[2] > 100, T + ": the music is heard and kept", r)
         g.get_by_test_id("rh-strong").click(); g.evaluate("__forge.set({playing:false})"); k = g.evaluate(MAIN + ".layers.map(l=>(l.react||[]).map(r=>r.kind))"); ok(k[0] == [] and all(k[1:]), T + ": every thing got what suits it, the ground stays calm", k)
         beat = [f for f in range(0, 100)]; now = [at(g, f) for f in (30, 37, 45)]; ok(far(now[0], calm[0]) + far(now[1], calm[1]) > 6 and far(now[0], now[1]) > 3, T + ": and it is seen: the picture moves with the sound", [far(now[0], calm[0]), far(now[0], now[1])]); g.shot("strong")
-        g.get_by_test_id("rh-off").click(); ok(g.evaluate(MAIN + ".layers.every(l=>!l.react)"), T + ": one touch takes all of it away"); still = at(g, 30)
+        g.get_by_test_id("rh-off").click(); ok(g.evaluate(MAIN + ".layers.every(l=>!l.react)"), T + ": one touch takes all of it away"); still = at(g, 30); g.get_by_test_id("rh-close").click()   # the same room as before: on a phone the panel changes the preview's size
         for _ in range(12):   # a message may still lie over the picture
             if far(still, calm[0]) < 1.5: break
             g.wait_for_timeout(600); still = pic(g)
         ok(far(still, calm[0]) < 1.5, T + ": and the film is as it was", far(still, calm[0]))
-        g.evaluate("__forge.set({picked:" + MAIN + ".layers[2].id})")
+        g.get_by_test_id("add-rhythm").click(); g.evaluate("__forge.set({picked:" + MAIN + ".layers[2].id})")
         for kind in ("twist", "texture", "shape"): g.get_by_test_id("rhythm").get_by_test_id("react-" + kind).click()
         ok([x["kind"] for x in g.evaluate(MAIN + ".layers[2].react")] == ["twist", "texture", "shape"] and g.locator(".rhythm .rline").count() == 3, T + ": a picked layer does what it is told"); ok(far(at(g, 31), calm[0]) > 0.6, T + ": and only it changes"); g.shot("layer"); ok(fits(g), T + ": nothing is wider than the screen")
         ok(g.evaluate("""()=>{const o=[...document.querySelectorAll('.rhythm button,.rhythm select,.rhythm input')].filter(e=>{const r=e.getBoundingClientRect(),q=document.querySelector('.rhythm').getBoundingClientRect();return r.width&&(r.left<q.left-1||r.right>q.right+1)});return o.length}""") == 0, T + ": everything stands inside the panel"); ok(not g.errs, T + ": no errors", g.errs); g.context.close()
