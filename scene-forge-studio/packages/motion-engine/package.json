@@ -9,6 +9,7 @@
   "./painter": "./src/paint.ts",
   "./ears": "./src/ears.ts",
   "./vibe": "./src/vibe.ts",
+  "./kit": "./src/kit/index.ts",
   "./server": "./src/server/index.ts"
  },
  "scripts": {
