@@ -2,11 +2,11 @@
 // paper tape, a page of notes, a light that writes, a scanner that turns grey into colour, words in the four corners — with the small marks
 // of print round them, a camera that never quite stands still, and a sound for every single thing that happens. All ordinary layers.
 // The thing is the client's picture (cut out if it is see-through) or one of the props of world-kit.ts.
-import { type A, type Block, type BlockAsk, BLOCKS, COME, done, IO, K, type Look, OUT, Page, SNAP } from "./blocks.ts"; import { hash } from "./math.ts"; import { directionOf } from "./raster.ts";
+import { wideSans } from "./widths.ts"; import { type A, type Block, type BlockAsk, BLOCKS, COME, done, IO, K, type Look, OUT, Page, SNAP } from "./blocks.ts"; import { hash } from "./math.ts"; import { directionOf } from "./raster.ts";
 /** props that stand well alone: [their middle's height, how high they are, how they are turned] */
 export const HEROES: Record<string, [number, number, [number, number, number]]> = { phone: [0, 1.75, [-8, -24, 6]], laptop: [0.9, 3.7, [8, -26, 0]], headphones: [1.02, 2.75, [10, -28, 8]], cup: [0.47, 1.6, [12, -24, 0]], clock: [0, 2.4, [0, -20, 0]], lamp: [2.31, 5.2, [4, -24, 0]], speaker: [1.15, 2.85, [4, -26, 0]], plant: [3.43, 7.6, [4, 0, 0]], books: [0.57, 3.1, [16, -28, 0]], pencils: [0.91, 2.15, [8, 0, 0]], keyboard: [0.15, 4.2, [50, -16, 6]], chair: [3.47, 8.2, [4, -28, 0]], glasses: [-0.05, 2.0, [12, -30, -8]], key: [1.5, 3.0, [0, -30, 0]], pen: [1.43, 2.8, [0, 20, -78]], column: [3.7, 7.8, [2, -24, 0]] };
 export type ReelAsk = BlockAsk;
-export const est = (s: string, w: number, max: number, k = 0.56) => Math.min(max, w / Math.max(1.6, [...s].length * k)), RTL = (s: string) => directionOf(s) === "rtl";
+export const est = (s: string, w: number, max: number, k = 0.56) => Math.min(max, w / Math.max(1.6, [...s].length * k, /[\u0600-\u06ff]/.test(s) ? wideSans(s) * 1.14 : 0) /* some Arabic words are much wider than their letters are many */), RTL = (s: string) => directionOf(s) === "rtl";
 export const wordsOf = (s: string) => s.split(/\s+/).filter(Boolean);
 /** An ellipse as a hand draws it: once round and a little on, not quite closed. In a 200 × 100 room. */
 const LOOP = "M34 20C62 4 128 0 164 14C204 30 206 66 158 86C112 104 40 102 14 74C-12 46 18 14 74 7C104 3 134 6 156 13";

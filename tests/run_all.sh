@@ -420,4 +420,7 @@ echo "▶ v418: a website's plan keeps to its link, pictures left out, own produ
 echo "▶ v419: the motion studio's room, English and Arabic, computer to phone"; ONLY=room python3 tests/v419.py
 echo "▶ v419: words with a target, their plan first"; ONLY=say python3 tests/v419.py
 echo "▶ v419: scenes marked by hand, first key, nodes, rhythm, ready scenes"; ONLY=scene python3 tests/v419.py
+echo "▶ v421: motion kit: 72 templates and 216 drawings as layers"; python3 tests/v421.py | tail -1
+echo "▶ v421: the motion studio's first page: live stage, nine examples, the lab"; python3 tests/v421_home.py | tail -1
+echo "▶ v424: what the QA report of v421 found in the motion studio"; python3 tests/v424.py | tail -1
 echo "▶ v420: captions in the motion studio: heard, typed, from a file, changed"; python3 tests/v420.py

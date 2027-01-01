@@ -27,3 +27,9 @@
 @media (prefers-reduced-motion:reduce){.np,.np *{scroll-behavior:auto;transition:none!important}}
 /* the page before the studio has arrived (index.html): the same stage, a frame of it */
 .np .boot2 .stage>picture img{object-position:50% 50%}
+/* the title and the buttons stand beside a framed example, never on it */
+.np .stage.framed .sbar>small{display:none}.np .stage.framed .ttl{max-width:min(230px,calc(50% - 175px))}.np .stage.framed .ttl span{display:none}.np .stage.framed .ttl input{width:100%}
+.np .moves button{background:#fffdf6ee}.np .lnk{flex:none}
+@media (max-width:1100px){.np .stage.framed>canvas{top:72px;height:calc(100% - 158px)}.np .stage.framed .ttl{max-width:none}.np .stage.framed .ttl input{width:120px}}
+/* more stands to the side: the row fades there until it is reached */
+@media (max-width:800px){.np .ask .opts{--fd:26px;-webkit-mask:linear-gradient(to left,transparent,#000 var(--fd));mask:linear-gradient(to left,transparent,#000 var(--fd))}[dir=rtl] .np .ask .opts,.np[dir=rtl] .ask .opts{-webkit-mask:linear-gradient(to right,transparent,#000 var(--fd));mask:linear-gradient(to right,transparent,#000 var(--fd))}.np .ask .opts.end{-webkit-mask:none!important;mask:none!important}}
