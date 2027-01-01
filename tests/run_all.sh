@@ -415,3 +415,5 @@ echo "▶ v416: the free music library, own files and links, keyboard and glitch
 echo "▶ v416: a website is read, its plan keeps to its facts, music links"; node tests/v416_site.mjs
 echo "▶ v417: paper explainers, the film check"; python3 tests/v417.py
 echo "▶ v417: the After Effects kit"; python3 after-effects/tests/test_kit.py
+echo "▶ v418: a ready scene's words, the check puts things right, who follows the music"; ONLY=film python3 tests/v418.py
+echo "▶ v418: a website's plan keeps to its link, pictures left out, own products"; ONLY=market python3 tests/v418.py

@@ -6,7 +6,9 @@ function net(url: string): Net { const w = new Worker(url, { type: "module" }), 
 const from = (p: string) => new URL(p, location.origin).href, gone = () => new Error(L("This tool's files couldn't be fetched. It works on nooi.ai — check the connection and try again.", "تعذّر جلب ملفات هذه الأداة. هي تعمل على nooi.ai — تحقق من الاتصال وحاول مرة أخرى."));
 async function start(url: string, m: object): Promise<Net> { const n = net(from(url)); try { await n.ask("init", m); return n; } catch { n.stop(); throw gone(); } }
 /** the outline of a thing that is touched (about 17 MB once) */ export const outliner = () => start("/layers370/worker.js", { ort: from(ORT), base: from("/layers370/") });
-/** skin, hair and clothes (about 8 MB once), or the ear (4 MB) */ export const eyes = (what: "people" | "ears") => start("/eyes404/worker.js", { ort: from(ORT), base: from("/eyes404/"), what });
+/** The file is fetched here first, so it can be said how far it is; the worker then finds it in the browser's own store. */
+async function ahead(url: string, on: (k: number) => void): Promise<void> { const r = await fetch(from(url)).catch(() => null); if (!r?.ok || !r.body) return; const all = Number(r.headers.get("content-length")) || 8.4e6, rd = r.body.getReader(); let n = 0; for (;;) { const q = await rd.read(); if (q.done) break; n += q.value.length; on(Math.min(1, n / all)); } }
+/** skin, hair and clothes (about 8 MB once), or the ear (4 MB) */ export const eyes = async (what: "people" | "ears", on?: (k: number) => void) => { if (on) await ahead(`/eyes404/${what}.onnx`, on); return start("/eyes404/worker.js", { ort: from(ORT), base: from("/eyes404/"), what }); };
 export type Eyes = Net; export interface Mask { a: Uint8Array; iou: number } export interface People { s: number; c: Uint8Array; sure: number }
 export const fileOf = async <T,>(f: string): Promise<T> => { const r = await fetch(from("/eyes404/" + f)).catch(() => null); if (!r?.ok) throw gone(); return r.json() as Promise<T>; };
 /** Where somebody is, S × S, 0 or 255: the net gives six chances for every place, the first is “nobody”. */

@@ -507773,6 +507773,29 @@
           "loop": {
            "default": false,
            "type": "boolean"
+          },
+          "block": {
+           "type": "object",
+           "properties": {
+            "scene": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 40
+            },
+            "ask": {
+             "type": "object",
+             "propertyNames": {
+              "type": "string",
+              "maxLength": 40
+             },
+             "additionalProperties": {}
+            }
+           },
+           "required": [
+            "scene",
+            "ask"
+           ],
+           "additionalProperties": false
           }
          },
          "required": [
