@@ -3911,6 +3911,9 @@
           "inverted": {
            "default": false,
            "type": "boolean"
+          },
+          "shown": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -50679,6 +50682,9 @@
           "inverted": {
            "default": false,
            "type": "boolean"
+          },
+          "shown": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -95317,6 +95323,9 @@
           },
           "inverted": {
            "default": false,
+           "type": "boolean"
+          },
+          "shown": {
            "type": "boolean"
           }
          },
@@ -148594,6 +148603,9 @@
           "inverted": {
            "default": false,
            "type": "boolean"
+          },
+          "shown": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -193903,6 +193915,9 @@
           },
           "inverted": {
            "default": false,
+           "type": "boolean"
+          },
+          "shown": {
            "type": "boolean"
           }
          },
@@ -239540,6 +239555,9 @@
           },
           "inverted": {
            "default": false,
+           "type": "boolean"
+          },
+          "shown": {
            "type": "boolean"
           }
          },
@@ -286214,6 +286232,9 @@
           "inverted": {
            "default": false,
            "type": "boolean"
+          },
+          "shown": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -330873,6 +330894,9 @@
           },
           "inverted": {
            "default": false,
+           "type": "boolean"
+          },
+          "shown": {
            "type": "boolean"
           }
          },
@@ -377164,6 +377188,9 @@
           "inverted": {
            "default": false,
            "type": "boolean"
+          },
+          "shown": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -421988,6 +422015,9 @@
           "inverted": {
            "default": false,
            "type": "boolean"
+          },
+          "shown": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -466811,6 +466841,9 @@
           },
           "inverted": {
            "default": false,
+           "type": "boolean"
+          },
+          "shown": {
            "type": "boolean"
           }
          },
@@ -511658,6 +511691,9 @@
           },
           "inverted": {
            "default": false,
+           "type": "boolean"
+          },
+          "shown": {
            "type": "boolean"
           }
          },
@@ -563300,6 +563336,9 @@
           "inverted": {
            "default": false,
            "type": "boolean"
+          },
+          "shown": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -607208,6 +607247,9 @@
           "inverted": {
            "default": false,
            "type": "boolean"
+          },
+          "shown": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -647350,6 +647392,9 @@
     },
     "inverted": {
      "default": false,
+     "type": "boolean"
+    },
+    "shown": {
      "type": "boolean"
     }
    },

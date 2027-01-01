@@ -3966,6 +3966,9 @@
               "inverted": {
                "default": false,
                "type": "boolean"
+              },
+              "shown": {
+               "type": "boolean"
               }
              },
              "required": [
@@ -50734,6 +50737,9 @@
               "inverted": {
                "default": false,
                "type": "boolean"
+              },
+              "shown": {
+               "type": "boolean"
               }
              },
              "required": [
@@ -95372,6 +95378,9 @@
               },
               "inverted": {
                "default": false,
+               "type": "boolean"
+              },
+              "shown": {
                "type": "boolean"
               }
              },
@@ -148649,6 +148658,9 @@
               "inverted": {
                "default": false,
                "type": "boolean"
+              },
+              "shown": {
+               "type": "boolean"
               }
              },
              "required": [
@@ -193958,6 +193970,9 @@
               },
               "inverted": {
                "default": false,
+               "type": "boolean"
+              },
+              "shown": {
                "type": "boolean"
               }
              },
@@ -239595,6 +239610,9 @@
               },
               "inverted": {
                "default": false,
+               "type": "boolean"
+              },
+              "shown": {
                "type": "boolean"
               }
              },
@@ -286269,6 +286287,9 @@
               "inverted": {
                "default": false,
                "type": "boolean"
+              },
+              "shown": {
+               "type": "boolean"
               }
              },
              "required": [
@@ -330928,6 +330949,9 @@
               },
               "inverted": {
                "default": false,
+               "type": "boolean"
+              },
+              "shown": {
                "type": "boolean"
               }
              },
@@ -377219,6 +377243,9 @@
               "inverted": {
                "default": false,
                "type": "boolean"
+              },
+              "shown": {
+               "type": "boolean"
               }
              },
              "required": [
@@ -422043,6 +422070,9 @@
               "inverted": {
                "default": false,
                "type": "boolean"
+              },
+              "shown": {
+               "type": "boolean"
               }
              },
              "required": [
@@ -466866,6 +466896,9 @@
               },
               "inverted": {
                "default": false,
+               "type": "boolean"
+              },
+              "shown": {
                "type": "boolean"
               }
              },
@@ -511713,6 +511746,9 @@
               },
               "inverted": {
                "default": false,
+               "type": "boolean"
+              },
+              "shown": {
                "type": "boolean"
               }
              },
@@ -563355,6 +563391,9 @@
               "inverted": {
                "default": false,
                "type": "boolean"
+              },
+              "shown": {
+               "type": "boolean"
               }
              },
              "required": [
@@ -607263,6 +607302,9 @@
               "inverted": {
                "default": false,
                "type": "boolean"
+              },
+              "shown": {
+               "type": "boolean"
               }
              },
              "required": [
@@ -647732,6 +647774,41 @@
       "beats"
      ],
      "additionalProperties": false
+    },
+    "scenes": {
+     "maxItems": 200,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,79}$"
+       },
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+       },
+       "from": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       },
+       "to": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 9007199254740991
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "from",
+       "to"
+      ],
+      "additionalProperties": false
+     }
     },
     "motionBlur": {
      "default": {},

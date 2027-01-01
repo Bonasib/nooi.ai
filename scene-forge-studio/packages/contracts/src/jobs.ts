@@ -31,7 +31,7 @@ export const AgentCommand = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("update_layer"), ...inComp, layer: Id, set: z.record(z.string().max(40), z.unknown()) }),
   z.strictObject({ op: z.literal("delete_layer"), ...inComp, layer: Id }),
   z.strictObject({ op: z.literal("move_layer"), ...inComp, layer: Id, index: z.number().int().min(0).max(500) }),
-  z.strictObject({ op: z.literal("apply_mask"), ...inComp, layer: Id, mask: Id.nullable(), mode: z.enum(["alpha", "luma"]).default("alpha"), inverted: z.boolean().default(false) }),
+  z.strictObject({ op: z.literal("apply_mask"), ...inComp, layer: Id, mask: Id.nullable(), mode: z.enum(["alpha", "luma"]).default("alpha"), inverted: z.boolean().default(false), shown: z.boolean().optional() }),
   z.strictObject({ op: z.literal("set_keyframe"), ...inComp, layer: Id, property: AnimatedProperty, frame: z.number().min(-36_000).max(36_000), value: z.union([Num, Vec2, Color]), ease: Ease.default("easeInOut") }),
   z.strictObject({ op: z.literal("remove_keyframe"), ...inComp, layer: Id, property: AnimatedProperty, frame: z.number() }),
   z.strictObject({ op: z.literal("apply_style_preset"), ...inComp, layer: Id, preset: Id }),

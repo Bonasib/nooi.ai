@@ -10,3 +10,4 @@ export * from "./checkup.ts";
 export * from "./widths.ts";
 
 export * from "./refit.ts";
+export * from "./captions.ts";

@@ -417,3 +417,7 @@ echo "▶ v417: paper explainers, the film check"; python3 tests/v417.py
 echo "▶ v417: the After Effects kit"; python3 after-effects/tests/test_kit.py
 echo "▶ v418: a ready scene's words, the check puts things right, who follows the music"; ONLY=film python3 tests/v418.py
 echo "▶ v418: a website's plan keeps to its link, pictures left out, own products"; ONLY=market python3 tests/v418.py
+echo "▶ v419: the motion studio's room, English and Arabic, computer to phone"; ONLY=room python3 tests/v419.py
+echo "▶ v419: words with a target, their plan first"; ONLY=say python3 tests/v419.py
+echo "▶ v419: scenes marked by hand, first key, nodes, rhythm, ready scenes"; ONLY=scene python3 tests/v419.py
+echo "▶ v420: captions in the motion studio: heard, typed, from a file, changed"; python3 tests/v420.py
