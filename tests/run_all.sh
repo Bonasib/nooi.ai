@@ -422,3 +422,4 @@ echo "▶ v419: words with a target, their plan first"; ONLY=say python3 tests/v
 echo "▶ v419: scenes marked by hand, first key, nodes, rhythm, ready scenes"; ONLY=scene python3 tests/v419.py
 echo "▶ v420: captions in the motion studio: heard, typed, from a file, changed"; python3 tests/v420.py
 echo "▶ v422: the font list is drawn from one picture, a font downloads when it is picked"; python3 tests/v422.py
+echo "▶ v423: three whole ad films in nooi Studio, drawn and exported"; python3 tests/v423.py

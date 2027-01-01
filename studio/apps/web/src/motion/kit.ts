@@ -11,7 +11,7 @@ export interface MCtx {
   audio: (t?: number) => number; bars: (n: number) => number[];
 }
 export interface Template { id: string; en: string; ar: string; group: Group; dur: number; fields: Field[]; draw: (m: MCtx) => void }
-export type Group = "lower" | "titles" | "social" | "data" | "infographics" | "shapes" | "callouts" | "timers" | "audio" | "intros" | "wipes" | "badges" | "frames" | "backgrounds" | "code" | "product3d" | "3d" | "drawn" | "scenes" | "maps" | "promo" | "design" | "lines" | "collage";
+export type Group = "lower" | "titles" | "social" | "data" | "infographics" | "shapes" | "callouts" | "timers" | "audio" | "intros" | "wipes" | "badges" | "frames" | "backgrounds" | "code" | "product3d" | "3d" | "drawn" | "scenes" | "maps" | "promo" | "design" | "lines" | "collage" | "films";
 
 // ---- drawing helpers
 export const AR = /[֐-ࣿ]/;
