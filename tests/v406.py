@@ -26,7 +26,7 @@ with sync_playwright() as p:
         g.route("**/v1/llm/json", ai); g.goto(f"http://127.0.0.1:{PORT}/forge/index.html?lang={lang}"); g.wait_for_selector(".picks"); g.wait_for_timeout(1500); shot("home")
         for i in range(g.locator(".picks").count()):
             tops = g.locator(".picks").nth(i).evaluate("e=>[...e.querySelectorAll('button')].map(b=>Math.round(b.getBoundingClientRect().top))"); ok(len(set(tops)) == 1, f"{T}: choices {i + 1} stand in a row", tops)
-        k = g.evaluate("(()=>{const c=document.querySelector('.wordcity');return c?c.width/c.getBoundingClientRect().width:9})()"); ok(k >= 0.95, T + ": the name is drawn sharp", k); ok(g.evaluate("document.documentElement.scrollWidth-innerWidth") <= 0, T + ": it fits")
+        k = g.evaluate("(()=>{const c=document.querySelector('[data-testid=stage]');return c?c.width/c.getBoundingClientRect().width:9})()"); ok(k >= 0.95, T + ": the stage is drawn sharp", k); ok(g.evaluate("document.documentElement.scrollWidth-innerWidth") <= 0, T + ": it fits")
         g.goto(f"http://127.0.0.1:{PORT}/forge/index.html?edit&lang={lang}"); g.wait_for_function("window.__forge"); g.evaluate("__forge.set({siteText:true})")
         g.evaluate("""()=>{const F=__forge;F.editTimeline(t=>{const c=t.comps[0];c.width=1080;c.height=1920;c.durationFrames=300;c.layers=[]});F.addLayer({type:'gradient',style:'mesh',colors:['#ffffff','#e8f6d8','#ffffff','#f2ffe0'],inFrame:0,outFrame:200});F.addLayer({type:'text',text:'جاهز للبداية',size:150,color:'#0a0d08',inFrame:200,outFrame:300,start:200})}""")
         g.get_by_test_id("add-vibe").click(); g.get_by_test_id("vibe").wait_for(); say = lambda w: (g.get_by_test_id("vibe-words").fill(w), g.get_by_test_id("vibe-words").press("Enter"))
@@ -38,10 +38,10 @@ with sync_playwright() as p:
         ok(q["scene"] < q["code"] < q["words"], T + ": the drawing is over the scene and under the words", q); ok(len(asked) - n == 1, T + ": and it is really seen, looked at once", asked[-1][-300:]); g.evaluate("__forge.set({frame:100})"); g.wait_for_timeout(900); shot("rings"); g.evaluate("__forge.set({frame:250})"); g.wait_for_timeout(900); shot("rings-words")
         ok(not errs, T + ": no page errors", errs[:3])
     b.close()
-    b = p.chromium.launch(args=["--no-sandbox", "--disable-gpu", "--disable-3d-apis"])   # no graphics at all: the still name must not push the box off the screen
+    b = p.chromium.launch(args=["--no-sandbox", "--disable-gpu", "--disable-3d-apis"])   # no graphics at all: the still stage must not push the box off the screen
     for w in (360, 390, 600, 1054):
-        g = b.new_page(viewport={"width": w, "height": 800}); g.goto(f"http://127.0.0.1:{PORT}/forge/index.html?lang=ar"); g.locator(".word img").wait_for(); g.wait_for_timeout(600)
-        q = g.evaluate("['.word','.ask'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [Math.round(r.left),Math.round(r.right)]})"); ok(all(x[0] >= 0 and x[1] <= w for x in q), f"no graphics, {w}px: the name and the box fit the screen", q)
+        g = b.new_page(viewport={"width": w, "height": 800}); g.goto(f"http://127.0.0.1:{PORT}/forge/index.html?lang=ar"); g.locator(".stage picture img").wait_for(); g.wait_for_timeout(600)
+        q = g.evaluate("['.stage','.ask'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [Math.round(r.left),Math.round(r.right)]})"); ok(all(x[0] >= 0 and x[1] <= w for x in q), f"no graphics, {w}px: the stage and the box fit the screen", q)
         if os.environ.get("SHOTS"): g.screenshot(path=f"{os.environ['SHOTS']}/flat-{w}.png")
         g.close()
     b.close()

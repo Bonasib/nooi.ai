@@ -281691,8 +281691,8 @@
                "anyOf": [
                 {
                  "type": "number",
-                 "minimum": -100000,
-                 "maximum": 100000
+                 "minimum": -1000000000000,
+                 "maximum": 1000000000000
                 },
                 {
                  "type": "object",
@@ -281711,8 +281711,8 @@
                      },
                      "v": {
                       "type": "number",
-                      "minimum": -100000,
-                      "maximum": 100000
+                      "minimum": -1000000000000,
+                      "maximum": 1000000000000
                      },
                      "ease": {
                       "default": "easeInOut",
@@ -281812,13 +281812,13 @@
                   },
                   "from": {
                    "type": "number",
-                   "minimum": -100000,
-                   "maximum": 100000
+                   "minimum": -1000000000000,
+                   "maximum": 1000000000000
                   },
                   "to": {
                    "type": "number",
-                   "minimum": -100000,
-                   "maximum": 100000
+                   "minimum": -1000000000000,
+                   "maximum": 1000000000000
                   },
                   "at": {
                    "type": "number",
@@ -281848,8 +281848,8 @@
                  "anyOf": [
                   {
                    "type": "number",
-                   "minimum": -100000,
-                   "maximum": 100000
+                   "minimum": -1000000000000,
+                   "maximum": 1000000000000
                   },
                   {
                    "type": "object",
@@ -281868,8 +281868,8 @@
                        },
                        "v": {
                         "type": "number",
-                        "minimum": -100000,
-                        "maximum": 100000
+                        "minimum": -1000000000000,
+                        "maximum": 1000000000000
                        },
                        "ease": {
                         "default": "easeInOut",
@@ -281969,13 +281969,13 @@
                     },
                     "from": {
                      "type": "number",
-                     "minimum": -100000,
-                     "maximum": 100000
+                     "minimum": -1000000000000,
+                     "maximum": 1000000000000
                     },
                     "to": {
                      "type": "number",
-                     "minimum": -100000,
-                     "maximum": 100000
+                     "minimum": -1000000000000,
+                     "maximum": 1000000000000
                     },
                     "at": {
                      "type": "number",

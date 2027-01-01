@@ -11,3 +11,4 @@ export * from "./widths.ts";
 
 export * from "./refit.ts";
 export * from "./captions.ts";
+export * from "./play.ts";
