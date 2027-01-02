@@ -2960,3 +2960,11 @@ The owner sent the target card (two columns; media with play · sound · length;
 ## v423 Ad films in nooi Studio (Titles → Motion graphics → Ad films)
 - Three whole commercials, each one motion graphic with its words as fields: `film-friends` (11.24 s), `film-build` (14.8 s), `film-meet` (20.6 s, white bands in a tall frame unless `bands` is off). Brought from the v337 branch. `motion/film337.ts` = the toolkit (camera, motion blur as a running average, cuts, kinetic words), `films337.ts` = the films. `python3 tools/adfilms337.py OUT` makes them with music and sounds.
 - Test: `tests/v423.py` (port 8424).
+
+## v427 What the QA report of v426 found, stage 1
+- A brief that tells what happens (`told.ts`: `toldIn`): every event is one line with a picture of its own, drawn from the client's own words; the title and the closing words stand letter for letter. `missing(timeline, brief)` looks in the FINISHED film: the director gives lost quotes a line, "Check the film" names what isn't there. A scene takes only as many lines as it can say (`checkScenes`), and lines with the client's quoted words are the last to go when time is short (`film()` in `build.ts`).
+- `epic.ts`: kings, warriors, fire, ice and burning chains read from words (`readEpic`) and drawn in 3D; a shot with `epic` goes there from `drawShot`. A word that means something else in an ad must not match (test in `v427.test.ts`).
+- `Tracker` compares what it holds with the first picture: what covers a thing has corners too. `setTransition` shortens the film by the overlap (a black tail stood there).
+- Downloads of the small nets go through `ahead()` (`eyes.ts`) with per cent and an `AbortSignal`. A save whose answer got lost is known again by `markOf` (`api.ts`).
+- Site: no request waits longer than 8 s for a sign-in (`API.token`); Firebase's sentences go through `auth427`; pages are centred at 1600 px (settings 1200) by the one rule of v264.
+- Test: `tests/v427.py` (ports 8427/8428).

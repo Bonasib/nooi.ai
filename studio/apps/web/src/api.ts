@@ -41,7 +41,7 @@ class Api {
     })();
     return this.ready;
   }
-  async token(): Promise<string | null> { try { const u = window.firebase?.auth().currentUser; return u ? await u.getIdToken() : null; } catch { return null; } }
+  async token(): Promise<string | null> { try { const u = window.firebase?.auth().currentUser; /* (v427) a sign-in service that can't be reached holds nothing up */ return u ? await Promise.race([u.getIdToken(), new Promise<null>((ok) => setTimeout(() => ok(null), 8000))]) : null; } catch { return null; } }
   async req<T = unknown>(path: string, o: RequestInit & { json?: unknown } = {}): Promise<T> {
     const headers: Record<string, string> = { ...(o.headers as Record<string, string> || {}) };
     const tk = await this.token(); if (tk) headers.Authorization = "Bearer " + tk;

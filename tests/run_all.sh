@@ -423,6 +423,7 @@ echo "▶ v419: scenes marked by hand, first key, nodes, rhythm, ready scenes"; 
 echo "▶ v421: motion kit: 72 templates and 216 drawings as layers"; python3 tests/v421.py | tail -1
 echo "▶ v421: the motion studio's first page: live stage, nine examples, the lab"; python3 tests/v421_home.py | tail -1
 echo "▶ v426: voice-over, physics, tracking and the ten studies in the motion studio"; python3 tests/v426.py | tail -1
+echo "▶ v427: every event of the brief, a covered thing is lost, a way out of downloads, pages in the middle"; python3 tests/v427.py | tail -1
 echo "▶ v425: what the QA report of v424 found in the motion studio"; python3 tests/v425.py | tail -1
 echo "▶ v424: what the QA report of v421 found in the motion studio"; python3 tests/v424.py | tail -1
 echo "▶ v420: captions in the motion studio: heard, typed, from a file, changed"; python3 tests/v420.py

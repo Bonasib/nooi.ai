@@ -6404,7 +6404,7 @@ function profileCard(u){const role=isAdmin()&&ME.role?(ROLE_DEF[ME.role]||[[ME.r
   return'<div class="panel pcard"><span class="av pav">'+esc(initials(u.name))+'</span><div class="pinfo"><label class="small mute" for="pname">'+L("Display name","اسم العرض")+'</label><input id="pname" type="text" data-bind="user.name" value="'+esc(u.name)+'" dir="auto"><div class="pmeta"><span class="small mute">'+L("Signed in with ","مسجّل عبر ")+esc(methodName(u.method))+(u.contact?' · <span dir="ltr">'+esc(u.contact)+"</span>":"")+"</span>"+(role?'<span class="rolepill">'+ic("shield")+esc(L(role[0],role[1]))+"</span>":"")+'</div></div><div class="pact">'+(role?'<button class="btn primary" data-go="admin">'+ic("dash")+L("Admin dashboard","لوحة الإدارة")+"</button>":"")+'<button class="btn" data-act="signout">'+ic("logout")+L("Sign out","خروج")+"</button></div></div>"}
 VIEWS.account=(o=>()=>{const h=o(),u=S.user;if(!u)return h;const a=h.indexOf('<div class="panel set"><div class="row" style="flex-wrap:nowrap"><span class="av"');if(a<0)return h;const so=h.indexOf('data-act="signout"',a);const b=so<0?-1:h.indexOf("</button></div></div>",so);return b<0?h:h.slice(0,a)+profileCard(u)+h.slice(b+"</button></div></div>".length)})(VIEWS.account);
 /* --- admin → emails: designed "posters" (sign-in, marketing, discount, new feature, holiday) with a live preview --- */
-let EMT=null;import("./email-templates.js").then(m=>{EMT=m;emPreview()}).catch(()=>{});
+let EMT=null;import(new URL("email-templates.js",document.baseURI).href).then(m=>{EMT=m;emPreview()}).catch(()=>{});
 const POSTERS=[["plain","Simple","بسيطة","mail"],["marketing","Marketing","تسويق","spark"],["discount","Discount","خصم","card"],["feature","New feature","ميزة جديدة","wand"],["holiday","Holiday","مناسبة","calendar"],["signin","Sign-in link","رابط الدخول","lock"]];
 const emVal=id=>(document.getElementById(id)||{}).value||"";
 function emFields(){const F=S.emF||{};return{lang:F.lang||(S.lang==="ar"?"ar":"en"),title:F.title||"",cta:F.cta||"",url:F.url||"",percent:F.percent||"",code:F.code||"",date:F.date||"",holiday:F.holiday||"eid"}}
@@ -7778,7 +7778,7 @@ async function gfPop(g,opts){opts=opts||{};const can=await giftCanvas(g),src=can
   $("#modalRoot").innerHTML='<div class="modal sheetwrap gpwrap" data-act="close-sheet"><div class="sheet gpsheet" role="dialog" aria-modal="true" aria-label="'+esc(L("Your gift card","بطاقة الهدية"))+'" data-act="noop"><div class="spread"><h2 style="margin:0">'+(opts.redeemed?L("Gift redeemed! ","تم استخدام الهدية! "):L("Your gift card is ready","بطاقة الهدية جاهزة"))+'</h2><button class="btn sm ghost" data-act="close-sheet" aria-label="'+esc(L("Close","إغلاق"))+'">'+ic("x")+'</button></div><div class="gpstage">'+burst+'<img class="gpimg" src="'+src+'" alt="'+esc(L("Gift card","بطاقة هدية")+" · "+gfVal(g))+'"></div>'+
     (opts.redeemed?'<p style="margin:12px 0 0;text-align:center;font-weight:600">'+esc(opts.redeemed)+"</p>":'<div class="row gpact"><button class="btn primary" data-act="gp-save">'+ic("download")+L("Save picture","احفظ الصورة")+'</button><button class="btn" data-act="gp-copy">'+ic("copy")+L("Copy code","انسخ الرمز")+"</button>"+(navigator.share?'<button class="btn" data-act="gp-share">'+ic("share")+L("Share","مشاركة")+"</button>":"")+'</div><label class="lbl" for="gpmail">'+L("Send it by email","أرسلها بالبريد")+'</label><div class="row" style="flex-wrap:nowrap"><input id="gpmail" type="email" dir="ltr" placeholder="friend@example.com" style="flex:1;min-width:0"><button class="btn sm" data-act="gp-mail">'+ic("mail")+L("Send","أرسل")+"</button></div>")+"</div></div>";
   GF.pop={g,src,can}}
-async function gfInvoice(no){try{const inv=await API.req("/v1/billing/invoices/"+encodeURIComponent(no));const T=await import("./email-templates.js");const html=T.renderInvoice(inv,S.lang==="ar"?"ar":"en");
+async function gfInvoice(no){try{const inv=await API.req("/v1/billing/invoices/"+encodeURIComponent(no));const T=await import(new URL("email-templates.js",document.baseURI).href);const html=T.renderInvoice(inv,S.lang==="ar"?"ar":"en");
   $("#modalRoot").innerHTML='<div class="modal sheetwrap" data-act="close-sheet"><div class="sheet invsheet" role="dialog" aria-modal="true" aria-label="'+esc(no)+'" data-act="noop"><div class="spread"><h2 style="margin:0" class="mono" dir="ltr">'+esc(no)+'</h2><button class="btn sm ghost" data-act="close-sheet" aria-label="'+esc(L("Close","إغلاق"))+'">'+ic("x")+'</button></div><iframe class="invframe" title="'+esc(no)+'"></iframe><div class="row" style="margin-top:10px"><button class="btn primary" data-act="inv-print">'+ic("download")+L("Print / save as PDF","اطبع / احفظ PDF")+'</button><button class="btn" data-act="inv-mail" data-no="'+esc(no)+'">'+ic("mail")+L("Email it to me","أرسلها إلى بريدي")+"</button></div></div></div>";
   $(".invframe").srcdoc=html}catch(e){toast(String(e.message||e),{type:"warn"})}}
 document.addEventListener("click",async e=>{const a=e.target.closest&&e.target.closest("[data-act]");if(!a)return;const act=a.dataset.act;if(!/^(gf-|gb|gp-|inv-)/.test(act))return;e.stopImmediatePropagation();
@@ -21237,8 +21237,10 @@ const SOON182={lastMe:0,busy:false,was:"",told:false};
 let pre182=false;try{pre182=localStorage.getItem("nooi-soon182")==="1"}catch(e){}
 const soonOn182=()=>API.mode==="server"?!!API.cfg&&API.cfg.launch182==="soon":pre182&&!API.cfg&&performance.now()<5000;
 // off · visitor (signed out) · checking (signed in, who it is not known yet) · wait (registered, not in the team)
+/* (v427) who it is has been asked for 8 s without an answer (the sign-in service can't be reached): said, with a way on */
+function slow427(st){if(st!=="checking"){SOON182.since=0;return st}if(!SOON182.since){SOON182.since=Date.now();setTimeout(()=>{try{soonPaint182()}catch(e){}},8050)}return Date.now()-SOON182.since>=8000?"slow":st}
 function soonState182(){if(!soonOn182())return"off";if(!S.user)return AU.showAuth?"off":"visitor";
-  const fb=S.user.uid;if(!ME.uid182||(fb&&ME.uid182!==fb))return"checking";return ME.role?"off":"wait"}
+  const fb=S.user.uid;if(!ME.uid182||(fb&&ME.uid182!==fb))return SOON182.guest?"visitor":"checking";return ME.role?"off":"wait"}
 const FEAT182=[["edit","#9CD245",1,"Free AI video editor","محرر فيديو مجاني بالذكاء الاصطناعي","A full editor in your browser, free: timeline, captions, colour, a sound mixer, motion titles and effects — with AI in every tool.","محرر كامل في متصفحك ومجاناً: خط زمني وترجمة وألوان وميكسر صوت وعناوين متحركة ومؤثرات — والذكاء الاصطناعي في كل أداة."],
   ["frame","#4dc3ff",0,"Extend any shot","مدّ أي لقطة","Continue a clip from its last frame — the same place, people and light — up to two minutes, with joins you can't see.","أكمل المقطع من آخر إطار فيه — بالمكان والأشخاص والإضاءة نفسها — حتى دقيقتين، بوصلات لا تُرى."],
   ["dub","#E2437B",0,"Translate & dub","ترجمة ودبلجة","Subtitles and dubbing in 35 languages and their dialects, with lips that follow the new voice.","ترجمة ودبلجة بـ35 لغة ولهجاتها، مع شفاه تتبع الصوت الجديد."],
@@ -21250,6 +21252,7 @@ const FEAT182=[["edit","#9CD245",1,"Free AI video editor","محرر فيديو �
   ["cam3d","#6d8bff",0,"3D worlds & motion","عوالم ثلاثية الأبعاد وحركة","Walk through worlds made from words or a photo, give a character any motion and slow it down beautifully.","تجوّل في عوالم من الكلمات أو من صورة، وامنح أي شخصية أي حركة، وأبطئها بجمال."]];
 function soonHTML182(st){
   const nav='<header class="s182nav"><div class="brand" style="padding:0"><i class="dot"></i><b>nooi</b><span>.ai</span></div><span class="s182sp"></span>'+themeBtn()+langBtn()+(st==="wait"?'<button class="btn ghost sm" data-act="signout">'+ic("logout")+'<span class="s182t">'+L("Sign out","خروج")+"</span></button>":"")+"</header>";
+  if(st==="slow")return'<div class="s182w">'+nav+'<div class="s182chk s427" role="alert"><b>'+L("We can't check your access right now","تعذّر التحقق من صلاحيتك الآن")+'</b><p>'+L("The sign-in service isn't answering. Your account and what you made are safe.","خدمة تسجيل الدخول لا تستجيب. حسابك وما صنعته بأمان.")+'</p><div class="row"><button class="btn primary" data-act="soon427-again">'+ic("refresh")+L("Try again","أعد المحاولة")+'</button><button class="btn" data-act="soon427-guest">'+L("Look around as a visitor","تصفّح كزائر")+"</button></div></div></div>";
   if(st==="checking")return'<div class="s182w">'+nav+'<div class="s182chk" role="status"><i class="s182spin"></i>'+L("Checking your access…","نتحقق من صلاحيتك…")+"</div></div>";
   const who=S.user&&(S.user.contact||"");
   const cta=st==="wait"?'<div class="s182state" id="s182you"><span class="s182ok">'+ic("check")+'</span><div style="min-width:0"><b>'+L("You're registered","أنت مسجّل")+'</b><div class="small mute">'+(who?L("We'll tell you at ","سنخبرك على ")+'<bdi dir="ltr">'+esc(who)+"</bdi>"+L(" when nooi opens."," عند افتتاح nooi."):L("We'll tell you when nooi opens.","سنخبرك عند افتتاح nooi."))+" "+L("Team members get in as soon as the owner adds them.","يدخل أعضاء الفريق فور إضافتهم من المالك.")+"</div></div></div>"
@@ -21260,7 +21263,7 @@ function soonHTML182(st){
     '<footer class="s182foot">© '+new Date().getFullYear()+' nooi.ai · <a href="mailto:contact@nooi.ai" dir="ltr">contact@nooi.ai</a></footer></div>'}
 function soonPaint182(){if(!document.body)return;
   if(API.mode==="server"&&API.cfg){const v=API.cfg.launch182==="soon";if(v!==pre182){pre182=v;try{v?localStorage.setItem("nooi-soon182","1"):localStorage.removeItem("nooi-soon182")}catch(e){}}}
-  const st=soonState182();document.body.classList.toggle("soon182on",st!=="off");let el=document.getElementById("soon182");
+  const st=slow427(soonState182());document.body.classList.toggle("soon182on",st!=="off");let el=document.getElementById("soon182");
   if(st==="checking"&&S.user&&!SOON182.busy&&Date.now()-SOON182.lastMe>4000)soonMe182();
   if(st==="off"){if(el)el.remove();return}
   if(!el){el=document.createElement("div");el.id="soon182";el.className="soon182";document.body.appendChild(el)}
@@ -26240,7 +26243,10 @@ renderView=(o=>function(){const r=o.apply(this,arguments);try{const v=ALIAS82[S.
 renderView=(o=>function(){const r=o.apply(this,arguments);try{const m=document.getElementById("main");if(m){m.dataset.v=ALIAS82[S.view]||S.view;
     m.querySelectorAll(".hubtabs [data-go]").forEach(b=>{const g=b.dataset.go;if((FILM262.includes(g)||MORE262.includes(g))&&b.getAttribute("aria-selected")!=="true")b.remove()})}}catch(e){}return r})(renderView);
 (()=>{const st=document.createElement("style");st.textContent=`@media (min-width:768px){
-  body.sb253on #main>.view{margin-inline:0 auto!important}
+  /* (v427) the same width on every page, in the middle: on a wide screen all of them leaned on one edge with 800 px empty beside them */
+  body.sb253on #main>.view{margin-inline:auto!important}
+  body.sb253on #main>.view:not(.ed143):not(.st98){max-width:1600px}
+  body.sb253on #main[data-v="account"]>.view:not(.ed143), body.sb253on #main[data-v="wallet"]>.view:not(.ed143), body.sb253on #main[data-v="legal"]>.view:not(.ed143), body.sb253on #main[data-v="connect"]>.view:not(.ed143), body.sb253on #main[data-v="hooks"]>.view:not(.ed143), body.sb253on #main[data-v="integrations"]>.view, body.sb253on #main[data-v="support"]>.view{max-width:1200px!important}
   body.sb253on #main .fillhead82{padding-inline-start:32px}
   #main[data-v="subs"] .edgrid{grid-template-columns:420px minmax(0,1fr)!important}
   #main[data-v="subs"] .edgrid>:nth-child(2){order:-1}
@@ -31686,6 +31692,27 @@ function draw422(){const cards=[...document.querySelectorAll(".fontsheet .fontca
   sheet422().catch(()=>cards.slice(0,40).forEach(c=>{const fs=c.querySelector(".fs");if(!c.isConnected||!fs.dataset.t422)return;fs.textContent=fs.dataset.t422;load422(c.dataset.v,true)}))}   // no picture: as it was
 renderFontSheet=(o=>function(){const r=o.apply(this,arguments);if(!own422())draw422();return r})(renderFontSheet);
 (()=>{const st=document.createElement("style");st.id="v422";st.textContent=".f422{display:inline-block;vertical-align:middle;max-width:100%;background:currentColor;-webkit-mask:var(--m422);mask:var(--m422)}";document.head.appendChild(st)})();
+
+/* ================= v427: THE SIGN-IN SERVICE CAN'T BE REACHED · VIDEO ANALYSIS SAYS WHAT IS TRUE =================
+   · a token that is never renewed held every request (and "Checking your access…") without an end: 8 s at most, then the page goes on
+   · Firebase's own English sentences are never shown to a customer
+   · "Video analysis isn't available" was said when its page only couldn't be asked; the tool is off only when the server says so,
+     and then its button is off too and customers don't find it in the menus */
+API.token=(o=>async function(){const F=API.token;if(F.bad&&Date.now()-F.bad<15000)return null;let t;try{const k=await Promise.race([o.call(API),new Promise(ok=>{t=setTimeout(()=>ok(undefined),8000)})]);if(k===undefined){F.bad=Date.now();return null}F.bad=0;return k}finally{clearTimeout(t)}})(API.token);
+function auth427(m){const s=String(m||"");if(!/Firebase|\bauth\/[a-z-]+/i.test(s))return m;const c=(/auth\/([a-z-]+)/i.exec(s)||[])[1]||"";
+  return/popup-closed|cancelled-popup|user-cancelled/.test(c)?L("The sign-in window was closed before it finished.","أُغلقت نافذة الدخول قبل أن تكتمل."):/popup-blocked/.test(c)?L("Your browser blocked the sign-in window. Allow it and try again.","حجب متصفحك نافذة الدخول. اسمح بها وأعد المحاولة."):/too-many/.test(c)?L("Too many tries. Wait a few minutes.","محاولات كثيرة. انتظر بضع دقائق."):/user-disabled/.test(c)?L("This account is switched off. Write to contact@nooi.ai.","هذا الحساب موقوف. راسلنا على contact@nooi.ai."):/invalid-email/.test(c)?L("Enter a valid email address.","أدخل بريداً إلكترونياً صحيحاً."):/expired|invalid-action/.test(c)?L("This sign-in link has expired or was already used. Send a new one.","انتهت صلاحية رابط الدخول أو استُخدم من قبل. أرسل رابطاً جديداً."):L("The sign-in service can't be reached right now. Try again in a moment.","تعذّر الوصول إلى خدمة تسجيل الدخول الآن. أعد المحاولة بعد قليل.")}
+toast=(o=>function(m){const a=[...arguments];if(typeof m==="string")a[0]=auth427(m);return o.apply(this,a)})(toast);
+vAuth=(o=>function(){if(AU.err)AU.err=auth427(AU.err);return o.apply(this,arguments)})(vAuth);
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('[data-act="soon427-again"],[data-act="soon427-guest"],[data-act="soon182-in"]');if(!a)return;
+  if(a.dataset.act==="soon427-guest"){SOON182.guest=true;soonPaint182();return}SOON182.guest=false;if(a.dataset.act==="soon182-in")return;API.token.bad=0;if(!API.fb&&API.cfg&&API.cfg.firebase){location.reload();return}SOON182.since=0;SOON182.busy=false;soonMe182();soonPaint182()},true);
+const vssOff427=()=>API.mode==="server"&&!!API.cfg&&!API.cfg.llm&&!(API.cfg.providers&&(API.cfg.providers.nvidia||API.cfg.providers.vss));
+vssLoad=(o=>async function(){await o.apply(this,arguments);if(VSSD.err&&API.mode==="server"){VSSD.ai=!vssOff427();VSSD.lost=true}else VSSD.lost=false;VSSD.err=null})(vssLoad);
+VIEWS.vss=(o=>()=>{let h=o();if(vssOff427())return h.replace(/<button class="btn primary big"([^>]*)data-act="vss-run"/,'<button class="btn primary big"$1disabled aria-disabled="true" data-act="vss-run"');
+  if(VSSD.lost)h=h.replace('<div class="seg vsstabs">','<div class="note s427v">'+(S.user?L("Your analysed videos couldn't be fetched. ","تعذّر جلب فيديوهاتك المحلَّلة. "):L("Sign in to analyse your videos. ","سجّل الدخول لتحليل فيديوهاتك. "))+(S.user?'<button class="btn sm" data-act="vss427">'+ic("refresh")+L("Try again","أعد المحاولة")+"</button>":"")+'</div><div class="seg vsstabs">');return h})(VIEWS.vss);
+document.addEventListener("click",e=>{if(!(e.target.closest&&e.target.closest('[data-act="vss427"]')))return;API.token.bad=0;VSSD.loaded=false;VSSD.lost=false;renderView()});
+tnOn279=(o=>function(v){return v==="vss"&&vssOff427()&&!staff82()?false:o(v)})(tnOn279);
+renderView=(o=>function(){const r=o.apply(this,arguments);document.documentElement.classList.toggle("novss427",vssOff427()&&!staff82());return r})(renderView);
+(()=>{const s=document.createElement("style");s.textContent='html.novss427 [data-go="vss"]{display:none!important}.soon182 .s182chk.s427{display:grid;align-content:center;justify-items:center;gap:12px;text-align:center;padding:24px 16px;max-width:460px;margin-inline:auto}.s182chk.s427 b{font-size:20px}.s182chk.s427 p{margin:0;line-height:1.7}.s182chk.s427 .row{flex-wrap:wrap;justify-content:center;gap:10px}.s427v{display:flex;flex-wrap:wrap;gap:10px;align-items:center}';document.head.appendChild(s)})();
 
 /* ================= LOOP + BOOT ================= */
 let playing=true;
