@@ -1,16 +1,16 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>NOOI Motion · nooi.ai</title><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-120 -580 2000 2000'><path d='M85 791V285A200.5 200.5 0 0 1 486 285V562A199 199 0 0 0 884 562V480A197.5 197.5 0 0 1 1279 480V538A198.5 198.5 0 0 0 1676 538V313' fill='none' stroke='%23c1ff72' stroke-width='153'/></svg>">  <link rel="stylesheet" crossorigin href="/forge/assets/index-D83spelp.css">
-<script type="module" crossorigin src="/forge/assets/index-BOcuoTx2.js"></script>
+<script type="module" crossorigin src="/forge/assets/index-DCv782gE.js"></script>
   <link rel="modulepreload" crossorigin href="/forge/assets/rolldown-runtime-BLXQ4ufn.js">
-  <link rel="modulepreload" crossorigin href="/forge/assets/math-B8w4HcUP.js">
+  <link rel="modulepreload" crossorigin href="/forge/assets/math-D2-0t5xS.js">
+  <link rel="modulepreload" crossorigin href="/forge/assets/blocks-_Oo4FP5J.js">
   <link rel="modulepreload" crossorigin href="/forge/assets/preload-helper-BSkto8Zn.js">
-  <link rel="modulepreload" crossorigin href="/forge/assets/drawing-Bwb2pROR.js">
+  <link rel="modulepreload" crossorigin href="/forge/assets/drawing-Ca9bOT9W.js">
   <link rel="modulepreload" crossorigin href="/forge/assets/widths-BlGFJTYR.js">
-  <link rel="modulepreload" crossorigin href="/forge/assets/tools-BGSnK63N.js">
-  <link rel="modulepreload" crossorigin href="/forge/assets/blocks-irzt1CFm.js">
-  <link rel="modulepreload" crossorigin href="/forge/assets/files-Dl49Xx6Y.js">
-  <link rel="modulepreload" crossorigin href="/forge/assets/ui-BsstyMfB.js">
-  <link rel="modulepreload" crossorigin href="/forge/assets/seen-C4KJHgZN.js">
-  <link rel="modulepreload" crossorigin href="/forge/assets/Market-4Ho3IPAv.js">
+  <link rel="modulepreload" crossorigin href="/forge/assets/tools-DRP-TXBr.js">
+  <link rel="modulepreload" crossorigin href="/forge/assets/files-A-Uok6NB.js">
+  <link rel="modulepreload" crossorigin href="/forge/assets/ui-jO79_CvC.js">
+  <link rel="modulepreload" crossorigin href="/forge/assets/seen-DjdKTpUf.js">
+  <link rel="modulepreload" crossorigin href="/forge/assets/Market-BjPckuVo.js">
   </head><body><div id="root"><div class="home np boot2" id="boot" hidden><header class="nh2"><a href="/" class="hlogo"><svg class="nooi" viewBox="0 0 1760 848" role="img" aria-label="nooi"><path d="M85 791V285A200.5 200.5 0 0 1 486 285V562A199 199 0 0 0 884 562V480A197.5 197.5 0 0 1 1279 480V538A198.5 198.5 0 0 0 1676 538V313"/></svg></a><small dir="ltr">MOTION</small></header><main><section class="stage" style="background:#d6c7ff"><picture><source media="(max-width:700px)" srcset="/forge/assets/play-stage-small-Ie8Nk2OI.webp"><img src="/forge/assets/play-stage-pzAyrNoM.webp" alt="NOOI"></picture></section><div class="ask"><div class="in"><textarea id="boot-say" rows="2" data-en="What should move? Write your idea, or paste a script…" data-ar="ماذا تريد أن تحرّك؟ اكتب فكرتك، أو الصق السيناريو…"></textarea></div><div class="foot2"><small role="status" class="calm2" style="flex:1" data-en="Opening the studio… you can write already." data-ar="يُفتح الاستوديو… يمكنك الكتابة من الآن."></small><button type="button" class="make" disabled data-en="Create the project" data-ar="أنشئ المشروع"></button></div></div></main></div></div><script>
 /* The first page is seen and written in before the studio itself has arrived; what is written goes on in it (Home.tsx) */
 (function(){var q=new URLSearchParams(location.search),g=function(k){try{return localStorage.getItem(k)}catch(e){return null}},s=null;try{s=(JSON.parse(g("nooi.lang359")||"null")||{}).l}catch(e){}var l=q.get("lang")||g("forge.lang")||s||navigator.language||"en",a=l.slice(0,2)==="ar",b=document.getElementById("boot"),n=false;try{n=!!sessionStorage.getItem("forge.in")}catch(e){}document.documentElement.lang=a?"ar":"en";document.documentElement.dir=a?"rtl":"ltr";if(q.has("edit")||n||/\/pair\/?$/.test(location.pathname)){b.remove();return}b.querySelectorAll("[data-en]").forEach(function(e){var t=e.getAttribute(a?"data-ar":"data-en");if(e.id==="boot-say"){e.placeholder=t;e.setAttribute("aria-label",a?"صف فيديوك":"Describe your video")}else e.textContent=t});b.hidden=false})()

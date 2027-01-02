@@ -425,6 +425,7 @@ echo "▶ v421: the motion studio's first page: live stage, nine examples, the l
 echo "▶ v426: voice-over, physics, tracking and the ten studies in the motion studio"; python3 tests/v426.py | tail -1
 echo "▶ v427: every event of the brief, a covered thing is lost, a way out of downloads, pages in the middle"; python3 tests/v427.py | tail -1
 echo "▶ v428: drawing with fire and ice, a drawn character that gets bones, 3D characters that act"; python3 tests/v428.py | tail -1
+echo "▶ v429: two characters face each other whole in the picture, a turn in degrees"; python3 tests/v429.py | tail -1
 echo "▶ v425: what the QA report of v424 found in the motion studio"; python3 tests/v425.py | tail -1
 echo "▶ v424: what the QA report of v421 found in the motion studio"; python3 tests/v424.py | tail -1
 echo "▶ v420: captions in the motion studio: heard, typed, from a file, changed"; python3 tests/v420.py
