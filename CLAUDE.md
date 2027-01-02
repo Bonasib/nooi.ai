@@ -2927,6 +2927,15 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Paper films blur with 4 pictures a frame, others with 8 at most.
 - Tests: `tests/v424.py` (port 8424), `*/test/qa421.test.ts`.
 
+## v425 What the QA report of v424 found
+- Music in a snap ad moves light and colour only (`laidByWord` in `react.ts`): its words are laid one by one and fill the picture. A whole scene breathes by `SCENE_BREATH`, never more: its words stand near the edge. `reactAll` takes the scene's name.
+- Export speed: what stands still is drawn once, WITH its shadow and paper edge (`cutOnce` in `compositor.ts`, effects in `CUT`), and a slow push no longer doubles a scene's size. Measure with one film and effects taken out one by one before changing anything: motion blur wasn't the cost.
+- A marker is light (`markerOf`); things of ours are printed in two inks. A new word for a place or a person: try it with «لقطة …» in front («لقطة» was read as a cat).
+- Stories: among the client's own pictures nothing is drawn unless they ask (`OWN` = their picture, softened, behind the words); no more than three seconds without a word (`quiet`).
+- Snap ads: the shop's name has the last scene alone; `oneLight` keeps the end in the film's own look. One chapter alone is no chapter.
+- A style on the first page is for one film (`style-off`). `save()` keeps on the device; the small picture and the server come after (`behind`): nobody waits for them.
+- Tests: `tests/v425.py` (port 8425), `*/test/qa424.test.ts`.
+
 ## v420 Tools of the video editor, copied into the motion studio
 - Copied, never moved: the video editor keeps its own. What comes here is drawn by code as layers that can be changed.
 - Captions (`motion-engine/src/captions.ts`, `Captions.tsx`): words with their moments (heard by `/v1/captions169`, typed, or .srt) → one layer a word, one composition a phrase. They are kept in `block` (`scene: "captions"`): `layCaptions` draws them again from other words, another look.
