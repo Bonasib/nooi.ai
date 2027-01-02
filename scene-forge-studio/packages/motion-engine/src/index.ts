@@ -12,3 +12,7 @@ export * from "./widths.ts";
 export * from "./refit.ts";
 export * from "./captions.ts";
 export * from "./play.ts";
+export * from "./said.ts";
+export * from "./split.ts";
+export * from "./studies.ts";
+export * from "./tracker.ts";
