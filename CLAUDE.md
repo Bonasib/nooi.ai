@@ -2913,6 +2913,20 @@ The owner sent the target card (two columns; media with play · sound · length;
 - What of the brief is there, partly there and missing: docs/FORGE_BRIEF_419.md.
 - Test: `tests/v419.py` (port 8419; `ONLY=room|say|scene`).
 
+## v421 The motion kit and the motion studio's first page
+- `motion-engine/src/kit/`: 72 templates (T001…), 216 drawings, 24 palettes, 11 chart kinds, all laid as layers (`layKit`), never a picture or stored code. Arabic words are in `names.ts`. `findKit` searches both languages; words for one thing go in `SAME`. The library loads only when it is opened (`@forge/motion-engine/kit`).
+- First page (`Home.tsx`, `Play.tsx`): every style is under `.np` in `play.css`, never a bare class (`.stage` is also the editor's). Nine living examples = `PLAYS` in `play.ts`; after changing one, `scripts/play-posters.ts` makes its still again. The studio's name is `NAME`.
+- Tests: `tests/v421.py`, `tests/v421_home.py`.
+
+## v424 What the QA report of v421 found
+- Another size makes again what was made for the old one (`reshape` in `refit.ts`; `setComp`). `own()` in `play.ts` = seen from a later frame, its keys still counted from the start.
+- One picture that can't be drawn never costs the film: `soundOr` in `build.ts` tries the next one. Paper scenes that stand around a cut-out (`PICTURED`) become words when nothing can be named. `tidyAsk`, `saidOnce`: no word or line twice.
+- `named`: a snappy ad ends on the shop's name. The countdown is offered only when a brief asks for one (`ASKED`). "Make it a cartoon" = `toonShot`; a number a scene says stays (`kept`).
+- The identity's corner mark takes the first corner no words stand in (`wordsOn`); the card says the name under the mark.
+- A video's picture on the card has the file's own size (`holdNow`), and a picked video's outline never asks for a moment (`size`): two askers made it stand still.
+- Paper films blur with 4 pictures a frame, others with 8 at most.
+- Tests: `tests/v424.py` (port 8424), `*/test/qa421.test.ts`.
+
 ## v420 Tools of the video editor, copied into the motion studio
 - Copied, never moved: the video editor keeps its own. What comes here is drawn by code as layers that can be changed.
 - Captions (`motion-engine/src/captions.ts`, `Captions.tsx`): words with their moments (heard by `/v1/captions169`, typed, or .srt) → one layer a word, one composition a phrase. They are kept in `block` (`scene: "captions"`): `layCaptions` draws them again from other words, another look.
