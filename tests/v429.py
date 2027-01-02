@@ -1,5 +1,5 @@
 """v429: a second 3D character comes beside the first, both whole in the picture and turned to each other; a turn asked for in degrees is done and
-said to be done. No server needed. Port 8431. Run: python3 tests/v429.py   (ONLY=two|say, SIZE=ar1054|en1440|ar390, SHOTS=dir)"""
+said to be done. No server needed. Port 8431. Run: python3 tests/v429.py   (ONLY=two|say|film, SIZE=ar1054|en1440|ar390, SHOTS=dir)"""
 import functools, math, http.server, os, threading
 from playwright.sync_api import sync_playwright
 PORT = int(os.environ.get("PORT", "8431")); R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); bad = []; ONLY = os.environ.get("ONLY", ""); want = lambda k: not ONLY or k in ONLY.split(",")
@@ -34,6 +34,18 @@ with sync_playwright() as p:
         if want("say"):
             film(1080, 1080); g.evaluate("__forge.addLayer({type:'text',text:'هدوء',size:200,color:'#ffffff',weight:800})"); g.wait_for_timeout(300); z = g.evaluate(MAIN + ".layers.find(l=>l.type==='text').size"); tid("say-words").fill("كبّر النص ودوّره 10 درجات" if lang == "ar" else "make the text bigger and rotate it 10 degrees"); tid("say-words").press("Enter"); g.wait_for_function("!!__forge.get().staged", timeout=15000); S_ = g.evaluate("({say:__forge.get().staged.say,doubt:__forge.get().staged.doubt||'',l:(t=>t.comps.find(c=>c.id===t.main).layers.find(l=>l.type==='text'))(__forge.get().staged.timeline)})")
             ok(S_["l"]["transform"]["rotation"] == 10 and S_["l"]["size"] > z, T + ": bigger and turned ten degrees", S_["l"]["transform"]); ok("10" in S_["say"] and not S_["doubt"], T + ": and it says so, without a doubt", S_["say"] + "|" + S_["doubt"]); shot("say")
+        if want("film"):
+            film(1080, 1080)
+            def tool(x):
+                if w < 1200: g.locator("[data-testid=lib-open]").first.click()
+                s_ = tid("lib-search"); s_.fill("فيلم مرسوم" if lang == "ar" else "Painted film"); s_.press("Enter"); tid("film-where").wait_for(); wide_ = g.evaluate("[...document.querySelectorAll('[data-testid=film-shots] img')].filter(i=>i.getBoundingClientRect().width>i.parentElement.getBoundingClientRect().width+1).length"); ok(wide_ == 0, T + ": pictures inside their tiles") if x == "film-city" else None; tid(x).scroll_into_view_if_needed(); tid(x).click(); tid("film-where").wait_for(state="detached", timeout=30000)
+            W3 = MAIN + ".layers.find(l=>l.type==='world')"
+            tool("film-city"); X = g.evaluate(W3); ok(X["look"] == "paint" and X["light"] == "city" and X["wet"] == .9 and sum(q["kind"] == "building" for q in X["things"]) == 12, T + ": the city, painted and wet")
+            tool("film-hero-brute"); tool("film-hero-showman"); X = g.evaluate(W3); ok([q["kind"] for q in X["things"]].count("character") == 2 and len(g.evaluate(MAIN + ".layers.filter(l=>l.type==='world')")) == 1, T + ": both characters in the same city")
+            c0 = X["camera"]; tool("shot-face"); c1 = g.evaluate(W3)["camera"]; tool("shot-eyes"); c2 = g.evaluate(W3)["camera"]; ok(c0 != c1 and c1["fov"] != c2["fov"], T + ": the camera goes where it is told", [c1["fov"], c2["fov"]])
+            g.evaluate("__forge.set({frame:30})"); tool("hit-slam"); M_ = g.evaluate(MAIN); hits = [q for q in M_["layers"] if q["id"].startswith("hit")]; ok(len(hits) == 4 and min(q["inFrame"] for q in hits) == 30 and len(g.evaluate("__forge.get().timeline.audio")) >= 2, T + ": a blow on the playhead, with its sounds", len(hits)); ok(any("keys" in str(q["transform"]["position"]) for q in M_["layers"] if q["type"] == "world"), T + ": and the picture shakes")
+            g.evaluate("document.activeElement&&document.activeElement.blur()"); g.keyboard.press("Control+z"); g.wait_for_timeout(400); ok(not [q for q in g.evaluate(MAIN)["layers"] if q["id"].startswith("hit")] and not g.evaluate("__forge.get().timeline.audio"), T + ": one undo step"); shot("film")
+            film(1080, 1080); g.evaluate("__forge.editTimeline(t=>{t.comps[0].layers=[]})"); tool("film-whole"); R = g.evaluate("({n:__forge.get().timeline.comps.length,d:" + MAIN + ".durationFrames,f:__forge.get().timeline.comps.find(c=>c.id===" + MAIN + ".layers[0].comp).layers.length,a:__forge.get().timeline.audio.length})"); ok(R["f"] == 10 and R["d"] == 900 and R["a"] > 40, T + ": the whole film, its ten shots and its sounds", R)
         ok(not errs, T + ": no errors on the page", errs[:3]); g.close()
     br.close()
 print("FAILED " + str(len(bad)) if bad else "ALL PASS"); raise SystemExit(1 if bad else 0)
