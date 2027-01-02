@@ -2933,7 +2933,7 @@ The owner sent the target card (two columns; media with play · sound · length;
 - A marker is light (`markerOf`); things of ours are printed in two inks. A new word for a place or a person: try it with «لقطة …» in front («لقطة» was read as a cat).
 - Stories: among the client's own pictures nothing is drawn unless they ask (`OWN` = their picture, softened, behind the words); no more than three seconds without a word (`quiet`).
 - Snap ads: the shop's name has the last scene alone; `oneLight` keeps the end in the film's own look. One chapter alone is no chapter.
-- A style on the first page is for one film (`style-off`). `save()` keeps on the device; the small picture and the server come after (`behind`): nobody waits for them.
+- A style on the first page is for one film (`style-off`). `save()` keeps on the device; the small picture and the server come after (`behind`): nobody waits for them — except work that is done on the server, which uses `savedThere()`.
 - Tests: `tests/v425.py` (port 8425), `*/test/qa424.test.ts`.
 
 ## v420 Tools of the video editor, copied into the motion studio
