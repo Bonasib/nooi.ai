@@ -123,7 +123,7 @@ Free licences only: no paid service and no package with a commercial licence. Re
 | Phone pairing code | qrcode-generator 2.0.4 | MIT |
 | Final 3D renders | Blender 5.3 (or the bpy module), run as a separate program in its own container | GPL-3.0 |
 | People, hair, skin, clothes in a picture (`public/eyes404/people.onnx`) | MediaPipe selfie multiclass 256×256, Google (Apache-2.0) | storage.googleapis.com/mediapipe-models; turned into ONNX here, weights kept in 16 bits |
-| Falling, piling and swinging layers in the motion studio (`scene-forge-studio`) | Rapier 2D `@dimforge/rapier2d-compat` 0.19.3, Dimforge (Apache-2.0) | npm, unmodified |
+| Falling, piling and swinging layers in the motion studio (`scene-forge-studio`) | Rapier 2D and 3D `@dimforge/rapier2d-compat`, `@dimforge/rapier3d-compat` 0.19.3, Dimforge (Apache-2.0) | npm, unmodified |
 | Kinds of sound (`public/eyes404/ears.onnx`, `names.json`) | YAMNet, Google (Apache-2.0); class names from AudioSet | the same; `library.json` is made by `packages/motion-engine/scripts/ears-lib.ts` |
 | Masks, tracking, depth (weights downloaded, never committed) | BiRefNet_lite (MIT) · U²-Net, MODNet, EfficientSAM-Ti, Depth Anything V2 Small, SAM 2.1 tiny (Apache-2.0) · ONNX Runtime (MIT) | see `workers/ai-vfx-worker/MODELS.md` |
 | Fonts | Geist, IBM Plex Sans Arabic, Anton, Lalezar; and (v399) Cairo, Tajawal, Amiri, Aref Ruqaa, Rakkas, Reem Kufi, Bebas Neue, Playfair Display, Space Grotesk, Caveat, Syne, Unbounded, Instrument Serif, IBM Plex Mono; and (v402) Inter, Outfit | OFL-1.1 |

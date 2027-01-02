@@ -1,6 +1,6 @@
 // The project's files in this browser: kept on the device, given to the compositor by address.
 import type { TimelineGraph } from "@forge/contracts"; import { glbInfo } from "@forge/motion-engine"; import { okMade } from "@forge/ai-adapters/direct"; import { addAsset, addLayer, get, keepFile, readFile, say, set, setScene, uid, editTimeline } from "./store.ts"; import { L } from "./i18n.ts"; import { whyNot } from "./why.ts"; import { fresh } from "./store.ts"; import { type Bad, NooiError, readNooi, writeNooi } from "./nooi-file.ts";
-const urls = new Map<string, string>(); export const urlOf = (src: string) => urls.get(src) ?? "missing:" + src;
+const urls = new Map<string, string>(); export const urlOf = (src: string) => urls.get(src) ?? "missing:" + src; { const f = (window as unknown as { __forge?: Record<string, unknown> }).__forge; if (f) f.urlOf = urlOf; }
 export async function restore(t: TimelineGraph) { for (const a of t.assets) if (!urls.has(a.src) && a.kind !== "sequence") { const b = await readFile(a.src).catch(() => undefined); if (b) urls.set(a.src, URL.createObjectURL(b)); } }
 export const restoreSrc = async (src: string) => { if (!urls.has(src)) { const b = await readFile(src).catch(() => undefined); if (b) urls.set(src, URL.createObjectURL(b)); } };
 /** A file of this project, from this device (after a reload a 3D file has no address yet). */

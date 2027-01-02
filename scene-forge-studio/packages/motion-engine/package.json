@@ -12,7 +12,8 @@
   "./kit": "./src/kit/index.ts",
   "./server": "./src/server/index.ts",
   "./physics": "./src/physics.ts",
-  "./physics3": "./src/physics3.ts"
+  "./physics3": "./src/physics3.ts",
+  "./physics3d": "./src/physics3d.ts"
  },
  "scripts": {
   "typecheck": "tsc --noEmit -p .",
@@ -22,6 +23,7 @@
  },
  "dependencies": {
   "@dimforge/rapier2d-compat": "0.19.3",
+  "@dimforge/rapier3d-compat": "0.19.3",
   "@forge/contracts": "workspace:*",
   "esbuild": "^0.25.0",
   "playwright-core": "^1.56.0",

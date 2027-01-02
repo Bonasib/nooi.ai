@@ -2938,12 +2938,13 @@ The owner sent the target card (two columns; media with play · sound · length;
 
 ## v426 The site's engines in the motion studio · voice-over · ten motion studies
 - Voice (`voice.ts`, `Voice.tsx`): one paid request, only from the button with the price; what came back is kept in `forge.said` before it is laid, and can be laid again for nothing. Sounds `say_…` carry `talk` (where somebody speaks); a clip with `duck` gives way to them, in the preview (`clipTimes`) and the server's mix (`giveWay`): change both together.
-- Physics: `physics.ts` (Rapier 2D, loaded when asked for) → plain keyframes; `split.ts` takes a line apart (Arabic by words); `physics3.ts` turns an answer of `/v1/physics/simulate` (MuJoCo) into a 3D world. "Another way" starts from the film before the last run (`last`).
+- Physics: `physics.ts` (Rapier 2D, loaded when asked for) → plain keyframes; `split.ts` takes a line apart (Arabic by words); `physics3d.ts` = our 3D scenes on the page (Rapier 3D; no server, no account): a new one is a name in `Scene3`, `COUNT3`, a branch in `simulate3`, and its name in `SCENES` (`Physics.tsx`); what breaks is whole until `show` says so. `physics3.ts` `worldOf` makes the 3D world of it (and of an answer of the site's `/v1/physics/simulate`, same shape), with a camera that stays close. "Another way" starts from the film before the last run (`last`).
 - `tracker.ts` follows a thing (it says when it is lost, never guesses); `sight.ts` = hands and the person in a video, on the device with the video editor's MediaPipe files (`/studio/vendor/…`). What is followed becomes a guide (`null`) the rest hangs on.
+- Picture workshop (`picture.ts` the sums, `Picture.tsx`): crop, colour, cut-out, brush, remove-and-fill, edge; on the device, the original file is never changed, one undo step in the film.
 - Effect `key` = green screen. `studies.ts` = ten scenes (`s…`), all in three shapes and both languages. What of the Milliframe brief is done and not: docs/MILLIFRAME_426.md. Never commit its recordings or pictures.
 - After a merge update the motion server (new fields: `talk`, `duck`, `key`).
 - The page's stylesheet stands before its scripts (`lookFirst` in `vite.config.ts`): behind a dozen script files, the first page waited for all of them on a slow connection (`tests/v415.py` catches it).
-- Test: `tests/v426.py` (port 8426; `ONLY=voice|physics|sight|studies`), `motion-engine/test/v426.test.ts`.
+- Test: `tests/v426.py` (port 8426; `ONLY=voice|physics|sight|picture|studies`), `motion-engine/test/v426.test.ts`.
 
 ## v420 Tools of the video editor, copied into the motion studio
 - Copied, never moved: the video editor keeps its own. What comes here is drawn by code as layers that can be changed.
