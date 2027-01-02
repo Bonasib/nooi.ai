@@ -2942,6 +2942,7 @@ The owner sent the target card (two columns; media with play · sound · length;
 - `tracker.ts` follows a thing (it says when it is lost, never guesses); `sight.ts` = hands and the person in a video, on the device with the video editor's MediaPipe files (`/studio/vendor/…`). What is followed becomes a guide (`null`) the rest hangs on.
 - Effect `key` = green screen. `studies.ts` = ten scenes (`s…`), all in three shapes and both languages. What of the Milliframe brief is done and not: docs/MILLIFRAME_426.md. Never commit its recordings or pictures.
 - After a merge update the motion server (new fields: `talk`, `duck`, `key`).
+- The page's stylesheet stands before its scripts (`lookFirst` in `vite.config.ts`): behind a dozen script files, the first page waited for all of them on a slow connection (`tests/v415.py` catches it).
 - Test: `tests/v426.py` (port 8426; `ONLY=voice|physics|sight|studies`), `motion-engine/test/v426.test.ts`.
 
 ## v420 Tools of the video editor, copied into the motion studio
