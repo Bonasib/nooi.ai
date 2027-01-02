@@ -25,8 +25,9 @@ async def main():
         for v in PAGES:
             await pg.evaluate("(v)=>go(v)", v); await pg.wait_for_timeout(250)
             xs[v] = await pg.evaluate("()=>{const e=[...document.querySelectorAll('#main>.view h1,#main>.fillwrap h1,#main>.fillwrap .mode93')].find(x=>x.getBoundingClientRect().width>1);const m=document.querySelector('#main>.view,#main>.fillwrap');return [e?Math.round(e.getBoundingClientRect().left):null,document.documentElement.scrollWidth-innerWidth,m?Math.round(m.getBoundingClientRect().left):null]}")
+        SET = {"account", "wallet", "legal", "connect", "hooks", "integrations", "support"}   # (v427: the settings are 1200 px wide and stand in the middle)
         edge = {v: x[0] for v, x in xs.items() if v not in ("home", "discover")}   # (Home and Explore open with a banner, not a title)
-        chk("computer: every page's title starts at the same edge (264 px), none wider than the screen", all(e == 264 for e in edge.values()) and all(x[1] <= 0 for x in xs.values()) and all(x[2] == 232 for x in xs.values()), xs)
+        chk("computer: every page's title starts at the same edge (264 px), none wider than the screen", all(e == 264 for v, e in edge.items() if v not in SET) and len({edge[v] for v in SET if v in edge}) < 2 and all(x[1] <= 0 for x in xs.values()) and all(x[2] == 232 for v, x in xs.items() if v not in SET), xs)
         await pg.evaluate("()=>go('subs')"); await pg.wait_for_timeout(300)
         sb = await pg.evaluate("()=>[...document.querySelector('#main .edgrid').children].map(k=>[Math.round(k.getBoundingClientRect().left),Math.round(k.getBoundingClientRect().width)]).sort((a,b)=>a[0]-b[0])")
         chk("Subtitles & dubbing: the options are the 420 px column on the start side, the video beside it", sb[0] == [264, 420] and sb[1][0] > 684 and sb[1][1] > 600, sb)
