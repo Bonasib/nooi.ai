@@ -2978,3 +2978,14 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Pictures of the characters: `scripts/hero-stills.ts`; of the scenes: `scripts/stills.ts <name>`.
 - Test: `tests/v428.py` (port 8429; `ONLY=draw|hero`, `SIZE=ar1054|en1440|ar390`), `motion-engine/test/v428.test.ts`.
 - From the QA427 report: what is done, told after a colon and parted by commas, is a list of events too (`deedsIn` in `told.ts`; snap ads as well: every deed is a line, none is dropped for time). `address.ts`: an Arabic film speaks to whom the brief speaks to; only sure forms are changed, never a word that may be a noun (tests in `qa427.test.ts`). `appPage` = what a phone shows when nothing else was asked for. The button's card of an ad says whose it is (`adName`).
+
+## v429 QA428, and the tools of a painted film
+- A deed is said whole and in its own order (`wholeSaid`, `deedLines`, `keepsTo` in `told.ts`); a story never speaks to the viewer or swaps who does what. Lying and falling characters use `LAID` / `falling` (`poses.ts`); the old `figure` keeps its own poses. A second character: `joinHero`.
+- Painted film (`motion-engine/src/film-city.ts`): a wet city at dusk, two characters of OURS (`brute`, `showman`), ten shots (`FILM_SHOTS`), the whole film (`cityfilm`, order and lengths in `CUT`), blows (`hitLayers`). The dialog is `Film.tsx`. Never dress a character as a known one: a client's reference film may show them, ours may not.
+- World: `look: "paint"` = `wvalue` + `strokes` in `shaders.ts` (real strokes, coarse to fine, kept inside their edge by depth; what is in focus stays crisper), `sky` (air, far towers, lamps seen in the mist), `wet` (the road mirrors), lights city / blaze / frost (with light that bounces, `wgi`). The same strokes on any layer: effect `brushwork`.
+- Things at the characters' own scale (1 unit = 10 cm, a floor is 32): `world-city.ts`. The old `tower` is a toy beside them.
+- Surfaces: `SURFACE` in `hero.ts` (pores, veins, folds, leather) through `relief` in `lit`; a new material = one entry there. Any height function must stay finite: a NaN there shows as white squares after the blur.
+- Characters: `build` (muscle, jaw, chin, nose, grin…), `marks`, `form` (neck, reach, bulk, head, arms) moves the bones themselves.
+- Painted frames without a graphics card: about 2–4 s each at 960×720. Look at the film (`scripts/zz-*` are only local helpers).
+- Hair is real threads (`strands`, `capHairs`, `beardHairs` in `hero-head.ts`), skin marks and the tie's dots are worked out at every pixel: never draw a pattern on vertices, it is as coarse as they are. Creases in a height function must be smooth (no `abs`), or they show as facets.
+- Test: `tests/v429.py` (port 8431; `ONLY=two|say|film`), `motion-engine/test/{qa428,film429}.test.ts`, `ai-adapters/test/qa428.test.ts`.
