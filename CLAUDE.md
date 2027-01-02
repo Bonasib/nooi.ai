@@ -2937,3 +2937,7 @@ The owner sent the target card (two columns; media with play · sound · length;
 ## v422 One picture for the font list
 - `public/atlas422/fonts.webp` holds every font's sample in its own face; the list (block v422, `FNT422`) cuts each card from it and asks Google for nothing until a font is picked. After adding a font or changing `FSAMPLE`: `scripts/fonts422.py`, then put the new `fonts.json` in `FNT422.m` (and its size). A font that isn't on it (Khmer, Myanmar) is loaded as before.
 - Test: `tests/v422.py` (port 8422 is v421_home's; this one uses 8423).
+
+## v423 Ad films in nooi Studio (Titles → Motion graphics → Ad films)
+- Three whole commercials, each one motion graphic with its words as fields: `film-friends` (11.24 s), `film-build` (14.8 s), `film-meet` (20.6 s, white bands in a tall frame unless `bands` is off). Brought from the v337 branch. `motion/film337.ts` = the toolkit (camera, motion blur as a running average, cuts, kinetic words), `films337.ts` = the films. `python3 tools/adfilms337.py OUT` makes them with music and sounds.
+- Test: `tests/v423.py` (port 8424).
