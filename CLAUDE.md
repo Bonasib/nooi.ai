@@ -2977,3 +2977,4 @@ The owner sent the target card (two columns; media with play · sound · length;
 - A story's title stands 2.3 s at most (`TITLE`, `SHORT` in `build.ts`); a film of fire and ice is dark to its last word (`legendColours`) unless the client gave colours.
 - Pictures of the characters: `scripts/hero-stills.ts`; of the scenes: `scripts/stills.ts <name>`.
 - Test: `tests/v428.py` (port 8429; `ONLY=draw|hero`, `SIZE=ar1054|en1440|ar390`), `motion-engine/test/v428.test.ts`.
+- From the QA427 report: what is done, told after a colon and parted by commas, is a list of events too (`deedsIn` in `told.ts`; snap ads as well: every deed is a line, none is dropped for time). `address.ts`: an Arabic film speaks to whom the brief speaks to; only sure forms are changed, never a word that may be a noun (tests in `qa427.test.ts`). `appPage` = what a phone shows when nothing else was asked for. The button's card of an ad says whose it is (`adName`).
