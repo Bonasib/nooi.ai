@@ -2987,4 +2987,5 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Surfaces: `SURFACE` in `hero.ts` (pores, veins, folds, leather) through `relief` in `lit`; a new material = one entry there. Any height function must stay finite: a NaN there shows as white squares after the blur.
 - Characters: `build` (muscle, jaw, chin, nose, grin…), `marks`, `form` (neck, reach, bulk, head, arms) moves the bones themselves.
 - Painted frames without a graphics card: about 2–4 s each at 960×720. Look at the film (`scripts/zz-*` are only local helpers).
+- Hair is real threads (`strands`, `capHairs`, `beardHairs` in `hero-head.ts`), skin marks and the tie's dots are worked out at every pixel: never draw a pattern on vertices, it is as coarse as they are. Creases in a height function must be smooth (no `abs`), or they show as facets.
 - Test: `tests/v429.py` (port 8431; `ONLY=two|say|film`), `motion-engine/test/{qa428,film429}.test.ts`, `ai-adapters/test/qa428.test.ts`.
