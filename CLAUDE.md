@@ -2974,5 +2974,6 @@ The owner sent the target card (two columns; media with play · sound · length;
 - `held: {by, hand}` puts a thing in a hand; a held chain is simulated (weight, bodies, ground; `chain.ts`). `flames.ts`: flames (`on` a thing), ice you see through, shards. Everything moving is worked out from the first frame in fixed steps: a frame is the same whichever was drawn first (tested).
 - Layer `drawing` (`drawing.ts`): strokes by 11 brushes, each with its time (`at`, `until`, `draws`); `rig` gives it bones (`drawn-bones.ts`) and the same acts. The tool is `Draw.tsx`: brushes, rubber, drawing by drawing, a body to draw over. While it is open the timeline gives its room to the picture.
 - `index.ts` and what the first page imports stay free of three.js: the characters load with the 3D world.
+- A story's title stands 2.3 s at most (`TITLE`, `SHORT` in `build.ts`); a film of fire and ice is dark to its last word (`legendColours`) unless the client gave colours.
 - Pictures of the characters: `scripts/hero-stills.ts`; of the scenes: `scripts/stills.ts <name>`.
 - Test: `tests/v428.py` (port 8429; `ONLY=draw|hero`, `SIZE=ar1054|en1440|ar390`), `motion-engine/test/v428.test.ts`.

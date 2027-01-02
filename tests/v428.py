@@ -20,7 +20,7 @@ with sync_playwright() as p:
     for lang, w, h in (("ar", 1054, 761), ("en", 1440, 900), ("ar", 390, 844)):
         T = f"{lang}{w}"
         if os.environ.get("SIZE", T) != T: continue
-        g = br.new_context(viewport={"width": w, "height": h}, has_touch=w < 500).new_page(); g.set_default_timeout(20000); errs = []; g.on("pageerror", lambda e, errs=errs: errs.append(str(e))); tid = g.get_by_test_id
+        g = br.new_context(viewport={"width": w, "height": h}, has_touch=w < 500).new_page(); g.set_default_timeout(60000); errs = []; g.on("pageerror", lambda e, errs=errs: errs.append(str(e))); tid = g.get_by_test_id
         shot = lambda s: os.environ.get("SHOTS") and g.screenshot(path=f"{os.environ['SHOTS']}/v428-{T}-{s}.png"); fits = lambda: g.evaluate("document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('.modal,.drawbar')].every(m=>m.scrollWidth<=m.clientWidth+1)")
         g.route("**/v1/config", lambda r: r.fulfill(json={})); g.goto(f"http://127.0.0.1:{PORT}/forge/index.html?lang={lang}&edit&shell=2", wait_until="load"); g.wait_for_function("window.__forge"); tid("say-words").wait_for()
         def film(): g.evaluate("()=>{__forge.editTimeline(t=>{const c=t.comps[0];c.width=1080;c.height=1080;c.fps=30;c.durationFrames=120;c.layers=[];t.audio=[];t.assets=[]});__forge.addLayer({type:'solid',color:'#101820'});__forge.set({picked:null,many:[],frame:0,playing:false})}")

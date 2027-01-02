@@ -14,7 +14,7 @@ export function toldIn(brief: string): Told | null {
   return events.length > 1 && parts.length > 1 ? { title, events, end } : null;
 }
 /** A few words that stand for an event when the writer gave it none. */
-const brief_ = (e: string, max = 60): string => { const t = e.replace(/^(?:و|ثم)\s+/u, ""); if (t.length <= max) return t; const first = tidy(t.split(/[،,;؛]|\s(?:وسط|بينما|while|amid)\s/u)[0]!); if (first.length <= max && first.split(" ").length > 1) return first; let o = ""; for (const w of t.split(" ")) { if ((o + " " + w).trim().length > max) break; o = (o + " " + w).trim(); } return tidy(o) || t.slice(0, max); };
+const brief_ = (e: string, max = 60): string => { const t = e.replace(/^(?:و|ثم)\s+/u, ""); if (t.length <= max + 12) return t; const first = tidy(t.split(/[،,;؛]|\s(?:وسط|بينما|while|amid)\s/u)[0]!); if (first.length <= max && first.split(" ").length > 1) return first; let o = ""; for (const w of t.split(" ")) { if ((o + " " + w).trim().length > max) break; o = (o + " " + w).trim(); } return tidy(o) || t.slice(0, max); };
 /** The film told as the brief tells it: one line an event, the event itself as what is seen, and the closing words at the very end. */
 export function tellAll(w: Words, q: Told): Words {
   const left = w.beats.map((b) => b), near = (e: string) => { const m = new Set(meant(e)); let best = -1, top = 0; left.forEach((b, i) => { if (!b || bare(b.title) === bare(q.end)) return; const have = new Set(meant(`${b.title} ${b.shot ?? ""} ${b.note}`)), k = [...m].filter((x) => have.has(x)).length / Math.max(2, m.size); if (k > top) { top = k; best = i; } }); return top >= 0.3 ? best : -1; };
