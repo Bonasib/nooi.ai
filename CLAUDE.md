@@ -2968,3 +2968,13 @@ The owner sent the target card (two columns; media with play · sound · length;
 - Downloads of the small nets go through `ahead()` (`eyes.ts`) with per cent and an `AbortSignal`. A save whose answer got lost is known again by `markOf` (`api.ts`).
 - Site: no request waits longer than 8 s for a sign-in (`API.token`); Firebase's sentences go through `auth427`; pages are centred at 1600 px (settings 1200) by the one rule of v264.
 - Test: `tests/v427.py` (ports 8427/8428).
+
+## v428 Fire, ice and characters; drawing on the picture (stage 2 of QA426)
+- 3D kind `character` (`hero.ts`, `hero-head.ts`, `hero-pose.ts`, `cloth.ts`): one skinned body with a face, clothes and hair that swing; `acts` (what it does, one after another), `moods` (its face; it blinks by itself), `aura` (fire / ice on the skin, never over the face), `tones`, `wear`. Ready ones: `HEROES_3D`. The old kind `figure` stays for saved projects. A new pose: `POSES` (contracts) + `STANDS` (`poses.ts`) + its name in `Acts.tsx`.
+- `held: {by, hand}` puts a thing in a hand; a held chain is simulated (weight, bodies, ground; `chain.ts`). `flames.ts`: flames (`on` a thing), ice you see through, shards. Everything moving is worked out from the first frame in fixed steps: a frame is the same whichever was drawn first (tested).
+- Layer `drawing` (`drawing.ts`): strokes by 11 brushes, each with its time (`at`, `until`, `draws`); `rig` gives it bones (`drawn-bones.ts`) and the same acts. The tool is `Draw.tsx`: brushes, rubber, drawing by drawing, a body to draw over. While it is open the timeline gives its room to the picture.
+- `index.ts` and what the first page imports stay free of three.js: the characters load with the 3D world.
+- A story's title stands 2.3 s at most (`TITLE`, `SHORT` in `build.ts`); a film of fire and ice is dark to its last word (`legendColours`) unless the client gave colours.
+- Pictures of the characters: `scripts/hero-stills.ts`; of the scenes: `scripts/stills.ts <name>`.
+- Test: `tests/v428.py` (port 8429; `ONLY=draw|hero`, `SIZE=ar1054|en1440|ar390`), `motion-engine/test/v428.test.ts`.
+- From the QA427 report: what is done, told after a colon and parted by commas, is a list of events too (`deedsIn` in `told.ts`; snap ads as well: every deed is a line, none is dropped for time). `address.ts`: an Arabic film speaks to whom the brief speaks to; only sure forms are changed, never a word that may be a noun (tests in `qa427.test.ts`). `appPage` = what a phone shows when nothing else was asked for. The button's card of an ad says whose it is (`adName`).
