@@ -2933,3 +2933,7 @@ The owner sent the target card (two columns; media with play · sound · length;
 - "add captions" under the picture opens the window (`forge:open`).
 - Next, in this order: voice and dialects, transitions and effects, green screen and cut-out of a filmed person, studio light, hand tracking, opening a project in the other editor.
 - Test: `tests/v420.py` (port 8420).
+
+## v422 One picture for the font list
+- `public/atlas422/fonts.webp` holds every font's sample in its own face; the list (block v422, `FNT422`) cuts each card from it and asks Google for nothing until a font is picked. After adding a font or changing `FSAMPLE`: `scripts/fonts422.py`, then put the new `fonts.json` in `FNT422.m` (and its size). A font that isn't on it (Khmer, Myanmar) is loaded as before.
+- Test: `tests/v422.py` (port 8422 is v421_home's; this one uses 8423).

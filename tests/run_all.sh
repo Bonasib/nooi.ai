@@ -424,3 +424,4 @@ echo "▶ v421: motion kit: 72 templates and 216 drawings as layers"; python3 te
 echo "▶ v421: the motion studio's first page: live stage, nine examples, the lab"; python3 tests/v421_home.py | tail -1
 echo "▶ v424: what the QA report of v421 found in the motion studio"; python3 tests/v424.py | tail -1
 echo "▶ v420: captions in the motion studio: heard, typed, from a file, changed"; python3 tests/v420.py
+echo "▶ v422: the font list is drawn from one picture, a font downloads when it is picked"; python3 tests/v422.py
