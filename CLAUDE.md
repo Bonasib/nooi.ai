@@ -2936,11 +2936,19 @@ The owner sent the target card (two columns; media with play · sound · length;
 - A style on the first page is for one film (`style-off`). `save()` keeps on the device; the small picture and the server come after (`behind`): nobody waits for them — except work that is done on the server, which uses `savedThere()`.
 - Tests: `tests/v425.py` (port 8425), `*/test/qa424.test.ts`.
 
+## v426 The site's engines in the motion studio · voice-over · ten motion studies
+- Voice (`voice.ts`, `Voice.tsx`): one paid request, only from the button with the price; what came back is kept in `forge.said` before it is laid, and can be laid again for nothing. Sounds `say_…` carry `talk` (where somebody speaks); a clip with `duck` gives way to them, in the preview (`clipTimes`) and the server's mix (`giveWay`): change both together.
+- Physics: `physics.ts` (Rapier 2D, loaded when asked for) → plain keyframes; `split.ts` takes a line apart (Arabic by words); `physics3.ts` turns an answer of `/v1/physics/simulate` (MuJoCo) into a 3D world. "Another way" starts from the film before the last run (`last`).
+- `tracker.ts` follows a thing (it says when it is lost, never guesses); `sight.ts` = hands and the person in a video, on the device with the video editor's MediaPipe files (`/studio/vendor/…`). What is followed becomes a guide (`null`) the rest hangs on.
+- Effect `key` = green screen. `studies.ts` = ten scenes (`s…`), all in three shapes and both languages. What of the Milliframe brief is done and not: docs/MILLIFRAME_426.md. Never commit its recordings or pictures.
+- After a merge update the motion server (new fields: `talk`, `duck`, `key`).
+- Test: `tests/v426.py` (port 8426; `ONLY=voice|physics|sight|studies`), `motion-engine/test/v426.test.ts`.
+
 ## v420 Tools of the video editor, copied into the motion studio
 - Copied, never moved: the video editor keeps its own. What comes here is drawn by code as layers that can be changed.
 - Captions (`motion-engine/src/captions.ts`, `Captions.tsx`): words with their moments (heard by `/v1/captions169`, typed, or .srt) → one layer a word, one composition a phrase. They are kept in `block` (`scene: "captions"`): `layCaptions` draws them again from other words, another look.
 - "add captions" under the picture opens the window (`forge:open`).
-- Next, in this order: voice and dialects, transitions and effects, green screen and cut-out of a filmed person, studio light, hand tracking, opening a project in the other editor.
+- Next: studio light, smooth slow motion and 120 fps, understanding a video and replacing what is in it, opening a project in the other editor.
 - Test: `tests/v420.py` (port 8420).
 
 ## v422 One picture for the font list

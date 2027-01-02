@@ -93,6 +93,9 @@ importers:
 
   packages/motion-engine:
     dependencies:
+      '@dimforge/rapier2d-compat':
+        specifier: 0.19.3
+        version: 0.19.3
       '@forge/contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -154,6 +157,9 @@ importers:
         version: 8.18.2
 
 packages:
+
+  '@dimforge/rapier2d-compat@0.19.3':
+    resolution: {integrity: sha512-5HZUgiSpu9Uba3He+4SCPVte3h2vgxcodkxWThRjd3X/zgq/Z4OyRUKpNEOsOR6AC+OfulPkkZ5asZGzRMpcwA==}
 
   '@dimforge/rapier3d-compat@0.21.0':
     resolution: {integrity: sha512-tCl1HPGwOhn5aCQbgqWbOH+Nx/5fnr3IPAnzQuR7zIhC/raqi2yxC6LhvZqjdI2El5hQgY5RDAwDrAjAi2FdPA==}
@@ -1263,6 +1269,8 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
+
+  '@dimforge/rapier2d-compat@0.19.3': {}
 
   '@dimforge/rapier3d-compat@0.21.0': {}
 
